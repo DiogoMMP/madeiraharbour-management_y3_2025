@@ -33,7 +33,7 @@ jobs:
           tag_name: nightly
           release_name: Nightly Build
           draft: false
-          prerelease: true
+          prerelease: false
 
       - name: Upload Release Asset
         uses: softprops/action-gh-release@v1
