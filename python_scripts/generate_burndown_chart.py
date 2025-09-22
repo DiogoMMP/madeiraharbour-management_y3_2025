@@ -9,7 +9,7 @@ GITHUB_TOKEN = os.environ["GITHUB_TOKEN"]
 OWNER = "Departamento-de-Engenharia-Informatica"
 REPO = "LEI-SEM5-PI-2025-26-3DI-01"
 
-SPRINT_FILE = "sprint.txt"
+SPRINT_FILE = os.path.join(os.path.dirname(__file__), "sprint.txt")
 OUTPUT_DIR = os.path.dirname(os.path.dirname(__file__))
 OUTPUT_FILE = "burndown_"
 
