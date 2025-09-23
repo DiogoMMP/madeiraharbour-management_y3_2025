@@ -43,3 +43,4 @@ jobs:
           else
             git commit -m "Add Daily Meeting report"
             git push
+          fi
