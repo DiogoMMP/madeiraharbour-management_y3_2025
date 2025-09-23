@@ -47,6 +47,6 @@ jobs:
           if git diff --staged --quiet; then
             echo "No changes to commit"
           else
-            git commit -m "Update burndown chart - $(date -d 'TZ=\"Europe/Lisbon\" now' '+%Y-%m-%d %H:%M')"
+            git commit -m "Update burndown chart"
             git push
           fi
