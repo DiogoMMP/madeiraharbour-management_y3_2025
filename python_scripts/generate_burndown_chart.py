@@ -5,7 +5,7 @@ import matplotlib.dates as mdates
 from datetime import datetime, timedelta
 
 # Configurations
-GITHUB_TOKEN = os.environ["MY_GITHUB_TOKEN"]
+GITHUB_TOKEN = os.environ["GITHUB_TOKEN"]
 OWNER = "Departamento-de-Engenharia-Informatica"
 REPO = "LEI-SEM5-PI-2025-26-3DI-01"
 
