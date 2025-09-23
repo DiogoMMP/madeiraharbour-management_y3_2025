@@ -14,7 +14,7 @@ WIKI_FOLDER = os.environ.get("WIKI_FOLDER", "wiki")  # default 'wiki'
 def generate_daily():
     # Read the Template
     with open(input_file, "r", encoding="utf-8") as f:
-        template_content = f.read()
+        template_content = f"# Daily Meeting - {today}\n\n" + template_content
 
     # Wiki Path
     output_path = os.path.join(WIKI_FOLDER, output_file)
