@@ -5,7 +5,7 @@ import matplotlib.dates as mdates
 from datetime import datetime, timedelta
 
 # Configurations
-GITHUB_TOKEN = os.environ["GITHUB_TOKEN"]
+GITHUB_TOKEN = os.environ["MY_GITHUB_TOKEN"]
 OWNER = "Departamento-de-Engenharia-Informatica"
 REPO = "LEI-SEM5-PI-2025-26-3DI-01"
 
@@ -29,7 +29,6 @@ def read_sprint_info(filename):
     return sprint_name, start_date, end_date
 
 def fetch_issues(owner, repo):
-    """Search all issues in the repository"""
     issues = []
     page = 1
     while True:
@@ -45,109 +44,31 @@ def fetch_issues(owner, repo):
         page += 1
     return issues
 
-def filter_sprint_issues(issues, start_date, end_date, sprint_name):
-    """
-    Filter issues relevant to the sprint based on:
-        1. Milestone corresponding to the sprint
-        2. Issues created before or during the sprint
-        3. Issues that were open at the start of the sprint or were closed during it
-    """
-    sprint_issues = []
+def has_recent_activity(issues, hours=24):
+    """Check if there were issues closed in the last X hours"""
+    from datetime import timezone
+    cutoff_time = datetime.now(timezone.utc) - timedelta(hours=hours)
 
     for issue in issues:
-        # Skip pull requests (GitHub API returns PRs along with issues)
-        if 'pull_request' in issue:
-            continue
-
-        created_date = datetime.fromisoformat(issue["created_at"].replace("Z", "+00:00")).date()
-
-        # Criterion 1: Check if there is a sprint milestone
-        has_sprint_milestone = False
-        if issue.get("milestone") and issue["milestone"].get("title"):
-            milestone_title = issue["milestone"]["title"].lower()
-            sprint_name_lower = sprint_name.lower()
-            if sprint_name_lower in milestone_title or milestone_title in sprint_name_lower:
-                has_sprint_milestone = True
-
-        # Criterion 2: Issues that existed at the start of the sprint or were created during it
-        is_in_sprint_period = created_date <= end_date
-
-        # If there is a sprint milestone, include it automatically
-        if has_sprint_milestone:
-            sprint_issues.append(issue)
-        # Otherwise, apply stricter filters
-        elif is_in_sprint_period:
-            # Issue created before the sprint - only include if it was still open at the start
-            if created_date < start_date:
-                if issue.get("closed_at"):
-                    closed_date = datetime.fromisoformat(issue["closed_at"].replace("Z", "+00:00")).date()
-                    # If it was closed before the sprint, do not include it.
-                    if closed_date < start_date:
-                        continue
-                sprint_issues.append(issue)
-            # Issue created during the sprint
-            elif start_date <= created_date <= end_date:
-                sprint_issues.append(issue)
-
-    return sprint_issues
-
-def calculate_sprint_scope(sprint_issues, start_date):
-    """
-    Calculates the initial scope of the sprint (issues that existed at the beginning)
-    """
-    initial_scope = 0
-    scope_issues = []
-
-    for issue in sprint_issues:
-        created_date = datetime.fromisoformat(issue["created_at"].replace("Z", "+00:00")).date()
-
-        # Issues that existed at the start of the sprint
-        if created_date < start_date:
-            # Check that it was not closed before the sprint
-            if issue.get("closed_at"):
-                closed_date = datetime.fromisoformat(issue["closed_at"].replace("Z", "+00:00")).date()
-                if closed_date >= start_date:  # Closed during or after the sprint
-                    initial_scope += 1
-                    scope_issues.append(issue)
-            else:  # Issue still open
-                initial_scope += 1
-                scope_issues.append(issue)
-        # Issues created on the first day of the sprint also count towards the initial scope.
-        elif created_date == start_date:
-            initial_scope += 1
-            scope_issues.append(issue)
-
-    return initial_scope, scope_issues
-
-def process_burndown(sprint_issues, start_date, end_date):
-    """
-    Processes data for the burndown chart
-    Returns closing dates and initial scope
-    """
-    initial_scope, scope_issues = calculate_sprint_scope(sprint_issues, start_date)
-
-    # Collect closing dates for scope issues + issues added during sprint
-    closed_dates = []
-    added_during_sprint = []  # Issues added during the sprint
-
-    for issue in sprint_issues:
-        created_date = datetime.fromisoformat(issue["created_at"].replace("Z", "+00:00")).date()
-
         if issue.get("closed_at"):
-            closed_date = datetime.fromisoformat(issue["closed_at"].replace("Z", "+00:00")).date()
+            closed_time = datetime.fromisoformat(issue["closed_at"].replace("Z", "+00:00"))
+            if closed_time >= cutoff_time:
+                return True
+    return False
 
-            # If it was closed during the sprint
-            if start_date <= closed_date <= end_date:
-                closed_dates.append(closed_date)
+def process_burndown(issues):
+    """Returns lists of dates and number of remaining issues"""
+    total = len(issues)
 
-        # Issues added during the sprint (except for the first day)
-        if start_date < created_date <= end_date:
-            added_during_sprint.append((created_date, issue))
+    # Register created and closing dates
+    closed_dates = []
+    for i in issues:
+        if i.get("closed_at"):
+            closed_dates.append(datetime.fromisoformat(i["closed_at"].replace("Z", "+00:00")).date())
 
     closed_dates.sort()
-    added_during_sprint.sort(key=lambda x: x[0])
 
-    return closed_dates, added_during_sprint, initial_scope
+    return closed_dates, total
 
 def generate_workdays(start, end):
     """Generates a list of working days between start and end"""
@@ -159,44 +80,28 @@ def generate_workdays(start, end):
         current += timedelta(days=1)
     return days
 
-def plot_and_save(closed_dates, added_during_sprint, initial_scope, sprint_name, start_date, end_date, out_dir, out_file):
+def plot_and_save(dates_closed, total, sprint_name, start_date, end_date, out_dir, out_file):
     os.makedirs(out_dir, exist_ok=True)
 
-    # Generate all days of the sprint
-    all_days = [start_date + timedelta(days=i) for i in range((end_date - start_date).days + 1)]
-
-    # --- Ideal line ---
+    # --- Ideal Line ---
     workdays = generate_workdays(start_date, end_date)
+    all_days = [start_date + timedelta(days=i) for i in range((end_date - start_date).days + 1)]
     ideal_y = []
-
-    if workdays:
-        daily_burn_rate = initial_scope / len(workdays)
-        remaining_ideal = initial_scope
-
-        for day in all_days:
-            if day.weekday() < 5:  # workday
-                remaining_ideal = max(0, remaining_ideal - daily_burn_rate)
-            ideal_y.append(remaining_ideal)
-    else:
-        ideal_y = [initial_scope] * len(all_days)
-
-    # --- Actual line ---
-    actual_y = []
-    remaining_actual = initial_scope
-    closed_idx = 0
-    added_idx = 0
-
+    remaining = total
+    decrement = total / len(workdays) if workdays else 0
     for day in all_days:
-        # Add issues created on this day
-        while added_idx < len(added_during_sprint) and added_during_sprint[added_idx][0] == day:
-            remaining_actual += 1  # Scope increases
-            added_idx += 1
+        if day.weekday() < 5:  # dia útil
+            remaining -= decrement
+        ideal_y.append(remaining)
 
-        # Remove issues closed on this day
-        while closed_idx < len(closed_dates) and closed_dates[closed_idx] == day:
-            remaining_actual = max(0, remaining_actual - 1)
-            closed_idx += 1
-
+    # --- Actual Line ---
+    actual_y = []
+    remaining_actual = total
+    idx = 0
+    for day in all_days:
+        while idx < len(dates_closed) and dates_closed[idx] <= day:
+            remaining_actual -= 1
+            idx += 1
         actual_y.append(remaining_actual)
 
     # --- Plot ---
@@ -204,10 +109,7 @@ def plot_and_save(closed_dates, added_during_sprint, initial_scope, sprint_name,
     plt.plot(all_days, ideal_y, "k--", linewidth=2, label="Ideal")
     plt.plot(all_days, actual_y, "b-", marker="o", linewidth=2, markersize=4, label="Actual")
 
-    # Add horizontal line in initial scope
-    plt.axhline(y=initial_scope, color='gray', linestyle=':', alpha=0.7, label=f'Initial Scope ({initial_scope} issues)')
-
-    plt.title(f"Burndown Chart - {sprint_name}\nInitial Scope: {initial_scope} issues", fontsize=14, fontweight='bold')
+    plt.title(f"Burndown Chart - {sprint_name}\nInitial Scope: {total} issues", fontsize=14, fontweight='bold')
     plt.xlabel("Date", fontsize=12)
     plt.ylabel("Remaining Issues", fontsize=12)
     plt.grid(True, alpha=0.3)
@@ -222,32 +124,28 @@ def plot_and_save(closed_dates, added_during_sprint, initial_scope, sprint_name,
     plt.ylim(bottom=0)
 
     # Add extra information
-    final_remaining = actual_y[-1] if actual_y else initial_scope
-    completion_rate = ((initial_scope - final_remaining) / initial_scope * 100) if initial_scope > 0 else 0
+    final_remaining = actual_y[-1] if actual_y else total
+    completion_rate = ((total - final_remaining) / total * 100) if total > 0 else 0
 
     info_text = f"Completion Rate: {completion_rate:.1f}%\nRemaining Issues: {final_remaining}"
-    plt.text(0.02, 0.98, info_text, transform=plt.gca().transAxes,
-             verticalalignment='top', bbox=dict(boxstyle='round', facecolor='wheat', alpha=0.8))
+    plt.text(0.02, 0.02, info_text, transform=plt.gca().transAxes,
+             verticalalignment='bottom', bbox=dict(boxstyle='round', facecolor='wheat', alpha=0.8))
 
     out_path = os.path.join(out_dir, out_file)
     plt.savefig(out_path, bbox_inches="tight", dpi=300)
     plt.close()
 
 if __name__ == "__main__":
-    try:
-        sprint_name, start_date, end_date = read_sprint_info(SPRINT_FILE)
+    sprint_name, start_date, end_date = read_sprint_info(SPRINT_FILE)
 
-        OUTPUT_DIR = os.path.join(OUTPUT_DIR, "docs", sprint_name.replace(" ", "_").replace("\uFEFF", "").strip())
-        OUTPUT_FILE = OUTPUT_FILE + sprint_name.replace(" ", "_").replace("\uFEFF", "").lower() + ".png"
+    OUTPUT_DIR = os.path.join(OUTPUT_DIR, "docs", sprint_name.replace(" ", "_").replace("\uFEFF", "").strip())
+    OUTPUT_FILE = OUTPUT_FILE + sprint_name.replace(" ", "_").replace("\uFEFF", "").lower() + ".png"
 
-        all_issues = fetch_issues(OWNER, REPO)
+    issues = fetch_issues(OWNER, REPO)
 
-        sprint_issues = filter_sprint_issues(all_issues, start_date, end_date, sprint_name)
+    # Check for recent activity (last 24 hours)
+    if not has_recent_activity(issues, hours=24):
+        exit(0)
 
-        closed_dates, added_during_sprint, initial_scope = process_burndown(sprint_issues, start_date, end_date)
-
-        plot_and_save(closed_dates, added_during_sprint, initial_scope, sprint_name, start_date, end_date, OUTPUT_DIR, OUTPUT_FILE)
-
-    except Exception as e:
-        print(f"Error generating burndown chart: {e}")
-        raise
+    dates_closed, total = process_burndown(issues)
+    plot_and_save(dates_closed, total, sprint_name, start_date, end_date, OUTPUT_DIR, OUTPUT_FILE)
