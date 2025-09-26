@@ -1,27 +1,23 @@
 @startuml APRAM - Portos da Madeira
+hide circle
 
 class PortAuthority {
-    + info
-    + authorityPolicies
+
 }
 
 class LogisticOperator {
-    + info
+
 }
 
 class ShippingAgent {
-    + info
-}
-
-class Representative {
 
 }
 
-class Warehouse {
+class ShippingAgentRepresentative {
 
 }
 
-class Yard {
+class StorageArea {
 
 }
 
@@ -30,83 +26,70 @@ class Dock {
 }
 
 class Vessel {
-    + cargo
-    + volume
-    + IMO
-    + size
-    + category?
+
 }
 
 class VesselType {
-    + maxRows
-    + maxBays
-    + maxTiers
-    + maxTEU
+
 }
 
-class Truck {
-    + operationalWindow
-    + operationalCapacity
-    + currentStatus
-    + staffRequirements
-    + setupTime
+class PhysicalResources {
+
 }
 
-class Crane {
-    + operationalWindow
-    + operationalCapacity
-    + currentStatus
-    + staffRequirements
-    + setupTime
-}
+class VesselVisitNotification {
 
-class VesselVisit {
-    + ETA
-    + ETD
-    + cargoType
-    + volume
-    + dockAssignment
-    + crewInfo
-    + type
-}
-
-class Container {
-    + size
-    + bay
-    + row
-    + tier
-    + identifier
-}
-
-class Cargo {
-    + type
-    + number
-    + contents
 }
 
 class CargoManifest {
-    + type
+
 }
 
-class HumanResource {
-    + operationalWindow
-    + qualification
-    + status
+class CrewManifest {
+
+}
+
+class Staff {
+
+}
+
+class Qualification {
+
 }
 
 'LogisticOperator -> x
-LogisticOperator "1" --> "1..*" Truck : manages
-LogisticOperator "1" --> "1..*" Crane : manages
+LogisticOperator "1" --> "1..*" PhysicalResources : manages
+LogisticOperator "1" --> "1..*" Staff : manages
 
-'VesselVisit -> x
-VesselVisit "1..*" --> "1" PortAuthority: authorised
-VesselVisit "1..*" --> "1" ShippingAgent: submited
-VesselVisit "1" --> "0..2" CargoManifest: contains
-VesselVisit "1" --> "1" Vessel: refers to
+'Dock -> x
+Dock "1" --> "*" VesselType: berth
+
+'VesselVisitNotification -> x
+VesselVisitNotification "1..*" --> "1" PortAuthority: authorised
+VesselVisitNotification "1..*" --> "1" ShippingAgentRepresentative: submited
+VesselVisitNotification "1" --> "0..1" CargoManifest: declares loading
+VesselVisitNotification "1" --> "0..1" CargoManifest: declares unloading
+VesselVisitNotification "*" --> "1" Vessel: refers to
+VesselVisitNotification "1" --> "0..1" CrewManifest: declares
 
 'Vessel -> x
-Vessel "1" --> "1" VesselType: has
+Vessel "*" --> "1" VesselType: type
+Vessel "1" --> "1" Dock: to assign
 
+'ShippingAgent -> x
+ShippingAgent "1" --> "*" ShippingAgentRepresentative: represented
+ShippingAgent "1" --> "*" Vessel: owns
+
+'Staff -> x
+Staff "*" -> "*" Qualification: qualified
+Staff "1" --> "1" PhysicalResources: assigned
+
+'StorageArea -> x
+StorageArea "*" --> "*" Dock: serves
+
+'PhysicalResources -> x
+PhysicalResources "*" --> "1" Dock: assigned
+PhysicalResources "*" --> "1" StorageArea: assigned
 
 
 @enduml
