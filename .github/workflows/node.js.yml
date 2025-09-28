@@ -21,6 +21,12 @@ jobs:
 
     steps:
     - uses: actions/checkout@v4
+    - name: Check for package.json
+      run: |
+        if [ ! -f package.json ]; then
+          echo "No package.json found, skipping Node.js steps."
+          exit 0
+        fi
     - name: Use Node.js ${{ matrix.node-version }}
       uses: actions/setup-node@v4
       with:
