@@ -1,23 +1,23 @@
 @startuml APRAM - Portos da Madeira
 hide circle
 
-class PortAuthority {
+class PortAuthority{
 
 }
 
-class LogisticOperator {
+class LogisticOperator{
 
 }
 
-class ShippingAgent {
+class ShippingAgent{
 
 }
 
-class ShippingAgentRepresentative {
+class ShippingAgentRepresentative{
 
 }
 
-class StorageArea {
+class StorageArea{
 
 }
 
@@ -33,7 +33,7 @@ class VesselType {
 
 }
 
-class PhysicalResources {
+class PhysicalResource {
 
 }
 
@@ -49,13 +49,26 @@ class CrewManifest {
 
 }
 
+class CrewMember {
+
+}
+
 class Staff {
 
 }
 
-class Qualification {
+class Qualification{
 
 }
+
+class Container {
+
+}
+
+
+'PortAuthority -> x
+PortAuthority "1" --> "*" StorageArea: manage
+PortAuthority "1" --> "*" Dock: manage
 
 'LogisticOperator -> x
 LogisticOperator "1" --> "1..*" PhysicalResources : manages
@@ -75,21 +88,25 @@ VesselVisitNotification "1" --> "0..1" CrewManifest: declares
 'Vessel -> x
 Vessel "*" --> "1" VesselType: type
 Vessel "1" --> "1" Dock: to assign
+Vessel "1" --> "1..*" Container: holds
 
 'ShippingAgent -> x
 ShippingAgent "1" --> "*" ShippingAgentRepresentative: represented
 ShippingAgent "1" --> "*" Vessel: owns
 
 'Staff -> x
-Staff "*" -> "*" Qualification: qualified
-Staff "1" --> "1" PhysicalResources: assigned
+Staff "1" -> "1..*" Qualification: qualifications
+Staff "1" --> "1" PhysicalResource: assigned
+
+'PhysicalResource -> x
+PhysicalResource "*" --> "0..1" Dock: assigned
+PhysicalResource "*" --> "0..1" StorageArea: assigned
+PhysicalResource "1" --> "1..*" Qualification: requires
+
+'CrewManifest -> x
+CrewManifest "1" --> "1..*" CrewMember: includes
 
 'StorageArea -> x
-StorageArea "*" --> "*" Dock: serves
-
-'PhysicalResources -> x
-PhysicalResources "*" --> "1" Dock: assigned
-PhysicalResources "*" --> "1" StorageArea: assigned
-
+StorageArea "1" --> "*" Dock: serves
 
 @enduml

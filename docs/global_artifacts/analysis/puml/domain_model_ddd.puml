@@ -1,0 +1,328 @@
+@startuml APRAM - Portos da Madeira
+
+'==== Entities ====
+
+class PortAuthority <<Entity>>{
+
+}
+
+class LogisticOperator <<Entity>>{
+
+}
+
+class ShippingAgent <<Entity>>{
+
+}
+
+class ShippingAgentRepresentative <<Entity>>{
+
+}
+
+class StorageArea <<Entity>>{
+
+}
+
+class Dock <<Entity>>{
+
+}
+
+class Vessel <<Entity>>{
+
+}
+
+class VesselType <<Entity>>{
+
+}
+
+class PhysicalResource <<Entity>>{
+
+}
+
+class VesselVisitNotification <<Entity>>{
+
+}
+
+class CargoManifest <<Entity>>{
+
+}
+
+class CrewManifest <<Entity>>{
+
+}
+
+class CrewMember <<Entity>> {
+
+}
+
+class Staff <<Entity>>{
+
+}
+
+class Qualification <<Entity>>{
+
+}
+
+class Container <<Entity>> {
+
+}
+
+
+'==== Value Objects ====
+
+class Name <<Value Object>> {
+
+}
+
+class Description <<Value Object>> {
+
+}
+
+class Capacity <<Value Object>> {
+
+}
+
+class OperationalConstraints <<Value Object>> {
+    + rows
+    + bays
+    + tiers
+}
+
+class IMO <<Value Object>> {
+
+}
+
+class DockId <<Value Object>> {
+
+}
+
+class DockName <<Value Object>> {
+
+}
+
+class Location <<Value Object>> {
+
+}
+
+class PhysicalCaracterists <<Value Object>> {
+    + length
+    + depth
+    + maxDraft
+}
+
+class StorageId <<Value Object>> {
+
+}
+
+class StorageType <<Value Object>> {
+    
+}
+
+class DockDistance <<Value Object>> {
+
+}
+
+class Ocupancy <<Value Objects>> {
+    
+}
+
+class ShippingAgentId <<Value Object>> {
+    
+}
+
+class Address <<Value Object>> {
+    
+}
+
+class TaxNumber <<Value Object>> {
+    
+}
+
+class CitizenId <<Value Object>> {
+    
+}
+
+class Nationality <<Value Object>> {
+    
+}
+
+class Email <<Value Object>> {
+    
+}
+
+class PhoneNumber <<Value Object>> {
+    
+}
+
+class Date <<Value Object>> {
+    
+}
+
+class Reason <<Value Object>> {
+    
+}
+
+class PortAuthorityId <<Value Object>> {
+    
+}
+
+class Timestamp <<Value Object>> {
+    
+}
+
+class Loading <<Value Object>> {
+    
+}
+
+class Unloading <<Value Object>> {
+    
+}
+
+class ContainerId <<Value Object>> {
+    
+}
+
+class Cargo <<Value Object>> {
+    
+}
+
+class VVNStatus <<Value Object>> {
+    
+}
+
+class StaffMemberId <<Value Object>> {
+    
+}
+
+class OperationalWindow <<Value Object>> {
+    
+}
+
+class StaffMemberStatus <<Value Object>> {
+    
+}
+
+class PhysicalResourceId <<Value Object>> {
+
+}
+
+class OperationalCapacity <<Value Object>> {
+
+}
+
+class PhysicalResourceStatus <<Value Object>> {
+
+}
+
+class SetupTime <<Value Object>> {
+
+}
+
+class QualificationId <<ValueObject>> {
+
+}
+
+' ==== Connections ====
+
+'PortAuthority -> x
+PortAuthority "1" --> "1" PortAuthorityId: portAuthorityId
+
+'LogisticOperator -> x
+LogisticOperator "1" --> "1..*" PhysicalResources : manages
+LogisticOperator "1" --> "1..*" Staff : manages
+
+'Dock -> x
+Dock "1" --> "*" VesselType: berth
+Dock "1" --> "1" DockId: dockId
+Dock "1" --> "1" DockName: dockName
+Dock "1" --> "1" Location: location
+Dock "1" --> "1" PhysicalCaracterists: physicalCaracterists
+Dock "1" --> "*" DockDistance: dockDistance
+
+'VesselVisitNotification -> x
+VesselVisitNotification "1..*" --> "1" ShippingAgentRepresentative: submited
+VesselVisitNotification "1" --> "0..2" CargoManifest: cargoManifest
+VesselVisitNotification "*" --> "1" Vessel: refers to
+VesselVisitNotification "1" --> "1" CrewManifest: declares
+VesselVisitNotification "1" --> "1" Date: date
+VesselVisitNotification "1" --> "1" PortAuthorityId: officerId
+VesselVisitNotification "1" --> "1" Timestamp: timestamp
+VesselVisitNotification "1" --> "1" Reason: reason
+VesselVisitNotification "1" --> "1" VVNStatus: status
+
+'Vessel -> x
+Vessel "*" --> "1" VesselType: type
+Vessel "1" --> "1" Dock: to assign
+Vessel "1" --> "1" Name: name
+Vessel "1" --> "1" IMO: imo
+Vessel "1" --> "1..*" Container: containers
+
+'VesselType -> x
+VesselType "1" --> "1" Name: name
+VesselType "1" --> "1" Description: description
+VesselType "1" --> "1" Capacity: capacity
+VesselType "1" --> "1" OperationalConstraints: operationalConstraints
+
+'ShippingAgent -> x
+ShippingAgent "1" --> "*" ShippingAgentRepresentative: represented
+ShippingAgent "1" --> "*" Vessel: owns
+ShippingAgent "1" --> "1" ShippingAgentId: shippingAgentId
+ShippingAgent "1" --> "*" Name: names
+ShippingAgent "1" --> "1" Address: address
+ShippingAgent "1" --> "1" TaxNumber: taxNumber
+
+'ShippingAgentRepresentative -> x
+ShippingAgentRepresentative "1" --> "1" Name: name
+ShippingAgentRepresentative "1" --> "1" CitizenId: citizenId
+ShippingAgentRepresentative "1" --> "1" Nationality: nationality
+ShippingAgentRepresentative "1" --> "1" Email: email
+ShippingAgentRepresentative "1" --> "1" PhoneNumber: phoneNumber
+
+'Staff -> x
+Staff "1" -> "1..*" Qualification: qualifications
+Staff "1" --> "1" PhysicalResource: assigned
+Staff "1" --> "1" StaffMemberId: staffMemberId
+Staff "1" --> "1" Name: name
+Staff "1" --> "1" Email: email
+Staff "1" --> "1" PhoneNumber: phoneNumber
+Staff "1" --> "1" OperationalWindow: operationalWindow
+Staff "1" --> "1" StaffMemberStatus: staffMemberStatus
+
+'StorageArea -> x
+StorageArea "1" --> "1" StorageId: storageId
+StorageArea "1" --> "1" StorageType: storageType
+StorageArea "1" --> "1" Capacity: capacity
+StorageArea "1" --> "1" Location: location
+StorageArea "1" --> "1" Ocupancy: ocupancy
+StorageArea "1" --> "*" DockDistance: dockDistances
+
+'PhysicalResource -> x
+PhysicalResource "*" --> "0..1" Dock: assigned
+PhysicalResource "*" --> "0..1" StorageArea: assigned
+PhysicalResource "1" --> "1" PhysicalResourceId: physicalResourceId
+PhysicalResource "1" --> "1" Description: description
+PhysicalResource "1" --> "1" OperationalCapacity: operationalCapacity
+PhysicalResource "1" --> "1..*" Qualification: qualifications
+PhysicalResource "1" --> "1" PhysicalResourceStatus: physicalResourceStatus
+PhysicalResource "1" --> "1" SetupTime: setupTime
+
+'CargoManifest -> x
+CargoManifest "1" --> "0..1" Loading: loading
+CargoManifest "1" --> "0..1" Unloading: unloading
+
+'Container -> x
+Container "1" --> "1" ContainerId: containerId
+Container "1" --> "1" Cargo: cargo
+
+'CrewManifest -> x
+CrewManifest "1" --> "1..*" CrewMember: crewMembers
+
+'Crewmember -> x
+CrewMember "1" --> "1" Name: name
+CrewMember "1" --> "1" CitizenId: citizenId
+CrewMember "1" --> "1" Nationality: nationality
+
+'Qualification -> x
+Qualification "1" --> "1" QualificationId: qualificationId
+Qualification "1" --> "1" Name: name
+
+@enduml
