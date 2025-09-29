@@ -367,9 +367,7 @@ package "VesselType " <<agregate>> {
     }
     
     ' ==== Connections ====
-    
-    'VesselType -> x
-    VesselType "1" --> "1" OperationalConstraints: operationalConstraints
+
 }
 
 package "Shared" <<agregate>> {
@@ -410,6 +408,12 @@ package "Shared" <<agregate>> {
 
     class PhoneNumber <<Value Object>> {
     
+    }
+
+    class OperationalConstraints <<Value Object>> {
+        + rows
+        + bays
+        + tiers
     }
 
 
@@ -454,6 +458,10 @@ package "Shared" <<agregate>> {
     'x -> PhoneNumber
     ShippingAgentRepresentative "1" --> "1" PhoneNumber: phoneNumber
     Staff "1" --> "1" PhoneNumber: phoneNumber
+
+    'x -> OperationalConstraints
+    VesselType "1" --> "1" OperationalConstraints: operationalConstraints
+    StorageArea "1" --> "1" OperationalConstraints: operationalConstraints
 }
 
 ' ==== Inter-Package Connections ====
