@@ -1,76 +1,159 @@
- # Glossary
+# GLOSSARY
 
 **TEA -> Terms, Expressions, and Acronyms**
 
-| **_TEA_ (EN)**                 | **_Description_ (EN)**                                                                                                                                                                                         |
-|:-------------------------------|:---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Address                        | The physical address of a customer.                                                                                                                                                                            |
-| Admin                          | A Admin who manages users.                                                                                                                                                                                     |
-| Category                       | The classification of a figure.                                                                                                                                                                                |
-| Category Name                  | Name by which the category is known.                                                                                                                                                                           |
-| Category Status                | Represents the current status of a category, active or inactive.                                                                                                                                               |
-| Category Description           | The description of the category, describes the scope or purpose of the category.                                                                                                                               |
-| Client                         | The same as Customer.                                                                                                                                                                                          |
-| Code of Figure                 | An identifier of figure.                                                                                                                                                                                       |
-| Configuration                  | Its the configuration of how something is planned in terms of real life scenarios. For example Model configuration is the specifications that a drone will follow and security measures its security measures. |
-| CRM                            | Acronym of "Customer Relationship Management".                                                                                                                                                                 |
-| CRM Collaborator               | A CRM Collaborator who manages customer interactions, show requests, and proposals.                                                                                                                            |
-| CRM Manager                    | A CRM Manager who formats the proposals templates, manages the client and changes the client status.                                                                                                           |
-| Customer                       | Customer is a enterprise, public entity, etc. Interacting with Shodrone.                                                                                                                                       |
-| Customer Feedback              | The feedback given by the customer after he accepts or rejects a proposal.                                                                                                                                     |
-| Customer Representative        | An employee or contact of a customer.                                                                                                                                                                          |
-| Customer Representative Status | Represents the current status of a customer representative, active or disable.                                                                                                                                 |
-| Customer Status                | Represents the current status of a customer, deleted, infringement, created.                                                                                                                                   |
-| Customer Type                  | Represents the type of a customer, regular or VIP.                                                                                                                                                             |
-| Date                           | Temporal reference used throughout the system to schedule, organize, and manage events such as show proposals, simulations, or drone availability.                                                             |
-| Description                    | A textual description of a show or figure.                                                                                                                                                                     |
-| Drone                          | A specific drone unit used in performances.                                                                                                                                                                    |
-| Drone Language                 | The language of the drone used too generate its programming.                                                                                                                                                   |
-| DroneLanguageValidate          | Validates the drone language.                                                                                                                                                                                  |
-| Drone Status                   | Defines the current operational status of a drone, active, in maintenance, removed from inventory and broken.                                                                                                  |
-| Drone Tech                     | A Drone Tech who manages drones and tests the figures and show.                                                                                                                                                |
-| DSL                            | Acronym for "Domain Specific Language".                                                                                                                                                                        |
-| DSL Description                | A high-level description in a Domain-Specific Language (DSL) for drone routines and figures.                                                                                                                   |
-| DSL Validate                   | Validates the DSL description.                                                                                                                                                                                 |
-| Duration                       | The duration of a show.                                                                                                                                                                                        |
-| Email                          | The email address for communication, if it's a Shodrone worker the domain will be @showdrone.com.                                                                                                              |
-| Exclusivity                    | Defines whether a figure or show is exclusive to a client, and the duration of the exclusivity.                                                                                                                |
-| Figure                         | A composition of drones performing a task.                                                                                                                                                                     |
-| Figure Status                  | Represents the current status of a figure, active or disable.                                                                                                                                                  |
-| Generate Show DSL              | The service for generating the show.                                                                                                                                                                           |
-| Insurance                      | The money to be spent for insurance of the show.                                                                                                                                                               |
-| Keyword                        | Short descriptive term associated with a figure, used to improve searchability and organization within the figure catalogue.                                                                                   |
-| Location                       | The place where the show will be realized, it will have a latitude and longitude.                                                                                                                              |
-| Maintenance                    | The maintenance history of a drone.                                                                                                                                                                            |
-| Maintenance Description        | The maintenance description, the description of the failure or problem.                                                                                                                                        |
-| Maintenance Type               | The type of Maintenance, preventive maintenance (it's scheduled) and repair (due to faults).                                                                                                                   |
-| Model                          | The specific type or model of a drone.                                                                                                                                                                         |
-| Name                           | The name of a person or entity.                                                                                                                                                                                |
-| Phone Number                   | A contact phone number for a representative or collaborator.                                                                                                                                                   |
-| Position                       | The job title or position of a representative within the costumer organization.                                                                                                                                |
-| Position Tolerance             | Represents the maximum allowed deviation (in meters) from the intended drone position.                                                                                                                         |
-| Proposal Delivery Info         | The Proposal sent to the customer for him to visualise.                                                                                                                                                        |
-| Proposal Delivery Info Code    | The code generated soo the customer can visualise the proposal.                                                                                                                                                |
-| Proposal Document Generator    | A service to generate the proposal file to be sent to the customer.                                                                                                                                            |
-| Removal Reason                 | The reason behind the removal of a drone from the inventory                                                                                                                                                    |
-| Safety Status                  | Indicates whether a drone model is considered Safe or Unsafe under specific environmental conditions.                                                                                                          |
-| Serial Number                  | A unique identifier for each drone.                                                                                                                                                                            |
-| Shodrone                       | The company that makes drone shows.                                                                                                                                                                            |
-| Show Description               | The description of a show, a document with the sequence of figures from the Shodrone’s catalogue and/or request of new figures.                                                                                |
-| Show Designer                  | A Show Designer who creates figures.                                                                                                                                                                           |
-| Show DSL Description           | The show configuration to be used for generating the show.                                                                                                                                                     |
-| Show Proposal                  | A proposal generated from a show request.                                                                                                                                                                      |
-| Show Proposal Document         | A predefined document format used to create and present a drone show proposal to a customer.                                                                                                                   |
-| Show Proposal Number           | The identity of a proposal so we can differentiate two proposals in case they are really similar.                                                                                                              |
-| Show Proposal Status           | Status of a proposal, accepted, ready to send, waiting for response, rejected, testing.                                                                                                                        |
-| Show Request                   | A customer’s request for a show.                                                                                                                                                                               |
-| Show Request Status            | Status of a request, created or accepted.                                                                                                                                                                      |
-| Time                           | Represents the duration of a figure, show, or exclusivity period.                                                                                                                                              |
-| Quantity of Drones             | Number of drones needed for a show.                                                                                                                                                                            |
-| User                           | The user of the several applications.                                                                                                                                                                          |
-| VAT                            | Acronym of "Value-Added Tax".                                                                                                                                                                                  |
-| VAT Number                     | A unique European VAT number for customer identification.                                                                                                                                                      |
-| Version                        | The figure version.                                                                                                                                                                                            |
-| Video                          | The video associated with the proposal containing a demonstration of the show.                                                                                                                                 |
-| Wind Speed                     | Represents wind speed values, used to determine the drone’s behaviour under different conditions.                                                                                                              |
-| Wind Tolerance                 | Represents the positional deviation tolerance of a drone based on wind speed.                                                                                                                                  |
+## A
+
+| **_TEA_ (EN)** | **_Description_ (EN)** |
+|:---------------|:-----------------------|
+|                |                        |
+
+## B
+
+| **_TEA_ (EN)** | **_Description_ (EN)** |
+|:---------------|:-----------------------|
+|                |                        |
+
+## C
+
+| **_TEA_ (EN)** | **_Description_ (EN)** |
+|:---------------|:-----------------------|
+|                |                        |
+
+## D
+
+| **_TEA_ (EN)** | **_Description_ (EN)** |
+|:---------------|:-----------------------|
+|                |                        |
+
+## E
+
+| **_TEA_ (EN)** | **_Description_ (EN)** |
+|:---------------|:-----------------------|
+|                |                        |
+
+## F
+
+| **_TEA_ (EN)** | **_Description_ (EN)** |
+|:---------------|:-----------------------|
+|                |                        |
+
+## G
+
+| **_TEA_ (EN)** | **_Description_ (EN)** |
+|:---------------|:-----------------------|
+|                |                        |
+
+## H
+
+| **_TEA_ (EN)** | **_Description_ (EN)** |
+|:---------------|:-----------------------|
+|                |                        |
+
+## I
+
+| **_TEA_ (EN)** | **_Description_ (EN)** |
+|:---------------|:-----------------------|
+|                |                        |
+
+## J
+
+| **_TEA_ (EN)** | **_Description_ (EN)** |
+|:---------------|:-----------------------|
+|                |                        |
+
+## K
+
+| **_TEA_ (EN)** | **_Description_ (EN)** |
+|:---------------|:-----------------------|
+|                |                        |
+
+## L
+
+| **_TEA_ (EN)** | **_Description_ (EN)** |
+|:---------------|:-----------------------|
+|                |                        |
+
+## M
+
+| **_TEA_ (EN)** | **_Description_ (EN)** |
+|:---------------|:-----------------------|
+|                |                        |
+
+## N
+
+| **_TEA_ (EN)** | **_Description_ (EN)** |
+|:---------------|:-----------------------|
+|                |                        |
+
+## O
+
+| **_TEA_ (EN)** | **_Description_ (EN)** |
+|:---------------|:-----------------------|
+|                |                        |
+
+## P
+
+| **_TEA_ (EN)** | **_Description_ (EN)** |
+|:---------------|:-----------------------|
+|                |                        |
+
+## Q
+
+| **_TEA_ (EN)** | **_Description_ (EN)** |
+|:---------------|:-----------------------|
+|                |                        |
+
+## R
+
+| **_TEA_ (EN)** | **_Description_ (EN)** |
+|:---------------|:-----------------------|
+|                |                        |
+
+## S
+
+| **_TEA_ (EN)** | **_Description_ (EN)** |
+|:---------------|:-----------------------|
+|                |                        |
+
+## T
+
+| **_TEA_ (EN)** | **_Description_ (EN)** |
+|:---------------|:-----------------------|
+|                |                        |
+
+## U
+
+| **_TEA_ (EN)** | **_Description_ (EN)** |
+|:---------------|:-----------------------|
+|                |                        |
+
+## V
+
+| **_TEA_ (EN)** | **_Description_ (EN)** |
+|:---------------|:-----------------------|
+|                |                        |
+
+## W
+
+| **_TEA_ (EN)** | **_Description_ (EN)** |
+|:---------------|:-----------------------|
+|                |                        |
+
+## X
+
+| **_TEA_ (EN)** | **_Description_ (EN)** |
+|:---------------|:-----------------------|
+|                |                        |
+
+## Y
+
+| **_TEA_ (EN)** | **_Description_ (EN)** |
+|:---------------|:-----------------------|
+|                |                        |
+
+## Z
+
+| **_TEA_ (EN)** | **_Description_ (EN)** |
+|:---------------|:-----------------------|
+|                |                        |
