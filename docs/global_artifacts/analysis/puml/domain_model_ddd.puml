@@ -1,8 +1,7 @@
 @startuml
 
-'==== Entities ====
-
 package "VesselVisitNotification " <<agregate>> {
+    
     '==== Entities ====
 
     class VesselVisitNotification <<Entity>> <<root>>{
@@ -21,6 +20,7 @@ package "VesselVisitNotification " <<agregate>> {
 
     }
 
+
     '==== Value Objects ====
 
     class Date <<Value Object>> {
@@ -28,10 +28,6 @@ package "VesselVisitNotification " <<agregate>> {
     }
 
     class Reason <<Value Object>> {
-    
-    }
-
-    class PortAuthorityId <<Value Object>> {
     
     }
 
@@ -50,10 +46,13 @@ package "VesselVisitNotification " <<agregate>> {
     class VVNStatus <<Value Object>> {
     
     }
+
+
     ' ==== Connections ====
 
     'CrewManifest -> x
     CrewManifest "1" --> "1..*" CrewMember: crewMembers
+    
     'VesselVisitNotification -> x
     VesselVisitNotification "1" --> "0..2" CargoManifest: cargoManifest
     VesselVisitNotification "1" --> "1" CrewManifest: declares
@@ -61,43 +60,58 @@ package "VesselVisitNotification " <<agregate>> {
     VesselVisitNotification "1" --> "1" Timestamp: timestamp
     VesselVisitNotification "1" --> "1" Reason: reason
     VesselVisitNotification "1" --> "1" VVNStatus: status
+    
     'CargoManifest -> x
     CargoManifest "1" --> "0..1" Loading: loading
     CargoManifest "1" --> "0..1" Unloading: unloading
 }
 
 package "PortAuthority " <<agregate>> {
+    
     '==== Entities ====
+    
     class PortAuthority <<Entity>> <<root>>{
+
+    }
+    
+
+    '==== Value Objects ====
+
+    class PortAuthorityId <<Value Object>> {
+    
+    }
+
+
+    ' ==== Connections ====
+    
+    'PortAuthority -> x
+    PortAuthority "1" --> "1" PortAuthorityId: portAuthorityId
+}
+
+package "LogisticOperator " <<agregate>> {
+    
+    '==== Entities ====
+    
+    class LogisticOperator <<Entity>> <<root>>{
 
     }
     
     '==== Value Objects ====
 
-    ' ==== Connections ====
-    'PortAuthority -> x
-    PortAuthority "1" --> "1" PortAuthorityId: portAuthorityId
-
-    'VesselVisitNotification -> x
-    VesselVisitNotification "1" --> "1" PortAuthority: officerID
-}
-
-package "LogisticOperator " <<agregate>> {
-    '==== Entities ====
-    class LogisticOperator <<Entity>> <<root>>{
-
-    }
-    '==== Value Objects ====
-
+    
     ' ==== Connections ====
 
 }
 
 package "Dock " <<agregate>> {
+    
     '==== Entities ====
+    
     class Dock <<Entity>> <<root>>{
 
     }
+    
+    
     '==== Value Objects ====
 
     class DockId <<Value Object>> {
@@ -114,21 +128,19 @@ package "Dock " <<agregate>> {
         + maxDraft
     }
 
+
     ' ==== Connections ====
+
     'Dock -> x
     Dock "1" --> "1" DockId: dockId
     Dock "1" --> "1" DockName: dockName
     Dock "1" --> "1" PhysicalCaracterists: physicalCaracterists
-
-    'Vessel -> x
-    Vessel "1" --> "1" Dock: to assign
-
-    'PhysicalResource -> x
-    PhysicalResource "*" --> "0..1" Dock: assigned
 }
 
 package "ShippingAgent " <<agregate>> {
+    
     '==== Entities ====
+    
     class ShippingAgent <<Entity>> <<root>>{
 
     }
@@ -136,6 +148,8 @@ package "ShippingAgent " <<agregate>> {
     class ShippingAgentRepresentative <<Entity>>{
 
     }
+    
+    
     '==== Value Objects ====
 
     class ShippingAgentId <<Value Object>> {
@@ -149,6 +163,8 @@ package "ShippingAgent " <<agregate>> {
     class TaxNumber <<Value Object>> {
     
     }
+    
+    
     ' ==== Connections ====
 
     'ShippingAgent -> x
@@ -157,16 +173,18 @@ package "ShippingAgent " <<agregate>> {
     ShippingAgent "1" --> "1" Address: address
     ShippingAgent "1" --> "1" TaxNumber: taxNumber
 
-    'ShippingAgentRepresentative -> x
-    VesselVisitNotification "1..*" --> "1" ShippingAgentRepresentative: submited
-
 }
 
+
 package "StorageArea " <<agregate>> {
+    
     '==== Entities ====
+    
     class StorageArea <<Entity>> <<root>>{
 
     }
+    
+    
     '==== Value Objects ====
 
     class StorageId <<Value Object>> {
@@ -181,43 +199,48 @@ package "StorageArea " <<agregate>> {
     
     }
 
+    
     ' ==== Connections ====
+    
     'StorageArea -> x
     StorageArea "1" --> "1" StorageId: storageId
     StorageArea "1" --> "1" StorageType: storageType
     StorageArea "1" --> "1" Occupancy: occupancy
-
-    'PhysicalResource -> x
-    PhysicalResource "*" --> "0..1" StorageArea: assigned
 }
 
 package "Qualification " <<agregate>>{
+    
     '=== Entities ====
-    class Qualification <<Entity>>{
+    
+    class Qualification <<Entity>> <<root>>{
 
     }
 
+    
     '==== Value Objects ====
 
     class QualificationId <<ValueObject>> {
 
     }
 
+    
     '==== Connections ====
-    'Staff -> x
-    Staff "1" -> "1..*" Qualification: qualifications
+    
     'Qualification -> x
     Qualification "1" --> "1" QualificationId: qualificationId
-    'PhysicalResource -> x
-    PhysicalResource "1" --> "1..*" Qualification: qualifications
 }
 
 package "Staff " <<agregate>> {
+    
     '==== Entities ====
+    
     class Staff <<Entity>> <<root>>{
 
     }
+    
+    
     '==== Value Objects ====
+    
     class StaffMemberId <<Value Object>> {
     
     }
@@ -229,22 +252,25 @@ package "Staff " <<agregate>> {
     class StaffMemberStatus <<Value Object>> {
     
     }
+    
+    
     ' ==== Connections ====
 
     'Staff -> x
     Staff "1" --> "1" StaffMemberId: staffMemberId
     Staff "1" --> "1" OperationalWindow: operationalWindow
     Staff "1" --> "1" StaffMemberStatus: staffMemberStatus
-
-    'LogisticOperator -> x
-    LogisticOperator "1" --> "1..*" Staff : manages
 }
 
 package "PhysicalResource " <<agregate>> {
+    
     '==== Entities ====
+    
     class PhysicalResource <<Entity>> <<root>>{
 
     }
+    
+    
     '==== Value Objects ====
 
     class PhysicalResourceId <<Value Object>> {
@@ -262,6 +288,8 @@ package "PhysicalResource " <<agregate>> {
     class SetupTime <<Value Object>> {
 
     }
+    
+    
     ' ==== Connections ====
 
     'PhysicalResource -> x
@@ -269,16 +297,12 @@ package "PhysicalResource " <<agregate>> {
     PhysicalResource "1" --> "1" OperationalCapacity: operationalCapacity
     PhysicalResource "1" --> "1" PhysicalResourceStatus: physicalResourceStatus
     PhysicalResource "1" --> "1" SetupTime: setupTime
-
-    'LogisticOperator -> x
-    LogisticOperator "1" --> "1..*" PhysicalResource : manages
-
-    'Staff -> x    
-    Staff "1" --> "1" PhysicalResource: assigned
 }
 
 package "Vessel " <<agregate>> {
+    
     '==== Entities ====
+    
     class Vessel <<Entity>> <<root>>{
 
     }
@@ -286,6 +310,8 @@ package "Vessel " <<agregate>> {
     class Container <<Entity>> {
 
     }
+    
+    
     '==== Value Objects ====
     
     class IMO <<Value Object>> {
@@ -300,6 +326,7 @@ package "Vessel " <<agregate>> {
     
     }
 
+    
     ' ==== Connections ====
 
     'Vessel -> x
@@ -307,24 +334,20 @@ package "Vessel " <<agregate>> {
     Vessel "1" --> "1..*" Container: containers
     Vessel "1" --> "1" Name: name
     
-    'VesselVisitNotification -> x
-    VesselVisitNotification "*" --> "1" Vessel: refers to
-
-    'ShippingAgent -> x
-    ShippingAgent "1" --> "*" Vessel: owns
-
-
     'Container -> x
     Container "1" --> "1" ContainerId: containerId
     Container "1" --> "1" Cargo: cargo
 }
 
 package "VesselType " <<agregate>> {
+    
     '==== Entities ====
+    
     class VesselType <<Entity>> <<root>>{
 
     }
 
+    
     '==== Value Objects ====
 
     class OperationalConstraints <<Value Object>> {
@@ -332,20 +355,17 @@ package "VesselType " <<agregate>> {
         + bays
         + tiers
     }
+    
     ' ==== Connections ====
+    
     'VesselType -> x
     VesselType "1" --> "1" OperationalConstraints: operationalConstraints
-
-    'Vessel -> x
-    Vessel "*" --> "1" VesselType: type
-
-    'Dock -> x
-    Dock "1" --> "*" VesselType: berth
-    
-    
 }
 
 package "Shared" <<agregate>> {
+    
+    ' ==== Value Objects ====
+
     class Name <<Value Object>> {
 
     }
@@ -382,10 +402,11 @@ package "Shared" <<agregate>> {
     
     }
 
+
     ' ==== Connections ====
 
     'x -> Name
-    CrewMember "1" --> "1" Name: name
+    CrewMember "1" ---> "1" Name: name
     ShippingAgentRepresentative "1" --> "1" Name: name
     ShippingAgent "1" --> "*" Name: names
     Qualification "1" --> "1" Name: name
@@ -393,9 +414,8 @@ package "Shared" <<agregate>> {
     VesselType "1" --> "1" Name: name
 
     'x -> Description
-    PhysicalResource "1" --> "1" Description: description
+    PhysicalResource "1" ----> "1" Description: description
     VesselType "1" --> "1" Description: description
-    PhysicalResource "1" --> "1" Description: description
 
     'x -> Capacity
     StorageArea "1" --> "1" Capacity: capacity
@@ -425,5 +445,37 @@ package "Shared" <<agregate>> {
     ShippingAgentRepresentative "1" --> "1" PhoneNumber: phoneNumber
     Staff "1" --> "1" PhoneNumber: phoneNumber
 }
+
+' ==== Inter-Package Connections ====
+
+'VesselVisitNotification -> x
+VesselVisitNotification "1" --> "1" PortAuthority: officer
+VesselVisitNotification "1..*" --> "1" ShippingAgentRepresentative: submited
+VesselVisitNotification "*" --> "1" Vessel: refers to
+
+'Vessel -> x
+Vessel "1" --> "1" Dock: to assign
+Vessel "*" --> "1" VesselType: type
+
+'PhysicalResource -> x
+PhysicalResource "*" --> "0..1" Dock: assigned
+PhysicalResource "*" --> "0..1" StorageArea: assigned
+PhysicalResource "1" --> "1..*" Qualification: qualifications
+
+'Staff -> x
+Staff "1" --> "1..*" Qualification: qualifications
+Staff "1" --> "1" PhysicalResource: assigned
+
+'LogisticOperator -> x
+LogisticOperator "1" --> "1..*" Staff : manages
+
+'LogisticOperator -> x
+LogisticOperator "1" --> "1..*" PhysicalResource : manages
+
+'ShippingAgent -> x
+ShippingAgent "1" --> "*" Vessel: owns
+
+'Dock -> x
+Dock "1" --> "*" VesselType: berth
 
 @enduml
