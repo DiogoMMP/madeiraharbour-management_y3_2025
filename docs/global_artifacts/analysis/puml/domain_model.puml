@@ -71,8 +71,8 @@ PortAuthority "1" --> "*" StorageArea: manage
 PortAuthority "1" --> "*" Dock: manage
 
 'LogisticOperator -> x
-LogisticOperator "1" --> "1..*" PhysicalResources : manages
-LogisticOperator "1" --> "1..*" Staff : manages
+LogisticOperator "1" --> "*" PhysicalResources : manages
+LogisticOperator "1" --> "*" Staff : manages
 
 'Dock -> x
 Dock "1" --> "*" VesselType: berth
@@ -83,7 +83,7 @@ VesselVisitNotification "1..*" --> "1" ShippingAgentRepresentative: submited
 VesselVisitNotification "1" --> "0..1" CargoManifest: declares loading
 VesselVisitNotification "1" --> "0..1" CargoManifest: declares unloading
 VesselVisitNotification "*" --> "1" Vessel: refers to
-VesselVisitNotification "1" --> "0..1" CrewManifest: declares
+VesselVisitNotification "1" --> "1" CrewManifest: declares
 
 'Vessel -> x
 Vessel "*" --> "1" VesselType: type
@@ -96,7 +96,7 @@ ShippingAgent "1" --> "*" Vessel: owns
 
 'Staff -> x
 Staff "1" -> "1..*" Qualification: qualifications
-Staff "1" --> "1" PhysicalResource: assigned
+Staff "1" --> "0..1" PhysicalResource: assigned
 
 'PhysicalResource -> x
 PhysicalResource "*" --> "0..1" Dock: assigned
