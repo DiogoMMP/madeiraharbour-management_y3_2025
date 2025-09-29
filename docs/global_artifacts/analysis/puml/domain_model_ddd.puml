@@ -137,18 +137,29 @@ package "Dock " <<agregate>> {
     Dock "1" --> "1" PhysicalCaracterists: physicalCaracterists
 }
 
+package "ShippingAgentRepresentative " <<agregate>> {
+    
+    '==== Entities ====
+    
+    class ShippingAgentRepresentative <<Entity>> <<root>>{
+
+    }  
+    
+    '==== Value Objects ====
+    
+    ' ==== Connections ====
+
+    'ShippingAgentRepresentative -> x
+    
+}
+
 package "ShippingAgent " <<agregate>> {
     
     '==== Entities ====
     
     class ShippingAgent <<Entity>> <<root>>{
 
-    }
-
-    class ShippingAgentRepresentative <<Entity>>{
-
-    }
-    
+    }  
     
     '==== Value Objects ====
 
@@ -168,7 +179,6 @@ package "ShippingAgent " <<agregate>> {
     ' ==== Connections ====
 
     'ShippingAgent -> x
-    ShippingAgent "1" --> "*" ShippingAgentRepresentative: represented
     ShippingAgent "1" --> "1" ShippingAgentId: shippingAgentId
     ShippingAgent "1" --> "1" Address: address
     ShippingAgent "1" --> "1" TaxNumber: taxNumber
@@ -474,6 +484,7 @@ LogisticOperator "1" --> "1..*" PhysicalResource : manages
 
 'ShippingAgent -> x
 ShippingAgent "1" --> "*" Vessel: owns
+ShippingAgent "1" --> "*" ShippingAgentRepresentative: represented
 
 'Dock -> x
 Dock "1" --> "*" VesselType: berth
