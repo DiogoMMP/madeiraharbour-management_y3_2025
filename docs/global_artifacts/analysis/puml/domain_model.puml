@@ -1,4 +1,4 @@
-@startuml APRAM - Portos da Madeira
+@startuml
 hide circle
 
 class PortAuthority{

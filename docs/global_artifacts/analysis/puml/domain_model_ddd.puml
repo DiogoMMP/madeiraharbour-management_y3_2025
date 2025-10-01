@@ -1,14 +1,10 @@
 @startuml
 
-package "VesselVisitNotification " <<agregate>> {
+package "VesselVisitNotification " <<aggregate>> {
     
     '==== Entities ====
 
     class VesselVisitNotification <<Entity>> <<root>>{
-
-    }
-
-    class CargoManifest <<Entity>>{
 
     }
 
@@ -35,14 +31,6 @@ package "VesselVisitNotification " <<agregate>> {
     
     }
 
-    class Loading <<Value Object>> {
-    
-    }
-
-    class Unloading <<Value Object>> {
-    
-    }
-
     class VVNStatus <<Value Object>> {
     
     }
@@ -51,48 +39,77 @@ package "VesselVisitNotification " <<agregate>> {
     
     }
 
+    class TotalCrewMembers <<Value Object>> {
+
+    }
+
 
     ' ==== Connections ====
 
     'CrewManifest -> x
     CrewManifest "1" --> "1..*" CrewMember: crewMembers
+    CrewManifest "1" --> "1" TotalCrewMembers: total
     
     'VesselVisitNotification -> x
-    VesselVisitNotification "1" --> "0..2" CargoManifest: cargoManifest
     VesselVisitNotification "1" --> "1" CrewManifest: declares
     VesselVisitNotification "1" --> "1" Date: date
     VesselVisitNotification "1" --> "1" Timestamp: timestamp
     VesselVisitNotification "1" --> "1" Reason: reason
     VesselVisitNotification "1" --> "1" VVNStatus: status
     VesselVisitNotification "1" --> "1" VesselVisitNotificationId: vesselVisitNotificationId
+
+}
+
+package "CargoManifest " <<aggregate>> {
+
+    ' ==== Entities ====
+
+    class CargoManifest <<Entity>>{
+
+    }
+
+
+    ' ==== Value Objects ====
+
+    class Loading <<Value Object>> {
+    
+    }
+
+    class Unloading <<Value Object>> {
+    
+    }
+
+
+    ' ==== Connections ====
+
     'CargoManifest -> x
     CargoManifest "1" --> "0..1" Loading: loading
     CargoManifest "1" --> "0..1" Unloading: unloading
 }
 
-package "PortAuthority " <<agregate>> {
+package "PortAuthorityOfficer " <<aggregate>> {
     
     '==== Entities ====
     
-    class PortAuthority <<Entity>> <<root>>{
+    class PortAuthorityOfficer <<Entity>> <<root>>{
 
     }
     
 
     '==== Value Objects ====
 
-    class PortAuthorityId <<Value Object>> {
+    class PortAuthorityOfficerId <<Value Object>> {
     
     }
 
 
     ' ==== Connections ====
     
-    'PortAuthority -> x
-    PortAuthority "1" --> "1" PortAuthorityId: portAuthorityId
+    'PortAuthorityOfficer -> x
+    PortAuthorityOfficer "1" --> "1" PortAuthorityOfficerId: officerId
 }
 
-package "LogisticOperator " <<agregate>> {
+package "LogisticOperator " <<aggregate>> {
     
     '==== Entities ====
     
@@ -112,7 +129,7 @@ package "LogisticOperator " <<agregate>> {
     LogisticOperator "1" --> "1" LogisticOperatorId: logisticOperatorId
 }
 
-package "Dock " <<agregate>> {
+package "Dock " <<aggregate>> {
     
     '==== Entities ====
     
@@ -155,7 +172,7 @@ package "Dock " <<agregate>> {
     Dock "1" --> "1" Length: length
 }
 
-package "ShippingAgentRepresentative " <<agregate>> {
+package "ShippingAgentRepresentative " <<aggregate>> {
     
     '==== Entities ====
     
@@ -176,7 +193,7 @@ package "ShippingAgentRepresentative " <<agregate>> {
     
 }
 
-package "ShippingAgent " <<agregate>> {
+package "ShippingAgent " <<aggregate>> {
     
     '==== Entities ====
     
@@ -208,7 +225,7 @@ package "ShippingAgent " <<agregate>> {
 
 }
 
-package "Task " <<agregate>> {
+package "Task " <<aggregate>> {
     '==== Entities ====
 
     
@@ -232,7 +249,7 @@ package "Task " <<agregate>> {
 }
 
 
-package "StorageArea " <<agregate>> {
+package "StorageArea " <<aggregate>> {
     
     '==== Entities ====
     
@@ -264,7 +281,7 @@ package "StorageArea " <<agregate>> {
     StorageArea "1" --> "1" Occupancy: occupancy
 }
 
-package "Qualification " <<agregate>>{
+package "Qualification " <<aggregate>>{
     
     '=== Entities ====
     
@@ -286,7 +303,7 @@ package "Qualification " <<agregate>>{
     Qualification "1" --> "1" QualificationId: qualificationId
 }
 
-package "Staff " <<agregate>> {
+package "Staff " <<aggregate>> {
     
     '==== Entities ====
     
@@ -313,7 +330,7 @@ package "Staff " <<agregate>> {
     Staff "1" --> "1" StaffMemberStatus: staffMemberStatus
 }
 
-package "PhysicalResource " <<agregate>> {
+package "PhysicalResource " <<aggregate>> {
     
     '==== Entities ====
     
@@ -350,7 +367,7 @@ package "PhysicalResource " <<agregate>> {
     PhysicalResource "1" --> "1" SetupTime: setupTime
 }
 
-package "Container " <<agregate>> {
+package "Container " <<aggregate>> {
     
     '==== Entities ====
     
@@ -383,7 +400,7 @@ package "Container " <<agregate>> {
 
 }
 
-package "Vessel " <<agregate>> {
+package "Vessel " <<aggregate>> {
     
     '==== Entities ====
     
@@ -401,10 +418,9 @@ package "Vessel " <<agregate>> {
 
     'Vessel -> x
     Vessel "1" --> "1" IMO: imo
-    Vessel "1" --> "1..*" Container: containers
 }
 
-package "VesselType " <<agregate>> {
+package "VesselType " <<aggregate>> {
     
     '==== Entities ====
     
@@ -421,7 +437,7 @@ package "VesselType " <<agregate>> {
 
 }
 
-package "Shared" <<agregate>> {
+package "Shared" <<aggregate>> {
     
     ' ==== Value Objects ====
 
@@ -554,15 +570,16 @@ package "Shared" <<agregate>> {
 ' ==== Inter-Package Connections ====
 
 'VesselVisitNotification -> x
-VesselVisitNotification "1" --> "1" PortAuthority: officer
+VesselVisitNotification "1" --> "1" PortAuthorityOfficer: officer
 VesselVisitNotification "1..*" --> "1" ShippingAgentRepresentative: submited
 VesselVisitNotification "*" --> "1" Vessel: refers to
 VesselVisitNotification "1" --> "1..*" Task: requires
+VesselVisitNotification "1" --> "0..2" CargoManifest: cargoManifest
 
 'Vessel -> x
 Vessel "1" --> "1" Dock: to assign
 Vessel "*" --> "1" VesselType: type
-Vessel "1" --> "1..*" Container: containers
+'Vessel "1" --> "1..*" Container: containers
 
 'PhysicalResource -> x
 PhysicalResource "*" --> "0..1" Dock: assigned
@@ -585,6 +602,15 @@ ShippingAgent "1" --> "*" ShippingAgentRepresentative: represented
 
 'Dock -> x
 Dock "1" --> "*" VesselType: berth
+
+'Task -> X
+Task "1" --> "1..*" PhysicalResource: assigned to
+
+'CargoManifest -> x
+CargoManifest "1" --> "1..*" Container: containers
+
+'StorageArea -> x
+StorageArea "1" --> "0..*" Container: containers
 
 
 @enduml
