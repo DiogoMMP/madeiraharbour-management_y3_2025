@@ -360,11 +360,7 @@ package "VesselType " <<agregate>> {
     
     '==== Value Objects ====
 
-    class OperationalConstraints <<Value Object>> {
-        + rows
-        + bays
-        + tiers
-    }
+    
     
     ' ==== Connections ====
 
