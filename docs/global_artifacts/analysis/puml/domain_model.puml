@@ -65,6 +65,13 @@ class Container {
 
 }
 
+class Task {
+
+}
+
+class TaskType {
+
+}
 
 'PortAuthority -> x
 PortAuthority "1" --> "*" StorageArea: manage
@@ -84,7 +91,7 @@ VesselVisitNotification "1" --> "0..1" CargoManifest: declares loading
 VesselVisitNotification "1" --> "0..1" CargoManifest: declares unloading
 VesselVisitNotification "*" --> "1" Vessel: refers to
 VesselVisitNotification "1" --> "1" CrewManifest: declares
-
+VesselVisitNotification "1" --> "1..*" Task: requires
 'Vessel -> x
 Vessel "*" --> "1" VesselType: type
 Vessel "1" --> "1" Dock: to assign
@@ -96,7 +103,7 @@ ShippingAgent "1" --> "*" Vessel: owns
 
 'Staff -> x
 Staff "1" -> "1..*" Qualification: qualifications
-Staff "1" --> "0..1" PhysicalResource: assigned
+Staff "1..*" --> "0..1" PhysicalResource: assigned
 
 'PhysicalResource -> x
 PhysicalResource "*" --> "0..1" Dock: assigned
@@ -108,5 +115,10 @@ CrewManifest "1" --> "1..*" CrewMember: includes
 
 'StorageArea -> x
 StorageArea "1" --> "*" Dock: serves
+
+'Task -> x
+Task "1" --> "1..*" Staff: assigned
+Task "1" --> "1..*" PhysicalResource: requires
+Task "1" --> "1" TaskType: type
 
 @enduml
