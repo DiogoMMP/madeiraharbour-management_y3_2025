@@ -64,7 +64,7 @@ package "CargoManifest " <<aggregate>> {
 
     ' ==== Entities ====
 
-    class CargoManifest <<Entity>>{
+    class CargoManifest <<Entity>> <<root>> {
 
     }
 
@@ -579,7 +579,6 @@ VesselVisitNotification "1" --> "0..2" CargoManifest: cargoManifest
 'Vessel -> x
 Vessel "1" --> "1" Dock: to assign
 Vessel "*" --> "1" VesselType: type
-'Vessel "1" --> "1..*" Container: containers
 
 'PhysicalResource -> x
 PhysicalResource "*" --> "0..1" Dock: assigned
@@ -592,8 +591,6 @@ Staff "1..*" --> "0..1" PhysicalResource: assigned
 
 'LogisticOperator -> x
 LogisticOperator "1" --> "1..*" Staff : manages
-
-'LogisticOperator -> x
 LogisticOperator "1" --> "1..*" PhysicalResource : manages
 
 'ShippingAgent -> x

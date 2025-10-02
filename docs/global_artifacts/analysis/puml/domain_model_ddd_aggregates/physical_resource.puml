@@ -1,0 +1,117 @@
+@startuml
+
+package "Qualification " <<aggregate>>{
+    
+    '=== Entities ====
+    
+    class Qualification <<Entity>> <<root>>{
+
+    }
+
+    
+    '==== Value Objects ====
+
+    class QualificationId <<ValueObject>> {
+
+    }
+
+    
+    '==== Connections ====
+    
+    'Qualification -> x
+    Qualification "1" --> "1" QualificationId: qualificationId
+}
+
+package "PhysicalResource " <<aggregate>> {
+    
+    '==== Entities ====
+    
+    class PhysicalResource <<Entity>> <<root>>{
+
+    }
+    
+    
+    '==== Value Objects ====
+
+    class PhysicalResourceId <<Value Object>> {
+
+    }
+
+    class OperationalCapacity <<Value Object>> {
+
+    }
+
+    class PhysicalResourceStatus <<Value Object>> {
+
+    }
+
+    class SetupTime <<Value Object>> {
+
+    }
+    
+    
+    ' ==== Connections ====
+
+    'PhysicalResource -> x
+    PhysicalResource "1" --> "1" PhysicalResourceId: physicalResourceId
+    PhysicalResource "1" --> "1" OperationalCapacity: operationalCapacity
+    PhysicalResource "1" --> "1" PhysicalResourceStatus: physicalResourceStatus
+    PhysicalResource "1" --> "1" SetupTime: setupTime
+}
+
+package "StorageArea " <<aggregate>> {
+    
+    '==== Entities ====
+    
+    class StorageArea <<Entity>> <<root>>{
+
+    }
+}
+
+package "Dock " <<aggregate>> {
+    
+    '==== Entities ====
+    
+    class Dock <<Entity>> <<root>>{
+
+    }
+}
+
+package "Shared" <<aggregate>> {
+    
+    ' ==== Value Objects ====
+
+    class Name <<Value Object>> {
+
+    }
+
+    class Description <<Value Object>> {
+
+    }
+
+    class OperationalWindow <<Value Object>> {
+    
+    }
+
+
+    ' ==== Connections ====
+
+    'x -> Name
+    Qualification "1" --> "1" Name: name
+
+    'x -> Description
+    PhysicalResource "1" --> "1" Description: description
+
+    'x -> OperationalWindow
+    PhysicalResource "1" --> "1" OperationalWindow: operationalWindow
+}
+
+' ==== Inter-Package Connections ====
+
+'PhysicalResource -> x
+PhysicalResource "*" --> "0..1" Dock: assigned
+PhysicalResource "*" --> "0..1" StorageArea: assigned
+PhysicalResource "1" --> "0..*" Qualification: qualifications
+
+
+@enduml

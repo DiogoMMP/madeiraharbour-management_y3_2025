@@ -1,0 +1,124 @@
+@startuml
+
+package "StorageArea " <<aggregate>> {
+    
+    '==== Entities ====
+    
+    class StorageArea <<Entity>> <<root>>{
+
+    }
+    
+    
+    '==== Value Objects ====
+
+    class StorageId <<Value Object>> {
+
+    }
+
+    class StorageType <<Value Object>> {
+    
+    }
+
+    class Occupancy <<Value Object>> {
+    
+    }
+
+    
+    ' ==== Connections ====
+    
+    'StorageArea -> x
+    StorageArea "1" --> "1" StorageId: storageId
+    StorageArea "1" --> "1" StorageType: storageType
+    StorageArea "1" --> "1" Occupancy: occupancy
+}
+
+package "Container " <<aggregate>> {
+    
+    '==== Entities ====
+    
+    class Container <<Entity>> <<root>>{
+
+    }
+
+    
+    '==== Value Objects ====
+
+    class ContainerId <<Value Object>> {
+    
+    }
+
+    class Cargo <<Value Object>> {
+    
+    }
+
+    class CargoType <<Value Object>> {
+    
+    }
+
+    ' ==== Connections ====
+
+
+    'Container -> x
+    Container "1" --> "1" ContainerId: containerId
+    Container "1" --> "1" Cargo: cargo
+    Container "1" --> "1" CargoType: cargoType
+
+}
+
+package "Shared" <<aggregate>> {
+    
+    ' ==== Value Objects ====
+
+    class Capacity <<Value Object>> {
+
+    }
+
+    class Location <<Value Object>> {
+
+    }
+
+    class DockDistance <<Value Object>> {
+
+    }
+
+    class Rows <<Value Object>> {
+
+    }
+
+    class Bays <<Value Object>> {
+
+    }
+
+    class Tiers <<Value Object>> {
+
+    }
+
+
+    ' ==== Connections ====
+
+    'x -> Capacity
+    StorageArea "1" --> "1" Capacity: capacity
+    
+    'x -> Location
+    StorageArea "1" --> "1" Location: location
+
+    'x -> DockDistance
+    StorageArea "1" --> "*" DockDistance: dockDistances
+
+    'x -> Rows
+    StorageArea "1" --> "1" Rows: rows
+
+    'x -> Bays
+    StorageArea "1" --> "1" Bays: bays
+
+    'x -> Tiers
+    StorageArea "1" --> "1" Tiers: tiers
+}
+
+' ==== Inter-Package Connections ====
+
+'StorageArea -> x
+StorageArea "1" --> "0..*" Container: containers
+
+
+@enduml

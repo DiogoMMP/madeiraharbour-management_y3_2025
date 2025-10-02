@@ -1,0 +1,116 @@
+@startuml
+
+package "ShippingAgentRepresentative " <<aggregate>> {
+    
+    '==== Entities ====
+    
+    class ShippingAgentRepresentative <<Entity>> <<root>>{
+
+    }  
+    
+    '==== Value Objects ====
+
+    class ShippingAgentRepresentativeId <<Value Object>> {
+    
+    }
+    
+    ' ==== Connections ====
+
+    'ShippingAgentRepresentative -> x
+    ShippingAgentRepresentative "1" --> "1" ShippingAgentRepresentativeId: shippingAgentRepresentativeId
+    
+}
+
+package "ShippingAgent " <<aggregate>> {
+    
+    '==== Entities ====
+    
+    class ShippingAgent <<Entity>> <<root>>{
+
+    }  
+    
+    '==== Value Objects ====
+
+    class ShippingAgentId <<Value Object>> {
+    
+    }
+
+    class Address <<Value Object>> {
+    
+    }
+
+    class TaxNumber <<Value Object>> {
+    
+    }
+    
+    
+    ' ==== Connections ====
+
+    'ShippingAgent -> x
+    ShippingAgent "1" --> "1" ShippingAgentId: shippingAgentId
+    ShippingAgent "1" --> "1" Address: address
+    ShippingAgent "1" --> "1" TaxNumber: taxNumber
+
+}
+
+package "Vessel " <<aggregate>> {
+    
+    '==== Entities ====
+    
+    class Vessel <<Entity>> <<root>>{
+
+    }
+}
+
+package "Shared" <<aggregate>> {
+    
+    ' ==== Value Objects ====
+
+    class Name <<Value Object>> {
+
+    }
+
+    class CitizenId <<Value Object>> {
+    
+    }
+
+    class Nationality <<Value Object>> {
+    
+    }
+
+    class Email <<Value Object>> {
+    
+    }
+
+    class PhoneNumber <<Value Object>> {
+    
+    }
+
+
+    ' ==== Connections ====
+
+    'x -> Name
+    ShippingAgentRepresentative "1" --> "1" Name: name
+    ShippingAgent "1" --> "*" Name: names
+
+    'x -> CitizenId
+    ShippingAgentRepresentative "1" --> "1" CitizenId: citizenId
+
+    'x -> Nationality
+    ShippingAgentRepresentative "1" --> "1" Nationality: nationality
+
+    'x -> Email
+    ShippingAgentRepresentative "1" --> "1" Email: email 
+
+    'x -> PhoneNumber
+    ShippingAgentRepresentative "1" --> "1" PhoneNumber: phoneNumber
+}
+
+' ==== Inter-Package Connections ====
+
+'ShippingAgent -> x
+ShippingAgent "1" --> "*" Vessel: owns
+ShippingAgent "1" --> "*" ShippingAgentRepresentative: represented
+
+
+@enduml

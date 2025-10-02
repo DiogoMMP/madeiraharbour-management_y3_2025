@@ -1,0 +1,48 @@
+@startuml
+
+package "LogisticOperator " <<aggregate>> {
+    
+    '==== Entities ====
+    
+    class LogisticOperator <<Entity>> <<root>>{
+
+    }
+    
+    '==== Value Objects ====
+
+    class LogisticOperatorId <<Value Object>> {
+    
+    }
+    
+    ' ==== Connections ====
+
+    'LogisticOperator -> x
+    LogisticOperator "1" --> "1" LogisticOperatorId: logisticOperatorId
+}
+
+package "Staff " <<aggregate>> {
+    
+    '==== Entities ====
+    
+    class Staff <<Entity>> <<root>>{
+
+    }
+}
+
+package "PhysicalResource " <<aggregate>> {
+    
+    '==== Entities ====
+    
+    class PhysicalResource <<Entity>> <<root>>{
+
+    }
+}
+
+' ==== Inter-Package Connections ====
+
+'LogisticOperator -> x
+LogisticOperator "1" --> "1..*" Staff : manages
+LogisticOperator "1" --> "1..*" PhysicalResource : manages
+
+
+@enduml

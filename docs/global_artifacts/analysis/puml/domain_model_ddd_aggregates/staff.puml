@@ -1,0 +1,104 @@
+@startuml
+
+package "Qualification " <<aggregate>>{
+    
+    '=== Entities ====
+    
+    class Qualification <<Entity>> <<root>>{
+
+    }
+
+    
+    '==== Value Objects ====
+
+    class QualificationId <<ValueObject>> {
+
+    }
+
+    
+    '==== Connections ====
+    
+    'Qualification -> x
+    Qualification "1" --> "1" QualificationId: qualificationId
+}
+
+package "Staff " <<aggregate>> {
+    
+    '==== Entities ====
+    
+    class Staff <<Entity>> <<root>>{
+
+    }
+    
+    
+    '==== Value Objects ====
+    
+    class StaffMemberId <<Value Object>> {
+    
+    }
+
+    class StaffMemberStatus <<Value Object>> {
+    
+    }
+    
+    
+    ' ==== Connections ====
+
+    'Staff -> x
+    Staff "1" --> "1" StaffMemberId: staffMemberId
+    Staff "1" --> "1" StaffMemberStatus: staffMemberStatus
+}
+
+package "PhysicalResource " <<aggregate>> {
+    
+    '==== Entities ====
+    
+    class PhysicalResource <<Entity>> <<root>>{
+
+    }
+}
+
+package "Shared" <<aggregate>> {
+    
+    ' ==== Value Objects ====
+
+    class Name <<Value Object>> {
+
+    }
+
+    class Email <<Value Object>> {
+    
+    }
+
+    class PhoneNumber <<Value Object>> {
+    
+    }
+
+    class OperationalWindow <<Value Object>> {
+    
+    }
+
+
+    ' ==== Connections ====
+
+    'x -> Name
+    Qualification "1" --> "1" Name: name
+    Staff "1" --> "1" Name: name
+
+    'x -> Email
+    Staff "1" --> "1" Email: email
+
+    'x -> PhoneNumber
+    Staff "1" --> "1" PhoneNumber: phoneNumber
+
+    'x -> OperationalWindow
+    Staff "1" --> "1" OperationalWindow: operationalWindow
+}
+
+' ==== Inter-Package Connections ====
+
+'Staff -> x
+Staff "1" --> "1..*" Qualification: qualifications
+Staff "1..*" --> "0..1" PhysicalResource: assigned
+
+@enduml

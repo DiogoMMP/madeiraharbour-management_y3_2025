@@ -1,0 +1,266 @@
+@startuml
+
+package "VesselVisitNotification " <<aggregate>> {
+    
+    '==== Entities ====
+
+    class VesselVisitNotification <<Entity>> <<root>>{
+
+    }
+
+    class CrewManifest <<Entity>>{
+
+    }
+
+    class CrewMember <<Entity>> {
+
+    }
+
+
+    '==== Value Objects ====
+
+    class Date <<Value Object>> {
+    
+    }
+
+    class Reason <<Value Object>> {
+    
+    }
+
+    class Timestamp <<Value Object>> {
+    
+    }
+
+    class VVNStatus <<Value Object>> {
+    
+    }
+
+    class VesselVisitNotificationId <<Value Object>> {
+    
+    }
+
+    class TotalCrewMembers <<Value Object>> {
+
+    }
+
+
+    ' ==== Connections ====
+
+    'CrewManifest -> x
+    CrewManifest "1" --> "1..*" CrewMember: crewMembers
+    CrewManifest "1" --> "1" TotalCrewMembers: total
+    
+    'VesselVisitNotification -> x
+    VesselVisitNotification "1" --> "1" CrewManifest: declares
+    VesselVisitNotification "1" --> "1" Date: date
+    VesselVisitNotification "1" --> "1" Timestamp: timestamp
+    VesselVisitNotification "1" --> "1" Reason: reason
+    VesselVisitNotification "1" --> "1" VVNStatus: status
+    VesselVisitNotification "1" --> "1" VesselVisitNotificationId: vesselVisitNotificationId
+
+}
+
+package "CargoManifest " <<aggregate>> {
+
+    ' ==== Entities ====
+
+    class CargoManifest <<Entity>> <<root>> {
+
+    }
+
+
+    ' ==== Value Objects ====
+
+    class Loading <<Value Object>> {
+    
+    }
+
+    class Unloading <<Value Object>> {
+    
+    }
+
+
+    ' ==== Connections ====
+
+    'CargoManifest -> x
+    CargoManifest "1" --> "0..1" Loading: loading
+    CargoManifest "1" --> "0..1" Unloading: unloading
+}
+
+package "PortAuthorityOfficer " <<aggregate>> {
+    
+    '==== Entities ====
+    
+    class PortAuthorityOfficer <<Entity>> <<root>>{
+
+    }
+    
+
+    '==== Value Objects ====
+
+    class PortAuthorityOfficerId <<Value Object>> {
+    
+    }
+
+
+    ' ==== Connections ====
+    
+    'PortAuthorityOfficer -> x
+    PortAuthorityOfficer "1" --> "1" PortAuthorityOfficerId: officerId
+}
+
+package "ShippingAgentRepresentative " <<aggregate>> {
+    
+    '==== Entities ====
+    
+    class ShippingAgentRepresentative <<Entity>> <<root>>{
+
+    }  
+}
+
+package "Task " <<aggregate>> {
+    '==== Entities ====
+
+    
+    class Task <<Entity>> <<root>>{
+
+    }
+}
+
+package "Vessel " <<aggregate>> {
+    
+    '==== Entities ====
+    
+    class Vessel <<Entity>> <<root>>{
+
+    }
+}
+
+package "Container " <<aggregate>> {
+    
+    '==== Entities ====
+    
+    class Container <<Entity>> <<root>>{
+
+    }
+
+    
+    '==== Value Objects ====
+
+    class ContainerId <<Value Object>> {
+    
+    }
+
+    class Cargo <<Value Object>> {
+    
+    }
+
+    class CargoType <<Value Object>> {
+    
+    }
+
+    ' ==== Connections ====
+
+
+    'Container -> x
+    Container "1" --> "1" ContainerId: containerId
+    Container "1" --> "1" Cargo: cargo
+    Container "1" --> "1" CargoType: cargoType
+
+}
+
+package "Shared" <<aggregate>> {
+    
+    ' ==== Value Objects ====
+
+    class Name <<Value Object>> {
+
+    }
+
+    class Description <<Value Object>> {
+
+    }
+
+    class CitizenId <<Value Object>> {
+    
+    }
+
+    class Nationality <<Value Object>> {
+    
+    }
+
+    class Email <<Value Object>> {
+    
+    }
+
+    class PhoneNumber <<Value Object>> {
+    
+    }
+
+    class Rows <<Value Object>> {
+
+    }
+
+    class Bays <<Value Object>> {
+
+    }
+
+    class Tiers <<Value Object>> {
+
+    }
+
+    class Size <<Value Object>> {
+
+    }
+
+
+    ' ==== Connections ====
+
+    'x -> Name
+    CrewMember "1" ---> "1" Name: name
+    ShippingAgentRepresentative "1" --> "1" Name: name
+
+    'x -> Description
+    Container "1" --> "1" Description: description
+
+    'x -> CitizenId
+    CrewMember "1" --> "1" CitizenId: citizenId
+    ShippingAgentRepresentative "1" --> "1" CitizenId: citizenId
+
+    'x -> Nationality
+    CrewMember "1" --> "1" Nationality: nationality
+    ShippingAgentRepresentative "1" --> "1" Nationality: nationality
+
+    'x -> Email
+    ShippingAgentRepresentative "1" --> "1" Email: email 
+
+    'x -> PhoneNumber
+    ShippingAgentRepresentative "1" --> "1" PhoneNumber: phoneNumber
+
+    'x -> Rows
+    Container "1" --> "1" Rows: rows
+
+    'x -> Bays
+    Container "1" --> "1" Bays: bays
+
+    'x -> Tiers
+    Container "1" --> "1" Tiers: tiers
+
+    'x -> Size
+    Container "1" --> "1" Size: size
+}
+
+' ==== Inter-Package Connections ====
+
+'VesselVisitNotification -> x
+VesselVisitNotification "1" --> "1" PortAuthorityOfficer: officer
+VesselVisitNotification "1..*" --> "1" ShippingAgentRepresentative: submited
+VesselVisitNotification "*" --> "1" Vessel: refers to
+VesselVisitNotification "1" --> "1..*" Task: requires
+VesselVisitNotification "1" --> "0..2" CargoManifest: cargoManifest
+
+'CargoManifest -> x
+CargoManifest "1" --> "1..*" Container: containers
+
+
+@enduml

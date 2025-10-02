@@ -1,0 +1,107 @@
+@startuml
+
+package "Dock " <<aggregate>> {
+    
+    '==== Entities ====
+    
+    class Dock <<Entity>> <<root>>{
+
+    }
+}
+
+package "Vessel " <<aggregate>> {
+    
+    '==== Entities ====
+    
+    class Vessel <<Entity>> <<root>>{
+
+    }
+    
+    '==== Value Objects ====
+    
+    class IMO <<Value Object>> {
+
+    }
+
+    ' ==== Connections ====
+
+    'Vessel -> x
+    Vessel "1" --> "1" IMO: imo
+}
+
+package "VesselType " <<aggregate>> {
+    
+    '==== Entities ====
+    
+    class VesselType <<Entity>> <<root>>{
+
+    }
+
+}
+
+package "Shared" <<aggregate>> {
+    
+    ' ==== Value Objects ====
+
+    class Name <<Value Object>> {
+
+    }
+
+    class Description <<Value Object>> {
+
+    }
+
+    class Capacity <<Value Object>> {
+
+    }
+
+    class Rows <<Value Object>> {
+
+    }
+
+    class Bays <<Value Object>> {
+
+    }
+
+    class Tiers <<Value Object>> {
+
+    }
+
+    class Size <<Value Object>> {
+
+    }
+
+
+    ' ==== Connections ====
+
+    'x -> Name
+    VesselType "1" --> "1" Name: name
+    Vessel "1" --> "1" Name: name
+
+    'x -> Description
+    VesselType "1" --> "1" Description: description
+
+    'x -> Capacity
+    VesselType "1" --> "1" Capacity: capacity
+
+    'x -> Rows
+    VesselType "1" --> "1" Rows: rows
+
+    'x -> Bays
+    VesselType "1" --> "1" Bays: bays
+
+    'x -> Tiers
+    VesselType "1" --> "1" Tiers: tiers
+
+    'x -> Size
+    VesselType "1" --> "1" Size: size
+}
+
+' ==== Inter-Package Connections ====
+
+'Vessel -> x
+Vessel "1" --> "1" Dock: to assign
+Vessel "*" --> "1" VesselType: type
+
+
+@enduml

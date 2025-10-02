@@ -1,0 +1,84 @@
+@startuml
+
+package "Dock " <<aggregate>> {
+    
+    '==== Entities ====
+    
+    class Dock <<Entity>> <<root>>{
+
+    }
+    
+    
+    '==== Value Objects ====
+
+    class DockId <<Value Object>> {
+
+    }
+
+    class DockName <<Value Object>> {
+
+    }
+
+
+    class Depth <<Value Object>> {
+        
+    }
+
+    class MaxDraft <<Value Object>> {
+
+    }
+
+    class Length <<Value Object>> {
+        
+    }
+
+
+    ' ==== Connections ====
+
+    'Dock -> x
+    Dock "1" --> "1" DockId: dockId
+    Dock "1" --> "1" DockName: dockName
+    Dock "1" --> "1" Depth: depth
+    Dock "1" --> "1" MaxDraft: maxDraft
+    Dock "1" --> "1" Length: length
+}
+
+package "VesselType " <<aggregate>> {
+    
+    '==== Entities ====
+    
+    class VesselType <<Entity>> <<root>>{
+
+    }
+
+}
+
+package "Shared" <<aggregate>> {
+    
+    ' ==== Value Objects ====
+
+    class Location <<Value Object>> {
+
+    }
+
+    class DockDistance <<Value Object>> {
+
+    }
+
+
+    ' ==== Connections ====
+    
+    'x -> Location
+    Dock "1" --> "1" Location: location
+
+    'x -> DockDistance
+    Dock "1" --> "*" DockDistance: dockDistance
+}
+
+' ==== Inter-Package Connections ====
+
+'Dock -> x
+Dock "1" --> "*" VesselType: berth
+
+
+@enduml
