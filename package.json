@@ -1,0 +1,22 @@
+{
+  "name": "lei-sem5-pi-2025-26-3di-01",
+  "version": "1.0.0",
+  "description": "Node.js package for 3DI 2025-26 project",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Departamento-de-Engenharia-Informatica/LEI-SEM5-PI-2025-26-3DI-01.git"
+  },
+  "author": "Diogo Veiros",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/Departamento-de-Engenharia-Informatica/LEI-SEM5-PI-2025-26-3DI-01/issues"
+  },
+  "homepage": "https://github.com/Departamento-de-Engenharia-Informatica/LEI-SEM5-PI-2025-26-3DI-01#readme"
+}
