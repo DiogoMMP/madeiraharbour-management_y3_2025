@@ -4,11 +4,9 @@
 name: Node.js Package
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: '0 2 * * *'  # optional: runs at 2AM UTC
+    - cron: '0 2 * * *'
 
 permissions:
   contents: read
