@@ -1,0 +1,112 @@
+@startuml
+
+package "CargoManifest " <<aggregate>> {
+
+    ' ==== Entities ====
+
+    class CargoManifest <<Entity>> <<root>> {
+
+    }
+
+
+    ' ==== Value Objects ====
+
+    class Loading <<Value Object>> {
+    
+    }
+
+    class Unloading <<Value Object>> {
+    
+    }
+
+
+    ' ==== Connections ====
+
+    'CargoManifest -> x
+    CargoManifest "1" --> "0..1" Loading: loading
+    CargoManifest "1" --> "0..1" Unloading: unloading
+}
+
+package "Container " <<aggregate>> {
+    
+    '==== Entities ====
+    
+    class Container <<Entity>> <<root>>{
+
+    }
+
+    
+    '==== Value Objects ====
+
+    class ContainerId <<Value Object>> {
+    
+    }
+
+    class Cargo <<Value Object>> {
+    
+    }
+
+    class CargoType <<Value Object>> {
+    
+    }
+
+    ' ==== Connections ====
+
+
+    'Container -> x
+    Container "1" --> "1" ContainerId: containerId
+    Container "1" --> "1" Cargo: cargo
+    Container "1" --> "1" CargoType: cargoType
+
+}
+
+package "Shared" <<aggregate>> {
+    
+    ' ==== Value Objects ====
+
+    class Description <<Value Object>> {
+
+    }
+
+    class Rows <<Value Object>> {
+
+    }
+
+    class Bays <<Value Object>> {
+
+    }
+
+    class Tiers <<Value Object>> {
+
+    }
+
+    class Size <<Value Object>> {
+
+    }
+
+
+    ' ==== Connections ====
+
+    'x -> Description
+    Container "1" --> "1" Description: description
+
+    'x -> Rows
+    Container "1" --> "1" Rows: rows
+
+    'x -> Bays
+    Container "1" --> "1" Bays: bays
+
+    'x -> Tiers
+    Container "1" --> "1" Tiers: tiers
+
+    'x -> Size
+    Container "1" --> "1" Size: size
+}
+
+' ==== Inter-Package Connections ====
+
+'CargoManifest -> x
+CargoManifest "1" --> "1..*" Container: containers
+
+
+@enduml

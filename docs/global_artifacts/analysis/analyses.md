@@ -4,100 +4,93 @@
 
 ### Overview
 
-![Overview](./images/domain_model.svg)
+![Overview](./images/0_domain_model.svg)
 
-### CRM Collaborator
+### Overview with DDD
 
-![CRM Collaborator](./images/domain_model_CRMCollaborator.svg)
+![Overview With DDD](./images/1_domain_model_ddd.svg)
 
-### Customer
+### Logistic Operator
 
-![Customer](./images/domain_model_customer.svg)
+![Logistic Operator](./images/1.1_logistic_operator.svg)
 
-### Drone
+### Staff
 
-![Drone](./images/domain_model_drone.svg)
+![Staff](./images/1.2_staff.svg)
 
-### Figure
+### Physical Resource
 
-![Figure](./images/domain_model_figure.svg)
+![Physical Resource](./images/1.3_physical_resource.svg)
 
-### Show Request
+### Dock
 
-![Show Request](./images/domain_model_show_request.svg)
+![Dock](./images/1.4_dock.svg)
 
-### Show Proposal
+### Storage Area
 
-![Show Proposal](./images/domain_model_show_proposal.svg)
+![Storage Area](./images/1.5_storage_area.svg)
 
-## Story Board
+### Shipping Agent
 
-**Management story**
+![Shipping Agent](./images/1.6_shipping_agent.svg)
 
-1 - The admin creates a user.
+### Task
 
-2 - The Drone Tech creates a drone model.
+![Task](./images/1.7_task.svg)
 
-3 - The Drone Tech configs the drone language.
+### Vessel
 
-4 - The Drone Tech adds drones to inventory.
+![Vessel](./images/1.8_vessel.svg)
 
-5 - The Drone Tech lists the drones in inventory.
+### Vessel Visit Notification
 
-6 - The Drone Tech can remove the drone from inventory.
+![Vessel Visit Notification](./images/1.9_vessel_visit_notification.svg)
 
-7 - The Drone Tech sends the drone to maintenance if necessary.
+### Cargo Manifest
 
-8 - The Drone Tech receives the drone from maintenance.
+![Cargo Manifest](./images/1.10_cargo_manifest.svg)
 
-9 - The Drone Tech can list the drones maintenance history.
 
-10 - Client contacts CRM Collaborator to submit a request for a show.
 
-11 - If the client doesn't exist, CRM Manager creates a client in the app.
+## Questions to Clarify Requirements
 
-12 - CRM Collaborator creates a show request into the system.
+> **Question:**
+>
+> In US 2.2.4, the first Acceptance Criterion assigns both the yard and the warehouse to a type that we call “Storage area.” However, in the System description, the statements separate the yard and the warehouse: the yard is only a place to temporarily keep containers, while the warehouse can be used both for storage and for customs inspections or unpacking. Therefore, they serve different functions. For the current US, they seem to serve the same purpose, but for an business idea or a future US, they have different functions.
+> 
+> My question is: should we group the yard and the warehouse under one type, such as “Storage area,” or should we separate them to allow for different functions in the future? 
+> 
+> Phrases that i think that are important for this:
+> * Be moved to a warehouse inside the port for customs inspection, consolidation, or unpacking.
+> * The main components include docks (or quays) where vessels berth for loading and unloading operations, container yards for temporary storage of containers, and warehouses for cargo requiring additional handling or inspection
+> * Each storage area must have a unique identifier, type (e.g., yard, warehouse), and location within the port.
+> 
+> * The Port Authority is responsible for managing these facilities, ensuring that docks are allocated appropriately, yard capacity is monitored, and warehouses are operated according to port regulations and safety standards.
+>
+> **Answer:**
+>
+> Your question is well-founded and pertinent. But, from a purely business perspective, it also contains the answer.
+> 
+> Indeed, we often refer to yards and warehouses as "storage areas" whenever their function is not in question.
+> 
+> This is the case of the US 2.2.4.
+> 
+> However, when business needs require/restrict storage areas based on their function, this distinction is made explicitly.
+> 
+> Therefore, it is important that the system be able to distinguish (somehow) between them.
+> 
+> The way it makes this distinction seems to me to be more technical... especially since, according to the US, the user indicates the type of storage area (s)he intends to create/update.
 
-13.1 - If it's a new figure, the CRM Manager assigns the request to a Show Designer.
+<br>
 
-13.2 - If it's an existing figure. Jump to step 9.
-
-14 - The Show Designer designs the new figure and adds it to the system.
-
-15 - The Drone Tech generates the figure code.
-
-16 - The figure is tested.
-
-17 - The Drone Tech generates the show code.
-
-18 - The show is tested.
-
-19 - The CRM Collaborator generates the show proposal.
-
-20 - The proposal document is validated by the system. If it's not valid, the CRM Collaborator updates the proposal and
-it gets reevaluated by the system.
-
-21 - The proposal is sent to the client.
-
-22 - The client logins in the system and accepts/rejects the proposal.
-
-23 - The CRM Collaborator updates the show status to "Accepted"/"Denied".
-
-24.1 - If the show proposal is denied, the client discusses the proposal with CRM Manager.
-
-24.2 - If the show proposal is accepted, the CRM Team schedules the show. There may be some negotiation with the client.
-
-25 - The show is scheduled in the system with date and time.
-
-26 - The client can consult the show schedule in the system.
-
-### Questions to Clarify Requirements
-
-> 1. How do you want the simulation to be demonstrated, via a third party program?
-
-> 2. In previous questions the client mentioned the need of a maintenance for drones, we wanted to know what are the 
-attributes required. We thought about some like the date of the maintenance, the maintenance id, the description, 
-and the type and status of the maintenance. If there are any missing or extra attributes please mention them. 
-
-> 3. We would like to clarify if the DSL code is used only in LPROG (for parsing and validation), or if SCOMP also 
-needs to process or interpret this code during execution or simulation.
+> **Question:** 
+> 
+> When a vessel visit notification is submitted, we understand that it includes documentation like cargo manifests and crew manifests that declare what's on board the vessel. However, we want to confirm: Are there specific operational activities that need to be planned, assigned, and tracked separately from these manifests?
+> 
+> We know that there is a need to assign specific loading/unloading operations to staff and equipment, but it is mentioned in the document that transportation is also a task but is it included on the manifest?
+> 
+> We also know there are tasks related to the maintenance of a vessel and of the dock itself. So, it should be necessary to have an assignment and not just the manifest as there are activities outside of just the manifests.
+> 
+> So should we consider tasks that can or not be related to manifests or should we just consider the manifests themselves?
+>
+> **Answer:**

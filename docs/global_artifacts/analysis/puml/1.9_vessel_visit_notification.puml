@@ -67,24 +67,6 @@ package "CargoManifest " <<aggregate>> {
     class CargoManifest <<Entity>> <<root>> {
 
     }
-
-
-    ' ==== Value Objects ====
-
-    class Loading <<Value Object>> {
-    
-    }
-
-    class Unloading <<Value Object>> {
-    
-    }
-
-
-    ' ==== Connections ====
-
-    'CargoManifest -> x
-    CargoManifest "1" --> "0..1" Loading: loading
-    CargoManifest "1" --> "0..1" Unloading: unloading
 }
 
 package "PortAuthorityOfficer " <<aggregate>> {
@@ -136,48 +118,11 @@ package "Vessel " <<aggregate>> {
     }
 }
 
-package "Container " <<aggregate>> {
-    
-    '==== Entities ====
-    
-    class Container <<Entity>> <<root>>{
-
-    }
-
-    
-    '==== Value Objects ====
-
-    class ContainerId <<Value Object>> {
-    
-    }
-
-    class Cargo <<Value Object>> {
-    
-    }
-
-    class CargoType <<Value Object>> {
-    
-    }
-
-    ' ==== Connections ====
-
-
-    'Container -> x
-    Container "1" --> "1" ContainerId: containerId
-    Container "1" --> "1" Cargo: cargo
-    Container "1" --> "1" CargoType: cargoType
-
-}
-
 package "Shared" <<aggregate>> {
     
     ' ==== Value Objects ====
 
     class Name <<Value Object>> {
-
-    }
-
-    class Description <<Value Object>> {
 
     }
 
@@ -197,31 +142,12 @@ package "Shared" <<aggregate>> {
     
     }
 
-    class Rows <<Value Object>> {
-
-    }
-
-    class Bays <<Value Object>> {
-
-    }
-
-    class Tiers <<Value Object>> {
-
-    }
-
-    class Size <<Value Object>> {
-
-    }
-
 
     ' ==== Connections ====
 
     'x -> Name
     CrewMember "1" ---> "1" Name: name
     ShippingAgentRepresentative "1" --> "1" Name: name
-
-    'x -> Description
-    Container "1" --> "1" Description: description
 
     'x -> CitizenId
     CrewMember "1" --> "1" CitizenId: citizenId
@@ -236,18 +162,6 @@ package "Shared" <<aggregate>> {
 
     'x -> PhoneNumber
     ShippingAgentRepresentative "1" --> "1" PhoneNumber: phoneNumber
-
-    'x -> Rows
-    Container "1" --> "1" Rows: rows
-
-    'x -> Bays
-    Container "1" --> "1" Bays: bays
-
-    'x -> Tiers
-    Container "1" --> "1" Tiers: tiers
-
-    'x -> Size
-    Container "1" --> "1" Size: size
 }
 
 ' ==== Inter-Package Connections ====
@@ -258,9 +172,6 @@ VesselVisitNotification "1..*" --> "1" ShippingAgentRepresentative: submited
 VesselVisitNotification "*" --> "1" Vessel: refers to
 VesselVisitNotification "1" --> "1..*" Task: requires
 VesselVisitNotification "1" --> "0..2" CargoManifest: cargoManifest
-
-'CargoManifest -> x
-CargoManifest "1" --> "1..*" Container: containers
 
 
 @enduml
