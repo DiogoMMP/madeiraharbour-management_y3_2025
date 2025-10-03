@@ -52,6 +52,42 @@
 
 
 
+## Functional Story – Sprint A
+
+1. The Port Authority Officer creates vessel types.  
+2. The Port Authority Officer updates vessel types if necessary.  
+3. The Port Authority Officer creates a vessel record with IMO number, name, type, and operator.  
+4. The Port Authority Officer updates vessel records when changes occur.  
+5. The Port Authority Officer creates docks with characteristics (length, depth, allowed vessel types).  
+6. The Port Authority Officer updates dock information.  
+7. The Port Authority Officer creates storage areas (yard or warehouse) with capacity and location.  
+8. The Port Authority Officer updates storage area details, ensuring occupancy does not exceed maximum.  
+9. The Port Authority Officer registers a new shipping agent organization with legal data.  
+10. The Port Authority Officer registers at least one representative for the shipping agent organization.  
+11. The Port Authority Officer manages shipping agent representatives (create, update, deactivate).  
+
+12. The Shipping Agent Representative creates a Vessel Visit Notification (VVN) with vessel and cargo manifest data.  
+13. The Shipping Agent Representative keeps the VVN “in progress” while incomplete.  
+14. The Shipping Agent Representative submits the VVN for approval (status "submitted").  
+15. The Shipping Agent Representative can update or correct the VVN while it is “in progress”.  
+16. The Shipping Agent Representative checks the status of all VVNs (in progress, submitted, approved, rejected).  
+
+17. The Port Authority Officer reviews a submitted VVN.  
+18. The Port Authority Officer approves the VVN and assigns a dock.  
+19. The Port Authority Officer rejects the VVN, giving a reason.  
+20. The Shipping Agent Representative is notified about approval or rejection.  
+
+21. The Logistics Operator registers staff members with ID, contact details, qualifications, and availability.  
+22. The Logistics Operator updates staff member data.  
+23. The Logistics Operator deactivates/reactivates staff members without deleting their history.  
+24. The Logistics Operator registers physical resources (cranes, trucks, equipment) with operational capacity and status.  
+25. The Logistics Operator updates resource details (status, capacity, setup time).  
+26. The Logistics Operator deactivates/reactivates resources without deleting history.  
+27. The Logistics Operator registers qualifications (e.g., STS Crane Operator, Truck Driver).  
+28. The Logistics Operator updates qualifications if necessary.  
+
+
+
 ## Questions to Clarify Requirements
 
 > **Question:**
@@ -94,3 +130,9 @@
 > So should we consider tasks that can or not be related to manifests or should we just consider the manifests themselves?
 >
 > **Answer:**
+>
+> During Sprint A we are not directly addressing the issue of planning / scheduling / sequencing tasks or activities.
+> 
+> On the contrary, Sprint A is focus on registering / collecting the information that then is required to plan / schedule / sequence daily logistic tasks / activities. For instance, on Sprint B/C we can consider consider the vessels that, according to the Vessel Visit Notifcations information, will arrive tomorrow to plan the tasks needed to unload/load cargo and schedule the resources and staff to do such tasks.
+> 
+> Maintenance is out of scope.
