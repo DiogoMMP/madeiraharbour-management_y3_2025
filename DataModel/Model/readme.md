@@ -1,0 +1,1 @@
+All classes related to the domain here that need to be saved in the database
