@@ -1,29 +1,46 @@
-# US XXX
+# US 2.2.1
 
 ## 1. Context
 
-*Write the general context here!*
+The purpose of this task is to enable Port Authority Officers to consistently classify vessels by defining vessel types with attributes such as name, description, capacity, and operational constraints. This ensures proper management and reference of vessels throughout the system. This task is part of Sprint A and is being implemented for the first time.
 
-## 2. Requirements (Check the planning tool)
+### 1.1 List of issues
 
-**As**   
-**I want** 
-**So that**  
+Analysis: 🧪 Testing
+
+Design: 🚧 Doing
+
+Implement: 📝 To Do
+
+Test: 📌 Backlog
+
+## 2. Requirements
+
+**As** a Port Authority Officer,
+
+**I want** to create and update vessel types,
+
+**So that** vessels can be classified consistently and operational constraints are defined.
 
 ### Acceptance Criteria
 
-- **AC01**: 
-- **ACXX**:
+* ***AC01***: Vessel types must include attributes such as name, description, capacity, and operational constraints (e.g.: maximum number of rows, bays, and tiers).
+* ***AC02***: Vessel types must be available for reference when registering vessel records.
+* ***AC03***: Vessel types must be searchable and filterable by name and description.
 
 ### Dependencies
 
-**Write any dependençy here!**
+None.
 
 ## 3. Analysis
 
-*In this section the team should present the analysis of the requirement. It should include, for instance, a discussion of the main concepts and entities involved in the requirement.*
+In the scope of US2.2.1, this functionality enables the creation and update of vessel types, ensuring that vessels can be consistently classified and their operational constraints properly defined. The validation process guarantees that all attributes comply with the system rules and that vessel types are ready for use when registering vessel records.
 
-*Present also the part where we can relate the us to the domain model!*
+The `VesselType` aggregate encapsulates all the relevant information required to define a vessel type within the port system. For this user story, the focus is on the value objects associated with `VesselType`, including `Name`, `Description`, `Capacity`, `Rows`, `Bays`, `Tiers`, and `Size`. These value objects ensure that each vessel type carries a complete and consistent set of operational data, reflecting real-world constraints.
+
+The following domain model represents all the relevant entities and value objects involved in vessel type definition and their association with vessels and docks:
+
+![Domain Model - Vessel and VesselType Aggregate](../../global_artifacts/analysis/images/1.8_vessel.svg)
 
 ## 4. Design
 
