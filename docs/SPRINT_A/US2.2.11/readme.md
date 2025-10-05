@@ -1,29 +1,39 @@
-# US XXX
+# US2.2.11 - Manage Staff Members
 
 ## 1. Context
 
-*Write the general context here!*
+A logistics Operator needs to manage staff members who are responsible for various tasks within the port. This includes registering new staff members, updating their information, deactivating/reactivating them as needed, and ensuring that their qualifications and availability are accurately reflected in the system.
 
-## 2. Requirements (Check the planning tool)
+## 2. Requirements
 
-**As**   
-**I want** 
-**So that**  
+**As** a Logistics Operator,
+
+**I want** to register and manage staff members,
+
+**So that** staff availability and qualifications are accurately reflected. 
 
 ### Acceptance Criteria
 
-- **AC01**: 
-- **ACXX**:
+- **AC01**: Each staff member must have a unique mecanographic number (ID), short name, contact
+details (email, phone), qualifications, operational window, and current status (e.g., available,
+unavailable).
+- **AC02**: Deactivation/reactivation must not delete staff data but preserve it for audit and historical
+planning purposes.
+- **AC03**: Staff members must be searchable and filterable by id, name, status, and qualifications.
 
 ### Dependencies
 
-**Write any dependençy here!**
+There is a dependency on **US2.2.13 - Manage Qualifications**, because qualifications need to exist before they can be assigned to staff members.
 
 ## 3. Analysis
 
-*In this section the team should present the analysis of the requirement. It should include, for instance, a discussion of the main concepts and entities involved in the requirement.*
+![Domain Model Task](../../global_artifacts/analysis/images/1.2_staff.svg "Domain Model - Task")
 
-*Present also the part where we can relate the us to the domain model!*
+As we can see in the diagram above, the StaffMember entity has several attributes that are essential for managing staff members effectively, that were derived from the acceptance criteria. 
+
+It also has a relationship with the Qualification entity, a staff member has a list of qualifications that are necessary for performing specific tasks within the port. Obviously the qualification can exist without being assigned to a staff member, but it has to exist before it can be assigned to a staff member, which is why there is a dependency on US2.2.13 - Manage Qualifications. It is not (* to *) as qualifications can be shared among staff members but does not save the staff members that have it.
+
+The Physical Resource entity is also related to the StaffMember entity, as a staff member can be assigned to a physical resource for operational tasks. This relationship is (0..1), as a staff member can be or not assigned to a physical resource. That is way there is no dependency on US2.2.12 - Manage Physical Resources, as a staff member can exist without being assigned to a physical resource.
 
 ## 4. Design
 

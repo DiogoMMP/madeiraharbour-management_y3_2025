@@ -1,0 +1,61 @@
+@startuml
+
+package "DockingSchedule " <<aggregate>> {
+    
+    '==== Entities ====
+    
+    class DockingSchedule <<Entity>> <<root>>{
+
+    }
+    
+    
+    '==== Value Objects ====
+
+    class DockingScheduleId <<Value Object>> {
+
+    }
+
+
+    ' ==== Connections ====
+
+    'DockingSchedule -> x
+    DockingSchedule "1" -> "1" DockingScheduleId: dockingScheduleId
+}
+
+package "Dock " <<aggregate>> {
+    
+    class Dock <<Entity>> <<root>>{
+
+    }
+    
+}
+
+package "VesselVisitNotification " <<aggregate>> {
+    
+    class VesselVisitNotification <<Entity>> <<root>>{
+
+    }
+}
+
+package "Staff " <<aggregate>> {
+    
+    class Staff <<Entity>> <<root>>{
+
+    }
+}
+
+package "PhysicalResource " <<aggregate>> {
+        
+    class PhysicalResource <<Entity>> <<root>>{
+
+    }
+    
+}
+
+'DockingSchedule -> x
+DockingSchedule "1" --> "1" Dock: dock
+DockingSchedule "1" --> "1" VesselVisitNotification: vesselVisitNotification
+DockingSchedule "1" --> "1..*" Staff: staff
+DockingSchedule "1" --> "1..*" PhysicalResource: physicalResources
+
+@enduml

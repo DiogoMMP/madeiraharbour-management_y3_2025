@@ -25,6 +25,10 @@ class Dock {
 
 }
 
+class DockingSchedule {
+
+}
+
 class Vessel {
 
 }
@@ -83,6 +87,7 @@ LogisticOperator "1" --> "*" Staff : manages
 
 'Dock -> x
 Dock "1" --> "*" VesselType: berth
+Dock "1" --> "1" Vessel: gets assigned
 
 'VesselVisitNotification -> x
 VesselVisitNotification "1..*" --> "1" PortAuthority: authorised
@@ -94,7 +99,6 @@ VesselVisitNotification "1" --> "1" CrewManifest: declares
 VesselVisitNotification "1" --> "1..*" Task: requires
 'Vessel -> x
 Vessel "*" --> "1" VesselType: type
-Vessel "1" --> "1" Dock: to assign
 Vessel "1" --> "1..*" Container: holds
 
 'ShippingAgent -> x
@@ -120,5 +124,11 @@ StorageArea "1" --> "*" Dock: serves
 Task "1" --> "1..*" Staff: assigned
 Task "1" --> "1..*" PhysicalResource: requires
 Task "1" --> "1" TaskType: type
+
+'DockingSchedule -> x
+DockingSchedule "1" --> "1" Dock: dock
+DockingSchedule "1" --> "1" VesselVisitNotification: vesselVisitNotification
+DockingSchedule "1" --> "1..*" Staff: staff
+DockingSchedule "1" --> "1..*" PhysicalResource: physicalResources
 
 @enduml

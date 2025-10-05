@@ -53,7 +53,7 @@ package "VesselVisitNotification " <<aggregate>> {
     'VesselVisitNotification -> x
     VesselVisitNotification "1" --> "1" CrewManifest: declares
     VesselVisitNotification "1" --> "1" Date: date
-    VesselVisitNotification "1" --> "1" Timestamp: timestamp
+    VesselVisitNotification "1" --> "1" Timestamp: decisionTimestamp
     VesselVisitNotification "1" --> "1" Reason: reason
     VesselVisitNotification "1" --> "1" VVNStatus: status
     VesselVisitNotification "1" --> "1" VesselVisitNotificationId: vesselVisitNotificationId
@@ -170,6 +170,27 @@ package "Dock " <<aggregate>> {
     Dock "1" --> "1" Depth: depth
     Dock "1" --> "1" MaxDraft: maxDraft
     Dock "1" --> "1" Length: length
+}
+
+package "DockingSchedule " <<aggregate>> {
+    
+    '==== Entities ====
+    
+    class DockingSchedule <<Entity>> <<root>>{
+
+    }
+    
+    
+    '==== Value Objects ====
+
+    class DockingScheduleId <<Value Object>> {
+
+    }
+
+    ' ==== Connections ====
+
+    'DockingSchedule -> x
+    DockingSchedule "1" --> "1" DockingScheduleId: dockingScheduleId
 }
 
 package "ShippingAgentRepresentative " <<aggregate>> {
@@ -577,8 +598,8 @@ VesselVisitNotification "1" --> "1..*" Task: requires
 VesselVisitNotification "1" --> "0..2" CargoManifest: cargoManifest
 
 'Vessel -> x
-Vessel "1" --> "1" Dock: to assign
 Vessel "*" --> "1" VesselType: type
+Dock "1" --> "1" Vessel: gets assigned
 
 'PhysicalResource -> x
 PhysicalResource "*" --> "0..1" Dock: assigned
@@ -609,5 +630,10 @@ CargoManifest "1" --> "1..*" Container: containers
 'StorageArea -> x
 StorageArea "1" --> "0..*" Container: containers
 
+'DockingSchedule -> x
+DockingSchedule "1" --> "1" Dock: dock
+DockingSchedule "1" --> "1" VesselVisitNotification: vesselVisitNotification
+DockingSchedule "1" --> "1..*" Staff: staff
+DockingSchedule "1" --> "1..*" PhysicalResource: physicalResources
 
 @enduml
