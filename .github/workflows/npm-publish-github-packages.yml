@@ -24,12 +24,19 @@ jobs:
       - run: npm ci
       - run: npm test
 
-      # Set nightly version, do not create a git tag or commit
-      - name: Set nightly version
+      - name: Ensure nightly version includes commit hash
         run: |
-          VERSION="0.0.0-nightly-$(git rev-parse --short HEAD)"
-          jq ".version=\"${VERSION}\"" package.json > package.tmp.json
-          mv package.tmp.json package.json
+          CURRENT_VERSION=$(jq -r '.version' package.json)
+          SHORT_HASH=$(git rev-parse --short HEAD)
+          
+          if [[ $CURRENT_VERSION != *"nightly"* ]]; then
+            NEW_VERSION="${CURRENT_VERSION}-nightly-${SHORT_HASH}"
+            jq ".version=\"${NEW_VERSION}\"" package.json > package.tmp.json
+            mv package.tmp.json package.json
+            echo "Updated version: $NEW_VERSION"
+          else
+            echo "Version already includes nightly: $CURRENT_VERSION"
+          fi
 
       - name: Publish to GitHub Packages
         run: npm publish --tag nightly
