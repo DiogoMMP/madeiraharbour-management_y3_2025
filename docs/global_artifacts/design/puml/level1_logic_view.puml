@@ -1,0 +1,28 @@
+@startuml
+
+skinparam component {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam interface {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+interface "UI Port Authority Officer" as Officer
+interface "UI Shipping Agent Representative" as Representative
+interface "UI Logistics Operator" as Operator
+
+component "System APRAM" as System <<component>> <<system (C4)>> {
+    port " " as p1
+}
+
+
+Officer -- p1
+Representative -- p1
+Operator -- p1
+
+System --( "Database API"
+
+@enduml
