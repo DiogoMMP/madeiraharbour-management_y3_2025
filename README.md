@@ -62,9 +62,12 @@ In your user folder (for example `C:\Users\<your_username>` on Windows or `~` on
 
 ```
 
-@departamento-de-engenharia-informatica:registry=[https://npm.pkg.github.com/](https://npm.pkg.github.com/)
+@departamento-de-engenharia-informatica:registry=https://npm.pkg.github.com/
+//npm.pkg.github.com/:_authToken=ghp_xxxxxxxxxxxxxxxxxxxxxxx
 
 ````
+
+Replace `ghp_xxxxxxxxxxxxxxxxxxxxxxx` with your GitHub token (Personal Access Token).
 
 ---
 
@@ -115,9 +118,10 @@ If you encounter authentication errors (`E401` or `E404`):
 
    It should return:
 
-   ```
+   ```bash
    https://npm.pkg.github.com/
    ```
+
 2. Check that your token has `read:packages` permission.
 3. Make sure you have access to this repository on GitHub.
 
@@ -167,11 +171,3 @@ If you have any questions or suggestions, please contact the team via email:
 4. Gonçalo Guimarães Faria
 
    * Email: [1230875@isep.ipp.pt](mailto:1230875@isep.ipp.pt)
-
-```
-
----
-
-Would you like me to adapt this so the **`.npmrc` setup also works automatically inside GitHub Actions** (for CI builds)?  
-I can add that snippet right under section 6.
-```
