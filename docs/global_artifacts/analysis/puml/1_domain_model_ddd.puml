@@ -377,6 +377,10 @@ package "PhysicalResource " <<aggregate>> {
     class SetupTime <<Value Object>> {
 
     }
+
+    class PhysicalResourceType <<ValueObject>> {
+
+    }
     
     
     ' ==== Connections ====
@@ -386,6 +390,7 @@ package "PhysicalResource " <<aggregate>> {
     PhysicalResource "1" --> "1" OperationalCapacity: operationalCapacity
     PhysicalResource "1" --> "1" PhysicalResourceStatus: physicalResourceStatus
     PhysicalResource "1" --> "1" SetupTime: setupTime
+    PhysicalResource "1" --> "1" PhysicalResourceType: physicalResourceType
 }
 
 package "Container " <<aggregate>> {
