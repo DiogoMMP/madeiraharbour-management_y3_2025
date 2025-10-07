@@ -82,7 +82,7 @@ PortAuthority "1" --> "*" StorageArea: manage
 PortAuthority "1" --> "*" Dock: manage
 
 'LogisticOperator -> x
-LogisticOperator "1" --> "*" PhysicalResources : manages
+LogisticOperator "1" --> "*" PhysicalResource : manages
 LogisticOperator "1" --> "*" Staff : manages
 
 'Dock -> x
@@ -121,7 +121,6 @@ CrewManifest "1" --> "1..*" CrewMember: includes
 StorageArea "1" --> "*" Dock: serves
 
 'Task -> x
-Task "1" --> "1..*" Staff: assigned
 Task "1" --> "1..*" PhysicalResource: requires
 Task "1" --> "1" TaskType: type
 
