@@ -1,71 +1,41 @@
-# US 210
+# US2.2.13 - Manage Qualifications
 
 ## 1. Context
 
-*This task aims to conclude the requirements for US210 in Sprint 2, which consists of developing the authentication and authorization functionality for the system. The team will focus on completing the implementation of login functionality, user role verification, and enabling/disabling user access. Additionally, the team will integrate this feature with the rest of the system to ensure seamless security for all users.*
-
-### 1.1 List of issues
-
-Analysis:
-
-Design:
-
-Implement:
-
-Test:
-
+A logistics Operator needs to manage staff members who are responsible for various tasks within the port. This includes registering new staff members, updating their information, deactivating/reactivating them as needed, and ensuring that their qualifications and availability are accurately reflected in the system.
 
 ## 2. Requirements
 
-**As** a Project Manager,  
-**I want** the system to support and apply authentication and authorization for all its users and functionalities.  
+**As** a Logistics Operator,
+
+**I want** to register and manage qualifications,
+
+**So that** staff/resources are consistently linked to required skills.
 
 ### Acceptance Criteria
 
-- **AC01**: The system should allow users to log in with valid credentials (username and password).
-- **AC02**: The system should verify the user’s role and allow or deny access to specific functionalities based on their role.
-- **AC03**: The system should allow enabling or disabling user access.
-- 
-
-### Dependencies
-
-This requirement dont have any dependencies.
-
+- **AC01**: Each qualification has a unique code and a descriptive name (e.g., "STS Crane Operator,"
+"Truck Driver").
+- **AC02**: Qualifications must be searchable and filterable by code or name.
+- **AC03**: A qualification must exist before it can be assigned to staff members or resources.
 
 ## 3. Analysis
 
-- **User Repository:** A repository (`UserRepository`) is already available for user data storage. We will leverage this for managing user information.
-- **Roles:** The roles (`ADMIN`, `CRM_MANAGER`, etc.) define the access levels. We ensured that the system is scalable to add new roles in the future.
-- **Security:** We considered basic authentication strategies and role-based access control (RBAC) to ensure the security of different functionalities.
+![Domain Model Task](../../global_artifacts/analysis/images/1.2_staff.svg "Domain Model - Task")
+
+![Domain Model Physical Resource](../../global_artifacts/analysis/images/1.3_physical_resource.svg "Domain Model - Physical Resource")
+
+As we can see in both diagrams above, the `Qualificatio ` entity has two attributes that are essential for managing operations effectively, that were derived from the acceptance criteria. 
+
+The `Operation` aggregate encapsulates all the relevant information required to define a operation within the port system. For this user story, the focus is on the value objects associated with `Operation`, including `Name`, and `QualificationId`. These value objects ensure that each operation carries a complete and consistent set of operational data, reflecting real-world constraints.
+
+It also has a relationship with the `Staff` entity, a staff member has a list of qualifications that are necessary for performing specific tasks within the port. Obviously the qualification can exist without being assigned to a staff member, but it has to exist before it can be assigned to a staff member, which is why **US2.2.11 - Manage Staff Members** as a dependency on **US2.2.13 - Manage Qualifications**, because qualifications need to exist before they can be assigned to staff members.
+
+The `PhysicalResource` entity is also related to the `Operation` entity, a physical recource has a list of qualifications that are necessary for performing specific tasks within the port. Obviously the qualification can exist without being assigned to a physical resource, but a physical resource can be created without any qualification, that is why there is no dependency from **US2.2.12 - Manage Physical Resources** on **US2.2.13 - Manage Qualifications**, as a physical resource can exist without being assigned to a qualification.
 
 ## 4. Design
 
-In this section, we describe the design approach adopted for implementing **US210 – Authentication 1 and authorization**. The class diagram defines the main components, showing a clear separation of concerns between the UI, application logic, domain model, and persistence layer.
-
-### 4.1. Realization
-
-![US210 Class Diagram](images/class_diagram_us210.svg "US210 Class Diagram")
-
-### 4.3. Applied Patterns
-
-### 4.4. Acceptance Tests
-
-Include here the main tests used to validate the functionality. These tests focus on ensuring that authentication and role-based access are correctly handled.
-**Test 1:** *Verifies that only active users can log in and access protected resources.*
-
-**Refers to Acceptance Criteria:** US101.1
-
-
-```java
-@Test
-public void ensureOnlyActiveUsersCanLogIn() {
-    SystemUser user = new User("username", "password", Role.CRM_MANAGER);
-    user.setActive(false);
-    
-    boolean loginSuccess = authService.authenticate(user.getUsername(), user.getPassword());
-    assertFalse(loginSuccess);
-}
-````
+*In this section the team should present the design of the solution for the requirement. It should include, for instance, diagrams and descriptions of the main components and their interactions.*
 
 ## 5. Implementation
 
