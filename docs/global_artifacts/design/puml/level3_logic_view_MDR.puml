@@ -95,7 +95,7 @@ component "MDR " as System <<component>> <<container (C4)>> {
   gsxRepository -down-( ModelAPI
   DTO -left- DTOAPI
   ApplicationService -up- AppServiceAPI
-  ApplicationService -down-( DTOAPI
+  ApplicationService -up-( DTOAPI
   ApplicationService -down-( ModelAPI
   ApplicationService -up-( RepoAPI
   ApplicationService -up-( gsxRepoAPI
