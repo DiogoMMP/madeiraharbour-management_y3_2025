@@ -1,5 +1,10 @@
 @startuml
 
+skinparam folder {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
 folder "System APRAM" {
     folder "UI"
     folder "Backend" 
