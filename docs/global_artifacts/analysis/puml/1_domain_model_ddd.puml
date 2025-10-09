@@ -618,6 +618,7 @@ Staff "1..*" --> "0..1" PhysicalResource: assigned
 'LogisticOperator -> x
 LogisticOperator "1" --> "1..*" Staff : manages
 LogisticOperator "1" --> "1..*" PhysicalResource : manages
+LogisticOperator "1" --> "1" Task : define
 
 'ShippingAgent -> x
 ShippingAgent "1" --> "*" Vessel: owns
