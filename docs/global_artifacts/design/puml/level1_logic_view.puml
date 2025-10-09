@@ -23,6 +23,5 @@ Officer -- p1
 Representative -- p1
 Operator -- p1
 
-System --( "Database API"
 
 @enduml

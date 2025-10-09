@@ -2,8 +2,7 @@
 set separator none
 
 actor "Logistics Operator" as User
-participant "<<system (C4)>>\n System Apram" as System
-participant "<<system>>\n database" as DB
+participant "System Apram" as System 
 
 activate User
 User -> System: 1. Requests the creation/update of a new operation
@@ -12,9 +11,6 @@ System -> User: 2. Displays the operation creation/update form
 deactivate System
 User -> System: 3. Fills out the form and submits it
 activate System
-System -> DB: 4. Validates and stores the operation details
-activate DB
-deactivate DB
-System -> User: 5. Confirms the operation creation/update
+System -> User: 4. Confirms the operation creation/update
 
 @enduml

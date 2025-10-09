@@ -16,43 +16,21 @@ interface "UI Logistics Operator" as Operator
 
 component "System APRAM" as System <<component>> <<system (C4)>> {
     port " " as p1
-    port " " as p2
-    component "User Interface" as UI <<component>> <<container (C4)>> {
-        port " " as UIp1
-        port " " as UIp2
-        port " " as UIp3
-        port " " as UIp4
-    }
-    component "Planning" as Planning <<component>> <<container (C4)>> {
-        port " " as planningP1
-        port " " as planningP2
-    }
-    component "MDV" as MDV <<component>> <<container (C4)>> {
-        port " " as MDVp1
-        port " " as MDVp2
-        port " " as MDVp3
+    
+    component "Visualization (UI)" as UI <<component>> <<container (C4)>> {
+        port " " as pUI1
+        port " " as pUI2
     }
 
-    component "MDR" as MDR <<component>> <<container (C4)>> {
-        port " " as MDRp1
-        port " " as MDRp2
+    component "Backend" as Backend <<component>> <<container (C4)>> {
+        port " " as pB1
     }
 
-    interface "Planning API" as PlanningAPI
-    interface "MDV API" as MDVAPI
-    interface "MDR API" as MDRAPI
+    interface "Backend API" as API 
 
-    PlanningAPI -- planningP1
-    MDVAPI -- MDVp1
-    MDRAPI -- MDRp1
-    UIp1 -- p1
-    UIp2 --( PlanningAPI
-    planningP2 --( MDVAPI
-    UIp3 --( MDVAPI
-    UIp4 --( MDRAPI
-    MDRp2 -- p2
-    MDVp2 --( p2
-    MDVp3 --( MDRAPI
+    pUI2 --( API
+    pB1 -- API
+    pUI1 -- p1
 }
 
 
@@ -60,6 +38,6 @@ Officer -- p1
 Representative -- p1
 Operator -- p1
 
-p2 --( "Database API"
+
 
 @enduml
