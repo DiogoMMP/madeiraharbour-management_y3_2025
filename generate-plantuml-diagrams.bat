@@ -10,7 +10,7 @@ set "outputDir=../images"
 
 for /R "docs" %%F in (*.puml) do (
     echo Processing file: %%F
-    java -jar libs\plantuml-1.2023.1.jar !extra! -t!exportFormat! -o !outputDir! "%%F"
+    java -jar libs\plantuml-1.2025.8.jar !extra! -t!exportFormat! -o !outputDir! "%%F"
 )
 
 echo Finished
