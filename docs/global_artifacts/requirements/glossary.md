@@ -4,19 +4,19 @@
 
 ## A
 
-| **_TEA_ (EN)** | **_Description_ (EN)**         |
-| :------------- | :---------------------------| 
+| **_TEA_ (EN)**                | **_Description_ (EN)**                                           |
+| :---------------------------- | :--------------------------------------------------------------- |
 | Vessel                        | A ship or boat visiting the port.                                |
 | VesselType                    | Type of vessel (e.g., cargo ship, ferry, cruise ship).           |
 | VesselVisitNotification (VVN) | Official notification of a vessel's visit to the port.           |
 | VesselVisitNotificationId     | Unique identifier of a vessel visit notification.                |
 | VVNStatus                     | Status of a vessel visit notification (e.g., pending, approved). |
-| Address        | Physical address of an entity. |
+| Address                       | Physical address of an entity.                                   |
 
 ## B
 
-| **_TEA_ (EN)** | **_Description_ (EN)**                                                    |
-| :------------- | :------------------------------------------------------------------------ |
+| **_TEA_ (EN)** | **_Description_ (EN)**                                                               |
+| :------------- | :----------------------------------------------------------------------------------- |
 | Bays           | Structural divisions in storage areas or vessels (horizontal layout) for containers. |
 
 ## C
@@ -88,19 +88,21 @@
 
 ## L
 
-| **_TEA_ (EN)**   | **_Description_ (EN)**                                                      |
-| :--------------- | :-------------------------------------------------------------------------- |
-| Length           | Physical length measurement of a dock or vessel.                            |
-| Loading          | Cargo loading operation onto the vessel.                                    |
-| Location         | Geographical or spatial location.                                           |
-| LogisticOperator | The logistics operator in charge of cargo handling and resource management. |
-| LogisticOperatorId | Unique identifier of a logistic operator.                                 |
+| **_TEA_ (EN)**     | **_Description_ (EN)**                                                      |
+| :----------------- | :-------------------------------------------------------------------------- |
+| Length             | Physical length measurement of a dock or vessel.                            |
+| Loading            | Cargo loading operation onto the vessel.                                    |
+| Location           | Geographical or spatial location.                                           |
+| LogisticOperator   | The logistics operator in charge of cargo handling and resource management. |
+| LogisticOperatorId | Unique identifier of a logistic operator.                                   |
 
 ## M
 
-| **_TEA_ (EN)** | **_Description_ (EN)**                                      |
-| :------------- | :---------------------------------------------------------- |
-| MaxDraft       | Maximum draft (depth) that a dock can accommodate.         |
+| **_TEA_ (EN)** | **_Description_ (EN)**                             |
+| :------------- | :------------------------------------------------- |
+| MaxDraft       | Maximum draft (depth) that a dock can accommodate. |
+| MDV            | Master Data Service (Docks, yards, vessel types).  |
+
 
 ## N
 
@@ -128,7 +130,7 @@
 | PhysicalResourceId     | Unique identifier of a physical resource.                              |
 | PhysicalResourceStatus | Status of a physical resource (e.g., available, under maintenance).    |
 | PortAuthorityOfficer   | The port authority responsible for managing and supervising the ports. |
-| PortAuthorityOfficerId | Unique identifier of the port authority.                        |
+| PortAuthorityOfficerId | Unique identifier of the port authority.                               |
 
 ## Q
 
@@ -139,39 +141,40 @@
 
 ## R
 
-| **_TEA_ (EN)** | **_Description_ (EN)**                                              |
-| :------------- | :------------------------------------------------------------------ |
-| Reason         | Justification or motive for accepting or refusing the vessel visit. |
+| **_TEA_ (EN)** | **_Description_ (EN)**                                                 |
+| :------------- | :--------------------------------------------------------------------- |
+| Reason         | Justification or motive for accepting or refusing the vessel visit.    |
 | Rows           | Structural divisions in storage areas or containers (vertical layout). |
+| RSS            | Resource and scheduling Service.                                       |
 
 ## S
 
-| **_TEA_ (EN)**              | **_Description_ (EN)**                                                                                |
-| :-------------------------- | :---------------------------------------------------------------------------------------------------- |
-| SetupTime                   | Preparation/setup time required for a resource.                                                       |
-| ShippingAgent               | A shipping agent representing maritime companies.                                                     |
-| ShippingAgentId             | Unique identifier of a shipping agent.                                                                |
-| ShippingAgentRepresentative | The legal representative of a shipping agent, responsible for submitting notifications and documents. |
-| ShippingAgentRepresentativeId | Unique identifier of a shipping agent representative.                                               |
-| Size                        | Physical dimensions or capacity measurement of an entity.                                             |
-| Staff                       | A port staff member performing operational or administrative tasks.                                   |
-| StaffMemberId               | Unique identifier of a staff member.                                                                  |
-| StaffMemberStatus           | Current status of a staff member (active, inactive, on duty).                                         |
-| StorageArea                 | A storage facility dedicated to containers or goods.                                                  |
-| StorageId                   | Unique identifier of a storage area.                                                                  |
-| StorageType                 | Type of storage (e.g., refrigerated, dry).                                                            |
+| **_TEA_ (EN)**                | **_Description_ (EN)**                                                                                |
+| :---------------------------- | :---------------------------------------------------------------------------------------------------- |
+| SetupTime                     | Preparation/setup time required for a resource.                                                       |
+| ShippingAgent                 | A shipping agent representing maritime companies.                                                     |
+| ShippingAgentId               | Unique identifier of a shipping agent.                                                                |
+| ShippingAgentRepresentative   | The legal representative of a shipping agent, responsible for submitting notifications and documents. |
+| ShippingAgentRepresentativeId | Unique identifier of a shipping agent representative.                                                 |
+| Size                          | Physical dimensions or capacity measurement of an entity.                                             |
+| Staff                         | A port staff member performing operational or administrative tasks.                                   |
+| StaffMemberId                 | Unique identifier of a staff member.                                                                  |
+| StaffMemberStatus             | Current status of a staff member (active, inactive, on duty).                                         |
+| StorageArea                   | A storage facility dedicated to containers or goods.                                                  |
+| StorageId                     | Unique identifier of a storage area.                                                                  |
+| StorageType                   | Type of storage (e.g., refrigerated, dry).                                                            |
 
 ## T
 
-| **_TEA_ (EN)**       | **_Description_ (EN)**                                                      |
-| :------------------- | :-------------------------------------------------------------------------- |
-| Task                 | A specific operation or activity to be performed at the port.              |
-| TaskId               | Unique identifier of a task.                                                |
-| TaskType             | Classification of task (e.g., loading, unloading, maintenance).            |
-| TaxNumber            | Tax identification number.                                                  |
-| Tiers                | Structural divisions in storage areas or containers (height levels).       |
-| Timestamp            | Recorded moment in time (date/time).                                       |
-| TotalCrewMembers     | Total count of crew members on a vessel.                                   |
+| **_TEA_ (EN)**   | **_Description_ (EN)**                                               |
+| :--------------- | :------------------------------------------------------------------- |
+| Task             | A specific operation or activity to be performed at the port.        |
+| TaskId           | Unique identifier of a task.                                         |
+| TaskType         | Classification of task (e.g., loading, unloading, maintenance).      |
+| TaxNumber        | Tax identification number.                                           |
+| Tiers            | Structural divisions in storage areas or containers (height levels). |
+| Timestamp        | Recorded moment in time (date/time).                                 |
+| TotalCrewMembers | Total count of crew members on a vessel.                             |
 
 ## U
 
@@ -187,6 +190,8 @@
 | VesselType                    | Type of vessel (e.g., cargo ship, ferry, cruise ship).           |
 | VesselVisitNotification (VVN) | Official notification of a vessel’s visit to the port.           |
 | VVNStatus                     | Status of a vessel visit notification (e.g., pending, approved). |
+| VVM                           | Vessel Visit Management (Visits + Manifests).                    |
+| Visualization                 | Visualization Service (UI).                                      |
 
 ## W
 
