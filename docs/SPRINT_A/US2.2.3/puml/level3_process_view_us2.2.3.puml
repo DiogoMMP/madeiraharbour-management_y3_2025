@@ -1,0 +1,70 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam database {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+actor "Port Authority Officer" as Officer
+participant "Visualization (UI)" as UI <<component>> <<container (C4)>>
+participant "DockController" as Controller <<component>> <<Routing>> <<controller>>
+participant "DockService" as Service <<component>> <<service>>
+participant "DockRepository" as Repository <<component>> <<repository>>
+database "Database" as DB <<component>> <<persistence>>
+
+
+activate Officer
+Officer -> UI: 1. Requests the creation/update of a new dock
+
+activate UI
+UI -> Officer: 2. Displays the dock creation/update form
+deactivate UI
+
+Officer -> UI: 3. Fills out the form and submits it
+
+activate UI
+UI -> Controller: 3.1 Post/Put request with dock data
+
+activate Controller 
+Controller -> Controller: 3.2 Route the request to the appropriate service
+
+activate Controller
+Controller -> Service: 3.3 Asks to create/update the dock
+
+activate Service
+Service -> Repository: 3.4 Sends the request to the repository
+
+activate Repository
+Repository -> DB: 3.5 Persists/Updates dock data
+
+activate DB
+DB -> Repository: 3.6 Returns confirmation/dock data
+
+deactivate DB
+Repository -> Service: 3.7 Returns result to service
+
+deactivate Repository
+Service -> Controller: 3.8 Returns dock result
+
+deactivate Service
+Controller -> UI: 3.9 Sends confirmation of dock creation/update
+
+deactivate Controller
+
+deactivate Controller
+UI -> Officer: 4. Confirms the dock creation/update
+
+deactivate UI
+
+@enduml

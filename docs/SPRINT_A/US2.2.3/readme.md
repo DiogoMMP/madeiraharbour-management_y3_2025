@@ -65,15 +65,55 @@ The following domain model represents the entities and value objects involved in
 
 ### Level 1 – Process View
 
-This functionality allows the **Port Authority Officer** to create and update vessel types, ensuring consistent classification and the definition of operational constraints.
+This functionality enables the Port Authority Officer to create and update docks within the system, ensuring that the port’s docking capacity and related attributes are accurately maintained.
 
-The process begins when the **Port Authority Officer** requests the system to create a new `vesselType`, providing the required attributes: `name`, `description`, `capacity`, and constraints (`rows`, `bays`, and `tiers`). The system validates the input data, and if valid, registers the new vessel type in the database and returns a success confirmation to the user.
+The process starts when the Port Authority Officer initiates a request to create or update a dock. The system responds by displaying a dock creation/update form, prompting the officer to provide essential details such as the dock identifier, name/number, length, depth, maximum draft, location within the port, and the vessel types allowed to berth there.
 
-Similarly, the Officer can request to update an existing vessel type by specifying its unique ID and providing the updated information. The system verifies the existence of the record and applies the requested modifications, returning a confirmation message once the update is completed.
+Once the officer fills out and submits the form, the system validates the input, verifying completeness and the uniqueness of the dock identifier. If the validation is successful, the system records the dock information and returns a confirmation message to the officer.
 
-This process ensures that all vessel type data remains consistent and that future operations (such as vessel registration and visit notifications) can safely reference this standardized information.
+This process ensures that all dock data is current and consistent, supporting subsequent planning, allocation, and operational decisions for vessel berthing at the port.
 
-![Level 1 - Process View US2.2.1](images/level1_process_view_us2.2.1.svg)
+![Level 1 - Process View US2.2.3](images/level1_process_view_us2.2.3.svg)
+
+### Level 2 - Process View
+
+This detailed process view breaks down the creation and updating of docks into interactions between the Port Authority Officer, the system’s UI, and the backend services, providing a clearer picture of the internal flow.
+
+The process begins when the Port Authority Officer requests to create or update a dock through the system interface. The Visualization (UI) component responds by presenting a dock creation/update form to the officer, capturing all necessary information such as the dock identifier, name, length, depth, maximum draft, location, and allowed vessel types.
+
+After the officer fills out and submits the form, the UI sends the dock data to the Backend component. The backend validates the input, checking that all required fields are complete and that the dock identifier is unique. Upon successful validation, the backend stores or updates the dock information in the database.
+
+Once the data is successfully recorded, the backend sends a confirmation message back to the UI, which in turn informs the Port Authority Officer that the dock creation or update has been completed successfully.
+
+This level of process detail ensures a clear understanding of the interactions and responsibilities of each system component, supporting reliable and consistent dock management operations.
+
+![Level 2 - Process View US2.2.3](images/level2_process_view_us2.2.3.svg)
+
+### Level 3 - Process View
+
+This level provides a granular view of the internal system interactions when a Port Authority Officer creates or updates a dock, detailing how the request travels through the system components to ensure proper data persistence and confirmation.
+
+1. The process begins when the Port Authority Officer initiates a request to create or update a dock via the Visualization (UI).
+
+2. The UI presents a dock creation/update form to the officer, capturing all necessary information such as the dock identifier, name, length, depth, maximum draft, location, and allowed vessel types.
+
+3. After submitting the form, the UI sends a Post/Put request containing the dock data to the `DockController`, which is responsible for routing the request to the appropriate backend service.
+
+4. The `DockController` forwards the request to the DockService, which handles the business logic for dock creation and updates.
+
+5. The DockService communicates with the `DockRepository`, sending the data to be persisted or updated in the `Database`.
+
+6. The `Database` stores or updates the dock record and returns a confirmation or the resulting dock data back to the repository.
+
+7. The `DockRepository` returns the result to the service, which then passes it back to the controller.
+
+8. The `DockController` sends the confirmation back to the UI.
+
+9. Finally, the UI informs the Port Authority Officer that the dock has been successfully created or updated.
+
+This level emphasizes the detailed flow of data and responsibilities between routing, service, repository, and persistence components, ensuring that dock management operations are consistent, reliable, and traceable within the system.
+
+![Level 3 - Process View US2.2.3](images/level3_process_view_us2.2.3.svg)
 
 ## 5. Implementation
 
