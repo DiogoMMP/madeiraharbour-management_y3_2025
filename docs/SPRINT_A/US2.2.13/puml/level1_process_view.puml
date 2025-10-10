@@ -2,7 +2,7 @@
 set separator none
 
 actor "Logistics Operator" as User
-participant "System Apram" as System 
+participant "System Apram" as System <<System>> <<System (C4)>>
 
 activate User
 User -> System: 1. Requests the creation/update of a new operation

@@ -15,7 +15,7 @@ interface "Backend API" as Backend
 component "Backend" as System <<component>> <<container (C4)>> {
   port " " as p1
 
-  package "Frameworks and Drivers Layer" #43f3f9ff {
+  package "Frameworks and Persistence Layer" #43f3f9ff {
     component "Routing" as Routing <<component>> {
         
     }
@@ -24,8 +24,6 @@ component "Backend" as System <<component>> <<container (C4)>> {
 
     }
 
-    component "Database Driver" as Driver <<component>> {
-    }
   }
 
   Interface "Controller API" as ControllerAPI
@@ -73,8 +71,8 @@ component "Backend" as System <<component>> <<container (C4)>> {
 
   Routing -down-( ControllerAPI
   p1 --down- Routing
-  Persistence -down-( PersistenceAPI
-  Persistence -down- DataModelAPI
+  Persistence -down- PersistenceAPI
+  Persistence -down-( DataModelAPI
   DataModel -left- DataModelAPI
   Controller -up- ControllerAPI
   Controller -down-( AppServiceAPI
