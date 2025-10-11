@@ -1,91 +1,102 @@
-# GitHub Labeler configuration
-# Map file globs to labels so that PRs touching certain files are auto-labeled.
-# Labels represent common implementation phases and repo areas.
-
 documentation:
-  - "docs/**"
-  - "README.md"
-  - "**/*.md"
+  files:
+    - "docs/**"
+    - "README.md"
+    - "**/*.md"
 
 planning:
-  - "docs/global_artifacts/analysis/**"
-  - "docs/**/analyses.md"
-  - "docs/**/planning/**"
+  files:
+    - "docs/global_artifacts/analysis/**"
+    - "docs/**/analyses.md"
+    - "docs/**/planning/**"
 
 research:
-  - "docs/**/research/**"
-  - "docs/**/investigation/**"
+  files:
+    - "docs/**/research/**"
+    - "docs/**/investigation/**"
 
 requirements:
-  - "docs/**/requirements/**"
-  - "docs/**/glossary.md"
-  - "docs/**/US**/**"
+  files:
+    - "docs/**/requirements/**"
+    - "docs/**/glossary.md"
+    - "docs/**/US**/**"
 
 design:
-  - "docs/**/design/**"
-  - "docs/**/puml/**"
-  - "docs/**/images/**"
+  files:
+    - "docs/**/design/**"
+    - "docs/**/puml/**"
+    - "docs/**/images/**"
 
 implementation:
-  - "src/**"
-  - "TodoApi/**"
-  - "WebApi/**"
-  - "Application/**"
-  - "Domain/**"
-  - "DataModel/**"
+  files:
+    - "src/**"
+    - "TodoApi/**"
+    - "WebApi/**"
+    - "Application/**"
+    - "Domain/**"
+    - "DataModel/**"
 
 review:
-  - "CODEOWNERS"
-  - ".github/CODEOWNERS"
-  - ".github/pull_request_template.md"
-  - ".github/ISSUE_TEMPLATE/**"
+  files:
+    - "CODEOWNERS"
+    - ".github/CODEOWNERS"
+    - ".github/pull_request_template.md"
+    - ".github/ISSUE_TEMPLATE/**"
 
 testing:
-  - "**/Tests/**"
-  - "**/*Tests/**"
-  - "**/*Test*/**"
-  - "**/*.test.*"
-  - "**/*.spec.*"
-  - "TodoApi/Integration/**"
-  - "WebApi/Integration/**"
+  files:
+    - "**/Tests/**"
+    - "**/*Tests/**"
+    - "**/*Test*/**"
+    - "**/*.test.*"
+    - "**/*.spec.*"
+    - "TodoApi/Integration/**"
+    - "WebApi/Integration/**"
 
 testing-integration:
-  - "**/Integration/**"
+  files:
+    - "**/Integration/**"
 
 testing-unit:
-  - "**/UnitTests/**"
+  files:
+    - "**/UnitTests/**"
 
 deployment:
-  - ".github/workflows/**"
-  - "Dockerfile"
-  - "**/Dockerfile"
-  - "docker/**"
-  - "azure-pipelines.yml"
-  - ".azure/**"
-  - "k8s/**"
-  - "helm/**"
+  files:
+    - ".github/workflows/**"
+    - "Dockerfile"
+    - "**/Dockerfile"
+    - "docker/**"
+    - "azure-pipelines.yml"
+    - ".azure/**"
+    - "k8s/**"
+    - "helm/**"
 
 infrastructure:
-  - "infra/**"
-  - "terraform/**"
-  - ".github/dependabot.yml"
+  files:
+    - "infra/**"
+    - "terraform/**"
+    - ".github/dependabot.yml"
 
 security:
-  - "SECURITY.md"
-  - ".github/security/**"
+  files:
+    - "SECURITY.md"
+    - ".github/security/**"
 
 maintenance:
-  - "package.json"
-  - "package-lock.json"
-  - "requirements.txt"
-  - "pyproject.toml"
-  - "**/*.csproj"
-  - "**/obj/**"
-  - "**/bin/**"
+  files:
+    - "package.json"
+    - "package-lock.json"
+    - "requirements.txt"
+    - "pyproject.toml"
+    - "**/*.csproj"
+    - "**/obj/**"
+    - "**/bin/**"
 
 chore:
-  - "python_scripts/**"
-  - "scripts/**"
-  - "generate-plantuml-diagrams.*"
-  - "generate-single-plantuml-diagram.*"
-  - "libs/**"
+  files:
+    - "python_scripts/**"
+    - "scripts/**"
+    - "generate-plantuml-diagrams.*"
+    - "generate-single-plantuml-diagram.*"
+    - "libs/**"
