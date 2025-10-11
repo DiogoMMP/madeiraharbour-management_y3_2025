@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using TodoApi.Models;
+using WebApi.Api.Models;
 
-namespace TodoApi.Controllers;
+namespace WebApi.Api.routes;
 
 [Route("api/[controller]")]
 [ApiController]

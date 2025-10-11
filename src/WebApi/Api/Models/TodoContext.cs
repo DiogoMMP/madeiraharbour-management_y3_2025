@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 
-namespace TodoApi.Models;
+namespace WebApi.Api.Models;
 
 public class TodoContext : DbContext
 {
