@@ -1,4 +1,4 @@
-namespace TodoApi.Models;
+namespace WebApi.Api.Models;
 
 public class TodoItem
 {

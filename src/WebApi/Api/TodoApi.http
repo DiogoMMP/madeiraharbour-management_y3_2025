@@ -1,4 +1,4 @@
-@TodoApi_HostAddress = http://localhost:5137
+@TodoApi_HostAddress = http://localhost:5177
 
 GET {{TodoApi_HostAddress}}/weatherforecast/
 Accept: application/json
