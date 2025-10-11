@@ -3,90 +3,89 @@
 # Labels represent common implementation phases and repo areas.
 
 documentation:
-  - docs/**
-  - README.md
-  - **/*.md
+  - "docs/**"
+  - "README.md"
+  - "**/*.md"
 
 planning:
-  - docs/global_artifacts/analysis/**
-  - docs/**/analyses.md
-  - docs/**/planning/**
+  - "docs/global_artifacts/analysis/**"
+  - "docs/**/analyses.md"
+  - "docs/**/planning/**"
 
 research:
-  - docs/**/research/**
-  - docs/**/investigation/**
+  - "docs/**/research/**"
+  - "docs/**/investigation/**"
 
 requirements:
-  - docs/**/requirements/**
-  - docs/**/glossary.md
-  - docs/**/US**/**
+  - "docs/**/requirements/**"
+  - "docs/**/glossary.md"
+  - "docs/**/US**/**"
 
 design:
-  - docs/**/design/**
-  - docs/**/puml/**
-  - docs/**/images/**
+  - "docs/**/design/**"
+  - "docs/**/puml/**"
+  - "docs/**/images/**"
 
 implementation:
-  - src/**
-  - TodoApi/**
-  - WebApi/**
-  - Application/**
-  - Domain/**
-  - DataModel/**
+  - "src/**"
+  - "TodoApi/**"
+  - "WebApi/**"
+  - "Application/**"
+  - "Domain/**"
+  - "DataModel/**"
 
 review:
-  - CODEOWNERS
-  - .github/CODEOWNERS
-  - .github/pull_request_template.md
-  - .github/ISSUE_TEMPLATE/**
+  - "CODEOWNERS"
+  - ".github/CODEOWNERS"
+  - ".github/pull_request_template.md"
+  - ".github/ISSUE_TEMPLATE/**"
 
 testing:
-  - **/Tests/**
-  - **/*Tests/**
-  - **/*Test*/**
-  - **/*.test.*
-  - **/*.spec.*
-  - TodoApi/Integration/**
-  - WebApi/Integration/**
+  - "**/Tests/**"
+  - "**/*Tests/**"
+  - "**/*Test*/**"
+  - "**/*.test.*"
+  - "**/*.spec.*"
+  - "TodoApi/Integration/**"
+  - "WebApi/Integration/**"
 
 testing-integration:
-  - **/Integration/**
+  - "**/Integration/**"
 
 testing-unit:
-  - **/UnitTests/**
+  - "**/UnitTests/**"
 
 deployment:
-  - .github/workflows/**
-  - Dockerfile
-  - **/Dockerfile
-  - docker/**
-  - azure-pipelines.yml
-  - .azure/**
-  - k8s/**
-  - helm/**
+  - ".github/workflows/**"
+  - "Dockerfile"
+  - "**/Dockerfile"
+  - "docker/**"
+  - "azure-pipelines.yml"
+  - ".azure/**"
+  - "k8s/**"
+  - "helm/**"
 
 infrastructure:
-  - infra/**
-  - terraform/**
-  - .github/dependabot.yml
+  - "infra/**"
+  - "terraform/**"
+  - ".github/dependabot.yml"
 
 security:
-  - SECURITY.md
-  - .github/security/**
+  - "SECURITY.md"
+  - ".github/security/**"
 
 maintenance:
-  - package.json
-  - package-lock.json
-  - requirements.txt
-  - pyproject.toml
-  - **/*.csproj
-  - **/obj/**
-  - **/bin/**
+  - "package.json"
+  - "package-lock.json"
+  - "requirements.txt"
+  - "pyproject.toml"
+  - "**/*.csproj"
+  - "**/obj/**"
+  - "**/bin/**"
 
 chore:
-  - python_scripts/**
-  - scripts/**
-  - generate-plantuml-diagrams.*
-  - generate-single-plantuml-diagram.*
-  - libs/**
-
+  - "python_scripts/**"
+  - "scripts/**"
+  - "generate-plantuml-diagrams.*"
+  - "generate-single-plantuml-diagram.*"
+  - "libs/**"
