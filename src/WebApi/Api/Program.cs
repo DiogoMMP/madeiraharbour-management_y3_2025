@@ -1,11 +1,56 @@
 using Microsoft.EntityFrameworkCore;
+// Npgsql provider extensions are brought in via package reference; no additional using is required here.
 using WebApi.Api.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
-builder.Services.AddDbContext<TodoContext>(opt =>
-    opt.UseInMemoryDatabase("TodoList"));
+
+// Configure DbContext with a runtime fail-safe:
+// - Try to create a TodoContext using PostgreSQL (if connection string present). Attempt to open a connection and EnsureCreated().
+// - If any of that fails, fall back to an InMemory provider so the app continues working in development.
+// - Remove TodoContext and this logic for production scenarios; use a proper relational database with migrations.
+builder.Services.AddScoped<TodoContext>(sp =>
+{
+    var config = sp.GetRequiredService<IConfiguration>();
+    var conn = config.GetConnectionString("DefaultConnection");
+
+    if (!string.IsNullOrWhiteSpace(conn))
+    {
+        try
+        {
+            var optionsBuilder = new DbContextOptionsBuilder<TodoContext>();
+            optionsBuilder.UseNpgsql(conn);
+
+            var ctx = new TodoContext(optionsBuilder.Options);
+
+            // Try a lightweight connection check and ensure DB is created (development convenience).
+            // If this throws, we'll fall back to InMemory below.
+            ctx.Database.OpenConnection();
+            try
+            {
+                ctx.Database.ExecuteSqlRaw("SELECT 1");
+                ctx.Database.EnsureCreated();
+            }
+            finally
+            {
+                ctx.Database.CloseConnection();
+            }
+
+            return ctx;
+        }
+        catch (Exception ex)
+        {
+            // Log and fall back to InMemory database for resilience in development.
+            Console.WriteLine($"Falling back to InMemory DB because relational DB failed: {ex.GetType().Name}: {ex.Message}");
+        }
+    }
+
+    var memOptions = new DbContextOptionsBuilder<TodoContext>();
+    memOptions.UseInMemoryDatabase("TodoList");
+    return new TodoContext(memOptions.Options);
+});
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -15,6 +60,24 @@ if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
+}
+
+// In development, if using a relational DB ensure database is created so tables exist for quick testing.
+if (app.Environment.IsDevelopment())
+{
+    using (var scope = app.Services.CreateScope())
+    {
+        var services = scope.ServiceProvider;
+        try
+        {
+            var context = services.GetRequiredService<TodoContext>();
+            context.Database.EnsureCreated();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error ensuring database is created: {ex.Message}");
+        }
+    }
 }
 
 app.UseHttpsRedirection();
