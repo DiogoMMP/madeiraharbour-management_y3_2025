@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 // Npgsql provider extensions are brought in via package reference; no additional using is required here.
-using WebApi.Api.Models;
+using DataModel.Repository;
+using Microsoft.Extensions.Configuration;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,7 +11,7 @@ builder.Services.AddControllers();
 // - Try to create a TodoContext using PostgreSQL (if connection string present). Attempt to open a connection and EnsureCreated().
 // - If any of that fails, fall back to an InMemory provider so the app continues working in development.
 // - Remove TodoContext and this logic for production scenarios; use a proper relational database with migrations.
-builder.Services.AddScoped<TodoContext>(sp =>
+builder.Services.AddScoped<DatabaseContext>(sp =>
 {
     var config = sp.GetRequiredService<IConfiguration>();
     var conn = config.GetConnectionString("DefaultConnection");
@@ -19,10 +20,10 @@ builder.Services.AddScoped<TodoContext>(sp =>
     {
         try
         {
-            var optionsBuilder = new DbContextOptionsBuilder<TodoContext>();
+            var optionsBuilder = new DbContextOptionsBuilder<DatabaseContext>();
             optionsBuilder.UseNpgsql(conn);
 
-            var ctx = new TodoContext(optionsBuilder.Options);
+            var ctx = new DatabaseContext(optionsBuilder.Options, config);
 
             // Try a lightweight connection check and ensure DB is created (development convenience).
             // If this throws, we'll fall back to InMemory below.
@@ -46,9 +47,9 @@ builder.Services.AddScoped<TodoContext>(sp =>
         }
     }
 
-    var memOptions = new DbContextOptionsBuilder<TodoContext>();
+    var memOptions = new DbContextOptionsBuilder<DatabaseContext>();
     memOptions.UseInMemoryDatabase("TodoList");
-    return new TodoContext(memOptions.Options);
+    return new DatabaseContext(memOptions.Options, config);
 });
 
 builder.Services.AddEndpointsApiExplorer();
@@ -70,7 +71,7 @@ if (app.Environment.IsDevelopment())
         var services = scope.ServiceProvider;
         try
         {
-            var context = services.GetRequiredService<TodoContext>();
+            var context = services.GetRequiredService<DatabaseContext>();
             context.Database.EnsureCreated();
         }
         catch (Exception ex)

@@ -25,13 +25,13 @@ A logistics Operator needs to manage staff members who are responsible for vario
 
 ![Domain Model Physical Resource](../../global_artifacts/analysis/images/1.3_physical_resource.svg "Domain Model - Physical Resource")
 
-As we can see in both diagrams above, the `Qualificatio ` entity has two attributes that are essential for managing operations effectively, that were derived from the acceptance criteria. 
+As we can see in both diagrams above, the `Qualification` entity has two attributes that are essential for managing operations effectively, that were derived from the acceptance criteria.
 
-The `Operation` aggregate encapsulates all the relevant information required to define a operation within the port system. For this user story, the focus is on the value objects associated with `Operation`, including `Name`, and `QualificationId`. These value objects ensure that each operation carries a complete and consistent set of operational data, reflecting real-world constraints.
+The `Qualification` aggregate encapsulates all the relevant information required to define a operation within the port system. For this user story, the focus is on the value objects associated with `Qualification`, including `QualificationName`, and `QualificationId`. These value objects ensure that each operation carries a complete and consistent set of operational data, reflecting real-world constraints.
 
 It also has a relationship with the `Staff` entity, a staff member has a list of qualifications that are necessary for performing specific tasks within the port. Obviously the qualification can exist without being assigned to a staff member, but it has to exist before it can be assigned to a staff member, which is why **US2.2.11 - Manage Staff Members** as a dependency on **US2.2.13 - Manage Qualifications**, because qualifications need to exist before they can be assigned to staff members.
 
-The `PhysicalResource` entity is also related to the `Operation` entity, a physical recource has a list of qualifications that are necessary for performing specific tasks within the port. Obviously the qualification can exist without being assigned to a physical resource, but a physical resource can be created without any qualification, that is why there is no dependency from **US2.2.12 - Manage Physical Resources** on **US2.2.13 - Manage Qualifications**, as a physical resource can exist without being assigned to a qualification.
+The `PhysicalResource` entity is also related to the `Qualification` entity, a physical resource has a list of qualifications that are necessary for performing specific tasks within the port. Obviously the qualification can exist without being assigned to a physical resource, but a physical resource can be created without any qualification, that is why there is no dependency from **US2.2.12 - Manage Physical Resources** on **US2.2.13 - Manage Qualifications**, as a physical resource can exist without being assigned to a qualification.
 
 ## 4. Design
 

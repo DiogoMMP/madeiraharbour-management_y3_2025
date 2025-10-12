@@ -15,11 +15,16 @@ package "Qualification " <<aggregate>>{
 
     }
 
+    class QualificationName <<Value Object>> {
+            
+    }
+
     
     '==== Connections ====
     
     'Qualification -> x
     Qualification "1" --> "1" QualificationId: qualificationId
+    Qualification "1" --> "1" QualificationName: qualificationName
 }
 
 package "PhysicalResource " <<aggregate>> {
@@ -100,9 +105,6 @@ package "Shared" <<aggregate>> {
 
 
     ' ==== Connections ====
-
-    'x -> Name
-    Qualification "1" --> "1" Name: name
 
     'x -> Description
     PhysicalResource "1" --> "1" Description: description
