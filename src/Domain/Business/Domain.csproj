@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>net9.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+	</PropertyGroup>
+
+	<!--
+		Domain project: keep references minimal. Add PackageReference entries here only if the domain has
+		external dependencies (e.g., FluentValidation). The API or Application projects should reference
+		this project by ProjectReference.
+	-->
+
+</Project>
