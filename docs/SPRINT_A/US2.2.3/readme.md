@@ -8,7 +8,7 @@ The purpose of this task is to enable Port Authority Officers to register and up
 
 Analysis: 🧪 Testing
 
-Design: 🚧 Doing
+Design: 🧪 Testing
 
 Implement: 📝 To Do
 
