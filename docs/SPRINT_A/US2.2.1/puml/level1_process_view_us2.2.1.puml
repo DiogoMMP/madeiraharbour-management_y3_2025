@@ -15,7 +15,7 @@ actor "Port Authority Officer" as Officer
 participant "<<system (C4)>>\nSystem APRAM" as System
 
 activate Officer
-Officer -> System : 1. Requests the creation/update of a new vessel type
+Officer -> System : 1. Requests the creation/update of a vessel type
 
 activate System
 System --> Officer : 2. Displays the vessel type creation/update form
@@ -24,9 +24,8 @@ deactivate System
 Officer -> System : 3. Fills out the form and submits it
 
 activate System
-System --> Officer : 4. Confirms the vessel type creation/update
+System --> Officer : 4. Displays operation success message
 deactivate System
 
-deactivate Officer
-
 @enduml
+
