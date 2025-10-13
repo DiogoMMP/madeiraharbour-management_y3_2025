@@ -82,7 +82,7 @@ package "Shared" <<aggregate>> {
     VesselType "1" --> "1" Description: description
 
     'x -> Capacity
-    VesselType "1" --> "1" Capacity: capacity
+    Vessel "1" --> "1" Capacity: capacity
 
     'x -> Rows
     VesselType "1" --> "1" Rows: rows
@@ -94,7 +94,7 @@ package "Shared" <<aggregate>> {
     VesselType "1" --> "1" Tiers: tiers
 
     'x -> Size
-    VesselType "1" --> "1" Size: size
+    Vessel "1" --> "1" Size: size
 }
 
 ' ==== Inter-Package Connections ====
