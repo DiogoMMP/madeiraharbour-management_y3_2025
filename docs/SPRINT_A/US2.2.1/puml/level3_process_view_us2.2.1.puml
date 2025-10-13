@@ -28,19 +28,36 @@ activate Officer
 Officer -> UI: 1. Requests the creation/update of a vessel type
 
 activate UI
+UI --> Officer: 2. Asks if it is to create or update a vessel type
+deactivate UI
+
+Officer -> UI: 3. Selects create or update
+
+alt Update Vessel Type
+activate UI
+UI --> Officer: 2. Asks for vessel type name
+deactivate UI
+
+Officer -> UI: 3. Provides the vessel type name
+activate UI
+end 
+
+
 UI --> Officer: 2. Displays the vessel type creation/update form
 deactivate UI
 
 Officer -> UI: 3. Fills out the form and submits it
 
 activate UI
-UI -> Controller: 3.1 Post/Put request with vessel type data
+UI -> Controller: 3.1 addVType(vesselType)
 
 activate Controller
-Controller -> Controller: 3.2 Route the request to the appropriate service
-
+Controller -> Controller: 3.2 route()
 activate Controller
-Controller -> Service: 3.3 Asks to create/update the vessel type
+
+Controller --> Controller: 3.3 service
+deactivate Controller
+Controller -> Service: 3.1 addVType(vesselType)
 
 activate Service
 Service -> Repository: 3.4 Sends the request to the repository
