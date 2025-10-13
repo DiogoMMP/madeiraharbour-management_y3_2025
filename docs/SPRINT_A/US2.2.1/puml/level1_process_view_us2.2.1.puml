@@ -1,112 +1,31 @@
 @startuml
 set separator none
 
-package "Domain" #DDDDDD {
-
-    class SystemUser <<Entity>> {
-        + enable()
-        + disable()
-        + isActive(): boolean
-    }
-
-    class Username <<Value Object>>
-    class Password <<Value Object>>
-    class Name <<Value Object>>
-    class PhoneNumber <<Value Object>>
-
-    enum Role {
-        ADMIN
-        CRM_MANAGER
-        CRM_COLLABORATOR
-        SHOW_DESIGNER
-        DRONE_TECH
-        CUSTOMER
-    }
-
-    interface UserRepository <<Repository>> {
-        + findByUsername(username: Username) : SystemUser
-        + findByActive(active: boolean) : Iterable<SystemUser>
-        + save(user: SystemUser) : SystemUser
-    }
-
-    interface RepositoryFactory <<Factory>> {
-        + userRepository(): UserRepository
-    }
-
-    class AuthService <<Service>> {
-        + authenticate(username: Username, password: Password): SystemUser
-        + authorize(user: SystemUser, role: Role): boolean
-    }
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
 }
 
-package "UI" #DDDDDD {
-    class AuthenticationUI <<UI>> {
-        + show()
-    }
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
 }
 
-package "Controller" #DDDDDD {
-    class AuthenticationController <<Controller>> {
-        + login(username: String, password: String)
-        + listUsers(): Iterable<SystemUser>
-        + enableUser(username: String)
-        + disableUser(username: String)
-    }
-}
+actor "Port Authority Officer" as Officer
+participant "<<system (C4)>>\nSystem APRAM" as System
 
-package "persistence.impl.jpa" #DDDDDD {
-    class JpaUserRepository <<Repository>> {
-    }
+activate Officer
+Officer -> System : 1. Requests the creation/update of a vessel type
 
-    class JpaRepositoryFactory <<Factory>> {
-        - instance
-        + getInstance(): RepositoryFactory
-    }
-}
+activate System
+System --> Officer : 2. Displays the vessel type creation/update form
+deactivate System
 
-package "persistence.impl.inmemory" #DDDDDD {
-    class InMemoryUserRepository <<Repository>> {
-    }
+Officer -> System : 3. Fills out the form and submits it
 
-    class InMemoryRepositoryFactory <<Factory>> {
-        - instance
-        + getInstance(): RepositoryFactory
-    }
-}
-
-package "persistence" #DDDDDD {
-    class PersistenceContext {
-        + getRepositoryFactory(): RepositoryFactory
-    }
-}
-
-' Relações (com nomes nos métodos)
-SystemUser --> Username
-SystemUser --> Password
-SystemUser --> Name
-SystemUser --> PhoneNumber
-SystemUser --> Role
-
-UserRepository --> SystemUser : manages
-
-AuthService ..> UserRepository : userRepository()
-AuthenticationController ..> AuthService : authService
-AuthenticationController ..> RepositoryFactory : repositoryFactory
-AuthenticationController ..> PersistenceContext : getRepositoryFactory()
-AuthenticationUI ..> AuthenticationController : authenticationController
-
-PersistenceContext ..> JpaRepositoryFactory : getInstance()
-PersistenceContext ..> InMemoryRepositoryFactory : getInstance()
-PersistenceContext ..> RepositoryFactory : getRepositoryFactory()
-
-JpaUserRepository ..|> UserRepository
-InMemoryUserRepository ..|> UserRepository
-
-JpaRepositoryFactory ..|> RepositoryFactory
-InMemoryRepositoryFactory ..|> RepositoryFactory
-JpaRepositoryFactory ..> JpaUserRepository : userRepository()
-InMemoryRepositoryFactory ..> InMemoryUserRepository : userRepository()
-
-RepositoryFactory ..> UserRepository : userRepository()
+activate System
+System --> Officer : 4. Displays operation success message
+deactivate System
 
 @enduml
+

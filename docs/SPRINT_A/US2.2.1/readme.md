@@ -44,7 +44,19 @@ The following domain model represents all the relevant entities and value object
 
 ## 4. Design
 
-*In this section the team should present the design of the solution for the requirement. It should include, for instance, diagrams and descriptions of the main components and their interactions.*
+### Level 1 – Process View
+
+This functionality allows the Port Authority Officer to create or update vessel types, with the system providing a structured interface and ensuring data consistency.
+
+The process begins when the Port Authority Officer initiates a request through the system interface. The UI responds by displaying the vessel type creation/update form, prompting the officer to provide all required attributes: name, description, capacity, and operational constraints (rows, bays, tiers).
+
+After completing the form, the Officer submits it through the UI, which forwards the information to the system backend. The system validates the input, ensuring completeness and adherence to expected formats. If the data passes validation, the system records the new vessel type or applies the requested updates to the existing record in the database.
+
+Once the operation is successfully completed, the system sends a confirmation back to the UI, which then informs the Port Authority Officer that the vessel type has been created or updated successfully.
+
+This process ensures that vessel type information remains accurate and standardized, supporting subsequent operations such as vessel registration and visit notifications.
+
+![Level 1 - Process View US2.2.1](images/level1_process_view_us2.2.1.svg)
 
 ## 5. Implementation
 

@@ -1,0 +1,58 @@
+@startuml
+
+skinparam folder {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+folder "System APRAM" as System {
+
+    folder "Infrastructure" as Infrastructure {
+        folder "Routes" as Routes {
+            
+        }
+
+        folder "Persistence" as Persistence {
+            
+        }
+    }
+
+    folder "Interface Adapters" as Interface_Adapters {
+        folder "Controllers" as Controllers {
+            
+        }
+
+        folder "Repositories" as Repositories {
+            
+        }
+    }
+
+    folder "Application Services/Use Case Services" as Application_Services {
+        folder "App Services" as App_Services {
+            
+        }
+    }
+
+    folder "Entities/Core/Domain" as Domain {
+        folder "Aggregates" as Aggregates {
+            
+        }
+
+        folder "Value Objects" as Value_Objects {
+            
+        }
+        folder "Services" as Services {
+            
+        }
+    }
+
+    Routes .down.> Controllers
+    Controllers .down.> App_Services
+    App_Services .down.> Services
+    App_Services .down.> Value_Objects
+    App_Services .down.> Aggregates
+    Repositories .down.> App_Services
+    Repositories .up.> Persistence
+}
+
+@enduml

@@ -5,7 +5,7 @@
 ## A
 
 | **_TEA_ (EN)**                | **_Description_ (EN)**                                           |
-| :---------------------------- | :--------------------------------------------------------------- |
+|:------------------------------|:-----------------------------------------------------------------|
 | Vessel                        | A ship or boat visiting the port.                                |
 | VesselType                    | Type of vessel (e.g., cargo ship, ferry, cruise ship).           |
 | VesselVisitNotification (VVN) | Official notification of a vessel's visit to the port.           |
@@ -16,13 +16,13 @@
 ## B
 
 | **_TEA_ (EN)** | **_Description_ (EN)**                                                               |
-| :------------- | :----------------------------------------------------------------------------------- |
+|:---------------|:-------------------------------------------------------------------------------------|
 | Bays           | Structural divisions in storage areas or vessels (horizontal layout) for containers. |
 
 ## C
 
 | **_TEA_ (EN)** | **_Description_ (EN)**                              |
-| :------------- | :-------------------------------------------------- |
+|:---------------|:----------------------------------------------------|
 | Capacity       | Maximum load, storage, or operational capacity.     |
 | Cargo          | Goods carried inside a container.                   |
 | CargoManifest  | Document listing all cargo transported by a vessel. |
@@ -35,7 +35,7 @@
 ## D
 
 | **_TEA_ (EN)** | **_Description_ (EN)**                                                  |
-| :------------- | :---------------------------------------------------------------------- |
+|:---------------|:------------------------------------------------------------------------|
 | Date           | Date of an event or record.                                             |
 | Depth          | Water depth at a dock or berth.                                         |
 | Description    | Descriptive text of an entity or resource.                              |
@@ -47,49 +47,49 @@
 ## E
 
 | **_TEA_ (EN)** | **_Description_ (EN)** |
-| :------------- | :--------------------- |
+|:---------------|:-----------------------|
 | Email          | Email address.         |
 
 ## F
 
 | **_TEA_ (EN)** | **_Description_ (EN)** |
-| :------------- | :--------------------- |
+|:---------------|:-----------------------|
 |                |                        |
 
 ## G
 
 | **_TEA_ (EN)** | **_Description_ (EN)** |
-| :------------- | :--------------------- |
+|:---------------|:-----------------------|
 |                |                        |
 
 ## H
 
 | **_TEA_ (EN)** | **_Description_ (EN)** |
-| :------------- | :--------------------- |
+|:---------------|:-----------------------|
 |                |                        |
 
 ## I
 
 | **_TEA_ (EN)** | **_Description_ (EN)**                                                   |
-| :------------- | :----------------------------------------------------------------------- |
+|:---------------|:-------------------------------------------------------------------------|
 | IMO            | Vessel’s unique identifier (International Maritime Organization number). |
 
 ## J
 
 | **_TEA_ (EN)** | **_Description_ (EN)** |
-| :------------- | :--------------------- |
+|:---------------|:-----------------------|
 |                |                        |
 
 ## K
 
 | **_TEA_ (EN)** | **_Description_ (EN)** |
-| :------------- | :--------------------- |
+|:---------------|:-----------------------|
 |                |                        |
 
 ## L
 
 | **_TEA_ (EN)**     | **_Description_ (EN)**                                                      |
-| :----------------- | :-------------------------------------------------------------------------- |
+|:-------------------|:----------------------------------------------------------------------------|
 | Length             | Physical length measurement of a dock or vessel.                            |
 | Loading            | Cargo loading operation onto the vessel.                                    |
 | Location           | Geographical or spatial location.                                           |
@@ -99,22 +99,20 @@
 ## M
 
 | **_TEA_ (EN)** | **_Description_ (EN)**                             |
-| :------------- | :------------------------------------------------- |
+|:---------------|:---------------------------------------------------|
 | MaxDraft       | Maximum draft (depth) that a dock can accommodate. |
-| MDV            | Master Data Service (Docks, yards, vessel types).  |
-
 
 ## N
 
 | **_TEA_ (EN)** | **_Description_ (EN)**                      |
-| :------------- | :------------------------------------------ |
+|:---------------|:--------------------------------------------|
 | Name           | Name associated with an entity or resource. |
 | Nationality    | Nationality of a person.                    |
 
 ## O
 
 | **_TEA_ (EN)**         | **_Description_ (EN)**                        |
-| :--------------------- | :-------------------------------------------- |
+|:-----------------------|:----------------------------------------------|
 | Occupancy              | Occupancy status of an area or resource.      |
 | OperationalCapacity    | Operational capacity of a resource.           |
 | OperationalConstraints | Operational restrictions (rows, bays, tiers). |
@@ -123,7 +121,7 @@
 ## P
 
 | **_TEA_ (EN)**         | **_Description_ (EN)**                                                 |
-| :--------------------- | :--------------------------------------------------------------------- |
+|:-----------------------|:-----------------------------------------------------------------------|
 | PhoneNumber            | Telephone number.                                                      |
 | PhysicalCaracterists   | Physical characteristics of a dock (length, depth, maximum draft).     |
 | PhysicalResource       | A physical resource available at the port (e.g., crane, tugboat).      |
@@ -135,22 +133,21 @@
 ## Q
 
 | **_TEA_ (EN)**  | **_Description_ (EN)**                                              |
-| :-------------- | :------------------------------------------------------------------ |
+|:----------------|:--------------------------------------------------------------------|
 | Qualification   | A professional certification or license required for certain roles. |
 | QualificationId | Unique identifier of a professional qualification.                  |
 
 ## R
 
 | **_TEA_ (EN)** | **_Description_ (EN)**                                                 |
-| :------------- | :--------------------------------------------------------------------- |
+|:---------------|:-----------------------------------------------------------------------|
 | Reason         | Justification or motive for accepting or refusing the vessel visit.    |
 | Rows           | Structural divisions in storage areas or containers (vertical layout). |
-| RSS            | Resource and scheduling Service.                                       |
 
 ## S
 
 | **_TEA_ (EN)**                | **_Description_ (EN)**                                                                                |
-| :---------------------------- | :---------------------------------------------------------------------------------------------------- |
+|:------------------------------|:------------------------------------------------------------------------------------------------------|
 | SetupTime                     | Preparation/setup time required for a resource.                                                       |
 | ShippingAgent                 | A shipping agent representing maritime companies.                                                     |
 | ShippingAgentId               | Unique identifier of a shipping agent.                                                                |
@@ -167,7 +164,7 @@
 ## T
 
 | **_TEA_ (EN)**   | **_Description_ (EN)**                                               |
-| :--------------- | :------------------------------------------------------------------- |
+|:-----------------|:---------------------------------------------------------------------|
 | Task             | A specific operation or activity to be performed at the port.        |
 | TaskId           | Unique identifier of a task.                                         |
 | TaskType         | Classification of task (e.g., loading, unloading, maintenance).      |
@@ -179,40 +176,38 @@
 ## U
 
 | **_TEA_ (EN)** | **_Description_ (EN)**                     |
-| :------------- | :----------------------------------------- |
+|:---------------|:-------------------------------------------|
 | Unloading      | Cargo unloading operation from the vessel. |
 
 ## V
 
 | **_TEA_ (EN)**                | **_Description_ (EN)**                                           |
-| :---------------------------- | :--------------------------------------------------------------- |
+|:------------------------------|:-----------------------------------------------------------------|
 | Vessel                        | A ship or boat visiting the port.                                |
 | VesselType                    | Type of vessel (e.g., cargo ship, ferry, cruise ship).           |
 | VesselVisitNotification (VVN) | Official notification of a vessel’s visit to the port.           |
 | VVNStatus                     | Status of a vessel visit notification (e.g., pending, approved). |
-| VVM                           | Vessel Visit Management (Visits + Manifests).                    |
-| Visualization                 | Visualization Service (UI).                                      |
 
 ## W
 
 | **_TEA_ (EN)** | **_Description_ (EN)** |
-| :------------- | :--------------------- |
+|:---------------|:-----------------------|
 |                |                        |
 
 ## X
 
 | **_TEA_ (EN)** | **_Description_ (EN)** |
-| :------------- | :--------------------- |
+|:---------------|:-----------------------|
 |                |                        |
 
 ## Y
 
 | **_TEA_ (EN)** | **_Description_ (EN)** |
-| :------------- | :--------------------- |
+|:---------------|:-----------------------|
 |                |                        |
 
 ## Z
 
 | **_TEA_ (EN)** | **_Description_ (EN)** |
-| :------------- | :--------------------- |
+|:---------------|:-----------------------|
 |                |                        |

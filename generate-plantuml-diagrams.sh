@@ -11,7 +11,7 @@ for aFile in `find docs -name "*.puml" -type f`;
 do
   #-Smonochrome=$monochrome
   echo "Processing file: $aFile"
-  java -jar libs/plantuml-1.2023.1.jar $extra -t$exportFormat -o $outputDir $aFile
+  java -jar libs/plantuml-1.2025.8.jar $extra -t$exportFormat -o $outputDir $aFile
 done
 
 echo "Finished"

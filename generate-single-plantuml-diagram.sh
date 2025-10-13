@@ -21,7 +21,7 @@ extra="-SdefaultFontSize=20"
 mkdir -p "$outputDir"
 
 #-Smonochrome=$monochrome
-java -jar ./libs/plantuml-1.2023.1.jar $extra -t$exportFormat -o "$outputDir" "$file"
+java -jar ./libs/plantuml-1.2025.8.jar $extra -t$exportFormat -o "$outputDir" "$file"
 
 echo "File: $file"
 

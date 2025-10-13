@@ -1,112 +1,80 @@
 @startuml
 set separator none
 
-package "Domain" #DDDDDD {
-
-    class SystemUser <<Entity>> {
-        + enable()
-        + disable()
-        + isActive(): boolean
-    }
-
-    class Username <<Value Object>>
-    class Password <<Value Object>>
-    class Name <<Value Object>>
-    class PhoneNumber <<Value Object>>
-
-    enum Role {
-        ADMIN
-        CRM_MANAGER
-        CRM_COLLABORATOR
-        SHOW_DESIGNER
-        DRONE_TECH
-        CUSTOMER
-    }
-
-    interface UserRepository <<Repository>> {
-        + findByUsername(username: Username) : SystemUser
-        + findByActive(active: boolean) : Iterable<SystemUser>
-        + save(user: SystemUser) : SystemUser
-    }
-
-    interface RepositoryFactory <<Factory>> {
-        + userRepository(): UserRepository
-    }
-
-    class AuthService <<Service>> {
-        + authenticate(username: Username, password: Password): SystemUser
-        + authorize(user: SystemUser, role: Role): boolean
-    }
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
 }
 
-package "UI" #DDDDDD {
-    class AuthenticationUI <<UI>> {
-        + show()
-    }
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
 }
 
-package "Controller" #DDDDDD {
-    class AuthenticationController <<Controller>> {
-        + login(username: String, password: String)
-        + listUsers(): Iterable<SystemUser>
-        + enableUser(username: String)
-        + disableUser(username: String)
-    }
+skinparam database {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
 }
 
-package "persistence.impl.jpa" #DDDDDD {
-    class JpaUserRepository <<Repository>> {
-    }
+actor "Port Authority Officer" as Officer
+participant "Visualization (UI)" as UI <<component>> <<container (C4)>>
+participant "VesselTypeController" as Controller <<component>> <<Routing>> <<controller>>
+participant "VesselTypeService" as Service <<component>> <<service>>
+participant "VesselTypeRepository" as Repository <<component>> <<repository>>
+database "Database" as DB <<component>> <<persistence>>
 
-    class JpaRepositoryFactory <<Factory>> {
-        - instance
-        + getInstance(): RepositoryFactory
-    }
-}
 
-package "persistence.impl.inmemory" #DDDDDD {
-    class InMemoryUserRepository <<Repository>> {
-    }
+activate Officer
+Officer -> UI: 1. Requests the creation/update of a vessel type
 
-    class InMemoryRepositoryFactory <<Factory>> {
-        - instance
-        + getInstance(): RepositoryFactory
-    }
-}
+activate UI
+UI --> Officer: 2. Displays the vessel type creation/update form
+deactivate UI
 
-package "persistence" #DDDDDD {
-    class PersistenceContext {
-        + getRepositoryFactory(): RepositoryFactory
-    }
-}
+Officer -> UI: 3. Fills out the form and submits it
 
-' Relações (com nomes nos métodos)
-SystemUser --> Username
-SystemUser --> Password
-SystemUser --> Name
-SystemUser --> PhoneNumber
-SystemUser --> Role
+activate UI
+UI -> Controller: 3.1 Post/Put request with vessel type data
 
-UserRepository --> SystemUser : manages
+activate Controller
+Controller -> Controller: 3.2 Route the request to the appropriate service
 
-AuthService ..> UserRepository : userRepository()
-AuthenticationController ..> AuthService : authService
-AuthenticationController ..> RepositoryFactory : repositoryFactory
-AuthenticationController ..> PersistenceContext : getRepositoryFactory()
-AuthenticationUI ..> AuthenticationController : authenticationController
+activate Controller
+Controller -> Service: 3.3 Asks to create/update the vessel type
 
-PersistenceContext ..> JpaRepositoryFactory : getInstance()
-PersistenceContext ..> InMemoryRepositoryFactory : getInstance()
-PersistenceContext ..> RepositoryFactory : getRepositoryFactory()
+activate Service
+Service -> Repository: 3.4 Sends the request to the repository
 
-JpaUserRepository ..|> UserRepository
-InMemoryUserRepository ..|> UserRepository
+activate Repository
+Repository -> DB: 3.5 Persists/Updates vessel type data
 
-JpaRepositoryFactory ..|> RepositoryFactory
-InMemoryRepositoryFactory ..|> RepositoryFactory
-JpaRepositoryFactory ..> JpaUserRepository : userRepository()
-InMemoryRepositoryFactory ..> InMemoryUserRepository : userRepository()
+activate DB
+DB --> Repository: 3.6 Returns confirmation/vessel type data
 
-RepositoryFactory ..> UserRepository : userRepository()
+deactivate DB
+Repository -> Service: 3.7 Returns result to service
+
+
+deactivate Repository
+
+Service -> Service: 3.8 Validates vessel type created/updated
+activate Service
+
+Service --> Service: 3.8 true
+deactivate Service
+Service --> Controller: true
+deactivate Service
+Controller --> Controller: true
+deactivate Controller
+
+
+Controller --> UI: true
+
+deactivate Controller
+
+deactivate Controller
+UI --> Officer: 4.  Displays operation success message
+
+deactivate UI
 
 @enduml
