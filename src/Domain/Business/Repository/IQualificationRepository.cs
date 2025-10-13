@@ -6,16 +6,14 @@ namespace Domain.Repository;
 public interface IQualificationRepository : IGenericRepository<Qualification>
 {
     Task<IEnumerable<Qualification>> GetQualificationsAsync();
-
-    Task<Qualification> GetQualificationByIdAsync(long id);
-
-    Task<Qualification> GetQualificationByNameAsync(string name);
     
-    Task<Qualification> GetQualificationByQualificationIdAsync(string qualificationId);
+    Task<Qualification?> GetQualificationByNameAsync(string name);
+    
+    Task<Qualification?> GetQualificationByQualificationIdAsync(string qualificationId);
 
-    Task<Qualification> Add(Qualification qualification);
-
-    Task<Qualification> Update(Qualification qualification, List<string> errorMessages);
+    new Task<Qualification?> Add(Qualification qualification);
+    
+    Task<Qualification?> Update(string currentQualificationId, Qualification qualification, List<string> errorMessages);
 
     Task<bool> QualificationExistsName(string name);
     

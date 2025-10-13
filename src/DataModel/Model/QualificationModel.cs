@@ -6,8 +6,8 @@ public class QualificationDataModel
 {
     public long Id { get; set; }
 
-    public string QualificationId { get; set; }
-    public string QualificationName { get; set; }
+    public string QualificationId { get; set; } = null!;
+    public string QualificationName { get; set; } = null!;
 
     public QualificationDataModel() { }
     public QualificationDataModel(Qualification qualification)
@@ -17,5 +17,3 @@ public class QualificationDataModel
         QualificationName = qualification.GetQualificationName();
     }
 }
-
-

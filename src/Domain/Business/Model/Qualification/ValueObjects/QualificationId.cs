@@ -3,7 +3,7 @@ using System.Linq;
 
 namespace Domain.Model.Qualification.ValueObjects;
 
-public class QualificationId : IQualificationId
+public class QualificationId
 {
     // The string value of the QualificationId object.
     public string value { get; private set; }
@@ -33,7 +33,6 @@ public class QualificationId : IQualificationId
             throw new ArgumentException("QualificationId cannot be null or empty.", nameof(candidate));
         if (!ContainsDigits(candidate))
             throw new ArgumentException("QualificationId should only contain digits.", nameof(candidate));
-        #warning ToDo: Add Service call to check uniqueness in the system if needed.
         return true;
     }
 
