@@ -34,14 +34,14 @@ activate Backend
 Backend -> Backend: 3.3 Stores/updates the dock in the database
 
 activate Backend
-Backend -> UI: 3.4 Sends confirmation of dock creation/update
+Backend --> UI: 3.4 Sends confirmation of dock creation/update
 deactivate Backend
 
 deactivate Backend
 
 deactivate Backend
 
-UI -> Officer: 4. Confirms the dock creation/update
+UI --> Officer: 4. Confirms the dock creation/update
 deactivate UI
 
 @enduml

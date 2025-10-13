@@ -28,7 +28,14 @@ package "Staff " <<aggregate>> {
 
     }
 }
+package "Task " <<aggregate>> {
 
+    '==== Entities ====
+
+    class Task <<Entity>> <<root>>{
+
+    }
+}
 package "PhysicalResource " <<aggregate>> {
     
     '==== Entities ====
@@ -43,6 +50,7 @@ package "PhysicalResource " <<aggregate>> {
 'LogisticOperator -> x
 LogisticOperator "1" --> "1..*" Staff : manages
 LogisticOperator "1" --> "1..*" PhysicalResource : manages
+LogisticOperator "1" --> "1..*" Task : define
 
 
 @enduml

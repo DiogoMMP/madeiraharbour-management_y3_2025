@@ -547,7 +547,7 @@ package "Shared" <<aggregate>> {
 
     'x -> Capacity
     StorageArea "1" --> "1" Capacity: capacity
-    VesselType "1" --> "1" Capacity: capacity
+    Vessel "1" --> "1" Capacity: capacity
     
     'x -> Location
     Dock "1" --> "1" Location: location
@@ -578,23 +578,23 @@ package "Shared" <<aggregate>> {
     PhysicalResource "1" --> "1" OperationalWindow: operationalWindow
 
     'x -> Rows
-    VesselType "1" --> "1" Rows: rows
+    VesselType "1" ----> "1" Rows: rows
     StorageArea "1" --> "1" Rows: rows
     Container "1" --> "1" Rows: rows
 
     'x -> Bays
-    VesselType "1" --> "1" Bays: bays
+    VesselType "1" ----> "1" Bays: bays
     StorageArea "1" --> "1" Bays: bays
     Container "1" --> "1" Bays: bays
 
     'x -> Tiers
-    VesselType "1" --> "1" Tiers: tiers
+    VesselType "1" -----> "1" Tiers: tiers
     StorageArea "1" --> "1" Tiers: tiers
     Container "1" --> "1" Tiers: tiers
 
     'x -> Size
     Container "1" --> "1" Size: size
-    VesselType "1" --> "1" Size: size
+    Vessel "1" -----> "1" Size: size
 }
 
 ' ==== Inter-Package Connections ====
