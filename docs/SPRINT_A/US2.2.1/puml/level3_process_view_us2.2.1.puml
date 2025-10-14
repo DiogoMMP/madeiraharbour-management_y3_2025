@@ -16,13 +16,19 @@ skinparam database {
   BorderColor #000000
 }
 
+skinparam vesseltypeDTO {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
 actor "Port Authority Officer" as Officer
 participant "Visualization (UI)" as UI <<component>> <<container (C4)>>
+participant "VesselType" as VT <<component>> <<domain>>
 participant "VesselTypeController" as Controller <<component>> <<Routing>> <<controller>>
 participant "VesselTypeService" as Service <<component>> <<service>>
 participant "VesselTypeRepository" as Repository <<component>> <<repository>>
 database "Database" as DB <<component>> <<persistence>>
-
+participant "VesselTypeDTO" as DTO <<component>> <<dto>>
 
 activate Officer
 Officer -> UI: 1. Requests the creation/update of a vessel type
@@ -35,54 +41,103 @@ Officer -> UI: 3. Selects create or update
 
 alt Update Vessel Type
 activate UI
-UI --> Officer: 2. Asks for vessel type name
+UI --> Officer: 4. Asks for vessel type name
 deactivate UI
 
-Officer -> UI: 3. Provides the vessel type name
+Officer -> UI: 5. Provides the vessel type name
 activate UI
+UI -> Controller: 5.1 getVTypeByName(name)
+activate Controller
+Controller -> Controller: 5.2 route()
+activate Controller
+Controller --> Controller: service
+deactivate Controller
+Controller -> Service: 5.3 getByNameAsync(name)
+activate Service
+Service -> Repository: 5.4 sendRequestToRepository(vesselType)
+activate Repository
+Repository -> DB: 5.5 queriesVesselTypeName()
+activate DB
+DB --> Repository: vesselType
+deactivate DB
+Repository --> Service: vesselType
+deactivate Repository
+
+Service --> Controller: vesselType
+deactivate Service
+
+Controller --> UI: vesselType
+deactivate Controller
+
+UI -> DTO : 5.6 new vesselTypeDTO(vesselType)
+activate DTO
+DTO --> UI : vesselTypeDTO
+deactivate DTO
+
 end 
 
 
-UI --> Officer: 2. Displays the vessel type creation/update form
+UI --> Officer: 6. Displays the vessel type creation/update form
 deactivate UI
 
-Officer -> UI: 3. Fills out the form and submits it
-
+Officer -> UI: 7. Fills out the form and submits it
 activate UI
-UI -> Controller: 3.1 addVType(vesselType)
+
+UI -> VT: 7.1 new vesselType(name, description, rows, bays, tiers)
+activate VT
+VT --> UI: vesselType
+deactivate VT
+
+UI -> Controller: 7.2 addVType(vesselType)
 
 activate Controller
-Controller -> Controller: 3.2 route()
+Controller -> Controller: 7.3 route()
 activate Controller
 
-Controller --> Controller: 3.3 service
+Controller --> Controller: service
 deactivate Controller
-Controller -> Service: 3.1 addVType(vesselType)
-
+Controller -> Service: 7.4 createUpdAsync(vesselType)
 activate Service
-Service -> Repository: 3.4 Sends the request to the repository
+
+Service -> Repository: 7.5 sendRequestToRepository(vesselType)
 
 activate Repository
-Repository -> DB: 3.5 Persists/Updates vessel type data
+Repository -> Repository: 7.6 validateVTData(vesselType)
+activate Repository
+Repository --> Repository: true
+deactivate Repository
+
+alt Update Vessel Type
+
+Repository -> DB: 7.7 queriesVesselTypeName()
+activate DB
+DB --> Repository: toUpdVesselType
+deactivate DB
+
+ Repository -> DB: 7.8 updateVT(toUpdVesselType, vesselType)
+ activate DB
+
+ DB --> Repository: true
+ deactivate DB
+
+else Create Vessel Type
+
+
+Repository -> DB: 7.7 PersistsVT(vesselType)
 
 activate DB
-DB --> Repository: 3.6 Returns confirmation/vessel type data
+DB --> Repository: true
 
 deactivate DB
-Repository -> Service: 3.7 Returns result to service
+end
+
+Repository --> Service: true
 
 
 deactivate Repository
 
-Service -> Service: 3.8 Validates vessel type created/updated
-activate Service
-
-Service --> Service: 3.8 true
-deactivate Service
 Service --> Controller: true
 deactivate Service
-Controller --> Controller: true
-deactivate Controller
 
 
 Controller --> UI: true
@@ -90,7 +145,7 @@ Controller --> UI: true
 deactivate Controller
 
 deactivate Controller
-UI --> Officer: 4.  Displays operation success message
+UI --> Officer: 8.  Displays operation success message
 
 deactivate UI
 
