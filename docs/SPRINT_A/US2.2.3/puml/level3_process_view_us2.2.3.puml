@@ -44,7 +44,8 @@ activate Service
 Service -> Service: 3.4 Validate/convert DTO to VOs\nDockId.Create(dto.Id)\nDockName.Create(dto.Name)
 
 alt Create
-  Service -> Repository: 3.5 Repository.UpsertAsync(new Dock(...))
+  Service -> Repository: 
+  
 else Update
   Service -> Repository: 3.6 Repository.GetByIdAsync(id)
   activate Repository
