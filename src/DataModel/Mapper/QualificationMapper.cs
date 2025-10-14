@@ -24,24 +24,35 @@ public class QualificationMapper
 
     /// <summary>
     /// Maps a QualificationDataModel to a Qualification domain entity.
+    /// Returns null if the data model contains invalid values (for example invalid name) so callers can handle missing/invalid records.
     /// </summary>
     /// <param name="qualDm">
     /// QualificationDataModel to be made into a domain entity.
     /// </param> 
     /// <returns>
-    /// The resulting Qualification domain entity.
+    /// The resulting Qualification domain entity, or null when mapping failed due to invalid data.
     /// </returns> 
-    public Qualification ToDomain(QualificationDataModel qualDm)
+    public Qualification? ToDomain(QualificationDataModel qualDm)
     {
-        Qualification qualDomain = _qualificationFactory.NewQualification(qualDm.QualificationId ?? string.Empty, qualDm.QualificationName ?? string.Empty);
+        try
+        {
+            Qualification qualDomain = _qualificationFactory.NewQualification(qualDm.QualificationId ?? string.Empty, qualDm.QualificationName ?? string.Empty);
 
-        qualDomain.Id = qualDm.Id;
+            qualDomain.Id = qualDm.Id;
 
-        return qualDomain;
+            return qualDomain;
+        }
+        catch (ArgumentException ex)
+        {
+            // Log and return null so the caller can decide how to handle invalid records
+            Console.WriteLine($"QualificationMapper.ToDomain: invalid data for QualificationDataModel (Id={qualDm.Id}): {ex.Message}");
+            return null;
+        }
     }
 
     /// <summary>
     /// Maps a collection of QualificationDataModel to a collection of Qualification domain entities.
+    /// Invalid items are skipped and a message is written to the console for visibility.
     /// </summary>
     /// <param name="qualsDataModel">
     /// Collection of QualificationDataModel to be made into domain entities.
@@ -56,9 +67,17 @@ public class QualificationMapper
 
         foreach (QualificationDataModel qualDataModel in qualsDataModel)
         {
-            Qualification qualDomain = ToDomain(qualDataModel);
+            Qualification? qualDomain = ToDomain(qualDataModel);
 
-            qualsDomain.Add(qualDomain);
+            if (qualDomain != null)
+            {
+                qualsDomain.Add(qualDomain);
+            }
+            else
+            {
+                // Optionally collect metrics or more advanced logging here
+                Console.WriteLine($"QualificationMapper.ToDomain: skipped invalid QualificationDataModel with Id={qualDataModel.Id}");
+            }
         }
 
         return qualsDomain.AsEnumerable();

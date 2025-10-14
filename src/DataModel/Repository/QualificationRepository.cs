@@ -64,7 +64,7 @@ public class QualificationRepository : GenericRepository<Qualification>, IQualif
 
         QualificationDataModel qualificationDataModelSaved = qualificationDataModelEntityEntry.Entity;
 
-        Qualification qualificationSaved = _qualificationMapper.ToDomain(qualificationDataModelSaved);
+        Qualification? qualificationSaved = _qualificationMapper.ToDomain(qualificationDataModelSaved);
 
         return qualificationSaved;
     }
