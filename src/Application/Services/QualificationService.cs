@@ -6,17 +6,33 @@ namespace Application.Services;
 using Application.DTO;
 
 
-
+/// <summary>
+/// Service class for managing qualifications
+/// </summary>
 public class QualificationService {
 
+    /// <summary>
+    /// Repository for accessing qualification data
+    /// </summary>
     private readonly IQualificationRepository _qualificationRepository;
 
+    /// <summary>
+    /// Constructor to initialize the service with a qualification repository
+    /// </summary>
+    /// <param name="qualificationRepository">
+    /// Repository for accessing qualification data
+    /// </param>
     public QualificationService(IQualificationRepository qualificationRepository) {
         _qualificationRepository = qualificationRepository;
     }
 
 
-    // Retrieve all qualifications
+    /// <summary>
+    /// Retrieve all qualifications
+    /// </summary>
+    /// <returns>
+    /// A collection of QualificationDto representing all qualifications
+    /// </returns>
     public async Task<IEnumerable<QualificationDto>> GetAll()
     {
         IEnumerable<Qualification> qualifications = await _qualificationRepository.GetQualificationsAsync();
@@ -26,7 +42,15 @@ public class QualificationService {
         return qualificationsDTO;
     }
 
-    // Retrieve a qualification by its name
+    /// <summary>
+    /// Retrieve a qualification by its name
+    /// </summary>
+    /// <param name="name">
+    /// The name of the qualification to retrieve
+    /// </param>
+    /// <returns>
+    /// A QualificationDto if found; otherwise, null
+    /// </returns>
     public async Task<QualificationDto?> GetByName(string name)
     {
         Qualification? qualification = await _qualificationRepository.GetQualificationByNameAsync(name);
@@ -39,7 +63,15 @@ public class QualificationService {
         return qualificationDTO;
     }
 
-    // Retrieve a qualification by its QualificationId
+    /// <summary>
+    /// Retrieve a qualification by its QualificationId
+    /// </summary>
+    /// <param name="qualificationId">
+    /// The QualificationId of the qualification to retrieve
+    /// </param>
+    /// <returns>
+    /// A QualificationDto if found; otherwise, null
+    /// </returns>
     public async Task<QualificationDto?> GetByQualificationId(string qualificationId)
     {
         Qualification? qualification = await _qualificationRepository.GetQualificationByQualificationIdAsync(qualificationId);
@@ -52,7 +84,18 @@ public class QualificationService {
         return qualificationDTO;
     }
 
-    // Create a new qualification
+    /// <summary>
+    /// Create a new qualification
+    /// </summary>
+    /// <param name="qualificationDTO">
+    /// The QualificationDto containing the details of the qualification to create
+    /// </param>
+    /// <returns>
+    /// A tuple containing:
+    /// - A boolean indicating success or failure
+    /// - The created QualificationDto if successful; otherwise, null
+    /// - A list of error messages if any issues occurred during creation
+    /// </returns>
     public async Task<(bool IsSuccess, QualificationDto? Qualification, List<string> ErrorMessages)> Create(QualificationDto qualificationDTO)
     {
         var errorMessages = new List<string>();
@@ -88,7 +131,22 @@ public class QualificationService {
         }
     }
 
-    // Update Qualification
+
+    /// <summary>
+    /// Update an existing qualification
+    /// </summary>
+    /// <param name="qualificationId">
+    /// The ID of the qualification to update
+    /// </param>
+    /// <param name="qualificationDTO">
+    /// The QualificationDto containing the updated details
+    /// </param>
+    /// <param name="errorMessages">
+    /// A list to collect error messages during the update process
+    /// </param>
+    /// <returns>
+    /// A boolean indicating success or failure of the update operation
+    /// </returns>
     public async Task<bool> Update(string qualificationId, QualificationDto qualificationDTO, List<string> errorMessages)
     {
         // Find the existing qualification by id

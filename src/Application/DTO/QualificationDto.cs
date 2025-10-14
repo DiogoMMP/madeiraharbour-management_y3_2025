@@ -1,22 +1,54 @@
 using Domain.Model.Qualification.Entities;
 
 namespace Application.DTO;
+
+/// <summary>
+/// Data Transfer Object (DTO) for Qualification entity
+/// </summary>
 public class QualificationDto
 {
+	/// <summary>
+	/// Unique identifier for the qualification
+	/// </summary>
 	public string QualificationId { get; set; } = null!;
+	
+	/// <summary>
+	/// Name of the qualification
+	/// </summary>
 	public string QualificationName { get; set; } = null!;
 
-	// Parameterless constructor for serialization/deserialization
+	/// <summary>
+	/// Default constructor
+	/// </summary>
 	public QualificationDto() { }
 
-	// Constructor to initialize properties
+	/// <summary>
+	/// Parameterized constructor
+	/// </summary>
+	/// <param name="qualificationId">
+	/// Unique identifier for the qualification
+	/// </param>
+	/// <param name="qualificationName">
+	/// Name of the qualification
+	/// </param>
 	public QualificationDto(string qualificationId, string qualificationName)
 	{
 		QualificationId = qualificationId;
 		QualificationName = qualificationName;
 	}
 
-	// Convert single domain object to DTO
+	/// <summary>
+	/// Convert domain object to DTO
+	/// </summary>
+	/// <param name="qualification">
+	/// Domain object to be converted
+	/// </param>
+	/// <returns>
+	/// DTO representation of the domain object
+	/// </returns>
+	/// <exception cref="ArgumentNullException">
+	/// Thrown when the input domain object is null
+	/// </exception>
 	public static QualificationDto ToDTO(Qualification? qualification)
 	{
 		if (qualification == null) throw new ArgumentNullException(nameof(qualification));
@@ -26,7 +58,15 @@ public class QualificationDto
 		return qualificationDto;
 	}
 
-	// Convert list of domain objects to list of DTOs
+	/// <summary>
+	/// Convert a collection of domain objects to a collection of DTOs
+	/// </summary>
+	/// <param name="qualifications">
+	/// Collection of domain objects to be converted
+	/// </param>
+	/// <returns>
+	/// Collection of DTO representations of the domain objects
+	/// </returns>
 	public static IEnumerable<QualificationDto> ToDTO(IEnumerable<Qualification> qualifications)
 	{
 		List<QualificationDto> qualificationsDto = new List<QualificationDto>();
@@ -41,7 +81,15 @@ public class QualificationDto
 		return qualificationsDto;
 	}
 
-	// Create new domain object from DTO values
+	/// <summary>
+	/// Convert DTO to domain object
+	/// </summary>
+	/// <param name="qualificationDto">
+	/// DTO to be converted
+	/// </param>
+	/// <returns>
+	/// Domain object representation of the DTO
+	/// </returns>
 	public static Qualification ToDomain(QualificationDto qualificationDto)
 	{
 		Qualification qualification = new Qualification(qualificationDto.QualificationId, qualificationDto.QualificationName);
@@ -49,7 +97,18 @@ public class QualificationDto
 		return qualification;
 	}
 
-	// Update existing domain object with DTO values
+	/// <summary>
+	/// Update an existing domain object with values from a DTO
+	/// </summary>
+	/// <param name="qualification">
+	/// Existing domain object to be updated
+	/// </param>
+	/// <param name="qualificationDto">
+	/// DTO containing updated values
+	/// </param>
+	/// <returns>
+	/// Updated domain object
+	/// </returns>
 	public static Qualification UpdateToDomain(Qualification qualification, QualificationDto qualificationDto)
 	{
 		qualification.UpdateQualificationId(qualificationDto.QualificationId);

@@ -3,12 +3,22 @@ using System.Linq;
 
 namespace Domain.Model.Shared;
 
+/// <summary>
+/// Represents a name with validation to ensure it meets specific criteria.
+/// </summary>
 public class Name
 {
-    // The string value of the Name object.
+    /// <summary>
+    /// The string value of the Name object.
+    /// </summary>
     public string Value { get; private set; }
 
-    // Constructor that initializes the Name object with validation.
+    /// <summary>
+    /// Constructor that initializes the Name object with validation.
+    /// </summary>
+    /// <param name="value">
+    /// the string value to set
+    /// </param> 
     public Name(string value)
     {
         try
@@ -18,7 +28,6 @@ public class Name
         }
         catch (ArgumentException ex)
         {
-            // Print the validation error message and rethrow so callers know construction failed.
             Console.WriteLine($"Invalid Name: {ex.Message}");
             throw;
         }
@@ -26,9 +35,23 @@ public class Name
 
 
     // Returns true if the provided string contains any Unicode digit characters.
+    /// <summary>
+    /// Returns true if the provided string contains any Unicode digit characters.
+    /// </summary>
+    /// <param name="s">
+    /// the string to check
+    /// </param> 
+    /// <returns>
+    /// true if contains digits, false otherwise
+    /// </returns> 
     public bool ContainsDigits(string s) => !string.IsNullOrEmpty(s) && s.Any(char.IsDigit);
 
-    // Updates the value of the Name object with validation.
+    /// <summary>
+    /// Updates the value of the Name object with validation.
+    /// </summary>
+    /// <param name="newValue">
+    /// the new string value to set
+    /// </param> 
     public void Update(string newValue)
     {
         try
@@ -43,7 +66,18 @@ public class Name
         }
     }
 
-    // Validates a candidate string for the Name object.
+    /// <summary>
+    /// Validates a candidate string for the Name object.
+    /// </summary>
+    /// <param name="candidate">
+    /// the string to validate
+    /// </param> 
+    /// <returns>
+    /// true if valid
+    /// </returns> 
+    /// <exception cref="ArgumentException">
+    /// if the candidate is invalid
+    /// </exception> 
     public bool IsValid(string candidate)
     {
         if (string.IsNullOrWhiteSpace(candidate))
@@ -54,6 +88,11 @@ public class Name
         return true;
     }
 
-    // Returns the string representation of the Name object.
+    /// <summary>
+    /// Returns the string representation of the Name object.
+    /// </summary>
+    /// <returns>
+    /// the string value
+    /// </returns> 
     public override string ToString() => Value;
 }

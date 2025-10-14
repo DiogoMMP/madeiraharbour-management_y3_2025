@@ -5,18 +5,35 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Api.routes
 {
+    /// <summary>
+    /// Controller for managing qualifications
+    /// </summary>
     [Route("api/[controller]")]
     [ApiController]
     public class QualificationController : ControllerBase
     {
+        /// <summary>
+        /// Service for handling qualification operations
+        /// </summary>
         private readonly QualificationService _qualificationService;
 
+        /// <summary>
+        /// Constructor
+        /// </summary>
+        /// <param name="qualificationService">
+        /// Service for handling qualification operations
+        /// </param>
         public QualificationController(QualificationService qualificationService)
         {
             _qualificationService = qualificationService;
         }
 
-        // GET: api/Qualification
+        /// <summary>
+        /// Get all qualifications
+        /// </summary>
+        /// <returns>
+        /// A list of all qualifications
+        /// </returns>
         [HttpGet]
         public async Task<ActionResult<IEnumerable<QualificationDto>>> GetAll()
         {
@@ -24,7 +41,15 @@ namespace Api.routes
             return Ok(qualifications);
         }
 
-        // GET: api/Qualification/QualificationName/{name}
+        /// <summary>
+        /// Get a qualification by its name
+        /// </summary>
+        /// <param name="qualificationName">
+        /// The name of the qualification to retrieve
+        /// </param>
+        /// <returns>
+        /// The qualification with the specified name, or a 404 Not Found if it doesn't exist
+        /// </returns>
         [HttpGet("name/{qualificationName}")]
         public async Task<ActionResult<QualificationDto>> GetByName([FromRoute] string qualificationName)
         {
@@ -34,7 +59,15 @@ namespace Api.routes
             return Ok(qualification);
         }
 
-        // GET: api/Qualification/qualificationId/{qualificationId}
+        /// <summary>
+        /// Get a qualification by its business identifier (QualificationId)
+        /// </summary>
+        /// <param name="qualificationId">
+        /// The business identifier of the qualification to retrieve
+        /// </param>
+        /// <returns>
+        /// The qualification with the specified business identifier, or a 404 Not Found if it doesn't exist
+        /// </returns>
         [HttpGet("qualificationId/{qualificationId}")]
         public async Task<ActionResult<QualificationDto>> GetByQualificationId(string qualificationId)
         {
@@ -44,7 +77,15 @@ namespace Api.routes
             return Ok(qualification);
         }
 
-        // POST: api/Qualification
+        /// <summary>
+        /// Create a new qualification
+        /// </summary>
+        /// <param name="qualificationDTO">
+        /// The qualification data to create
+        /// </param>
+        /// <returns>
+        /// The created qualification, or a 400 Bad Request if the input is invalid
+        /// </returns>
         [HttpPost]
         public async Task<ActionResult<QualificationDto>> Create([FromBody] QualificationDto qualificationDTO)
         {
@@ -59,8 +100,18 @@ namespace Api.routes
             return CreatedAtAction(nameof(GetByQualificationId), new { qualificationId = createdQualification.QualificationId }, createdQualification);
         }
 
-        // PUT: api/Qualification/{update}
-        // We use the business QualificationId (string) in the URL as the identifier of the resource to update.
+        /// <summary>
+        /// Update an existing qualification
+        /// </summary>
+        /// <param name="qualificationId">
+        /// The business identifier of the qualification to update
+        /// </param>
+        /// <param name="qualificationDTO">
+        /// The updated qualification data
+        /// </param>
+        /// <returns>
+        /// The updated qualification, or a 400 Bad Request if the input is invalid, or a 404 Not Found if the qualification doesn't exist
+        /// </returns>
         [HttpPut("update/{qualificationId}")]
         public async Task<ActionResult<QualificationDto>> Update([FromRoute] string qualificationId, [FromBody] QualificationDto qualificationDTO)
         {

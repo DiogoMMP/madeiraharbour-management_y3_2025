@@ -4,11 +4,22 @@ using Microsoft.Extensions.Configuration;
 
 namespace DataModel.Repository;
 
+/// <summary>
+/// Database context for the application.
+/// </summary>
 public class DatabaseContext : DbContext
 {
     private readonly IConfiguration? _configuration;
 
-    // Preferred: use this constructor in DI. The configuration param is optional.
+    /// <summary>
+    /// Preferred: use this constructor in DI. The configuration param is optional.
+    /// </summary>
+    /// <param name="options">
+    /// List of DbContextOptions
+    /// </param> 
+    /// <param name="configuration">
+    /// Optional IConfiguration for connection string fallback
+    /// </param> 
     public DatabaseContext(DbContextOptions<DatabaseContext> options, IConfiguration? configuration = null)
         : base(options)
     {
@@ -16,9 +27,17 @@ public class DatabaseContext : DbContext
         // avoid Database.EnsureCreated() here for production; use migrations instead
     }
 
+    /// <summary>
+    ///  The Qualifications table
+    /// </summary>
     public virtual DbSet<QualificationDataModel> Qualifications { get; set; } = null!;
 
-    // Fallback when running outside DI (design-time or direct use)
+    /// <summary>
+    /// Fallback configuration if not already configured (e.g., design-time tools).
+    /// </summary>
+    /// <param name="optionsBuilder">
+    /// The DbContextOptionsBuilder
+    /// </param> 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
         if (!optionsBuilder.IsConfigured && _configuration != null)
@@ -29,7 +48,12 @@ public class DatabaseContext : DbContext
         }
     }
 
-    // Model configuration
+    /// <summary>
+    /// Configure the model mappings here
+    /// </summary>
+    /// <param name="modelBuilder">
+    /// The ModelBuilder
+    /// </param> 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<QualificationDataModel>(b =>

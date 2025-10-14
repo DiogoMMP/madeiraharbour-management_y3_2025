@@ -4,31 +4,51 @@ using Domain.Model.Qualification.Entities;
 
 namespace DataModel.Mapper;
 
-
-
-
+/// <summary>
+/// Mapper class for converting between QualificationDataModel and Qualification domain entity.
+/// </summary>
 public class QualificationMapper
 {
     private readonly IQualificationFactory _qualificationFactory;
 
-    // Constructor injecting the qualification factory.
+    /// <summary>
+    /// Constructor injection of the QualificationFactory.
+    /// </summary>
+    /// <param name="qualificationFactory">
+    /// The factory used to create Qualification domain entities.
+    /// </param>
     public QualificationMapper(IQualificationFactory qualificationFactory)
     {
         _qualificationFactory = qualificationFactory;
     }
 
-    // Maps a QualificationDataModel to a Qualification domain entity.
-    public Qualification ToDomain(QualificationDataModel qualDM)
+    /// <summary>
+    /// Maps a QualificationDataModel to a Qualification domain entity.
+    /// </summary>
+    /// <param name="qualDm">
+    /// QualificationDataModel to be made into a domain entity.
+    /// </param> 
+    /// <returns>
+    /// The resulting Qualification domain entity.
+    /// </returns> 
+    public Qualification ToDomain(QualificationDataModel qualDm)
     {
-        // Factory expects id and name; if QualificationId is empty, pass string.Empty
-        Qualification qualDomain = _qualificationFactory.NewQualification(qualDM.QualificationId ?? string.Empty, qualDM.QualificationName ?? string.Empty);
+        Qualification qualDomain = _qualificationFactory.NewQualification(qualDm.QualificationId ?? string.Empty, qualDm.QualificationName ?? string.Empty);
 
-        qualDomain.Id = qualDM.Id;
+        qualDomain.Id = qualDm.Id;
 
         return qualDomain;
     }
 
-    // Maps a collection of QualificationDataModel to a collection of Qualification domain entities.
+    /// <summary>
+    /// Maps a collection of QualificationDataModel to a collection of Qualification domain entities.
+    /// </summary>
+    /// <param name="qualsDataModel">
+    /// Collection of QualificationDataModel to be made into domain entities.
+    /// </param> 
+    /// <returns>
+    /// The resulting collection of Qualification domain entities.
+    /// </returns> 
     public IEnumerable<Qualification> ToDomain(IEnumerable<QualificationDataModel> qualsDataModel)
     {
 
@@ -44,7 +64,15 @@ public class QualificationMapper
         return qualsDomain.AsEnumerable();
     }
 
-    // Maps a Qualification domain entity to a QualificationDataModel.
+    /// <summary>
+    /// Maps a Qualification domain entity to a QualificationDataModel.
+    /// </summary>
+    /// <param name="qual">
+    /// Qualification domain entity to be made into a data model.
+    /// </param> 
+    /// <returns>
+    /// The resulting QualificationDataModel.
+    /// </returns> 
     public QualificationDataModel ToDataModel(Qualification qual)
     {
         QualificationDataModel qualDataModel = new QualificationDataModel(qual);
@@ -52,7 +80,18 @@ public class QualificationMapper
         return qualDataModel;
     }
 
-    // Updates an existing QualificationDataModel with data from a Qualification domain entity.
+    /// <summary>
+    /// Updates an existing QualificationDataModel with data from a Qualification domain entity.
+    /// </summary>
+    /// <param name="qualificationDataModel">
+    /// The existing QualificationDataModel to be updated.
+    /// </param> 
+    /// <param name="qualificationDomain">
+    /// The Qualification domain entity providing the updated data.
+    /// </param> 
+    /// <returns>
+    /// True if the update was successful, otherwise false.
+    /// </returns> 
     public bool UpdateDataModel(QualificationDataModel qualificationDataModel, Qualification qualificationDomain)
     {
         qualificationDataModel.QualificationName = qualificationDomain.GetQualificationName();
