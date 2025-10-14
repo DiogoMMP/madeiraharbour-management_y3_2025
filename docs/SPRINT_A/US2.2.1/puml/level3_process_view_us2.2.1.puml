@@ -23,12 +23,12 @@ skinparam vesseltypeDTO {
 
 actor "Port Authority Officer" as Officer
 participant "Visualization (UI)" as UI <<component>> <<container (C4)>>
-participant "VesselType" as VT <<component>> <<domain>>
 participant "VesselTypeController" as Controller <<component>> <<Routing>> <<controller>>
 participant "VesselTypeService" as Service <<component>> <<service>>
 participant "VesselTypeRepository" as Repository <<component>> <<repository>>
-database "Database" as DB <<component>> <<persistence>>
+participant "VesselType" as VT <<component>> <<domain>>
 participant "VesselTypeDTO" as DTO <<component>> <<dto>>
+database "Database" as DB <<component>> <<persistence>>
 
 activate Officer
 Officer -> UI: 1. Requests the creation/update of a vessel type
@@ -54,9 +54,9 @@ Controller --> Controller: service
 deactivate Controller
 Controller -> Service: 5.3 getByNameAsync(name)
 activate Service
-Service -> Repository: 5.4 sendRequestToRepository(vesselType)
+Service -> Repository: 5.4 sendRequestToRepository(name)
 activate Repository
-Repository -> DB: 5.5 queriesVesselTypeName()
+Repository -> DB: 5.5 queriesVesselTypeByName(name)
 activate DB
 DB --> Repository: vesselType
 deactivate DB
@@ -69,10 +69,7 @@ deactivate Service
 Controller --> UI: vesselType
 deactivate Controller
 
-UI -> DTO : 5.6 new vesselTypeDTO(vesselType)
-activate DTO
-DTO --> UI : vesselTypeDTO
-deactivate DTO
+
 
 end 
 
@@ -88,33 +85,40 @@ activate VT
 VT --> UI: vesselType
 deactivate VT
 
-UI -> Controller: 7.2 addVType(vesselType)
+UI -> Controller: 7.2 addVType(name, description, rows, bays, tiers)
 
 activate Controller
-Controller -> Controller: 7.3 route()
-activate Controller
-
-Controller --> Controller: service
-deactivate Controller
-Controller -> Service: 7.4 createUpdAsync(vesselType)
+Controller -> Service: 7.3 route()
 activate Service
 
-Service -> Repository: 7.5 sendRequestToRepository(vesselType)
+Service --> Controller: service
+deactivate Service
+Controller -> Service: 7.4 createUpdAsync(name, description, rows, bays, tiers)
+activate Service
+
+Service -> DTO: 7.4.1 new VesselTypeDTO(name, description, rows, bays, tiers)
+activate DTO
+DTO --> Service: vesselTypeDTO
+deactivate DTO
+
+Service -> Service: 7.4.2 validateVessel(vesselTypeDTO)
+activate Service   
+Service --> Service : true
+deactivate Service
+
+Service -> Repository: 7.5 createUpdVesselT(vesselTypeDTO)
 
 activate Repository
-Repository -> Repository: 7.6 validateVTData(vesselType)
-activate Repository
-Repository --> Repository: true
-deactivate Repository
+
 
 alt Update Vessel Type
 
-Repository -> DB: 7.7 queriesVesselTypeName()
+Repository -> DB: 7.7 queriesVesselTypeByName(vesselTypeDTO.nameDTO)
 activate DB
 DB --> Repository: toUpdVesselType
 deactivate DB
 
- Repository -> DB: 7.8 updateVT(toUpdVesselType, vesselType)
+ Repository -> DB: 7.8 updateVT(toUpdVesselType, vesselTypeDTO)
  activate DB
 
  DB --> Repository: true
@@ -122,6 +126,10 @@ deactivate DB
 
 else Create Vessel Type
 
+Repository --> VT: new vesselType(vesselTypeDTO)
+activate VT
+VT --> Repository: vesselType
+deactivate VT
 
 Repository -> DB: 7.7 PersistsVT(vesselType)
 
@@ -130,6 +138,11 @@ DB --> Repository: true
 
 deactivate DB
 end
+
+Repository -> DB: 7.6 validatePersist(vesselTypeDTO)
+activate DB
+DB --> Repository : true
+deactivate DB
 
 Repository --> Service: true
 

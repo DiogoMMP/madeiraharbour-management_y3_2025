@@ -19,35 +19,50 @@ activate Officer
 Officer -> UI: 1. Requests the creation/update of a vessel type
 
 activate UI
-UI --> Officer: 2. Displays the vessel type creation/update form
+UI --> Officer: 2. Asks if it is to regist or update a vessel type
 deactivate UI
 
-Officer -> UI: 3. Fills out the form and submits it
+Officer -> UI : 3. Selects to regist or to update
+activate UI
+
+alt Update Vessel Type
+
+UI --> Officer : 4.Asks for vessel type name
+deactivate UI
+
+Officer -> UI : 5. Provides the vessel type name
+activate UI
+end
+
+UI --> Officer: 6. Displays the vessel type creation/update form
+deactivate UI
+
+Officer -> UI: 7. Fills out the form and submits it
 
 activate UI
-UI -> Backend: 3.1 Sends the vessel type data
+UI -> Backend: 7.1 Sends the vessel type data
 
 activate Backend
-Backend -> Backend: 3.2 Validates and processes the data
+Backend -> Backend: 7.2 Validates and processes the data
 
 activate Backend
-Backend -> Backend: 3.3 Create/updates and stores the dock in the database
+Backend -> Backend: 7.3 Create/updates and stores the vessel type in the database
 
 activate Backend
-Backend --> Backend: 3.4
+Backend --> Backend: 7.4 true
 deactivate Backend
-Backend --> Backend: 3.5 true
-deactivate Backend
-
-
-Backend --> UI: 3.6 true
+Backend --> Backend: 7.5 true
 deactivate Backend
 
+
+Backend --> UI: 7.6 true
 deactivate Backend
 
 deactivate Backend
 
-UI --> Officer: 4.  Displays operation success message
+deactivate Backend
+
+UI --> Officer: 8.  Displays operation success message
 deactivate UI
 
 @enduml
