@@ -11,32 +11,18 @@ on:
 
 jobs:
   build:
+
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v4
-    - name: Setup .NET
-      uses: actions/setup-dotnet@v4
-      with:
-        dotnet-version: 9.0.x
-    - name: Restore dependencies
-      run: |
-        if ls **/*.csproj 1> /dev/null 2>&1; then
-          dotnet restore
-        else
-          echo "No .csproj files found. Skipping restore."
-        fi
-    - name: Build
-      run: |
-        if ls **/*.csproj 1> /dev/null 2>&1; then
-          dotnet build --no-restore
-        else
-          echo "No .csproj files found. Skipping build."
-        fi
-    - name: Test
-      run: |
-        if ls **/*.csproj 1> /dev/null 2>&1; then
-          dotnet test --no-build --verbosity normal
-        else
-          echo "No .csproj files found. Skipping test."
-        fi
+      - uses: actions/checkout@v4
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Restore dependencies
+        run: dotnet restore
+      - name: Build
+        run: dotnet build --no-restore
+      - name: Test
+        run: dotnet test --no-build --verbosity normal
