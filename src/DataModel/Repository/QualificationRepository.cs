@@ -1,14 +1,10 @@
+using DataModel.Mapper;
 using Domain.Model.Qualification.Entities;
 using Domain.Repository;
+using Microsoft.EntityFrameworkCore;
+using DataModel.Model;
 
 namespace DataModel.Repository;
-
-using Microsoft.EntityFrameworkCore;
-
-using DataModel.Model;
-using DataModel.Mapper;
-
-using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 public class QualificationRepository : GenericRepository<Qualification>, IQualificationRepository
 {
@@ -22,108 +18,37 @@ public class QualificationRepository : GenericRepository<Qualification>, IQualif
     // Get all qualifications
     public async Task<IEnumerable<Qualification>> GetQualificationsAsync()
     {
-        try
-        {
-            IEnumerable<QualificationDataModel> qualificationsDataModel = await _context.Set<QualificationDataModel>()
-                    .ToListAsync();
+        IEnumerable<QualificationDataModel> qualificationsDataModel = await _context.Set<QualificationDataModel>().ToListAsync();
 
-            return _qualificationMapper.ToDomain(qualificationsDataModel);
-        }
-        catch
-        {
-            throw;
-        }
-    }
-
-    // Get qualification by ID
-    public async Task<Qualification?> GetQualificationByIdAsync(long id)
-    {
-        try
-        {
-            QualificationDataModel qualificationDataModel = await _context.Set<QualificationDataModel>()
-                    .FirstAsync(c => c.Id == id);
-
-            Qualification qualification = _qualificationMapper.ToDomain(qualificationDataModel);
-
-            return qualification;
-        }
-        catch
-        {
-            return null;
-        }
+        return _qualificationMapper.ToDomain(qualificationsDataModel);
     }
 
     // Add a new qualification
-    public async Task<Qualification> Add(Qualification qualification)
+    public new async Task<Qualification?> Add(Qualification qualification)
     {
-        try
-        {
-            QualificationDataModel qualificationDataModel = _qualificationMapper.ToDataModel(qualification);
+        QualificationDataModel qualificationDataModel = _qualificationMapper.ToDataModel(qualification);
 
-            EntityEntry<QualificationDataModel> qualificationDataModelEntityEntry = _context.Set<QualificationDataModel>().Add(qualificationDataModel);
+        Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<QualificationDataModel> qualificationDataModelEntityEntry = _context.Set<QualificationDataModel>().Add(qualificationDataModel);
 
-            await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync();
 
-            QualificationDataModel qualificationDataModelSaved = qualificationDataModelEntityEntry.Entity;
+        QualificationDataModel qualificationDataModelSaved = qualificationDataModelEntityEntry.Entity;
 
-            Qualification qualificationSaved = _qualificationMapper.ToDomain(qualificationDataModelSaved);
+        Qualification qualificationSaved = _qualificationMapper.ToDomain(qualificationDataModelSaved);
 
-            return qualificationSaved;
-        }
-        catch
-        {
-            throw;
-        }
+        return qualificationSaved;
     }
-
-    // Update an existing qualification
-    public async Task<Qualification?> Update(Qualification qualification, List<string> errorMessages)
-    {
-        try
-        {
-            QualificationDataModel qualificationDataModel = await _context.Set<QualificationDataModel>()
-                    .FirstAsync(c => c.Id == qualification.Id);
-
-            _qualificationMapper.UpdateDataModel(qualificationDataModel, qualification);
-
-            _context.Entry(qualificationDataModel).State = EntityState.Modified;
-
-            await _context.SaveChangesAsync();
-
-            return qualification;
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            if (!await QualificationExists(qualification.Id))
-            {
-                errorMessages.Add("Not found");
-            }
-            else
-            {
-                throw;
-            }
-
-            return null;
-        }
-        catch
-        {
-            throw;
-        }
-    }
-
-    // Check if a qualification exists by ID
-    public async Task<bool> QualificationExists(long id)
-    {
-        return await _context.Set<QualificationDataModel>().AnyAsync(e => e.Id == id);
-    }
-
+    
     // Get qualification by Name
     public async Task<Qualification?> GetQualificationByNameAsync(string name)
     {
         try
         {
-            QualificationDataModel qualificationDataModel = await _context.Set<QualificationDataModel>()
-                    .FirstAsync(c => c.QualificationName == name);
+            QualificationDataModel? qualificationDataModel = await _context.Set<QualificationDataModel>()
+                    .FirstOrDefaultAsync(c => c.QualificationName == name);
+
+            if (qualificationDataModel == null)
+                return null;
 
             return _qualificationMapper.ToDomain(qualificationDataModel);
         }
@@ -138,8 +63,11 @@ public class QualificationRepository : GenericRepository<Qualification>, IQualif
     {
         try
         {
-            QualificationDataModel qualificationDataModel = await _context.Set<QualificationDataModel>()
-                    .FirstAsync(c => c.QualificationId == qualificationId);
+            QualificationDataModel? qualificationDataModel = await _context.Set<QualificationDataModel>()
+                    .FirstOrDefaultAsync(c => c.QualificationId == qualificationId);
+
+            if (qualificationDataModel == null)
+                return null;
 
             return _qualificationMapper.ToDomain(qualificationDataModel);
         }
@@ -160,6 +88,50 @@ public class QualificationRepository : GenericRepository<Qualification>, IQualif
     {
         return await _context.Set<QualificationDataModel>().AnyAsync(e => e.QualificationId == id);
     }
-
     
+    // Update an existing qualification
+    public async Task<Qualification?> Update(string currentQualificationId, Qualification qualification, List<string> errorMessages)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(currentQualificationId))
+            {
+                errorMessages.Add("Invalid currentQualificationId");
+                return null;
+            }
+
+            QualificationDataModel? qualificationDataModel = await _context.Set<QualificationDataModel>()
+                .FirstOrDefaultAsync(q => q.QualificationId == currentQualificationId);
+
+            if (qualificationDataModel == null)
+            {
+                errorMessages.Add("Not found");
+                return null;
+            }
+
+            // Apply changes from domain object (which may contain updated QualificationId/Name)
+            _qualificationMapper.UpdateDataModel(qualificationDataModel, qualification);
+
+            _context.Entry(qualificationDataModel).State = EntityState.Modified;
+
+            await _context.SaveChangesAsync();
+
+            // Return the persisted entity mapped back to domain
+            return _qualificationMapper.ToDomain(qualificationDataModel);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            if (!await QualificationExistsId(currentQualificationId))
+            {
+                errorMessages.Add("Not found");
+                return null;
+            }
+            else
+            {
+                throw;
+            }
+        }
+    }
+
+
 }

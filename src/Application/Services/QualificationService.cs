@@ -16,6 +16,7 @@ public class QualificationService {
     }
 
 
+    // Retrieve all qualifications
     public async Task<IEnumerable<QualificationDto>> GetAll()
     {
         IEnumerable<Qualification> qualifications = await _qualificationRepository.GetQualificationsAsync();
@@ -25,19 +26,7 @@ public class QualificationService {
         return qualificationsDTO;
     }
 
-    public async Task<QualificationDto?> GetById(long id)
-    {
-        Qualification? qualification = await _qualificationRepository.GetQualificationByIdAsync(id);
-
-        if (qualification == null)
-            return null;
-
-        QualificationDto qualificationDTO = QualificationDto.ToDTO(qualification);
-
-        return qualificationDTO;
-    }
-
-
+    // Retrieve a qualification by its name
     public async Task<QualificationDto?> GetByName(string name)
     {
         Qualification? qualification = await _qualificationRepository.GetQualificationByNameAsync(name);
@@ -50,6 +39,7 @@ public class QualificationService {
         return qualificationDTO;
     }
 
+    // Retrieve a qualification by its QualificationId
     public async Task<QualificationDto?> GetByQualificationId(string qualificationId)
     {
         Qualification? qualification = await _qualificationRepository.GetQualificationByQualificationIdAsync(qualificationId);
@@ -86,9 +76,8 @@ public class QualificationService {
         {
             Qualification qualification = QualificationDto.ToDomain(qualificationDTO);
 
-            Qualification createdQualification = await _qualificationRepository.Add(qualification);
-
-            QualificationDto createdQualificationDTO = QualificationDto.ToDTO(createdQualification);
+            Qualification? createdQualification = await _qualificationRepository.Add(qualification);
+            QualificationDto? createdQualificationDTO = createdQualification != null ? QualificationDto.ToDTO(createdQualification) : null;
 
             return (true, createdQualificationDTO, errorMessages);
         }
@@ -99,66 +88,42 @@ public class QualificationService {
         }
     }
 
-    // Update an existing qualification
-    public async Task<(bool IsSuccess, QualificationDto? Qualification, List<string> ErrorMessages)> Update(QualificationDto qualificationDTO)
+    // Update Qualification
+    public async Task<bool> Update(string qualificationId, QualificationDto qualificationDTO, List<string> errorMessages)
     {
-        return await Update(qualificationDTO.QualificationId, qualificationDTO);
-    }
-
-    // Update allowing change of both QualificationName and QualificationId.
-    // currentQualificationId is the business id that identifies the record to update.
-    public async Task<(bool IsSuccess, QualificationDto? Qualification, List<string> ErrorMessages)> Update(string currentQualificationId, QualificationDto qualificationDTO)
-    {
-        var errorMessages = new List<string>();
-        try
+        // Find the existing qualification by id
+        Qualification? existing = await _qualificationRepository.GetQualificationByQualificationIdAsync(qualificationId);
+        if (existing == null)
         {
-            // Load existing entity by the provided current business QualificationId
-            Qualification? existing = await _qualificationRepository.GetQualificationByQualificationIdAsync(currentQualificationId);
-
-            if (existing == null)
-            {
-                errorMessages.Add("Qualification not found.");
-                return (false, null, errorMessages);
-            }
-
-            // Check duplicate name: another record with same name but different DB Id
-            Qualification? nameOwner = await _qualificationRepository.GetQualificationByNameAsync(qualificationDTO.QualificationName);
-            if (nameOwner != null && nameOwner.Id != existing.Id)
-            {
-                errorMessages.Add($"A qualification with the name '{qualificationDTO.QualificationName}' already exists.");
-            }
-
-            // Check duplicate QualificationId: if client provided a different QualificationId to change to
-            if (!string.Equals(existing.GetQualificationId(), qualificationDTO.QualificationId, StringComparison.Ordinal))
-            {
-                Qualification? idOwner = await _qualificationRepository.GetQualificationByQualificationIdAsync(qualificationDTO.QualificationId);
-                if (idOwner != null && idOwner.Id != existing.Id)
-                {
-                    errorMessages.Add($"A qualification with the QualificationId '{qualificationDTO.QualificationId}' already exists.");
-                }
-            }
-
-            if (errorMessages.Any())
-                return (false, null, errorMessages);
-
-            // Update the existing domain object with DTO values
-            Qualification updatedDomain = QualificationDto.UpdateToDomain(existing, qualificationDTO);
-
-            Qualification? updatedQualification = await _qualificationRepository.Update(updatedDomain, errorMessages);
-
-            if (updatedQualification == null)
-                return (false, null, errorMessages);
-
-            QualificationDto updatedQualificationDTO = QualificationDto.ToDTO(updatedQualification);
-
-            return (true, updatedQualificationDTO, errorMessages);
+            errorMessages.Add("Not found");
+            return false;
         }
-        catch (Exception ex)
+
+        // Check for duplicate QualificationName (other than the current record)
+        Qualification? nameOwner = await _qualificationRepository.GetQualificationByNameAsync(qualificationDTO.QualificationName);
+        if (nameOwner != null && nameOwner.QualificationId != null && nameOwner.QualificationId.ToString() != qualificationId)
         {
-            errorMessages.Add($"An error occurred while updating the qualification: {ex.Message}");
-            return (false, null, errorMessages);
+            errorMessages.Add($"A qualification with the name '{qualificationDTO.QualificationName}' already exists.");
+            return false;
         }
-    }
 
+        // Check for duplicate QualificationId (other than the current record)
+        if (qualificationDTO.QualificationId != qualificationId)
+        {
+            Qualification? idOwner = await _qualificationRepository.GetQualificationByQualificationIdAsync(qualificationDTO.QualificationId);
+            if (idOwner != null && idOwner.QualificationId != null && idOwner.QualificationId.ToString() != qualificationId)
+            {
+                errorMessages.Add($"A qualification with the QualificationId '{qualificationDTO.QualificationId}' already exists.");
+                return false;
+            }
+        }
+
+        // Update the domain object with DTO values
+        Qualification updatedDomain = QualificationDto.UpdateToDomain(existing, qualificationDTO);
+        Qualification? updatedQualification = await _qualificationRepository.Update(qualificationId, updatedDomain, errorMessages);
+        if (updatedQualification == null)
+            return false;
+        return true;
+    }
 
 }

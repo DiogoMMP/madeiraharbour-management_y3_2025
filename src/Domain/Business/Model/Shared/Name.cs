@@ -3,7 +3,7 @@ using System.Linq;
 
 namespace Domain.Model.Shared;
 
-public class Name : IName
+public class Name
 {
     // The string value of the Name object.
     public string Value { get; private set; }

@@ -2,6 +2,10 @@ using Microsoft.EntityFrameworkCore;
 // Npgsql provider extensions are brought in via package reference; no additional using is required here.
 using DataModel.Repository;
 using Microsoft.Extensions.Configuration;
+using Domain.Factories; // for IQualificationFactory / QualificationFactory
+using DataModel.Mapper;  // for QualificationMapper
+using Domain.Repository; // for IQualificationRepository
+using Application.Services; // for QualificationService
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -27,17 +31,26 @@ builder.Services.AddScoped<DatabaseContext>(sp =>
 
             // Try a lightweight connection check and ensure DB is created (development convenience).
             // If this throws, we'll fall back to InMemory below.
-            ctx.Database.OpenConnection();
             try
             {
-                ctx.Database.ExecuteSqlRaw("SELECT 1");
-                ctx.Database.EnsureCreated();
+                ctx.Database.OpenConnection();
+                try
+                {
+                    ctx.Database.ExecuteSqlRaw("SELECT 1");
+                    ctx.Database.EnsureCreated();
+                }
+                finally
+                {
+                    ctx.Database.CloseConnection();
+                }
             }
-            finally
+            catch (Exception dbEx)
             {
-                ctx.Database.CloseConnection();
+                Console.WriteLine($"Database connection or creation failed: {dbEx.GetType().Name}: {dbEx.Message}");
+                throw; // Rethrow to outer catch for fallback
             }
 
+            Console.WriteLine($"Connected to relational DB using connection string: {conn}");
             return ctx;
         }
         catch (Exception ex)
@@ -51,6 +64,15 @@ builder.Services.AddScoped<DatabaseContext>(sp =>
     memOptions.UseInMemoryDatabase("TodoList");
     return new DatabaseContext(memOptions.Options, config);
 });
+
+// Make DbContext resolvable when a constructor asks for DbContext (not just DatabaseContext).
+builder.Services.AddScoped<DbContext>(sp => sp.GetRequiredService<DatabaseContext>());
+
+// Register domain factories, mappers, repositories and services for DI
+builder.Services.AddScoped<IQualificationFactory, QualificationFactory>();
+builder.Services.AddScoped<QualificationMapper>();
+builder.Services.AddScoped<IQualificationRepository, QualificationRepository>();
+builder.Services.AddScoped<QualificationService>();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();

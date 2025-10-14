@@ -3,7 +3,7 @@ using System.Linq;
 
 namespace Domain.Model.Qualification.ValueObjects;
 
-public class QualificationName : IQualificationName
+public class QualificationName
 {
     // The string value of the QualificationName object.
     public string Value { get; private set; }
@@ -51,7 +51,6 @@ public class QualificationName : IQualificationName
         if (ContainsDigits(candidate))
             throw new ArgumentException("Name cannot contain digits.", nameof(candidate));
 
-        #warning ToDo: Add Service call to check uniqueness in the system if needed.
         return true;
     }
 

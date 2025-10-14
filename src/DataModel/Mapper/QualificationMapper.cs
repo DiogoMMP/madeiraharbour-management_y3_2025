@@ -56,7 +56,7 @@ public class QualificationMapper
     public bool UpdateDataModel(QualificationDataModel qualificationDataModel, Qualification qualificationDomain)
     {
         qualificationDataModel.QualificationName = qualificationDomain.GetQualificationName();
-        qualificationDataModel.QualificationId = qualificationDomain.GetQualificationName();
+        qualificationDataModel.QualificationId = qualificationDomain.GetQualificationId();
         return true;
     }
 
