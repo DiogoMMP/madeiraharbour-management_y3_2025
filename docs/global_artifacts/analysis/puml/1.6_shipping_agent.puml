@@ -109,7 +109,7 @@ package "Shared" <<aggregate>> {
 ' ==== Inter-Package Connections ====
 
 'ShippingAgent -> x
-ShippingAgent "1" --> "*" Vessel: owns
+Vessel "1" --> "1" ShippingAgent: owned by
 ShippingAgent "1" --> "*" ShippingAgentRepresentative: represented
 
 

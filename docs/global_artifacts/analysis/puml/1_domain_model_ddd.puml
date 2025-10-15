@@ -547,7 +547,7 @@ package "Shared" <<aggregate>> {
 
     'x -> Capacity
     StorageArea "1" --> "1" Capacity: capacity
-    Vessel "1" --> "1" Capacity: capacity
+    VesselType "1" --> "1" Capacity: capacity
     
     'x -> Location
     Dock "1" --> "1" Location: location
@@ -625,7 +625,7 @@ LogisticOperator "1" --> "1..*" PhysicalResource : manages
 LogisticOperator "1" --> "1" Task : define
 
 'ShippingAgent -> x
-ShippingAgent "1" --> "*" Vessel: owns
+Vessel "1" --> "1" ShippingAgent: owned by
 ShippingAgent "1" --> "*" ShippingAgentRepresentative: represented
 
 'Dock -> x
