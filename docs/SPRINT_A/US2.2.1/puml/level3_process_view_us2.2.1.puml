@@ -62,11 +62,16 @@ DB --> Repository: vesselType
 deactivate DB
 Repository --> Service: vesselType
 deactivate Repository
+ 
+Service -> DTO : 5.6 new VesselTypeDTO(vesselType)
+activate DTO
+DTO --> Service : vesselTypeDTO
+deactivate DTO
 
-Service --> Controller: vesselType
+Service --> Controller: vesselTypeDTO
 deactivate Service
 
-Controller --> UI: vesselType
+Controller --> UI: vesselTypeDTO
 deactivate Controller
 
 
@@ -80,11 +85,6 @@ deactivate UI
 Officer -> UI: 7. Fills out the form and submits it
 activate UI
 
-UI -> VT: 7.1 new vesselType(name, description, rows, bays, tiers)
-activate VT
-VT --> UI: vesselType
-deactivate VT
-
 UI -> Controller: 7.2 addVType(name, description, rows, bays, tiers)
 
 activate Controller
@@ -96,29 +96,29 @@ deactivate Service
 Controller -> Service: 7.4 createUpdAsync(name, description, rows, bays, tiers)
 activate Service
 
-Service -> DTO: 7.4.1 new VesselTypeDTO(name, description, rows, bays, tiers)
+Service -> DTO: 7.5 new VesselTypeDTO(name, description, rows, bays, tiers)
 activate DTO
 DTO --> Service: vesselTypeDTO
 deactivate DTO
 
-Service -> Service: 7.4.2 validateVessel(vesselTypeDTO)
+Service -> Service: 7.6 validateVessel(vesselTypeDTO)
 activate Service   
 Service --> Service : true
 deactivate Service
 
-Service -> Repository: 7.5 createUpdVesselT(vesselTypeDTO)
+Service -> Repository: 7.7 createUpdVesselT(vesselTypeDTO)
 
 activate Repository
 
 
 alt Update Vessel Type
 
-Repository -> DB: 7.7 queriesVesselTypeByName(vesselTypeDTO.nameDTO)
+Repository -> DB: 7.8 queriesVesselTypeByName(vesselTypeDTO.nameDTO)
 activate DB
 DB --> Repository: toUpdVesselType
 deactivate DB
 
- Repository -> DB: 7.8 updateVT(toUpdVesselType, vesselTypeDTO)
+ Repository -> DB: 7.9 updateVT(toUpdVesselType, vesselTypeDTO)
  activate DB
 
  DB --> Repository: true
@@ -131,7 +131,7 @@ activate VT
 VT --> Repository: vesselType
 deactivate VT
 
-Repository -> DB: 7.7 PersistsVT(vesselType)
+Repository -> DB: 7.8 PersistsVT(vesselType)
 
 activate DB
 DB --> Repository: true
@@ -139,7 +139,7 @@ DB --> Repository: true
 deactivate DB
 end
 
-Repository -> DB: 7.6 validatePersist(vesselTypeDTO)
+Repository -> DB: 7.9 validatePersist(vesselTypeDTO)
 activate DB
 DB --> Repository : true
 deactivate DB

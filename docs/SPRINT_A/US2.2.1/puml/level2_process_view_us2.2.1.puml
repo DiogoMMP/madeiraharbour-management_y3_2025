@@ -32,6 +32,11 @@ deactivate UI
 
 Officer -> UI : 5. Provides the vessel type name
 activate UI
+UI -> Backend: 5.1 Get Vessel Type to Update
+activate Backend
+Backend -> UI: vesselType
+deactivate Backend
+
 end
 
 UI --> Officer: 6. Displays the vessel type creation/update form
