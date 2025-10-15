@@ -25,6 +25,20 @@ planning purposes.
 
 There is a dependency on **US2.2.13 - Manage Qualifications**, because qualifications need to exist before they can be assigned to staff members.
 
+### Client Clarifications
+
+[US 2.2.13. Register and manage qualifications](https://moodle.isep.ipp.pt/mod/forum/discuss.php?d=729)
+
+> 1. A staff member might have no qualifications at all.
+> 2. A staff member might have several qualifications.
+
+[US2.2.11 - Register a staff member](https://moodle.isep.ipp.pt/mod/forum/discuss.php?d=728)
+
+> The mecanographic number cannot be modified. Everything else might be modified.
+> When registering a staff member, (s)he must be, by default, available.
+> Mandatory information comprehends, the mecanographic number , short name, contacts and status.
+
+
 ## 3. Analysis
 
 ![Domain Model Task](../../global_artifacts/analysis/images/1.2_staff.svg "Domain Model - Task")
@@ -33,7 +47,7 @@ As we can see in the diagram above, the `Staff` entity has several attributes th
 
 The `Staff` aggregate encapsulates all the relevant information required to define a staff member within the port system. For this user story, the focus is on the value objects associated with `Staff`, including `Name`, `Email`, `PhoneNumber`, `OperationalWindow`, `StaffMemberId`, and `StaffMemberStatus`. These value objects ensure that each staff member carries a complete and consistent set of operational data, reflecting real-world constraints.
 
-It also has a relationship with the `Qualification` entity, a staff member has a list of qualifications that are necessary for performing specific tasks within the port. Obviously the qualification can exist without being assigned to a staff member, but it has to exist before it can be assigned to a staff member, which is why there is a dependency on **US2.2.13 - Manage Qualifications**. It is not (* to *) as qualifications can be shared among staff members but does not save the staff members that have it.
+It also has a relationship with the `Qualification` entity, a staff member has a list of qualifications that are necessary for performing specific tasks within the port. Obviously the qualification can exist without being assigned to a staff member, but it has to exist before it can be assigned to a staff member, which is why there is a dependency on **US2.2.13 - Manage Qualifications**. Although staff members can exist without any qualification assigned, as stated in the client clarifications, qualifications still need to exist as a choice of creation to the user.
 
 The `PhysicalResource` entity is also related to the `Staff` entity, as a staff member can be assigned to a physical resource for operational tasks. This relationship is (0..1), as a staff member can be or not assigned to a physical resource. That is why there is no dependency on **US2.2.12 - Manage Physical Resources**, as a staff member can exist without being assigned to a physical resource.
 

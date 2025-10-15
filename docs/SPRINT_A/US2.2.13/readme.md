@@ -19,6 +19,27 @@ A logistics Operator needs to manage staff members who are responsible for vario
 - **AC02**: Qualifications must be searchable and filterable by code or name.
 - **AC03**: A qualification must exist before it can be assigned to staff members or resources.
 
+### Client Clarifications
+
+[US 2.2.13. Register and manage qualifications](https://moodle.isep.ipp.pt/mod/forum/discuss.php?d=729)
+
+> 1. A staff member might have no qualifications at all.
+> 2. A staff member might have several qualifications.
+> 3. A physical resource may require no qualifications to be operated.
+
+[US 2.2.13 - Register Qualification](https://moodle.isep.ipp.pt/mod/forum/discuss.php?d=740)
+
+> Both are updatable.
+> However, you need to ensure that:
+> 1. The code remains unique;
+> 2. Existing relationships of either resources and/or of staff to qualifications must remain valid.
+
+[US 2.2.13](https://moodle.isep.ipp.pt/mod/forum/discuss.php?d=912)
+
+> Let's keep it simple:
+> - Code: alphanumeric, with a maximum length of 15;
+> - Description: free text with at least two words and a maximum length of 150.
+
 ## 3. Analysis
 
 ![Domain Model Task](../../global_artifacts/analysis/images/1.2_staff.svg "Domain Model - Task")
