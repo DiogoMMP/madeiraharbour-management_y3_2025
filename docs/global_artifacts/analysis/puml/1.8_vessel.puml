@@ -82,7 +82,7 @@ package "Shared" <<aggregate>> {
     VesselType "1" --> "1" Description: description
 
     'x -> Capacity
-    Vessel "1" --> "1" Capacity: capacity
+    VesselType "1" --> "1" Capacity: capacity
 
     'x -> Rows
     VesselType "1" --> "1" Rows: rows
