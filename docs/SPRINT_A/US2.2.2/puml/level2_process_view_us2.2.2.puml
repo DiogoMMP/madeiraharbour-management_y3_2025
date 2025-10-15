@@ -1,0 +1,72 @@
+﻿@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+actor "Port Authority Officer" as Officer
+participant "Visualization (UI)" as UI <<component>> <<container (C4)>>
+participant "Backend" as Backend <<component>> <<container (C4)>>
+
+activate Officer
+Officer -> UI: 1. Requests if it is to regist/update of a vessel type
+
+activate UI
+UI --> Officer: 2. Asks if it is to regist or update a vessel
+deactivate UI
+Officer -> UI : 3. Selects to regist or to update
+activate UI
+
+alt Update Vessel
+
+UI --> Officer : 4.Asks for vessel imo
+deactivate UI
+
+Officer -> UI : 5. Provides the vessel imo
+activate UI
+UI -> Backend: 5.1 Get Vessel to Update
+activate Backend
+Backend -> UI: vessel
+deactivate Backend
+
+end
+
+UI --> Officer : 6. Displays the vessel register/update form
+deactivate UI
+
+Officer -> UI: 7. Fills out the form and submits it
+
+activate UI
+UI -> Backend: 7.1 Sends the vessel data
+
+activate Backend
+Backend -> Backend: 7.2 Validates and processes the data
+
+activate Backend
+Backend -> Backend: 7.3 Create/updates and stores the vessel in the database
+
+activate Backend
+Backend --> Backend: 7.4 true
+deactivate Backend
+Backend --> Backend: 7.5 true
+deactivate Backend
+
+
+Backend --> UI: 7.6 true
+deactivate Backend
+
+deactivate Backend
+
+deactivate Backend
+
+UI --> Officer: 8.  Displays operation success message
+deactivate UI
+
+@enduml
