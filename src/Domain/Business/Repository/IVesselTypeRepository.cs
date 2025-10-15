@@ -1,5 +1,4 @@
-﻿using Domain.Model.Dock.ValueObjects;
-using Domain.Model.Shared;
+﻿using Domain.Model.Shared;
 using Domain.Model.VesselType.Entities;
 
 namespace Domain.Repository;
