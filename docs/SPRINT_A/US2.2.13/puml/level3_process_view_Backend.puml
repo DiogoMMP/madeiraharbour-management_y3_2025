@@ -6,6 +6,10 @@ participant "Visualization (UI)" as UI <<component>> <<container (C4)>>
 participant "QualificationController" as Controller <<component>> <<Routing>> <<controller>>
 participant "QualificationService" as Service <<component>> <<service>>
 participant "QualificationRepository" as Repository <<component>> <<repository>>
+participant "QualificationMapper" as mapper <<component>> <<mapper>>
+participant "Qualification" as qual <<component>> <<domain>>
+participant "QualificationDTO" as DTO <<component>> <<dto>>
+participant "QualificationModel" as Model <<component>> <<model>>
 database "Database" as DB <<component>> <<persistence>>
 
 
@@ -15,27 +19,68 @@ activate UI
 UI -> User: 2. Displays the qualification creation/update form
 deactivate UI
 User -> UI: 3. Fills out the form and submits it
+
+
 activate UI
-UI -> Controller: 3.1 Post/Put request with qualification data
-activate Controller 
-Controller -> Controller: 3.2 Route the request to the appropriate service
+UI -> Controller: 3.1 Posts/Put request with qualification data
 activate Controller
+Controller -> Controller: 3.2 route()
+activate Controller 
 Controller -> Service: 3.3 Asks to create/update the qualification
 activate Service
-Service -> Repository: 3.4 Sends the request to the repository
+Service -> DTO: 3.3 Creates a new QualificationDTO from the provided data
+activate DTO
+DTO --> Service: qualificationDTO
+deactivate DTO
+
+Service -> Service: 3.4 validates qualificationDTO
+activate Service   
+Service -> qual : 3.5 Creates a new Qualification domain entity from the DTO
+activate qual
+deactivate qual
+Service -> Repository: 3.6 Sends the request to the repository
 activate Repository
-Repository -> DB: 3.5 Persists/Updates qualification data
+
+
+Repository -> Model: 3.7 Creates the qualification data model
+activate Model
+deactivate Model
+Repository -> DB: 3.8 Connects to the database to check if the qualification exists and saves it
 activate DB
-DB -> Repository: 3.6 Returns confirmation that the qualification data was saved
+DB --> Repository: 3.9 Qualification entity
 deactivate DB
-Repository -> Service: 3.7 Returns result to service
+
+ Repository -> DB: 3.10 Updates the database
+ activate DB
+ deactivate DB
+
+
+Repository --> mapper: 3.11 Calls the mapper to convert the data model to the domain entity
+activate mapper
+mapper --> qual: 3.12 Maps the data model to the domain entity
+activate qual
+deactivate qual
+mapper --> Repository: 3.13 qualification
+deactivate mapper
+
+
+Repository --> Service: 3.14 Returns result to service
+
+
 deactivate Repository
-Service -> Controller: 3.8 Returns qualification result
+
+Service --> Controller: 3.15 Returns qualification result
 deactivate Service
-Controller -> UI: 3.9 Sends confirmation of qualification creation/update
+deactivate
+
+
+Controller --> UI: 3.16 Sends confirmation of qualification creation/update
+
 deactivate Controller
+
 deactivate Controller
-UI -> User: 4. Confirms the qualification creation/update
+UI --> User: 4.  Displays operation success message
+
 deactivate UI
 
 @enduml
