@@ -31,20 +31,20 @@ participant "VesselTypeDTO" as DTO <<component>> <<dto>>
 database "Database" as DB <<component>> <<persistence>>
 
 activate Officer
-Officer -> UI: 1. Requests the creation/update of a vessel type
+Officer -> UI: 1. Requests if it is to regist/update of a vessel type
 
 activate UI
-UI --> Officer: 2. Asks if it is to create or update a vessel type
+UI --> Officer: 2. Asks if it is to regist or update a vessel
 deactivate UI
 
-Officer -> UI: 3. Selects create or update
+Officer -> UI: 3. Selects to regist or to update
 
 alt Update Vessel Type
 activate UI
-UI --> Officer: 4. Asks for vessel type name
+UI --> Officer: 4.Asks for vessel imo
 deactivate UI
 
-Officer -> UI: 5. Provides the vessel type name
+Officer -> UI: 5. Provides the vessel imo
 activate UI
 UI -> Controller: 5.1 getVTypeByName(name)
 activate Controller
@@ -79,13 +79,13 @@ deactivate Controller
 end 
 
 
-UI --> Officer: 6. Displays the vessel type creation/update form
+UI --> Officer: 6. Displays the vessel register/update form
 deactivate UI
 
 Officer -> UI: 7. Fills out the form and submits it
 activate UI
 
-UI -> Controller: 7.2 addVType(name, description, rows, bays, tiers)
+UI -> Controller: 7.2 addVType(name, description, capacity, rows, bays, tiers)
 
 activate Controller
 Controller -> Service: 7.3 route()
@@ -93,10 +93,10 @@ activate Service
 
 Service --> Controller: service
 deactivate Service
-Controller -> Service: 7.4 createUpdAsync(name, description, rows, bays, tiers)
+Controller -> Service: 7.4 createUpdAsync(name, description, capacity, rows, bays, tiers)
 activate Service
 
-Service -> DTO: 7.5 new VesselTypeDTO(name, description, rows, bays, tiers)
+Service -> DTO: 7.5 new VesselTypeDTO(name, description, capacity, rows, bays, tiers)
 activate DTO
 DTO --> Service: vesselTypeDTO
 deactivate DTO
