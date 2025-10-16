@@ -28,6 +28,7 @@ participant "VesselService" as Service <<component>> <<service>>
 participant "VesselRepository" as Repository <<component>> <<repository>>
 participant "Vessel" as VT <<component>> <<domain>>
 participant "VesselDTO" as DTO <<component>> <<dto>>
+participant "VesselModel" as VM <<component>> <<dataModel>>
 database "Database" as DB <<component>> <<persistence>>
 
 activate Officer
@@ -85,7 +86,7 @@ deactivate UI
 Officer -> UI: 7. Fills out the form and submits it
 activate UI
 
-UI -> Controller: 7.2 addVessel(imo, name, vesselType, owner)
+UI -> Controller: 7.2 addVessel(vesselDTO))
 
 activate Controller
 Controller -> Service: 7.3 route()
@@ -93,61 +94,69 @@ activate Service
 
 Service --> Controller: service
 deactivate Service
-Controller -> Service: 7.4 createUpdAsync(imo, name, vesselType, owner)
+Controller -> Service: 7.4 createUpdAsync(vesselDTO))
 activate Service
-
-Service -> DTO: 7.5 new VesselDTO(imo, name, vesselType, owner)
-activate DTO
-DTO --> Service: vesselDTO
-deactivate DTO
 
 Service -> Service: 7.6 validateVessel(vesselDTO)
 activate Service   
-Service --> Service : true
-deactivate Service
+Service -> VT : toDomain(vesselDTO)
+activate VT
+VT --> Service : vessel
+deactivate VT
 
-Service -> Repository: 7.7 createUpdVessel(vesselDTO)
+Service -> Repository: 7.7 createUpdVessel(vessel)
 
 activate Repository
+Repository -> VM : toDataModel(vessel)
+activate VM
+VM -> Repository : vesselModel 
+deactivate VM
 
-
-alt Update Vessel
-
-Repository -> DB: 7.8 queriesVesselByIMO(vesselDTO.imoDTO)
+Repository ->DB : checkVesselExist(vesselModel)
 activate DB
-DB --> Repository: toUpdVessel
+
+DB --> Repository : true/false
+deactivate DB
+activate Repository
+
+alt true = Update Vessel
+
+Repository -> DB: 7.8 queriesVesselByIMO(vesselModel.IMO)
+activate DB
+DB --> Repository: UpdVesselModel
 deactivate DB
 
- Repository -> DB: 7.9 updateVessel(toUpdVessel, vesselDTO)
+ Repository -> DB: 7.9 updateVessel(UpdVesselModel, vesselModel)
  activate DB
 
  DB --> Repository: true
  deactivate DB
 
-else Create Vessel
+else false = Create Vessel
 
-Repository --> VT: new vessel(vesselDTO)
+Repository --> VT: new vessel(vesselModel)
 activate VT
 VT --> Repository: vessel
 deactivate VT
 
-Repository -> DB: 7.8 PersistsVessel(vessel)
+Repository -> DB: 7.8 PersistsVessel(vesselModel)
 
 activate DB
 DB --> Repository: true
 
 deactivate DB
 end
-
-Repository -> DB: 7.9 validatePersist(vesselDTO)
+deactivate Repository
+Repository -> DB: 7.9 validatePersist(vesselModel)
 activate DB
 DB --> Repository : true
 deactivate DB
 
 Repository --> Service: true
-
-
 deactivate Repository
+Service --> Service : true
+deactivate Service
+
 
 Service --> Controller: true
 deactivate Service

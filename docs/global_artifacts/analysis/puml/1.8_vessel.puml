@@ -9,6 +9,15 @@ package "Dock " <<aggregate>> {
     }
 }
 
+package "ShippingAgent " <<aggregate>> {
+    
+    '==== Entities ====
+    
+    class ShippingAgent <<Entity>> <<root>>{
+
+    }
+}
+
 package "Vessel " <<aggregate>> {
     
     '==== Entities ====
@@ -102,6 +111,8 @@ package "Shared" <<aggregate>> {
 'Vessel -> x
 Vessel "1" --> "1" Dock: to assign
 Vessel "*" --> "1" VesselType: type
+Vessel "1" --> "1" ShippingAgent: owned by
+
 
 
 @enduml
