@@ -8,30 +8,19 @@ namespace Application.Services;
 using DataModel.DTO;
 
 
-/// <summary>
-/// Service class for managing qualifications
-/// </summary>
+
 public class VesselService {
 
-    /// <summary>
-    /// Repository for accessing qualification data
-    /// </summary>
     private readonly IVesselRepository _vesselRepository;
-
-    /// <summary>
-    /// Constructor to initialize the service with a qualification repository
-    /// </summary>
-    /// <param name="qualificationRepository">
-    /// Repository for accessing qualification data
-    /// </param>
+    
     public VesselService(IVesselRepository vesselRepository) {
         _vesselRepository = vesselRepository;
     }
 
  
-    public async Task<VesselDto?> getVesselByIMO(string imo)
+    public async Task<VesselDto?> getVesselByImoAsync(string imo)
     {
-        Vessel? vessel = await _vesselRepository.queriesVesselByIMO(imo);
+        Vessel? vessel = await _vesselRepository.getVesselByImo(imo);
 
         if (vessel == null)
             return null;

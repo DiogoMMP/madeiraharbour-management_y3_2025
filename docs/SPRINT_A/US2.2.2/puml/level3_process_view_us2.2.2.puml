@@ -55,7 +55,7 @@ Controller --> Controller: service
 deactivate Controller
 Controller -> Service: 5.3 getVesselByIMOAsync(imo)
 activate Service
-Service -> Repository: 5.4 getVesselbyImo(imo)
+Service -> Repository: 5.4 getVesselyImo(imo)
 activate Repository
 Repository -> DB: 5.5 queriesVesselByIMO(imo)
 activate DB
@@ -63,12 +63,13 @@ DB --> Repository: vessel
 deactivate DB
 Repository --> Service: vessel
 deactivate Repository
- 
-Service -> DTO : 5.6 new VesselDTO(vessel)
+ activate Service
+Service -> DTO : 5.6 toDTO(vessel)
 activate DTO
 DTO --> Service : vesselDTO
 deactivate DTO
-
+Service --> Service : vesselDTO
+deactivate Service
 Service --> Controller: vesselDTO
 deactivate Service
 
@@ -104,7 +105,7 @@ activate VT
 VT --> Service : vessel
 deactivate VT
 
-Service -> Repository: 7.7 createUpdVessel(vessel)
+Service -> Repository: 7.7 createUpdVesselModel(vessel)
 
 activate Repository
 Repository -> VM : toDataModel(vessel)
@@ -123,31 +124,27 @@ alt true = Update Vessel
 
 Repository -> DB: 7.8 queriesVesselByIMO(vesselModel.IMO)
 activate DB
-DB --> Repository: UpdVessel
+DB --> Repository: UpdVesselModel
 deactivate DB
 
- Repository -> DB: 7.9 updateVessel(UpdVessel, vesselModel)
+ Repository -> DB: 7.9 updateVessel(UpdVesselModel, vesselModel)
  activate DB
 
- DB --> Repository:
+ DB --> Repository: UpdVesselModel
  deactivate DB
 
 else false = Create Vessel
 
-Repository --> VT: new vessel(vesselModel)
-activate VT
-VT --> Repository: vessel
-deactivate VT
-
-Repository -> DB: 7.8 PersistsVessel(vessel)
+Repository -> DB: 7.8 addVessel(vesselModel)
 
 activate DB
-DB --> Repository: 
+DB --> Repository: UpdVesselModel
 
 deactivate DB
 end
+Repository --> Repository: UpdVesselModel
 deactivate Repository
-Repository -> DB: 7.9 validatePersist(vesselModel)
+Repository -> DB: 7.9 validatePersist(UpdVesselModel)
 activate DB
 DB --> Repository : true
 deactivate DB
