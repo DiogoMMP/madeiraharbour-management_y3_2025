@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Xunit;
 using Domain.Model.Qualification.ValueObjects;
 
@@ -10,7 +11,7 @@ public class QualificationNameTest
     /// Check if the constructor initializes properties correctly with valid input.
     /// </summary>
     [Fact]
-    public void Constructor_WithLetters_SetsValue()
+    public void Constructor_WithTwoWords_SetsValue()
     {
         var name = new QualificationName("Computer Science");
         Assert.Equal("Computer Science", name.ToString());
@@ -23,7 +24,17 @@ public class QualificationNameTest
     [Fact]
     public void Constructor_WithDigits_ThrowsArgumentException()
     {
-        Assert.Throws<ArgumentException>(() => new QualificationName("Math101"));
+        Assert.Throws<ArgumentException>(() => new QualificationName("Math 101"));
+        Assert.Throws<ArgumentException>(() => new QualificationName("Science2 Major"));
+    }
+
+    /// <summary>
+    /// Check if the constructor throws an ArgumentException when the input is a single word.
+    /// </summary>
+    [Fact]
+    public void Constructor_WithSingleWord_ThrowsArgumentException()
+    {
+        Assert.Throws<ArgumentException>(() => new QualificationName("History"));
     }
 
     /// <summary>
@@ -37,15 +48,37 @@ public class QualificationNameTest
     }
 
     /// <summary>
+    /// Check if the constructor throws an ArgumentException when the input is longer than 150 characters.
+    /// </summary>
+    [Fact]
+    public void Constructor_WithTooLongValue_ThrowsArgumentException()
+    {
+        string longName = string.Join(" ", Enumerable.Repeat("word", 38)) + " extra"; // >150 chars
+        Assert.Throws<ArgumentException>(() => new QualificationName(longName));
+    }
+
+    /// <summary>
     /// Check if ContainsDigits method behaves as expected.
     /// </summary>
     [Fact]
     public void ContainsDigits_BehavesAsExpected()
     {
-        var name = new QualificationName("Biology");
-        Assert.False(name.ContainsDigits("Biology"));
-        Assert.True(name.ContainsDigits("Biology2"));
+        var name = new QualificationName("Truck Driver");
+        Assert.False(name.ContainsDigits("Truck Driver"));
+        Assert.True(name.ContainsDigits("Truck2 Driver"));
         Assert.False(name.ContainsDigits(""));
+    }
+
+    /// <summary>
+    /// Check if HasAtLeastTwoWords method behaves as expected.
+    /// </summary>
+    [Fact]
+    public void HasAtLeastTwoWords_BehavesAsExpected()
+    {
+        var name = new QualificationName("Test Name");
+        Assert.True(name.HasAtLeastTwoWords("Test Name"));
+        Assert.False(name.HasAtLeastTwoWords("SingleWord"));
+        Assert.False(name.HasAtLeastTwoWords(""));
     }
 
     /// <summary>
@@ -54,8 +87,8 @@ public class QualificationNameTest
     [Fact]
     public void IsValid_ReturnsTrue_ForValidValue()
     {
-        var name = new QualificationName("History");
-        Assert.True(name.IsValid("History"));
+        var name = new QualificationName("Crane Operator");
+        Assert.True(name.IsValid("Crane Operator"));
     }
 
     /// <summary>
@@ -64,9 +97,10 @@ public class QualificationNameTest
     [Fact]
     public void IsValid_Throws_ForInvalidValue()
     {
-        var name = new QualificationName("Valid");
+        var name = new QualificationName("Valid Name");
         Assert.Throws<ArgumentException>(() => name.IsValid(""));
-        Assert.Throws<ArgumentException>(() => name.IsValid("123Name"));
+        Assert.Throws<ArgumentException>(() => name.IsValid("123 Name"));
+        Assert.Throws<ArgumentException>(() => name.IsValid("SingleWord"));
     }
 
     /// <summary>
@@ -75,7 +109,7 @@ public class QualificationNameTest
     [Fact]
     public void Update_WithValidValue_ChangesValue()
     {
-        var name = new QualificationName("Old");
+        var name = new QualificationName("Old Name");
         name.Update("New Name");
         Assert.Equal("New Name", name.ToString());
         Assert.Equal("New Name", name.Value);
@@ -87,7 +121,8 @@ public class QualificationNameTest
     [Fact]
     public void Update_WithInvalidValue_Throws()
     {
-        var name = new QualificationName("Existing");
+        var name = new QualificationName("Existing Name");
         Assert.Throws<ArgumentException>(() => name.Update("Name1"));
+        Assert.Throws<ArgumentException>(() => name.Update("SingleWord"));
     }
 }
