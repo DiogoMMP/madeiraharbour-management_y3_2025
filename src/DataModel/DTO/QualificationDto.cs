@@ -59,29 +59,6 @@ public class QualificationDto
 	}
 
 	/// <summary>
-	/// Convert a collection of domain objects to a collection of DTOs
-	/// </summary>
-	/// <param name="qualifications">
-	/// Collection of domain objects to be converted
-	/// </param>
-	/// <returns>
-	/// Collection of DTO representations of the domain objects
-	/// </returns>
-	public static IEnumerable<QualificationDto> ToDTO(IEnumerable<Qualification> qualifications)
-	{
-		List<QualificationDto> qualificationsDto = new List<QualificationDto>();
-
-		foreach (Qualification qualification in qualifications)
-		{
-			QualificationDto qualificationDto = ToDTO(qualification);
-
-			qualificationsDto.Add(qualificationDto);
-		}
-
-		return qualificationsDto;
-	}
-
-	/// <summary>
 	/// Convert DTO to domain object
 	/// </summary>
 	/// <param name="qualificationDto">

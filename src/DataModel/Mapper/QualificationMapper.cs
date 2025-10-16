@@ -1,8 +1,14 @@
-using DataModel.Model;
+namespace DataModel.Mapper;
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using DTO;
+using Model;
 using Domain.Factories;
 using Domain.Model.Qualification.Entities;
 
-namespace DataModel.Mapper;
+
 
 /// <summary>
 /// Mapper class for converting between QualificationDataModel and Qualification domain entity.
@@ -36,7 +42,7 @@ public class QualificationMapper
     {
         try
         {
-            Qualification qualDomain = _qualificationFactory.NewQualification(qualDm.QualificationId ?? string.Empty, qualDm.QualificationName ?? string.Empty);
+            Qualification qualDomain = _qualificationFactory.NewQualification(qualDm.QualificationId, qualDm.QualificationName);
 
             qualDomain.Id = qualDm.Id;
 
@@ -116,6 +122,29 @@ public class QualificationMapper
         qualificationDataModel.QualificationName = qualificationDomain.GetQualificationName();
         qualificationDataModel.QualificationId = qualificationDomain.GetQualificationId();
         return true;
+    }
+    
+    /// <summary>
+    /// Convert a collection of domain objects to a collection of DTOs
+    /// </summary>
+    /// <param name="qualifications">
+    /// Collection of domain objects to be converted
+    /// </param>
+    /// <returns>
+    /// Collection of DTO representations of the domain objects
+    /// </returns>
+    public IEnumerable<QualificationDto> ToDTO(IEnumerable<Qualification> qualifications)
+    {
+        List<QualificationDto> qualificationsDto = new List<QualificationDto>();
+
+        foreach (Qualification qualification in qualifications)
+        {
+            QualificationDto qualificationDto = QualificationDto.ToDTO(qualification);
+
+            qualificationsDto.Add(qualificationDto);
+        }
+
+        return qualificationsDto;
     }
 
 }

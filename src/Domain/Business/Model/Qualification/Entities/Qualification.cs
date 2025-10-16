@@ -32,7 +32,9 @@ public class Qualification
         get { return _qualificationName; }
     }
 
-    // Empty constructor for ORM tools
+    /// <summary>
+    /// Empty constructor for ORM tools
+    /// </summary>
     private Qualification() { }
     /// <summary>
     /// Constructor that initializes the Qualification object with the provided QualificationId and Name.

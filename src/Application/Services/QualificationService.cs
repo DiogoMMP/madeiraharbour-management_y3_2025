@@ -1,3 +1,4 @@
+using DataModel.Mapper;
 using Domain.Model.Qualification.Entities;
 using Domain.Repository;
 
@@ -17,13 +18,22 @@ public class QualificationService {
     private readonly IQualificationRepository _qualificationRepository;
 
     /// <summary>
+    /// Mapper for converting between Qualification domain and DTOs
+    /// </summary>
+    private readonly QualificationMapper _qualificationMapper;
+    
+    /// <summary>
     /// Constructor to initialize the service with a qualification repository
     /// </summary>
     /// <param name="qualificationRepository">
     /// Repository for accessing qualification data
     /// </param>
-    public QualificationService(IQualificationRepository qualificationRepository) {
+    /// <param name="qualificationMapper">
+    /// Mapper for converting between Qualification domain and DTOs
+    /// </param>
+    public QualificationService(IQualificationRepository qualificationRepository, QualificationMapper qualificationMapper) {
         _qualificationRepository = qualificationRepository;
+        _qualificationMapper = qualificationMapper;
     }
 
 
@@ -37,7 +47,7 @@ public class QualificationService {
     {
         IEnumerable<Qualification> qualifications = await _qualificationRepository.GetQualificationsAsync();
 
-        IEnumerable<QualificationDto> qualificationsDTO = QualificationDto.ToDTO(qualifications);
+        IEnumerable<QualificationDto> qualificationsDTO = _qualificationMapper.ToDTO(qualifications);
 
         return qualificationsDTO;
     }
