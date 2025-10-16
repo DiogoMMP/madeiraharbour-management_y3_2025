@@ -1,6 +1,6 @@
 using Domain.Model.Qualification.Entities;
 
-namespace Application.DTO;
+namespace DataModel.DTO;
 
 /// <summary>
 /// Data Transfer Object (DTO) for Qualification entity

@@ -1,4 +1,4 @@
-﻿namespace Application.DTO;
+﻿namespace DataModel.DTO;
 
 public class StaffDto
 {

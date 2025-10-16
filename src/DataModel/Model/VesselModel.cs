@@ -1,0 +1,43 @@
+﻿using Domain.Model.Vessel.Entities;
+
+namespace DataModel.Model;
+
+/// <summary>
+/// Data model representing a qualification.
+/// </summary>
+public class VesselModel
+{
+    /// <summary>
+    /// Unique identifier for the qualification record. (Database primary key)
+    /// </summary>
+    public long Id { get; set; }
+
+    /// <summary>
+    /// Unique identifier for the qualification.
+    /// </summary>
+    public string IMO { get; set; } = null!;
+    
+    /// <summary>
+    /// Name of the qualification.
+    /// </summary>
+    public string VesselName { get; set; } = null!;
+
+    
+    /// <summary>
+    /// Default constructor for ORM tools.
+    /// </summary>
+    public VesselModel() { }
+    
+    /// <summary>
+    /// Constructor to create a QualificationDataModel from a Qualification domain entity.
+    /// </summary>
+    /// <param name="qualification">
+    /// The Qualification domain entity to be converted.
+    /// </param> 
+    public VesselModel(Vessel vessel)
+    {
+        Id = vessel.Id;
+        IMO = vessel.GetVesselIMO();
+        VesselName = vessel.GetVesselName();
+    }
+}

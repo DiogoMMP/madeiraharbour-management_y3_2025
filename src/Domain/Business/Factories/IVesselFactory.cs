@@ -1,0 +1,10 @@
+﻿using Domain.Model.Vessel.Entities;
+
+namespace Domain.Factories;
+
+
+
+public interface IVesselFactory
+{
+    Vessel NewVessel(string imo, string name);
+}
