@@ -53,11 +53,11 @@ Controller -> Controller: 5.2 route()
 activate Controller
 Controller --> Controller: service
 deactivate Controller
-Controller -> Service: 5.3 getByIMOAsync(imo)
+Controller -> Service: 5.3 getVesselByIMOAsync(imo)
 activate Service
-Service -> Repository: 5.4 sendRequestToRepository(imo)
+Service -> Repository: 5.4 getVesselbyImo(imo)
 activate Repository
-Repository -> DB: 5.5 queriesVesselTypeByIMO(imo)
+Repository -> DB: 5.5 queriesVesselByIMO(imo)
 activate DB
 DB --> Repository: vessel
 deactivate DB
@@ -123,13 +123,13 @@ alt true = Update Vessel
 
 Repository -> DB: 7.8 queriesVesselByIMO(vesselModel.IMO)
 activate DB
-DB --> Repository: UpdVesselModel
+DB --> Repository: UpdVessel
 deactivate DB
 
- Repository -> DB: 7.9 updateVessel(UpdVesselModel, vesselModel)
+ Repository -> DB: 7.9 updateVessel(UpdVessel, vesselModel)
  activate DB
 
- DB --> Repository: true
+ DB --> Repository:
  deactivate DB
 
 else false = Create Vessel
@@ -139,10 +139,10 @@ activate VT
 VT --> Repository: vessel
 deactivate VT
 
-Repository -> DB: 7.8 PersistsVessel(vesselModel)
+Repository -> DB: 7.8 PersistsVessel(vessel)
 
 activate DB
-DB --> Repository: true
+DB --> Repository: 
 
 deactivate DB
 end
