@@ -23,31 +23,31 @@ BackendApi -> Controller : 2.1 Get request to get qualifications by staff ID
 activate Controller
 Controller -> Service: 2.2 route()
 activate Service
-Service --> Controller : service
+Service --> Controller : 2.3 service
 deactivate Service
-Controller -> Service: 2.3 getQualificationsByStaffId(staffId)
+Controller -> Service: 2.4 getQualificationsByStaffId(staffId)
 activate Service
-Service -> Repository: 2.4 findQualificationsByStaffId(staffId)
+Service -> Repository: 2.5 findQualificationsByStaffId(staffId)
 activate Repository
-Repository -> DB: 2.5 queryQualificationsByStaffId(staffId)
+Repository -> DB: 2.6 queryQualificationsByStaffId(staffId)
 activate DB
-DB --> Repository: 2.6 qualificationDataModels
+DB --> Repository: 2.7 qualificationDataModels
 deactivate DB
-Repository -> Model: 2.7 mapToDomainEntities(dataModels)
+Repository -> Model: 2.8 mapToDomainEntities(dataModels)
 activate Model
-Model --> Repository: 2.8 qualificationEntities
+Model --> Repository: 2.9 qualificationEntities
 deactivate Model
 
-Repository --> Service: 2.9 qualifications
+Repository --> Service: 2.10 qualifications
 
 deactivate Repository
-Service -> qualificationDto : 2.9 mapToDto(qualificationEntities)
+Service -> qualificationDto : 2.11 mapToDto(qualificationEntities)
 activate qualificationDto
-qualificationDto --> Service : 2.9 qualificationDtos
+qualificationDto --> Service : 2.12 qualificationDtos
 deactivate qualificationDto
-Service --> Controller: 2.10 qualifications
+Service --> Controller: 2.13 qualifications
 deactivate Service
-Controller --> BackendApi: 2.11 Sends staff operations result
+Controller --> BackendApi: 2.14 Sends staff operations result
 deactivate Controller
 deactivate Controller
 end
@@ -57,32 +57,32 @@ BackendApi -> Controller : 3.1 Get request to get all qualifications
 activate Controller
 Controller -> Service: 3.2 route()
 activate Service
-Service --> Controller : service
+Service --> Controller : 3.3 service
 deactivate Service
-Controller -> qualificationService: 3.3 getAllQualifications()
+Controller -> qualificationService: 3.4 getAllQualifications()
 activate qualificationService
-qualificationService -> qualificationRepository: 3.4 findAll()
+qualificationService -> qualificationRepository: 3.5 findAll()
 activate qualificationRepository
 
-qualificationRepository -> DB: 3.5 queryAllQualifications()
+qualificationRepository -> DB: 3.6 queryAllQualifications()
 activate DB
-DB --> qualificationRepository: 3.6 qualificationDataModels
+DB --> qualificationRepository: 3.7 qualificationDataModels
 deactivate DB
 
-qualificationRepository -> qualificationModel: 3.7 mapToDomainEntities(dataModels)
+qualificationRepository -> qualificationModel: 3.8 mapToDomainEntities(dataModels)
 
 activate qualificationModel
-qualificationModel --> qualificationRepository: 3.8 qualificationEntities
+qualificationModel --> qualificationRepository: 3.9 qualificationEntities
 deactivate qualificationModel
-qualificationRepository --> qualificationService: 3.7 qualificationEntities
+qualificationRepository --> qualificationService: 3.10 qualificationEntities
 deactivate qualificationRepository
-qualificationService -> qualificationDto : 2.9 mapToDto(qualificationEntities)
+qualificationService -> qualificationDto : 3.11 mapToDto(qualificationEntities)
 activate qualificationDto
-qualificationDto --> qualificationService : 2.9 qualificationDtos
+qualificationDto --> qualificationService : 3.12 qualificationDtos
 deactivate qualificationDto
-qualificationService --> Controller: 3.8 qualifications
+qualificationService --> Controller: 3.13 qualifications
 deactivate qualificationService
-Controller --> BackendApi: 3.9 Sends operations result
+Controller --> BackendApi: 3.14 Sends operations result
 deactivate Controller
 deactivate Controller
 end
@@ -98,82 +98,82 @@ BackendApi -> Controller: 6.1 Posts/Put request with staff data
 activate Controller
 Controller -> Service: 6.2 route()
 activate Service
-Service --> Controller: service
+Service --> Controller : 6.3 service
 deactivate Service
-Controller -> Service: 6.3 createOrUpdateStaff(staffDto)
+Controller -> Service: 6.4 createOrUpdateStaff(staffDto)
 activate Service
 
-Service -> Service: 6.6 validateStaffDto(staffDto)
+Service -> Service: 6.5 validateStaffDto(staffDto)
 activate Service
 
-Service -> Repository : 6.7 checkIfStaffExists(staffDto)
+Service -> Repository : 6.6 checkIfStaffExists(staffDto)
 activate Repository
-Repository -> DB: 6.8 getStaffById(staffId)
+Repository -> DB: 6.7 getStaffById(staffId)
 activate DB
-DB --> Repository: 6.9 staffDataModel/null
+DB --> Repository: 6.8 staffDataModel/null
 deactivate DB
-Repository --> Service: 6.10 staffEntity/null
+Repository --> Service: 6.9 staffEntity/null
 deactivate Repository
-Service -> staff : 6.11 mapToDomain(staffDto)
+Service -> staff : 6.10 mapToDomain(staffDto)
 activate staff
-staff --> Service : 6.12 staffEntity
+staff --> Service : 6.11 staffEntity
 deactivate staff
-Service -> Repository: 6.8 saveStaff(staffEntity)
+Service -> Repository: 6.12 saveStaff(staffEntity)
 activate Repository
 
 alt Create Staff
- Repository -> Model: 6.9 mapToDataModel(staffEntity)
+ Repository -> Model: 6.13 mapToDataModel(staffEntity)
  activate Model
- Model --> Repository: 6.10 staffDataModel
+ Model --> Repository: 6.14 staffDataModel
  deactivate Model
 
- Repository -> DB: 6.11 insert(staffDataModel)
+ Repository -> DB: 6.15 insert(staffDataModel)
  activate DB
  deactivate DB
- Repository -> DB: 6.12 save()
+ Repository -> DB: 6.16 save()
  activate DB
  deactivate DB
 
 else Update Staff
- Repository -> DB: 6.13 getStaffById(staffId)
+ Repository -> DB: 6.17 getStaffById(staffId)
  activate DB
- DB --> Repository: 6.14 staffDataModel
+ DB --> Repository: 6.18 staffDataModel
  deactivate DB
 
- Repository -> Model: 6.15 updateDataModel(staffDataModel, staffEntity)
+ Repository -> Model: 6.19 updateDataModel(staffDataModel, staffEntity)
  activate Model
  deactivate Model
 
- Repository -> DB: 6.16 update(staffDataModel)
+ Repository -> DB: 6.20 update(staffDataModel)
  activate DB
  deactivate DB
-  Repository -> DB: 6.17 save()
+  Repository -> DB: 6.21 save()
  activate DB
  deactivate DB
 end
 
-Repository -> Staff : 6.18 mapToDomainEntity(staffDataModel)
+Repository -> Staff : 6.22 mapToDomainEntity(staffDataModel)
 activate Staff
-Staff --> Repository : 6.19 staffEntity
+Staff --> Repository : 6.23 staffEntity
 deactivate Staff
 
 
-Repository --> Service: 6.15 staffEntity
+Repository --> Service: 6.24 staffEntity
 
 deactivate Repository
 
 alt Create Staff
- Service -> DTO : 6.16 mapToDto(staffEntity)
+ Service -> DTO : 6.25 mapToDto(staffEntity)
     activate DTO
-    DTO --> Service : 6.17 staffDto
+    DTO --> Service : 6.26 staffDto
     deactivate DTO
 end
 
-Service --> Controller: 6.16 staffEntity and true/false
+Service --> Controller: 6.27 staffEntity and true/false
 deactivate Service
 deactivate Service
 
-Controller --> BackendApi: 6.17 staffEntity and true/false
+Controller --> BackendApi: 6.28 staffEntity and true/false
 deactivate Controller
 deactivate Controller
  <-- BackendApi: 7. true/ Response(true,staffDTO,Errors)
