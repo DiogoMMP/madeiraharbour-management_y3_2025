@@ -15,163 +15,74 @@ skinparam database {
   BackgroundColor #7ACFF5
   BorderColor #000000
 }
-
-participant "Backend Api" as UI <<component>> <<container (C4)>>
-participant "VesselController" as Controller <<component>> <<Routing>> <<controller>>
-participant "VesselService" as Service <<component>> <<service>>
-participant "VesselRepository" as Repository <<component>> <<repository>>
-participant "Vessel" as VT <<component>> <<domain>>
-participant "VesselDTO" as DTO <<component>> <<dto>>
-participant "VesselModel" as VM <<component>> <<dataModel>>
+participant "Backend Api" as BackendApi <<component>> <<container (C4)>>
+participant "Controller" as Controller <<component>> <<Routing>> <<controller>>
+participant "Service" as Service <<component>> <<service>>
+participant "Repository" as Repository <<component>> <<repository>>
 database "Database" as DB <<component>> <<persistence>>
 
--> UI : Get request
+
+
+ -> BackendApi: 1. Requests the creation/update of a vessel
+
+activate BackendApi
 alt Update Vessel
-
-activate UI
-UI -> Controller: 1. getVesselByIMO(imo)
-activate Controller
-Controller -> Controller: 2. route()
-activate Controller
-Controller --> Controller: service
-deactivate Controller
-Controller -> Service: 3. getVesselByIMOAsync(imo)
+BackendApi -> Controller: 2. Get request to obtain the vessel that has the imo inserted
+activate Controller 
+Controller -> Service: 4. Asks to get the vessel by imo
 activate Service
-Service -> Repository: 4. getVesselyImo(imo)
+Service -> Repository: 5. Sends the request to the repository
 activate Repository
-Repository -> DB: 5. queriesVesselByIMO(imo)
+Repository -> DB: 6. Obtains vessel by imo
 activate DB
-DB --> Repository: 6. vesselModel
+DB --> Repository: 7. Returns the vessel
 deactivate DB
-Repository -> DTO: 7. toDomain(vesselModel)
-activate DTO
-DTO --> Repository: 8. vessel
-deactivate DTO
-Repository --> Service: 9. vessel
+Repository --> Service: 8. Returns the result to service
 deactivate Repository
-Service -> DTO : 10. toDTO(vessel)
-activate DTO
-DTO --> Service : 11. vesselDTO
-deactivate DTO
-Service --> Controller: 12. vesselDTO
+Service --> Controller: 9. Returns the vessel
 deactivate Service
-Controller --> UI: 13. vesselDTO
+Controller --> BackendApi: 10. Returns the vessel
 deactivate Controller
 end
-
-UI -> Controller: 14. getAllVesselTList()
-activate Controller
-Controller -> Controller: 15. route()
-activate Controller
-Controller --> Controller: service
-deactivate Controller
-Controller -> Service: 16. getAllVTLAsync()
+BackendApi -> Controller: 2. Get request to obtain all vessel types
+activate Controller 
+Controller -> Service: 4. Asks to get all vessel types
 activate Service
-Service -> Repository: 17. getAllVTList()
+Service -> Repository: 5. Sends the request to the repository
 activate Repository
-Repository -> DB: 18. getAllVTList()
+Repository -> DB: 6. Obtains all vessel types
 activate DB
-DB --> Repository: 19. vesselTypeModelList[]
+DB --> Repository: 7. Returns a vessel types list
 deactivate DB
-Repository -> DTO: 20. toDomainList(vesselTypeModelList[])
-activate DTO
-DTO --> Repository: 21. vesselTypeList[]
-deactivate DTO
-Repository --> Service: 22. vesselTypeList[]
+Repository --> Service: 8. Returns the result to service
 deactivate Repository
-Service -> DTO : 23. toDTOList(vesselTypeList[])
-activate DTO
-DTO --> Service : 24. vesselTypeDTOList[]
-deactivate DTO
-Service --> Controller: 25. vesselTypeDTOList[]
+Service --> Controller: 9. Returns qualifications list
 deactivate Service
-Controller --> UI: 26. vesselTypeDTOList[]
+Controller --> BackendApi: 10. Returns qualifications list
 deactivate Controller
+deactivate Controller
+ <-- BackendApi: 11. Returns qualifications list
+deactivate BackendApi
 
--> UI : Post/Put request with vesselDTO
-UI -> Controller: 27. addVessel(vesselDTO)
-activate Controller
-Controller -> Service: 28. route()
-activate Service
-Service --> Controller: service
-deactivate Service
-Controller -> Service: 29. createUpdAsync(vesselDTO)
-activate Service
-Service -> Service: 30. validateVessel(vesselDTO)
-activate Service
-Service --> Service: 31. true
-deactivate Service
-Service -> VT : 32. toDomain(vesselDTO)
-activate VT
-VT --> Service : 33. vessel
-deactivate VT
-Service --> Repository : 34. checkVesselExist(vessel)
-activate Repository
-Repository -> VM : 35. toDataModel(vessel)
-activate VM
-VM --> Repository : 36. vesselModel
-deactivate VM
-Repository -> DB : 37. checkVesselExist(vesselModel)
-activate DB
-DB --> Repository : 38. vesselModel
-deactivate DB
-Repository -> VT : 39. toDomain(vesselModel)
-activate VT
-VT --> Repository : 40. existingVessel
-deactivate VT
-Repository --> Service : 41. existingVessel
-deactivate Repository
-Service -> Repository: 42. createUpdVesselModel(vessel, existingVessel)
-activate Repository
-Repository -> VM : 43. toDataModel(vessel)
-activate VM
-VM --> Repository : 44. vesselModel
-deactivate VM
-Repository -> VM : 45. toDataModel(existingVessel)
-activate VM
-VM --> Repository : 46. existingVesselModel
-deactivate VM
+-> BackendApi: 1. Sends the Vessel data
 
-alt (existingVesselModel != null) = Update Vessel
-Repository -> Repository: 47. updateVessel(existingVesselModel, vesselModel)
+activate BackendApi
+BackendApi -> Controller: 2. Post/Put request with vessel data
+activate Controller 
+Controller -> Service: 4. Asks to create/update a vessel
+activate Service
+Service -> Repository: 5. Sends the request to the repository after some verifications
 activate Repository
-Repository -> VM: 48. updateDataModel(qualification)
-activate VM
-VM --> Repository:
-deactivate VM
-Repository -> DB: 49. existingVesselModel.save()
+Repository -> DB: 6. Persists/Updates vessel data
 activate DB
 DB --> Repository:
 deactivate DB
-Repository --> Repository:
+Repository --> Service: 8. After verifying the persistence, returns confirmation
 deactivate Repository
-
-else (existingVessel = null) -> Create Vessel
-Repository -> Repository: 50. addVessel(vesselModel)
-activate Repository
-Repository -> DB: 51. vesselModel.set()
-activate DB
-DB --> Repository:
-deactivate DB
-Repository -> DB: 52. vesselModel.save()
-activate DB
-DB --> Repository:
-deactivate DB
-Repository --> Repository:
-deactivate Repository
-end
-
-Repository -> DB: 53. validatePersist(UpdVesselModel)
-activate DB
-DB --> Repository : 54. true
-deactivate DB
-Repository --> Service: 55. true
-deactivate Repository
-Service --> Controller: 56. true
+Service --> Controller: 9. Returns confirmation
 deactivate Service
-Controller --> UI: 57. true
+Controller --> BackendApi: 10. Sends confirmation of vessel creation/update
 deactivate Controller
-UI <-- UI : 58. Display success message
-deactivate UI
-
+    <-- BackendApi: 11. Confirms the vessel creation/update
+   deactivate BackendApi
 @enduml

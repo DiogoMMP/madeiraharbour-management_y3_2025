@@ -37,6 +37,10 @@ Backend -> UI: vessel
 deactivate Backend
 
 end
+UI -> Backend: 5.1 Get Áll Vessel Types
+activate Backend
+Backend -> UI: vessel
+deactivate Backend
 
 UI --> Officer : 6. Displays the vessel register/update form
 deactivate UI
