@@ -21,8 +21,7 @@ skinparam vesseltypeDTO {
   BorderColor #000000
 }
 
-actor "Port Authority Officer" as Officer
-participant "Visualization (UI)" as UI <<component>> <<container (C4)>>
+participant "Backend Api" as UI <<component>> <<container (C4)>>
 participant "VesselController" as Controller <<component>> <<Routing>> <<controller>>
 participant "VesselService" as Service <<component>> <<service>>
 participant "VesselRepository" as Repository <<component>> <<repository>>
@@ -31,21 +30,9 @@ participant "VesselDTO" as DTO <<component>> <<dto>>
 participant "VesselModel" as VM <<component>> <<dataModel>>
 database "Database" as DB <<component>> <<persistence>>
 
-activate Officer
-Officer -> UI: 1. Requests the creation/update of a vessel type
-
-activate UI
-UI --> Officer: 2. Asks if it is to create or update a vessel type
-deactivate UI
-
-Officer -> UI: 3. Selects create or update
 
 alt Update Vessel Type
-activate UI
-UI --> Officer: 4. Asks for vessel type name
-deactivate UI
 
-Officer -> UI: 5. Provides the vessel type name
 activate UI
 UI -> Controller: 5.1 getVesselByIMO(imo)
 activate Controller
@@ -59,33 +46,60 @@ Service -> Repository: 5.4 getVesselyImo(imo)
 activate Repository
 Repository -> DB: 5.5 queriesVesselByIMO(imo)
 activate DB
-DB --> Repository: vessel
+DB --> Repository: vesselModel
 deactivate DB
+Repository -> DTO: toDomain(vesselModel)
+activate DTO
+DTO --> Repository: vessel
+deactivate DTO
 Repository --> Service: vessel
 deactivate Repository
- activate Service
 Service -> DTO : 5.6 toDTO(vessel)
 activate DTO
 DTO --> Service : vesselDTO
 deactivate DTO
-Service --> Service : vesselDTO
-deactivate Service
 Service --> Controller: vesselDTO
 deactivate Service
 
 Controller --> UI: vesselDTO
+
 deactivate Controller
 
 
 
 end 
+UI -> Controller: getAllVesselTList()
+activate Controller
+
+Controller -> Controller: 5.2 route()
+activate Controller
+Controller --> Controller: service
+deactivate Controller
+Controller -> Service: 5.3 getAllVTLAsync()
+activate Service
+Service -> Repository: 5.4 getGetAllVTList()
+activate Repository
+Repository -> DB: 5.5 getAllVTList()
+activate DB
+DB --> Repository: vesselTypeModelList[]
+deactivate DB
+    Repository -> DTO: toDomainList(vesselTypeModelList[])
+    activate DTO
+    DTO --> Repository: vesselTypeList[]
+    deactivate DTO
+Repository --> Service: vesselTypeList[]
+deactivate Repository
+Service -> DTO : 5.6 toDTOList(vesselTypeList[])
+activate DTO
+DTO --> Service : vesselTypeDTOList[]
+deactivate DTO
+Service --> Controller: vesselTypeDTOList[]
+deactivate Service
 
 
-UI --> Officer: 6. Displays the vessel type creation/update form
-deactivate UI
+Controller --> UI: vesselTypeDTOList[]
+deactivate Controller
 
-Officer -> UI: 7. Fills out the form and submits it
-activate UI
 
 UI -> Controller: 7.2 addVessel(vesselDTO))
 
@@ -104,46 +118,71 @@ Service -> VT : toDomain(vesselDTO)
 activate VT
 VT --> Service : vessel
 deactivate VT
-
-Service -> Repository: 7.7 createUpdVesselModel(vessel)
-
+Service --> Repository : checkVesselExist(vessel)
 activate Repository
 Repository -> VM : toDataModel(vessel)
 activate VM
-VM -> Repository : vesselModel 
+VM --> Repository : vesselModel
 deactivate VM
 
 Repository ->DB : checkVesselExist(vesselModel)
 activate DB
 
-DB --> Repository : true/false
+DB --> Repository : vesselModel
 deactivate DB
+
+Repository -> VT : toDomain(vesselModel)
+activate VT
+VT --> Repository : existingVessel
+deactivate VT
+
+Repository --> Service : existingVessel
+deactivate Repository
+Service -> Repository: 7.7 createUpdVesselModel(vessel, existingVessel)
+
 activate Repository
+Repository -> VM : toDataModel(vessel)
+activate VM
+VM --> Repository : vesselModel 
+deactivate VM
 
-alt true = Update Vessel
+Repository -> VM : toDataModel(existingVessel)
+activate VM
+VM --> Repository : existingVesselModel 
+deactivate VM
 
-Repository -> DB: 7.8 queriesVesselByIMO(vesselModel.IMO)
-activate DB
-DB --> Repository: UpdVesselModel
-deactivate DB
+alt (existingVesselModel != null) = Update Vessel
+Repository -> Repository: 7.8 updateVessel(existingVesselModel, vesselModel)
+activate Repository
+ Repository -> VM:  updateDataModel(qualification) 
+ activate VM
 
- Repository -> DB: 7.9 updateVessel(UpdVesselModel, vesselModel)
+ VM --> Repository: 
+ deactivate VM
+ 
+ Repository -> DB: existingVesselModel.save() 
  activate DB
 
- DB --> Repository: UpdVesselModel
+ DB --> Repository: 
  deactivate DB
-
-else false = Create Vessel
-
-Repository -> DB: 7.8 addVessel(vesselModel)
+ Repository --> Repository: 
+ deactivate Repository
+ 
+else (existingVessel = null) -> Create Vessel
+Repository -> Repository: 7.8 addVessel(vesselModel)
+activate Repository
+Repository -> DB: vesselModel.set()
+activate DB
+DB --> Repository: 
+deactivate DB
+Repository -> DB: 7.8 vesselModel.save()
 
 activate DB
-DB --> Repository: UpdVesselModel
-
+DB --> Repository: 
 deactivate DB
+ Repository --> Repository: 
+ deactivate Repository
 end
-Repository --> Repository: UpdVesselModel
-deactivate Repository
 Repository -> DB: 7.9 validatePersist(UpdVesselModel)
 activate DB
 DB --> Repository : true
@@ -162,9 +201,6 @@ deactivate Service
 Controller --> UI: true
 
 deactivate Controller
-
-deactivate Controller
-UI --> Officer: 8.  Displays operation success message
 
 deactivate UI
 
