@@ -15,151 +15,57 @@ skinparam database {
   BackgroundColor #7ACFF5
   BorderColor #000000
 }
-
-skinparam vesseltypeDTO {
-  BackgroundColor #7ACFF5
-  BorderColor #000000
-}
-
-actor "Port Authority Officer" as Officer
-participant "Visualization (UI)" as UI <<component>> <<container (C4)>>
-participant "VesselTypeController" as Controller <<component>> <<Routing>> <<controller>>
-participant "VesselTypeService" as Service <<component>> <<service>>
-participant "VesselTypeRepository" as Repository <<component>> <<repository>>
-participant "VesselType" as VT <<component>> <<domain>>
-participant "VesselTypeDTO" as DTO <<component>> <<dto>>
+participant "Backend Api" as BackendApi <<component>> <<container (C4)>>
+participant "Controller" as Controller <<component>> <<Routing>> <<controller>>
+participant "Service" as Service <<component>> <<service>>
+participant "Repository" as Repository <<component>> <<repository>>
 database "Database" as DB <<component>> <<persistence>>
 
-activate Officer
-Officer -> UI: 1. Requests if it is to regist/update of a vessel type
 
-activate UI
-UI --> Officer: 2. Asks if it is to regist or update a vessel
-deactivate UI
 
-Officer -> UI: 3. Selects to regist or to update
+ -> BackendApi: 1. Requests the creation/update of a vessel type
 
-alt Update Vessel Type
-activate UI
-UI --> Officer: 4.Asks for vessel imo
-deactivate UI
-
-Officer -> UI: 5. Provides the vessel imo
-activate UI
-UI -> Controller: 5.1 getVTypeByName(name)
-activate Controller
-Controller -> Controller: 5.2 route()
-activate Controller
-Controller --> Controller: service
-deactivate Controller
-Controller -> Service: 5.3 getByNameAsync(name)
+activate BackendApi
+alt Update Vessel
+BackendApi -> Controller: 2. Get request to obtain the vessel type that has the name inserted
+activate Controller 
+Controller -> Service: 4. Asks to get the vessel type by name
 activate Service
-Service -> Repository: 5.4 sendRequestToRepository(name)
+Service -> Repository: 5. Sends the request to the repository
 activate Repository
-Repository -> DB: 5.5 queriesVesselTypeByName(name)
+Repository -> DB: 6. Obtains vessel type by name
 activate DB
-DB --> Repository: vesselType
+DB --> Repository: 7. Returns the vessel type
 deactivate DB
-Repository --> Service: vesselType
+Repository --> Service: 8. Returns the result to service
 deactivate Repository
- 
-Service -> DTO : 5.6 new VesselTypeDTO(vesselType)
-activate DTO
-DTO --> Service : vesselTypeDTO
-deactivate DTO
-
-Service --> Controller: vesselTypeDTO
+Service --> Controller: 9. Returns the vessel type
 deactivate Service
-
-Controller --> UI: vesselTypeDTO
+Controller --> BackendApi: 10. Returns the vessel type
 deactivate Controller
-
-
-
-end 
-
-
-UI --> Officer: 6. Displays the vessel register/update form
-deactivate UI
-
-Officer -> UI: 7. Fills out the form and submits it
-activate UI
-
-UI -> Controller: 7.2 addVType(name, description, capacity, rows, bays, tiers)
-
-activate Controller
-Controller -> Service: 7.3 route()
-activate Service
-
-Service --> Controller: service
-deactivate Service
-Controller -> Service: 7.4 createUpdAsync(name, description, capacity, rows, bays, tiers)
-activate Service
-
-Service -> DTO: 7.5 new VesselTypeDTO(name, description, capacity, rows, bays, tiers)
-activate DTO
-DTO --> Service: vesselTypeDTO
-deactivate DTO
-
-Service -> Service: 7.6 validateVessel(vesselTypeDTO)
-activate Service   
-Service --> Service : true
-deactivate Service
-
-Service -> Repository: 7.7 createUpdVesselT(vesselTypeDTO)
-
-activate Repository
-
-
-alt Update Vessel Type
-
-Repository -> DB: 7.8 queriesVesselTypeByName(vesselTypeDTO.nameDTO)
-activate DB
-DB --> Repository: toUpdVesselType
-deactivate DB
-
- Repository -> DB: 7.9 updateVT(toUpdVesselType, vesselTypeDTO)
- activate DB
-
- DB --> Repository: true
- deactivate DB
-
-else Create Vessel Type
-
-Repository --> VT: new vesselType(vesselTypeDTO)
-activate VT
-VT --> Repository: vesselType
-deactivate VT
-
-Repository -> DB: 7.8 PersistsVT(vesselType)
-
-activate DB
-DB --> Repository: true
-
-deactivate DB
 end
+ <-- BackendApi: 11. Returns (if Update) the vessel type data
+deactivate BackendApi
 
-Repository -> DB: 7.9 validatePersist(vesselTypeDTO)
+-> BackendApi: 1. Sends the vessel type data
+
+activate BackendApi
+BackendApi -> Controller: 2. Post/Put request with vessel type data
+activate Controller 
+Controller -> Service: 4. Asks to create/update a vessel type
+activate Service
+Service -> Repository: 5. Sends the request to the repository after some verifications
+activate Repository
+Repository -> DB: 6. Persists/Updates vessel type data
 activate DB
-DB --> Repository : true
+DB --> Repository:
 deactivate DB
-
-Repository --> Service: true
-
-
+Repository --> Service: 8. After verifying the persistence, returns confirmation
 deactivate Repository
-
-Service --> Controller: true
+Service --> Controller: 9. Returns confirmation
 deactivate Service
-
-
-Controller --> UI: true
-
+Controller --> BackendApi: 10. Sends confirmation of vessel creation/update
 deactivate Controller
-
-deactivate Controller
-UI --> Officer: 8.  Displays operation success message
-
-deactivate UI
-
+    <-- BackendApi: 11. Confirms the vessel creation/update
+   deactivate BackendApi
 @enduml

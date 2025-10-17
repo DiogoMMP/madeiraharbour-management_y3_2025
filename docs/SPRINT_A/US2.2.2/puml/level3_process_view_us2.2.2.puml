@@ -56,12 +56,12 @@ DB --> Repository: 7. Returns a vessel types list
 deactivate DB
 Repository --> Service: 8. Returns the result to service
 deactivate Repository
-Service --> Controller: 9. Returns qualifications list
+Service --> Controller: 9. Returns vessel types list
 deactivate Service
-Controller --> BackendApi: 10. Returns qualifications list
+Controller --> BackendApi: 10. Returns vessel types list
 deactivate Controller
 deactivate Controller
- <-- BackendApi: 11. Returns qualifications list
+ <-- BackendApi: 11. Returns the vessel types list and (if Update) vessel data
 deactivate BackendApi
 
 -> BackendApi: 1. Sends the Vessel data

@@ -1,0 +1,152 @@
+﻿@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam database {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+participant "Backend Api" as UI <<component>> <<container (C4)>>
+participant "VesselTypeController" as Controller <<component>> <<Routing>> <<controller>>
+participant "VesselTypeService" as Service <<component>> <<service>>
+participant "VesselTypeRepository" as Repository <<component>> <<repository>>
+participant "VesselType" as VT <<component>> <<domain>>
+participant "VesselTypeDTO" as DTO <<component>> <<dto>>
+participant "VesselTypeModel" as VM <<component>> <<dataModel>>
+database "Database" as DB <<component>> <<persistence>>
+
+-> UI : (if Update) Get request to obtain vesselType data 
+alt Update Vessel
+
+activate UI
+UI -> Controller: 1. getVesselTypeByIMO(imo)
+activate Controller
+Controller -> Controller: 2. route()
+activate Controller
+Controller --> Controller: service
+deactivate Controller
+Controller -> Service: 3. getVesselTypeByIMOAsync(imo)
+activate Service
+Service -> Repository: 4. getVesselTypeByImo(imo)
+activate Repository
+Repository -> DB: 5. queriesVesselTypeByIMO(imo)
+activate DB
+DB --> Repository: 6. vesselTypeModel
+deactivate DB
+Repository -> DTO: 7. toDomain(vesselTypeModel)
+activate DTO
+DTO --> Repository: 8. vesselType
+deactivate DTO
+Repository --> Service: 9. vesselType
+deactivate Repository
+Service -> DTO : 10. toDTO(vesselType)
+activate DTO
+DTO --> Service : 11. vesselTypeDTO
+deactivate DTO
+Service --> Controller: 12. vesselTypeDTO
+deactivate Service
+Controller --> UI: 13. vesselTypeDTO
+deactivate Controller
+end
+
+
+<-- UI : Returns (if Update) vesselType data
+deactivate UI
+-> UI : Post/Put request with vesselTypeDTO
+activate UI
+UI -> Controller: 27. addVesselType(vesselTypeDTO)
+activate Controller
+Controller -> Service: 28. route()
+activate Service
+Service --> Controller: service
+deactivate Service
+Controller -> Service: 29. createUpdAsync(vesselTypeDTO)
+activate Service
+Service -> Service: 30. validateVesselType(vesselTypeDTO)
+activate Service
+Service --> Service: 31. true
+deactivate Service
+Service -> VT : 32. toDomain(vesselTypeDTO)
+activate VT
+VT --> Service : 33. vesselType
+deactivate VT
+Service --> Repository : 34. checkVesselTypeExist(vesselType)
+activate Repository
+Repository -> VM : 35. toDataModel(vesselType)
+activate VM
+VM --> Repository : 36. vesselTypeModel
+deactivate VM
+Repository -> DB : 37. queriesVesselTypeByIMO(vesselTypeModel.imo)
+activate DB
+DB --> Repository : 38. existingVesselTypeModel
+deactivate DB
+Repository -> VT : 39. toDomain(vesselTypeModel)
+activate VT
+VT --> Repository : 40. existingVesselType
+deactivate VT
+Repository --> Service : 41. existingVesselType
+deactivate Repository
+Service -> Repository: 42. createUpdVesselModel(vesselType, existingVesselType)
+activate Repository
+Repository -> VM : 43. toDataModel(vesselType)
+activate VM
+VM --> Repository : 44. vesselTypeModel
+deactivate VM
+Repository -> VM : 45. toDataModel(existingVesselType)
+activate VM
+VM --> Repository : 46. existingVesselTypeModel
+deactivate VM
+
+alt (existingVesselTypeModel != null) = Update Vessel
+Repository -> Repository: 47. updateVesselType(existingVesselTypeModel, vesselTypeModel)
+activate Repository
+Repository -> VM: 48. updateDataModel(vesselTypeModel)
+activate VM
+VM --> Repository:
+deactivate VM
+Repository -> DB: 49. save()
+activate DB
+DB --> Repository:
+deactivate DB
+Repository --> Repository:
+deactivate Repository
+
+else (existingVesselTypeModel = null) -> Create Vessel
+Repository -> Repository: 50. addVesselType(vesselTypeModel)
+activate Repository
+Repository -> DB: 51. set(vesselTypeModel)
+activate DB
+DB --> Repository:
+deactivate DB
+Repository -> DB: 52. save()
+activate DB
+DB --> Repository:
+deactivate DB
+Repository --> Repository:
+deactivate Repository
+end
+
+Repository -> DB: 53. validatePersist(vesselTypeModel)
+activate DB
+DB --> Repository : 54. true
+deactivate DB
+Repository --> Service: 55. true
+deactivate Repository
+Service --> Controller: 56. true
+deactivate Service
+Controller --> UI: 57. true
+deactivate Controller
+<-- UI : 58. Display success message
+deactivate UI
+
+@enduml

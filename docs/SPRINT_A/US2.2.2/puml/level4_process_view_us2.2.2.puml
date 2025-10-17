@@ -37,7 +37,7 @@ Controller --> Controller: service
 deactivate Controller
 Controller -> Service: 3. getVesselByIMOAsync(imo)
 activate Service
-Service -> Repository: 4. getVesselyImo(imo)
+Service -> Repository: 4. getVesselByImo(imo)
 activate Repository
 Repository -> DB: 5. queriesVesselByIMO(imo)
 activate DB
@@ -137,7 +137,7 @@ deactivate VM
 alt (existingVesselModel != null) = Update Vessel
 Repository -> Repository: 47. updateVessel(existingVesselModel, vesselModel)
 activate Repository
-Repository -> VM: 48. updateDataModel(qualification)
+Repository -> VM: 48. updateDataModel(vesselModel)
 activate VM
 VM --> Repository:
 deactivate VM
@@ -148,7 +148,7 @@ deactivate DB
 Repository --> Repository:
 deactivate Repository
 
-else (existingVessel = null) -> Create Vessel
+else (existingVesselModel = null) -> Create Vessel
 Repository -> Repository: 50. addVessel(vesselModel)
 activate Repository
 Repository -> DB: 51. set(vesselModel)
