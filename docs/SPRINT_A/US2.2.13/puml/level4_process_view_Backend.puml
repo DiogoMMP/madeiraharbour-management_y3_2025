@@ -1,0 +1,110 @@
+﻿@startuml
+set separator none
+
+participant "Backend Api" as BackendApi <<component>> <<container (C4)>>
+participant "QualificationController" as Controller <<component>> <<Routing>> <<controller>>
+participant "QualificationService" as Service <<component>> <<service>>
+participant "QualificationRepository" as Repository <<component>> <<repository>>
+participant "Qualification" as qual <<component>> <<domain>>
+participant "QualificationDTO" as DTO <<component>> <<dto>>
+participant "QualificationModel" as Model <<component>> <<model>>
+database "Database" as DB <<component>> <<persistence>>
+
+
+ -> BackendApi: 1. Post/Put request with qualificationDTO
+
+
+activate BackendApi
+BackendApi -> Controller: 2. Post/Put request with qualification data
+activate Controller
+Controller -> Service: 3. route()
+activate Service 
+Service -> Controller: 4. service
+deactivate Service
+Controller -> Service: 5. Add(qualificationDTO)/Update(qualificationDTO,qualificationId)
+activate Service
+Service -> Service: 6. Validate(qualificationDTO)
+activate Service
+
+Service -> Repository : 7. CheckIfExists(qualificationDTO,qualificationId)
+activate Repository
+Repository -> DB: 8. GetDataModel(qualification,qualificationId)
+activate DB
+DB --> Repository: 9. QualificationModel/null
+deactivate DB
+Repository --> Service: 10. Qualification/null
+
+deactivate Repository
+
+Service -> qual : 11. ToDomain(qualificationDTO)
+activate qual
+qual -> Service : 12. qualification
+deactivate qual
+Service -> Repository: 13. Add(qualification)/Update(qualification, qualificationId)
+activate Repository
+
+alt Add Qualification
+ Repository -> Model: 14. ToDataModel(qualification)
+ activate Model
+ Model --> Repository: 15. qualificationModel
+ deactivate Model
+ 
+
+ Repository -> DB: 16. set(qualificationModel)
+ activate DB
+ deactivate DB
+ Repository -> DB: 17. save()
+ activate DB
+ deactivate DB
+
+else Update Qualification
+Repository -> DB: 18. GetDataModel(qualification, qualificationId)
+activate DB
+DB --> Repository: 19. qualificationModel
+deactivate DB
+Repository -> Model: 20. UpdateDataModel(qualificationModel, qualification)
+activate Model
+deactivate Model
+Repository -> DB: 21. Change(qualificationModel)
+activate DB
+deactivate DB
+ Repository -> DB: 22. save()
+ activate DB
+ deactivate DB
+end
+
+
+
+Repository --> qual: 23. ToDomain(model)
+activate qual
+qual --> Repository: 24. qualification
+deactivate qual
+
+
+Repository --> Service: 25. qualification
+deactivate Repository
+
+alt Create Qualification
+ Service -> DTO: 26. ToDTO(qualification)
+ activate DTO
+ DTO --> Service: 27. qualificationDTO
+ deactivate DTO
+
+end
+deactivate Repository
+
+Service --> Controller: 28. true and qualificationDTO/ true
+deactivate Service
+deactivate Service
+
+
+Controller --> BackendApi: 29. true and qualificationDTO/ true
+
+deactivate Controller
+
+deactivate Controller
+ <- BackendApi: 30. true/ Response(true,qualificationDTO,Errors)
+
+deactivate BackendApi
+
+@enduml
