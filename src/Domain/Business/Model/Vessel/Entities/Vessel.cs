@@ -32,9 +32,9 @@ public class Vessel
 
     private Size? size;
 
-    public Size? Size
+    public Size? getSize()
     {
-        get { return size; }
+        return size;
     }
 
     // Empty constructor for ORM tools
@@ -42,7 +42,7 @@ public class Vessel
     {
     }
 
-    public Vessel(string _imo, string _vesselName, double _size)
+    public Vessel(string _imo, string _vesselName, int _size)
     {
         imo = new IMO(_imo);
         vesselName = new Name(_vesselName);
@@ -73,5 +73,6 @@ public class Vessel
     }
 
     public string GetSize() => size?.ToString();
+    
 }
 

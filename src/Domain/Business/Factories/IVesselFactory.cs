@@ -6,5 +6,5 @@ namespace Domain.Factories;
 
 public interface IVesselFactory
 {
-    Vessel NewVessel(string imo, string name);
+    Vessel NewVessel(string imo, string name, int size);
 }

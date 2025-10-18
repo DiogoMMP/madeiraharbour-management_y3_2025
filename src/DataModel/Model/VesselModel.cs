@@ -22,6 +22,7 @@ public class VesselModel
     /// </summary>
     public string VesselName { get; set; } = null!;
 
+    public int Size { get; set; } = 0!;
     
     /// <summary>
     /// Default constructor for ORM tools.
@@ -39,5 +40,6 @@ public class VesselModel
         Id = vessel.Id;
         IMO = vessel.GetVesselIMO();
         VesselName = vessel.GetVesselName();
+        Size = vessel.getSize()!.teuValue;
     }
 }

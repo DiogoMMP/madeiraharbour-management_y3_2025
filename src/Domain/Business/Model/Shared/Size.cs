@@ -1,9 +1,9 @@
 ﻿namespace Domain.Model.Shared;
 
 public class Size {
-    public double teuValue{ get; private set; }
+    public int teuValue{ get; private set; }
 
-    public Size(double nTeu)
+    public Size(int nTeu)
     {
         try
         {

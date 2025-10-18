@@ -19,9 +19,9 @@ public class VesselFactory : IVesselFactory
     /// <returns>
     /// A new instance of the Qualification class.
     /// </returns> 
-    public Vessel NewVessel(string imo, string name)
+    public Vessel NewVessel(string imo, string name, int size)
     {
-        return new Vessel(imo, name);
+        return new Vessel(imo, name, size);
     }
 
 

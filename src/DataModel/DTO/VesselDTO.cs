@@ -17,6 +17,8 @@ public class VesselDto
 	/// Name of the qualification
 	/// </summary>
 	public string VesselName { get; set; } = null!;
+	
+	public int Size { get; set; } = 0!;
 
 	/// <summary>
 	/// Default constructor
@@ -32,38 +34,12 @@ public class VesselDto
 	/// <param name="qualificationName">
 	/// Name of the qualification
 	/// </param>
-	public VesselDto(string imo, string vesselName)
+	public VesselDto(string imo, string vesselName, int size)
 	{
 		IMO = imo;
 		VesselName = vesselName;
-	}
-
-	/// <summary>
-	/// Convert domain object to DTO
-	/// </summary>
-	/// <param name="qualification">
-	/// Domain object to be converted
-	/// </param>
-	/// <returns>
-	/// DTO representation of the domain object
-	/// </returns>
-	/// <exception cref="ArgumentNullException">
-	/// Thrown when the input domain object is null
-	/// </exception>
-	public static VesselDto ToDTO(Vessel? vessel)
-	{
-		if (vessel == null) throw new ArgumentNullException(nameof(vessel));
-
-		VesselDto vesselDto = new VesselDto(vessel.GetVesselIMO(), vessel.GetVesselName());
-
-		return vesselDto;
+		Size = size;
 	}
 	
-	public static Vessel ToDomain(VesselDto vesselDto)
-	{
-		Vessel vessel = new Vessel(vesselDto.IMO, vesselDto.VesselName);
-
-		return vessel;
-	}
 	
 }
