@@ -23,11 +23,7 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
         _vesselMapper = mapper;
     }
     
-    public async Task<Vessel?> getVesselByImo(string imo) {
-        return _vesselMapper.ToDomain(await queriesVesselByIMO(imo));
-    }
-
-    public async Task<VesselModel?> queriesVesselByIMO(string imo)
+    public async Task<Vessel?> queriesVesselByIMO(string imo)
     {
         try
         {
@@ -37,7 +33,7 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
             if (vesselModel == null)
                 return null;
 
-            return vesselModel;
+            return _vesselMapper.ToDomain(vesselModel);
         }
         catch
         {
@@ -45,48 +41,43 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
         }
     }
     
-    public async Task<bool?> createUpdVessel(Vessel vessel)
+    public async Task<Vessel?> checkVesselExist(Vessel vessel)
+    {
+        return await queriesVesselByIMO(_vesselMapper.ToDataModel(vessel).IMO);
+    }
+    
+
+    //------------------------------------------------------------------------------------
+    // Create or Update Vessel  
+    public async Task<bool?> createUpdVessel(Vessel vessel, Vessel existingVessel)
     {
         VesselModel vesselModel = _vesselMapper.ToDataModel(vessel);
-        if (await checkVesselExist(vesselModel.IMO))
+        VesselModel existingVesselModel = _vesselMapper.ToDataModel(existingVessel);
+
+        if (existingVesselModel != null)
         {
-            VesselModel? UpdVessel = await queriesVesselByIMO(vesselModel.IMO);
-            updateVessel(UpdVessel, vesselModel);
+            updateVessel(existingVesselModel, vesselModel);
             return validatePersist(vesselModel);
         }
         addVessel(vesselModel);
         return validatePersist(vesselModel);
     }
     
-        public async Task<bool> checkVesselExist(string id)
-        {
-            return await _context.Set<VesselModel>().AnyAsync(e => e.IMO == id);
-        }
         
-    public async Task<VesselModel?> addVessel(VesselModel vesselModel)
+    public async Task addVessel(VesselModel vesselModel)
     {
-        Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<VesselModel> vesselDataModelEntityEntry = _context.Set<VesselModel>().Add(vesselModel);
+        _context.Set<VesselModel>().Add(vesselModel);
 
         await _context.SaveChangesAsync();
-
-        return vesselDataModelEntityEntry.Entity;
     }
 
-    public async Task<VesselModel?> updateVessel(VesselModel updVesselModel, VesselModel vesselModel)
+    public async Task updateVessel(VesselModel updVesselModel, VesselModel vesselModel)
     {
-        try
-        {
+ 
             _vesselMapper.UpdateDataModel(updVesselModel, vesselModel);
             _context.Entry(updVesselModel).State = EntityState.Modified;
 
             await _context.SaveChangesAsync();
-            
-            return updVesselModel;
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            return null;
-        }
     }
     
     public Boolean validatePersist(VesselModel vesselModel)

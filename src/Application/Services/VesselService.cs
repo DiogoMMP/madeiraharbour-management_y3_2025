@@ -20,7 +20,7 @@ public class VesselService {
  
     public async Task<VesselDto?> getVesselByImoAsync(string imo)
     {
-        Vessel? vessel = await _vesselRepository.getVesselByImo(imo);
+        Vessel? vessel = await _vesselRepository.queriesVesselByIMO(imo);
 
         if (vessel == null)
             return null;
@@ -35,7 +35,8 @@ public class VesselService {
         if (validateVessel(vesselDto))
         {
             Vessel vessel = VesselDto.ToDomain(vesselDto);
-            return await _vesselRepository.createUpdVessel(vessel)?? false;
+            Vessel? existingVessel = await _vesselRepository.checkVesselExist(vessel);
+            return await _vesselRepository.createUpdVessel(vessel, existingVessel)?? false;
         }
             return false;
     }
