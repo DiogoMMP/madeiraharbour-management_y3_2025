@@ -6,8 +6,8 @@ namespace Domain.Repository;
 public interface IVesselRepository : IGenericRepository<Vessel>
 {
     
-    new Task<Vessel?> getVesselByImo(string imo);
-
-    new Task<bool?> createUpdVessel(Vessel vessel);
+    new Task<Vessel?> queriesVesselByIMO(string imo);
+    new Task<Vessel?> checkVesselExist(Vessel vessel);
+    new Task<bool?> createUpdVessel(Vessel vessel, Vessel existingVessel);
   
 }
