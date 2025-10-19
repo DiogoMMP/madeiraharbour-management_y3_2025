@@ -16,71 +16,45 @@ skinparam database {
   BorderColor #000000
 }
 
-actor "Port Authority Officer" as Officer
-participant "Visualization (UI)" as UI <<component>> <<container (C4)>>
-participant "DockController" as Controller <<component>> <<Routing>> <<controller>>
-participant "DockService" as Service <<component>> <<service>>
-participant "DockRepository" as Repository <<component>> <<repository>>
-participant "Dock" as DockEntity <<component>> <<domain>>
+participant "Backend API" as BackendAPI <<component>> <<container (C4)>>
+participant "Controller" as Controller <<component>> <<Routing>> <<controller>>
+participant "Service" as Service <<component>> <<service>>
+participant "Repository" as Repository <<component>> <<repository>>
 database "Database" as DB <<component>> <<persistence>>
 
-activate Officer
-Officer -> UI: 1. Requests creation/update of a dock
+-> BackendAPI: 1. Requests the creation/update of a new dock
+activate BackendAPI
 
-activate UI
-UI -> Officer: 2. Shows creation/update form
-deactivate UI
+BackendAPI -> Controller: 2. Post/Put request with dock data
+activate Controller 
 
-Officer -> UI: 3. Fills and submits form
-
-activate UI
-UI -> Controller: 3.1 POST/PUT with DockDto
-
+Controller -> Controller: 3. Route the request to the appropriate service
 activate Controller
-Controller -> Controller: 3.2 Route to service method
-Controller -> Service: 3.3 Service.CreateAsync(dto)\nor Service.UpdateAsync(id, dto)
 
+Controller -> Service: 4. Asks to create/update the dock
 activate Service
-Service -> Service: 3.4 Validate/convert DTO to VOs\nDockId.Create(dto.Id)\nDockName.Create(dto.Name)
 
-alt Create
-  Service -> Repository: 3.5 Repository.UpsertAsync(new Dock(...))
-else Update
-  Service -> Repository: 3.6 Repository.GetByIdAsync(id)
-  activate Repository
-  Repository --> Service: 3.7 Returns Dock (or null)
-  deactivate Repository
-
-  alt found
-    Service -> DockEntity: 3.8 Dock.UpdateName(dto.Name)
-    activate DockEntity
-    DockEntity --> Service: 3.9 Updated entity
-    deactivate DockEntity
-
-    Service -> Repository: 3.10 Repository.UpsertAsync(updated Dock)
-  else not found
-    Service --> Controller: 3.11 NotFound
-    deactivate Service
-    Controller --> UI: 3.12 NotFound response
-    deactivate Controller
-  end
-end
-
+Service -> Repository: 5. Sends the request to the repository
 activate Repository
-Repository -> DB: 3.13 Persist/Update dock data
+
+Repository -> DB: 6. Persists/Updates dock data
 activate DB
-DB --> Repository: 3.14 Confirm/return data
+
+DB -> Repository: 7. Returns confirmation/dock data
 deactivate DB
-Repository --> Service: 3.15 Returns result
+
+Repository -> Service: 8. Returns result to service
 deactivate Repository
 
-Service --> Controller: 3.16 Returns success result
+Service -> Controller: 9. Returns dock result
 deactivate Service
 
-Controller --> UI: 3.17 Sends confirmation
+Controller -> BackendAPI: 10. Sends confirmation of dock creation/update
 deactivate Controller
 
-UI --> Officer: 4. Confirms creation/update
-deactivate UI
+deactivate Controller
+
+<- BackendAPI: 11. Confirms the dock creation/update
+deactivate BackendAPI
 
 @enduml

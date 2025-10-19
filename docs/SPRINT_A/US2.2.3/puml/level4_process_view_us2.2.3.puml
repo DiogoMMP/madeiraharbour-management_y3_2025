@@ -1,0 +1,137 @@
+﻿@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam database {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+participant "Backend API" as BackendAPI <<component>> <<container (C4)>>
+participant "DockController" as Controller <<component>> <<Routing>> <<controller>>
+participant "DockService" as Service <<component>> <<service>>
+participant "DockRepository" as Repository <<component>> <<repository>>
+participant "Dock" as dock <<component>> <<domain>>
+participant "DockDTO" as DTO <<component>> <<dto>>
+participant "DockDataModel" as Model <<component>> <<model>>
+database "Database" as DB <<component>> <<persistence>>
+
+-> BackendAPI: 1. Post/Put request with dockDTO
+activate BackendAPI
+
+BackendAPI -> Controller: 2. Post/Put request with dock data
+activate Controller
+
+Controller -> Service: 3. route()
+activate Service 
+
+Service -> Controller: 4. service
+deactivate Service
+
+Controller -> Service: 5. Create(dockDto)/Update(dockId, dockDto)
+activate Service
+
+Service -> Repository : 6. DockExistsName(dockName) and DockExistsDockId(dockId)
+activate Repository
+
+Repository -> DB: 7. GetDockByName(dockName)/GetDockById(dockId)
+activate DB
+
+DB --> Repository: 8. DockDataModel/null
+deactivate DB
+
+Repository --> Service: 9. Dock/null
+deactivate Repository
+
+Service -> dock : 10. ToDomain(dockDto)
+activate dock
+
+dock -> Service : 11. dock
+deactivate dock
+
+Service -> Repository: 12. Register(dock)/Update(dockId, dock, errorMessages)
+activate Repository
+
+alt Add Dock
+    Repository -> Model: 13. ToDataModel(dock)
+    activate Model
+ 
+    Model --> Repository: 14. dockDataModel
+    deactivate Model
+ 
+    Repository -> DB: 15. set(dockDataModel)
+    activate DB
+ 
+    deactivate DB
+ 
+    Repository -> DB: 16. save()
+    activate DB
+ 
+    deactivate DB
+
+else Update Dock
+    Repository -> DB: 17. GetDockById(dockId)
+    activate DB
+    
+    DB --> Repository: 18. dockDataModel
+    deactivate DB
+    
+    Repository -> Model: 19. UpdateDataModel(dockDataModel, dock)
+    activate Model
+    
+    deactivate Model
+    
+    Repository -> DB: 20. Change(dockDataModel)
+    activate DB
+    
+    deactivate DB
+    
+    Repository -> DB: 21. save()
+    activate DB
+     
+    deactivate DB
+end
+
+
+Repository --> dock: 22. ToDomain(dockDataModel)
+activate dock
+
+dock --> Repository: 23. dock
+deactivate dock
+
+Repository --> Service: 24. dock
+deactivate Repository
+
+alt Create Dock
+    Service -> DTO: 25. ToDTO(dock)
+    activate DTO
+     
+    DTO --> Service: 26. dockDto
+    deactivate DTO
+
+end
+deactivate Repository
+
+Service --> Controller: 27. true and dockDto/ true
+deactivate Service
+
+deactivate Service
+
+Controller --> BackendAPI: 28. true and dockDto/ true
+deactivate Controller
+
+deactivate Controller
+
+<- BackendAPI: 29. true/ Response(true, dockDto, Errors)
+deactivate BackendAPI
+
+@enduml
