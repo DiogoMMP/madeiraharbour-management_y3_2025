@@ -15,7 +15,7 @@ Design: 🧪 Testing
 
 Implement: 🧪 Testing
 
-Test: 📝 To Do
+Test: 🧪 Testing
 
 ## 2. Requirements
 

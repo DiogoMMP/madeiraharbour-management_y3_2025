@@ -32,7 +32,7 @@ public class DockId
         if (string.IsNullOrWhiteSpace(value))
             throw new ArgumentException("Dock ID cannot be empty.", nameof(value));
 
-        var trimmed = value!.Trim().ToUpperInvariant();
+        var trimmed = value.Trim().ToUpperInvariant();
 
         if (!Regex.IsMatch(trimmed, @"^D\d{5}$"))
             throw new ArgumentException("Dock ID must start with 'D' followed by 5 digits (e.g., D12345).", nameof(value));
