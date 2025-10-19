@@ -20,7 +20,7 @@ public class VesselMapper
     {
         try
         {
-            Vessel vesselDomain = _vesselFactory.NewVessel(vesselModel.IMO ?? string.Empty, vesselModel.VesselName ?? string.Empty);
+            Vessel vesselDomain = _vesselFactory.NewVessel(vesselModel.IMO, vesselModel.VesselName, vesselModel.Size);
 
             vesselDomain.Id = vesselModel.Id;
 
@@ -33,8 +33,14 @@ public class VesselMapper
             return null;
         }
     }
+    
+    public Vessel ToDomain(VesselDto vesselDto)
+    {
+        Vessel vessel = new Vessel(vesselDto.IMO, vesselDto.VesselName, vesselDto.Size);
 
-
+        return vessel;
+    }
+    
     public VesselModel ToDataModel(Vessel vessel)
     {
         VesselModel vesselDataModel = new VesselModel(vessel);
@@ -42,11 +48,11 @@ public class VesselMapper
         return vesselDataModel;
     }
     
-    public static VesselDto ToDTO(Vessel? vessel)
+    public VesselDto ToDTO(Vessel? vessel)
     {
         if (vessel == null) throw new ArgumentNullException(nameof(vessel));
 
-        VesselDto vesselDto = new VesselDto(vessel.GetVesselIMO(), vessel.GetVesselName());
+        VesselDto vesselDto = new VesselDto(vessel.GetVesselIMO(), vessel.GetVesselName(), vessel.getSize()!.teuValue);
 
         return vesselDto;
     }
@@ -55,6 +61,7 @@ public class VesselMapper
     {
         vesselModel.VesselName = vesselDomain.VesselName;
         vesselModel.IMO = vesselDomain.IMO;
+        vesselModel.Size = vesselDomain.Size;
         return true;
     }
 

@@ -32,10 +32,18 @@ namespace Api.routes
         [HttpPost("VesselDto/{vesselDto}")]
         public async Task<ActionResult<VesselDto>> addVessel(VesselDto vesselDto)
         {
-            var vessel = await _vesselService.createUpdAsync(vesselDto);
-            if (vessel == null)
-                return NotFound();
-            return Ok(vessel);
+            var errorMessages = new List<string>();
+            bool isSuccess = await _vesselService.createUpdAsync(vesselDto);
+
+            if (!isSuccess)
+            {
+                if (errorMessages.Contains("Not found"))
+                    return NotFound(new { Errors = errorMessages });
+                return BadRequest(new { Errors = errorMessages });
+            }
+
+            var updatedQualification = await _vesselService.getVesselByImoAsync(vesselDto.IMO);
+            return Ok(updatedQualification);
         }
         
     }

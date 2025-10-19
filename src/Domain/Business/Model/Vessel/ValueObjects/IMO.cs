@@ -32,30 +32,9 @@ public class IMO
             throw;
         }
     }
-
-    /// <summary>
-    /// Returns true if the provided string contains only alphanumeric characters.
-    /// </summary>
-    /// <param name="s">
-    /// the string to check
-    /// </param> 
-    /// <returns>
-    /// true if alphanumeric, false otherwise
-    /// </returns> 
+    
     public bool IsAlphanumeric(string s) => !string.IsNullOrEmpty(s) && s.All(char.IsLetterOrDigit);
 
-    /// <summary>
-    /// Validates the candidate string to ensure it is non-empty, is alphanumeric, and does not exceed 15 characters.
-    /// </summary>
-    /// <param name="candidate">
-    /// the string to validate
-    /// </param> 
-    /// <returns>
-    /// true if valid
-    /// </returns> 
-    /// <exception cref="ArgumentException">
-    /// if the candidate is invalid
-    /// </exception> 
     public bool IsValid(string candidate)
     {
         if (string.IsNullOrWhiteSpace(candidate))
@@ -66,13 +45,7 @@ public class IMO
             throw new ArgumentException("IMO must not exceed 15 characters.", nameof(candidate));
         return true;
     }
-
-    /// <summary>
-    /// Updates the value of the QualificationId object after validating the new value.
-    /// </summary>
-    /// <param name="newValue">
-    /// the new string value to set
-    /// </param> 
+    
     public void Update(string newValue)
     {
         try
@@ -87,12 +60,6 @@ public class IMO
         }
     }
 
-
-    /// <summary>
-    /// Returns the string representation of the QualificationId object.
-    /// </summary>
-    /// <returns>
-    /// the string value
-    /// </returns> 
+    
     public override string ToString() => Value;
 }
