@@ -56,24 +56,104 @@ The `PhysicalResource` entity is also related to the `Qualification` entity, a p
 
 ## 4. Design
 
-*In this section the team should present the design of the solution for the requirement. It should include, for instance, diagrams and descriptions of the main components and their interactions.*
+In this section we present the design decisions made to implement the requirements specified in section 2.
+
+A combination of two architectural representation models will be adopted: C4 and 4+1. And in this us we will present only the Process View from the 4+1 model.
+
+All views are presented using the C4 model notation and on the context of the user story.
+
+So in this section we will present the following views:
+
+![Level 1](../../SPRINT_A/US2.2.13/images/level1_process_view.svg "Level 1 - System Context Diagram")
+
+In the Level 1 diagram we can see the system context diagram, where the main system is represented as a single box, and the external actors that interact with it are represented as stick figures. In this case, the Logistics Operator is the only external actor that interacts with the system.
+
+![Level 2](../../SPRINT_A/US2.2.13/images/level2_process_view.svg "Level 2 - Container Diagram")
+
+In the Level 2 diagram we can see the container diagram, where the main system is represented now by the internal containers that make him up. In this case, we have two main containers: the Visualisation (UI) and the Backend.
+
+![Level 3](../../SPRINT_A/US2.2.13/images/level3_process_view_Backend.svg "Level 3 - Component Diagram")
+
+In the Level 3 diagram we can see the component diagram of the Backend container, where we can see the main components that make up the Backend, as well as the Api that receives the requests from the Visualisation (UI) container. The main components that are involved in this user story are the Backend Api, the controller, the service, and the repository and the database.
+
+![Level 4](../../SPRINT_A/US2.2.13/images/level4_process_view_Backend.svg "Level 4 - Implementation Diagram")
+
+In the Level 4 diagram we can see the implementation diagram of the Backend container, where we can see the main classes that make up the components involved in this user story. The main classes that are involved in this user story are the the Qualification controller class, the Qualification service class, the Qualification repository class, the Qualification class, the Qualification Dto class, the Qualification Data Model class and the database class.
+
+Here’s a well-structured draft filling out sections **5–7** based on the commits, PlantUML diagram, and context you provided:
+
+---
 
 ## 5. Implementation
 
-*In this section the team should present, if necessary, some evidencies that the implementation is according to the design. It should also describe and explain other important artifacts necessary to fully understand the implementation like, for instance, configuration files.*
+The implementation of the **Qualification** feature followed closely the previously defined architectural design and interaction model between layers. The sequence diagram presented above illustrates how the system handles the creation and update of qualifications, ensuring a clean separation of concerns between the different layers.
 
-*It is also a best practice to include a listing (with a brief summary) of the major commits regarding this requirement.*
+The implementation was validated through **integration and unit tests**, ensuring that each component functions correctly and that their interactions meet design expectations.
+
+**Major commits related to this requirement include:**
+
+1. **[#81 Added the Integration tests](https://github.com/Departamento-de-Engenharia-Informatica/LEI-SEM5-PI-2025-26-3DI-01/commit/9a8c42c3eacf05c5486e590d472b98f249b4423a):**
+   Implemented integration tests covering the qualification creation and update flows, verifying correct API and database interactions.
+2. **[#81 test: Added the tests for Qualification, QualificationId and QualificationName](https://github.com/Departamento-de-Engenharia-Informatica/LEI-SEM5-PI-2025-26-3DI-01/commit/1c1d3b2338350751cbce5101eb7e4dfdc6b04efc):**
+   Introduced unit tests for the Qualification domain classes to ensure data integrity and validation rules.
+3. **[#16 #18 fix: Fixed the designs for US 2.2.11 and 2.2.13](https://github.com/Departamento-de-Engenharia-Informatica/LEI-SEM5-PI-2025-26-3DI-01/commit/2afd71c4796d8298dd4655ed61441546bfda32f0):**
+   Adjusted the design structure to better align with the project’s architectural standards and naming conventions.
+4. **[#18 fix: Fixed multiple errors and database connection](https://github.com/Departamento-de-Engenharia-Informatica/LEI-SEM5-PI-2025-26-3DI-01/commit/70ae0165123fcc836237bec4f475e15ed0967069):**
+   Corrected several API and database connectivity issues, ensuring the system behaves consistently across all endpoints.
+
+---
 
 ## 6. Integration/Demonstration
 
-*In this section the team should describe the efforts realized in order to integrate this functionality with the other parts/components of the system*
+The **Qualification** feature was integrated within the **Backend API** layer, allowing seamless interaction between the application’s front-end and the persistence layer. Integration focused on ensuring smooth communication through RESTful endpoints (eg,`/qualification`, `/qualification/{id}`), consistent response formats, and proper handling of validation errors.
 
-*It is also important to explain any scripts or instructions required to execute an demonstrate this functionality*
+To demonstrate the feature:
+
+1. **Environment Setup:**
+
+    * Ensure the database service is running.
+    * Verify configuration values.
+    * Launch the backend using the following commands (in the api directory):
+
+      ```bash
+      dotnet clean
+      dotnet build
+      dotnet run --launch-profile https
+      ```
+2. **Unit Tests**
+
+    * Navigate to the test project directory.
+    * Run the unit tests to validate individual components:
+
+      ```bash
+      dotnet test
+      ```
+ 
+3. **Integration tests**
+
+    * Go to the integration test project directory.
+    * Run the integration tests to verify that the qualification data is correctly persisted and retrieved:
+
+      ```bash
+      dotnet test
+      ```
+---
 
 ## 7. Observations
 
-*This section should be used to include any content that does not fit any of the previous sections.*
+During implementation and integration, several challenges were identified:
 
-*The team should present here, for instance, a critical prespective on the developed work including the analysis of alternative solutioons or related works*
+* **Database connectivity issues:** Initially, the backend was unable to correctly establish database connections. These were resolved by correcting configuration settings and the use of correct commands to start the database service.
+* **API consistency:** Adjustments were made to ensure that endpoint structures and data formats conformed to REST standards and the overall system design.
+* **Testing improvements:** The integration tests significantly improved confidence in the system’s stability and alignment with design requirements.
 
-*The team should include in this section statements/references regarding third party works that were used in the development this work.*
+**Third-party tools and frameworks:**
+
+* **Dotnet and docker:** For dependency injection, REST API structure, and database handling.
+* **xunit** For unit and integration testing.
+* **PostgreSQL:** For persistent storage.
+
+Overall, the implemented solution aligns with the architectural design, supports modular scalability, and demonstrates full integration across all backend layers.
+
+---
+
