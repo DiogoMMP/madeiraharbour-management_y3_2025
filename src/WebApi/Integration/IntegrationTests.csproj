@@ -3,9 +3,11 @@
     <ItemGroup>
         <ProjectReference Include="..\..\WebApi\Api\Api.csproj" />
         <ProjectReference Include="..\..\DataModel\DataModel.csproj" />
+        <ProjectReference Include="..\Api\Api.csproj" />
     </ItemGroup>
 
     <ItemGroup>
+        <PackageReference Include="JetBrains.Annotations" Version="2025.2.2" />
         <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="8.0.5" />
 
         <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.9.0" />
@@ -28,6 +30,11 @@
         <Content Update="xunit.runner.json">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </Content>
+    </ItemGroup>
+
+
+    <ItemGroup>
+      <Folder Include="routes\" />
     </ItemGroup>
 
 </Project>

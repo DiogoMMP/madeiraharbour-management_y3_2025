@@ -6,10 +6,25 @@ using Domain.Factories; // for IQualificationFactory / QualificationFactory
 using DataModel.Mapper;  // for QualificationMapper
 using Domain.Repository; // for IQualificationRepository
 using Application.Services; // for QualificationService
+using System.Linq;
+using Microsoft.AspNetCore.Mvc.Formatters;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+// Add CORS policy for local development (allows Swagger UI to fetch swagger.json across http/https origins)
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowLocalDev", policy =>
+    {
+        policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod();
+    });
+});
+
+builder.Services.AddControllers(options =>
+{
+    var sysJson = options.OutputFormatters.OfType<SystemTextJsonOutputFormatter>().FirstOrDefault();
+    if (sysJson != null) options.OutputFormatters.Remove(sysJson);
+}).AddNewtonsoftJson();
 
 // Configure DbContext with a runtime fail-safe:
 // - Try to create a TodoContext using PostgreSQL (if connection string present). Attempt to open a connection and EnsureCreated().
@@ -81,8 +96,16 @@ var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
 {
+    // Enable CORS early so Swagger UI can fetch swagger.json even if origin/scheme differs during local testing
+    app.UseCors("AllowLocalDev");
+
     app.UseSwagger();
-    app.UseSwaggerUI();
+    app.UseSwaggerUI(c =>
+    {
+        // Use a relative endpoint so the UI fetches from the same origin/scheme (works for http and https)
+        c.SwaggerEndpoint("/swagger/v1/swagger.json", "API v1");
+        c.RoutePrefix = "swagger";
+    });
 }
 
 // In development, if using a relational DB ensure database is created so tables exist for quick testing.
@@ -110,3 +133,7 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+// Minimal partial Program type to allow Microsoft.AspNetCore.Mvc.Testing's WebApplicationFactory<Program>
+// to locate the entry point during integration tests.
+public partial class Program { }
