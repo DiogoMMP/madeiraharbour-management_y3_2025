@@ -3,7 +3,7 @@
 /// <summary>
 /// Data model representing vessel type information.
 /// </summary>
-public class VesselTypeDataModel
+public class VesselTypeModel
 {
     /// <summary>
     /// only of ef core
@@ -43,7 +43,7 @@ public class VesselTypeDataModel
     /// <summary>
     /// Constructor for VesselTypeDataModel
     /// </summary>
-    public VesselTypeDataModel() { }
+    public VesselTypeModel() { }
     
     /// <summary>
     /// Constructor for VesselTypeDataModel
@@ -54,7 +54,7 @@ public class VesselTypeDataModel
     /// <param name="maxRows">The maximum number of rows for the vessel type.</param>
     /// <param name="maxBays">The maximum number of bays for the vessel type.</param>
     /// <param name="maxTiers">The maximum number of tiers for the vessel type.</param>
-    public VesselTypeDataModel(string vesselTypeName, string description, int capacity, int maxRows, int maxBays, int maxTiers)
+    public VesselTypeModel(string vesselTypeName, string description, int capacity, int maxRows, int maxBays, int maxTiers)
     {
         VesselTypeName = vesselTypeName;
         Description = description;

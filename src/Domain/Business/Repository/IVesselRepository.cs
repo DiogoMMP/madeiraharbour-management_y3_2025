@@ -7,7 +7,9 @@ public interface IVesselRepository : IGenericRepository<Vessel>
 {
     
     new Task<Vessel?> queriesVesselByIMO(string imo);
-    new Task<Vessel?> checkVesselExist(Vessel vessel);
+
     new Task<bool?> createUpdVessel(Vessel vessel, Vessel existingVessel);
-  
+
+    Task<Vessel?> checkVesselExist(Vessel vessel);
+
 }
