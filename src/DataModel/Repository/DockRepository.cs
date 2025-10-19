@@ -1,0 +1,193 @@
+﻿using DataModel.Mapper;
+using DataModel.Model;
+using Domain.Model.Dock.Entities;
+using Domain.Model.Dock.ValueObjects;
+using Domain.Model.Shared;
+using Domain.Repository;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+
+namespace DataModel.Repository;
+
+/// <summary>
+/// Repository for managing Dock entities, providing methods to retrieve, register, and update docks in the database.
+/// </summary>
+public class DockRepository : GenericRepository<Dock>, IDockRepository
+{
+    /// <summary>
+    /// Mapper for converting between Dock domain entities and Dock data models.
+    /// </summary>
+    private readonly DockMapper _dockMapper;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="DockRepository"/> class.
+    /// </summary>
+    /// <param name="context">The database context.</param>
+    /// <param name="mapper">The mapper for Dock entities.</param>
+    public DockRepository(DbContext context, DockMapper mapper) :
+        base(context)
+    {
+        _dockMapper = mapper;
+    }
+
+    /// <summary>
+    /// Retrieves all docks from the database, including their associated vessel types.
+    /// </summary>
+    /// <returns>A collection of <see cref="Dock"/> entities.</returns> 
+    public async Task<IEnumerable<Dock>> GetDocksAsync()
+    {
+        try
+        {
+            var docksDataModel = await _context.Set<DockDataModel>().ToListAsync();
+
+            return _dockMapper.ToDomain(docksDataModel);
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            throw;
+        }
+    }
+    
+    /// <summary>
+    /// Retrieves a dock by its unique identifier.
+    /// </summary>
+    /// <param name="id">The unique identifier of the dock.</param>
+    /// <returns>The <see cref="Dock"/> entity if found; otherwise, null.</returns>
+    public async Task<Dock?> GetDockByDockIdAsync(DockId id)
+    {
+        var dockDataModel = await _context.Set<DockDataModel>()
+            .FirstOrDefaultAsync(d => d.DockId == id.Value);
+
+        if (dockDataModel == null)
+            return null;
+
+        return _dockMapper.ToDomain(dockDataModel);
+    }
+
+    /// <summary>
+    /// Retrieves a dock by its name.
+    /// </summary>
+    /// <param name="name">The name of the dock.</param>
+    /// <returns>The <see cref="Dock"/> entity if found; otherwise, null.</returns>
+    public async Task<Dock?> GetDockByNameAsync(DockName name)
+    {
+        var dockDataModel = await _context.Set<DockDataModel>()
+            .FirstOrDefaultAsync(d => d.DockName == name.Value);
+
+        if (dockDataModel == null)
+            return null;
+
+        return _dockMapper.ToDomain(dockDataModel);
+    }
+
+    /// <summary>
+    /// Retrieves docks that can accommodate a specific vessel type.
+    /// </summary>
+    /// <param name="vesselTypeName">The name of the vessel type.</param>
+    /// <returns>A collection of <see cref="Dock"/> entities that can accommodate the specified vessel type.</returns>
+    public async Task<IEnumerable<Dock>> GetDocksByVesselTypeAsync(Name vesselTypeName)
+    {
+        var docksDataModel = await _context.Set<DockDataModel>()
+            .Include(d => d.VesselTypes)
+            .Where(d => d.VesselTypes.Any(vt => vt.VesselTypeName == vesselTypeName.Value))
+            .ToListAsync();
+
+        return _dockMapper.ToDomain(docksDataModel);
+    }
+
+    /// <summary>
+    /// Retrieves docks located in a specific location.
+    /// </summary>
+    /// <param name="location">The location to filter docks by.</param>
+    /// <returns>A collection of <see cref="Dock"/> entities located in the specified location.</returns>
+    public Task<IEnumerable<Dock>> GetDocksByLocationAsync(Location location)
+    {
+        var docksDataModel = _context.Set<DockDataModel>();
+        var filteredDocks = docksDataModel
+            .Where(d => d.Location == location.Value)
+            .ToListAsync();
+        return Task.FromResult(_dockMapper.ToDomain(filteredDocks.Result));
+    }
+    
+    /// <summary>
+    /// Registers a new dock in the database.
+    /// </summary>
+    /// <param name="dock">The <see cref="Dock"/> entity to register.</param>
+    /// <returns>The registered <see cref="Dock"/> entity.</returns>
+    public async Task<Dock> Register(Dock dock)
+    {
+        try
+        {
+            DockDataModel dockDataModel = _dockMapper.ToDataModel(dock);
+
+            EntityEntry<DockDataModel> dockDataModelEntityEntry = _context.Set<DockDataModel>().Add(dockDataModel);
+
+            await _context.SaveChangesAsync();
+
+            DockDataModel dockDataModelSaved = dockDataModelEntityEntry.Entity;
+
+            Dock dockSaved = _dockMapper.ToDomain(dockDataModelSaved);
+
+
+            return dockSaved;
+        }
+        catch
+        {
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Updates an existing dock in the database.
+    /// </summary>
+    /// <param name="currentDockId">The current unique identifier of the dock to update.</param>
+    /// <param name="dock">The updated <see cref="Dock"/> entity.</param>
+    /// <param name="errorMessages">A list to collect error messages during the update process.</param>
+    /// <returns>The updated <see cref="Dock"/> entity if successful; otherwise, null.</returns>
+    public async Task<Dock?> Update(DockId currentDockId, Dock dock, List<string> errorMessages)
+    {
+        if (string.IsNullOrWhiteSpace(currentDockId.Value))
+        {
+            errorMessages.Add("Invalid currentDockId");
+            return null;
+        }
+
+        DockDataModel? dockDataModel = await _context.Set<DockDataModel>()
+            .FirstOrDefaultAsync(d => d.DockId == currentDockId.Value);
+
+        if (dockDataModel == null)
+        {
+            errorMessages.Add("Not found");
+            return null;
+        }
+
+        _dockMapper.UpdateDataModel(dockDataModel, dock);
+
+        _context.Entry(dockDataModel).State = EntityState.Modified;
+
+        await _context.SaveChangesAsync();
+
+        return _dockMapper.ToDomain(dockDataModel);
+    }
+
+    /// <summary>
+    /// Checks if a dock exists by its name.
+    /// </summary>
+    /// <param name="name">The name of the dock.</param>
+    /// <returns>True if a dock with the specified name exists; otherwise, false.</returns>
+    public async Task<bool> DockExistsName(DockName name)
+    {
+        return await _context.Set<DockDataModel>().AnyAsync(e => e.DockName == name.Value);
+    }
+
+    /// <summary>
+    /// Checks if a dock exists by its unique identifier.
+    /// </summary>
+    /// <param name="id">The unique identifier of the dock.</param>
+    /// <returns>True if a dock with the specified identifier exists; otherwise, false.</returns>
+    public async Task<bool> DockExistsDockId(DockId id)
+    {
+        return await _context.Set<DockDataModel>().AnyAsync(e => e.DockId == id.Value);
+    }
+}
