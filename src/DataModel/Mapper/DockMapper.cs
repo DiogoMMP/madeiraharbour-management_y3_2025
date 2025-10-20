@@ -45,7 +45,6 @@ public class DockMapper
         var length = Length.Create(dockDataModel.Length);
         var depth = Depth.Create(dockDataModel.Depth);
         var maxDraft = MaxDraft.Create(dockDataModel.MaxDraft);
-        var dockDistance = DockDistance.Create(dockDataModel.DockDistance);
         List<VesselType> vesselTypesDomain = new List<VesselType>();
 
         foreach (var vesselTypeDataModel in dockDataModel.VesselTypes)
@@ -56,7 +55,7 @@ public class DockMapper
         }
 
         var dock = _dockFactory.NewDock(
-            dockId, dockName, location, length, depth, maxDraft, dockDistance, vesselTypesDomain
+            dockId, dockName, location, length, depth, maxDraft, vesselTypesDomain
         );
 
         dock.Id = dockDataModel.Id;
@@ -109,16 +108,15 @@ public class DockMapper
         dockDataModel.Length = dock.GetLength().Value;
         dockDataModel.Depth = dock.GetDepth().Value;
         dockDataModel.MaxDraft = dock.GetMaxDraft().Value;
-        dockDataModel.DockDistance = dock.GetDockDistance().Value;
         
         List<VesselType> vesselTypes = dock.GetVesselTypes().ToList();
-        List<VesselTypeDataModel> vesselTypeDataModels = new List<VesselTypeDataModel>();
+        List<VesselTypeModel> vesselTypeModels = new List<VesselTypeModel>();
         foreach (var vesselType in vesselTypes)
         {
-            VesselTypeDataModel vesselTypeDataModel = _vesselTypeMapper.ToDataModel(vesselType);
-            vesselTypeDataModels.Add(vesselTypeDataModel);
+            VesselTypeModel vesselTypeDataModel = _vesselTypeMapper.ToDataModel(vesselType);
+            vesselTypeModels.Add(vesselTypeDataModel);
         }
-        dockDataModel.VesselTypes = vesselTypeDataModels;
+        dockDataModel.VesselTypes = vesselTypeModels;
         
         return true;
     }

@@ -44,11 +44,6 @@ public class Dock
     /// Maximum draft allowed at the Dock.
     /// </summary>
     public MaxDraft MaxDraft { get; private set; } = null!;
-    
-    /// <summary>
-    /// Relative distance for this dock to storage areas.
-    /// </summary>
-    public DockDistance DockDistance { get; private set; } = null!;
 
     /// <summary>
     /// List of vessel types that can be accommodated at this dock.
@@ -73,10 +68,9 @@ public class Dock
     /// <param name="length"> Dock Length </param>
     /// <param name="depth"> Dock Depth </param>
     /// <param name="maxDraft"> Dock Max Draft </param>
-    /// <param name="dockDistance"> Dock Distance </param>
     /// <param name="vesselTypes">Dock Vessel Types </param>
     public Dock(DockId dockId, DockName dockName, Location location, Length length, Depth depth, MaxDraft maxDraft,
-        DockDistance dockDistance, List<VesselType.Entities.VesselType> vesselTypes)
+        List<VesselType.Entities.VesselType> vesselTypes)
     {
         DockId = dockId;
         DockName = dockName;
@@ -84,7 +78,6 @@ public class Dock
         Length = length;
         Depth = depth;
         MaxDraft = maxDraft;
-        DockDistance = dockDistance;
         _vesselTypes = vesselTypes;
     }
 
@@ -123,12 +116,6 @@ public class Dock
     /// </summary>
     /// <returns> The Dock Max Draft </returns>
     public MaxDraft GetMaxDraft() => MaxDraft;
-    
-    /// <summary>
-    /// Get the Dock Distance.
-    /// </summary>
-    /// <returns> The Dock Distance </returns>
-    public DockDistance GetDockDistance() => DockDistance;
     
     /// <summary>
     /// Get the list of Vessel Types that can be accommodated at this dock.
@@ -179,15 +166,6 @@ public class Dock
     public void UpdateMaxDraft(MaxDraft maxDraft)
     {
         MaxDraft = maxDraft;
-    }
-    
-    /// <summary>
-    /// Update the Dock Distance.
-    /// </summary>
-    /// <param name="dockDistance"> New Dock Distance </param>
-    public void UpdateDockDistance(DockDistance dockDistance)
-    {
-        DockDistance = dockDistance;
     }
     
     /// <summary>

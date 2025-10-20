@@ -43,14 +43,9 @@ public class DockDataModel
     public decimal MaxDraft { get; set; }
     
     /// <summary>
-    /// Relative distance for this dock to storage areas.
-    /// </summary>
-    public Dictionary<string, decimal> DockDistance { get; set; } = new Dictionary<string, decimal>();
-    
-    /// <summary>
     /// Vessel Types for this dock
     /// </summary>
-    public List<VesselTypeDataModel> VesselTypes { get; set; } = new List<VesselTypeDataModel>();
+    public List<VesselTypeModel> VesselTypes { get; set; } = new List<VesselTypeModel>();
 
     /// <summary>
     /// Constructor for DockDataModel
@@ -70,8 +65,7 @@ public class DockDataModel
         Length = dock.GetLength().Value;
         Depth = dock.GetDepth().Value;
         MaxDraft = dock.GetMaxDraft().Value;
-        DockDistance = dock.GetDockDistance().Value;
-        VesselTypes = new List<VesselTypeDataModel>();
+        VesselTypes = new List<VesselTypeModel>();
 
     }
 }

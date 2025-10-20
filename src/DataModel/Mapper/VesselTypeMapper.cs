@@ -1,5 +1,4 @@
-﻿using DataModel.DTO;
-using DataModel.Model;
+﻿using DataModel.Model;
 using Domain.Factories;
 using Domain.Model.Shared;
 using Domain.Model.VesselType.Entities;
@@ -83,6 +82,24 @@ public class VesselTypeMapper
             vesselType.MaxTiers.Value);
 
         return vesselTypeDataModel;
+    }
+    
+    /// <summary>
+    /// Converts a collection of VesselTypeDataModels to a collection of VesselType domain entities.
+    /// </summary>
+    /// <param name="vesselTypesModel"> The collection of VesselTypeDataModels to convert. </param>
+    /// <returns> The corresponding collection of VesselType domain entities. </returns>
+    public IEnumerable<VesselType> ToDomain(IEnumerable<VesselTypeModel> vesselTypesModel)
+    {
+        var vesselTypesDomain = new List<VesselType>();
+
+        foreach (var vesselTypeModel in vesselTypesModel)
+        {
+            VesselType vesselTypeDomain = ToDomain(vesselTypeModel);
+            vesselTypesDomain.Add(vesselTypeDomain);
+        }
+
+        return vesselTypesDomain;
     }
     
     public VesselTypeModel ToDataModel(VesselType vesselType)

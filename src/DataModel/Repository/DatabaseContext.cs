@@ -1,6 +1,4 @@
 using DataModel.Model;
-using System.Text.Json;
-using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 
@@ -66,6 +64,8 @@ public class DatabaseContext : DbContext
         ConfigureQualificationEntity(modelBuilder);
 
         ConfigureDockEntity(modelBuilder);
+        
+        ConfigureVesselTypeEntity(modelBuilder);
 
         // Add any additional mapping here
     }
@@ -87,28 +87,16 @@ public class DatabaseContext : DbContext
             b.HasKey(e => e.Id);
             b.Property(e => e.Id).ValueGeneratedOnAdd();
             b.ToTable("docks");
-            
-            var converter = new ValueConverter<Dictionary<string, decimal>, string>(
-                v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
-                v => JsonSerializer.Deserialize<Dictionary<string, decimal>>(v, (JsonSerializerOptions?)null) ?? new Dictionary<string, decimal>());
-
-            // Use a variable so we can conditionally set provider-specific column type
-            var dockDistanceProp = b.Property(e => e.DockDistance)
-                .HasConversion(converter)
-                .HasColumnName("DockDistance");
-
-            // If using Npgsql (PostgreSQL), prefer jsonb column
-            try
-            {
-                if (Database.IsNpgsql())
-                {
-                    dockDistanceProp.HasColumnType("jsonb");
-                }
-            }
-            catch
-            {
-                // Database provider might not be available at design-time; ignore
-            }
+        });
+    }
+    
+    private void ConfigureVesselTypeEntity(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<VesselTypeModel>(b =>
+        {
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Id).ValueGeneratedOnAdd();
+            b.ToTable("vesselTypes");
         });
     }
 }

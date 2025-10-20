@@ -19,7 +19,6 @@ public class DockFactory : IDockFactory
     /// <param name="length"> Dock Length </param>
     /// <param name="depth"> Dock Depth </param>
     /// <param name="maxDraft"> Dock Max Draft </param>
-    /// <param name="dockDistance"> Dock Distance </param>
     /// <param name="vesselTypes"> Dock Vessel Types </param>
     /// <returns> New Dock </returns>
     public Dock NewDock(
@@ -29,9 +28,8 @@ public class DockFactory : IDockFactory
         Length length,
         Depth depth,
         MaxDraft maxDraft,
-        DockDistance dockDistance,
         List<VesselType> vesselTypes)
     {
-        return new Dock(dockId, dockName, location, length, depth, maxDraft, dockDistance, vesselTypes);
+        return new Dock(dockId, dockName, location, length, depth, maxDraft, vesselTypes);
     }
 }

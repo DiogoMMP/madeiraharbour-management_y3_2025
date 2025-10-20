@@ -23,7 +23,7 @@ namespace Api.routes
         [HttpGet("VesselTypeDto/{vesselTypeDto}")]
         public async Task<ActionResult<VesselTypeDTO>> getVesselTypeByName(string vesselTypeName)
         {
-            var vesselType = await _vesselTypeService.getVesselTypeByNameAsync(vesselTypeName);
+            var vesselType = await _vesselTypeService.GetVesselTypeByNameAsync(vesselTypeName);
             if (vesselType == null)
                 return NotFound();
             return Ok(vesselType);
@@ -34,7 +34,7 @@ namespace Api.routes
         public async Task<ActionResult<VesselTypeDTO>> addVesselType(VesselTypeDTO vesselTypeDto)
         {
             var errorMessages = new List<string>();
-            bool isSuccess = await _vesselTypeService.createUpdAsync(vesselTypeDto);
+            bool isSuccess = await _vesselTypeService.CreateUpdAsync(vesselTypeDto);
 
             if (!isSuccess)
             {

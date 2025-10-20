@@ -65,11 +65,10 @@ public class DockDTO
     /// <param name="length">Length of the Dock</param>
     /// <param name="depth">Depth of the Dock</param>
     /// <param name="maxDraft">Maximum draft allowed at the Dock</param>
-    /// <param name="dockDistance">Relative distances to storage areas</param>
     /// <param name="vesselTypes">List of vessel types that can be accommodated at this dock</param>
     /// </parameters>
     public DockDTO(string dockId, string dockName, string location, decimal length, decimal depth, decimal maxDraft,
-        Dictionary<string, decimal> dockDistance, List<string> vesselTypes)
+        List<string> vesselTypes)
     {
         DockId = dockId;
         DockName = dockName;
@@ -77,7 +76,6 @@ public class DockDTO
         Length = length;
         Depth = depth;
         MaxDraft = maxDraft;
-        DockDistance = dockDistance;
         VesselTypes = vesselTypes;
         
     }
@@ -102,7 +100,6 @@ public class DockDTO
             dock.GetLength().Value,
             dock.GetDepth().Value,
             dock.GetMaxDraft().Value,
-            dock.GetDockDistance().Value,
             vesselTypes);
 
         return dockDto;
@@ -141,11 +138,10 @@ public class DockDTO
         Length length = Domain.Model.Dock.ValueObjects.Length.Create(dockDto.Length);
         Depth depth = Domain.Model.Dock.ValueObjects.Depth.Create(dockDto.Depth);
         MaxDraft maxDraft = Domain.Model.Dock.ValueObjects.MaxDraft.Create(dockDto.MaxDraft);
-        DockDistance dockDistance = Domain.Model.Shared.DockDistance.Create(dockDto.DockDistance);
 
         var vesselTypesList = vesselTypes?.ToList() ?? new List<VesselType>();
 
-        Dock dock = new Dock(dockId, dockName, location, length, depth, maxDraft, dockDistance, vesselTypesList);
+        Dock dock = new Dock(dockId, dockName, location, length, depth, maxDraft, vesselTypesList);
 
         return dock;
     }
@@ -167,7 +163,6 @@ public class DockDTO
         dock.UpdateLength(Domain.Model.Dock.ValueObjects.Length.Create(dockDto.Length));
         dock.UpdateDepth(Domain.Model.Dock.ValueObjects.Depth.Create(dockDto.Depth));
         dock.UpdateMaxDraft(Domain.Model.Dock.ValueObjects.MaxDraft.Create(dockDto.MaxDraft));
-        dock.UpdateDockDistance(Domain.Model.Shared.DockDistance.Create(dockDto.DockDistance));
 
         var vesselTypesList = vesselTypes?.ToList() ?? new List<VesselType>();
         dock.UpdateVesselTypes(vesselTypesList);
