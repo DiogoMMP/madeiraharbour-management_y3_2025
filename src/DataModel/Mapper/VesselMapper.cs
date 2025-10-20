@@ -52,7 +52,7 @@ public class VesselMapper
     {
         if (vessel == null) throw new ArgumentNullException(nameof(vessel));
 
-        VesselDto vesselDto = new VesselDto(vessel.GetVesselIMO(), vessel.GetVesselName(), vessel.getSize()!.teuValue);
+        VesselDto vesselDto = new VesselDto(vessel.GetVesselImo().Value, vessel.GetVesselName().Value, vessel.GetVesselSize().teuValue);
 
         return vesselDto;
     }
