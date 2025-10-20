@@ -47,26 +47,6 @@ public class Name
     public bool ContainsDigits(string s) => !string.IsNullOrEmpty(s) && s.Any(char.IsDigit);
 
     /// <summary>
-    /// Updates the value of the Name object with validation.
-    /// </summary>
-    /// <param name="newValue">
-    /// the new string value to set
-    /// </param> 
-    public void Update(string newValue)
-    {
-        try
-        {
-            IsValid(newValue);
-            Value = newValue;
-        }
-        catch (ArgumentException ex)
-        {
-            Console.WriteLine($"Invalid Name: {ex.Message}");
-            throw;
-        }
-    }
-
-    /// <summary>
     /// Validates a candidate string for the Name object.
     /// </summary>
     /// <param name="candidate">

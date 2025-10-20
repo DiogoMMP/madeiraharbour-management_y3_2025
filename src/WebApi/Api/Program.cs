@@ -8,6 +8,10 @@ using Domain.Repository; // for IQualificationRepository
 using Application.Services; // for QualificationService
 using System.Linq;
 using Microsoft.AspNetCore.Mvc.Formatters;
+using Domain.Factories; // for Factories
+using DataModel.Mapper;  // for Mappers
+using Domain.Repository; // for Repositories
+using Application.Services; // for Services
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -30,6 +34,16 @@ builder.Services.AddControllers(options =>
 // - Try to create a TodoContext using PostgreSQL (if connection string present). Attempt to open a connection and EnsureCreated().
 // - If any of that fails, fall back to an InMemory provider so the app continues working in development.
 // - Remove TodoContext and this logic for production scenarios; use a proper relational database with migrations.
+
+// Add CORS policy for local development (allows Swagger UI to fetch swagger.json across http/https origins)
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowLocalDev", policy =>
+    {
+        policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod();
+    });
+});
+
 builder.Services.AddScoped<DatabaseContext>(sp =>
 {
     var config = sp.GetRequiredService<IConfiguration>();
@@ -84,10 +98,18 @@ builder.Services.AddScoped<DatabaseContext>(sp =>
 builder.Services.AddScoped<DbContext>(sp => sp.GetRequiredService<DatabaseContext>());
 
 // Register domain factories, mappers, repositories and services for DI
+// Register Qualification-related DI
 builder.Services.AddScoped<IQualificationFactory, QualificationFactory>();
 builder.Services.AddScoped<QualificationMapper>();
 builder.Services.AddScoped<IQualificationRepository, QualificationRepository>();
 builder.Services.AddScoped<QualificationService>();
+
+// Register Staff-related DI
+builder.Services.AddScoped<IStaffFactory, StaffFactory>();
+builder.Services.AddScoped<StaffMapper>();
+builder.Services.AddScoped<PhysicalResourceMapper>();
+builder.Services.AddScoped<IStaffRepository, StaffRepository>();
+builder.Services.AddScoped<StaffService>();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
