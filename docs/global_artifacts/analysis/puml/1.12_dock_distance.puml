@@ -1,0 +1,49 @@
+﻿@startuml
+
+package "Dock " <<aggregate>> {
+    
+    '==== Entities ====
+    
+    class Dock <<Entity>> <<root>>{
+
+    }
+}
+
+package "DockDistance " <<aggregate>> {
+    
+    '==== Entities ====
+    
+    class DockDistance <<Entity>> <<root>>{
+
+    }
+    
+    
+    '==== Value Objects ====
+
+    class Distance <<Value Object>> {
+
+    }
+
+    
+    ' ==== Connections ====
+    
+    'DockDistance -> x
+    DockDistance "1" --> "1" Distance: distance
+}
+
+package "StorageArea " <<aggregate>> {
+    
+    '==== Entities ====
+    
+    class StorageArea <<Entity>> <<root>>{
+
+    }
+}
+
+' ==== Inter-Package Connections ====
+
+'DockDistance -> x
+DockDistance "1" --> "1" Dock: dock
+DockDistance "1" --> "1" StorageArea: storageArea
+
+@enduml

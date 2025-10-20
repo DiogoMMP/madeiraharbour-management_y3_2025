@@ -172,6 +172,28 @@ package "Dock " <<aggregate>> {
     Dock "1" --> "1" Length: length
 }
 
+package "DockDistance " <<aggregate>> {
+    
+    '==== Entities ====
+    
+    class DockDistance <<Entity>> <<root>>{
+
+    }
+    
+    
+    '==== Value Objects ====
+
+    class Distance <<Value Object>> {
+
+    }
+
+    
+    ' ==== Connections ====
+    
+    'DockDistance -> x
+    DockDistance "1" --> "1" Distance: distance
+}
+
 package "DockingSchedule " <<aggregate>> {
     
     '==== Entities ====
@@ -488,10 +510,6 @@ package "Shared" <<aggregate>> {
 
     }
 
-    class DockDistance <<Value Object>> {
-
-    }
-
     class CitizenId <<Value Object>> {
     
     }
@@ -552,10 +570,6 @@ package "Shared" <<aggregate>> {
     'x -> Location
     Dock "1" --> "1" Location: location
     StorageArea "1" --> "1" Location: location
-
-    'x -> DockDistance
-    Dock "1" --> "*" DockDistance: dockDistance
-    StorageArea "1" --> "*" DockDistance: dockDistances
 
     'x -> CitizenId
     CrewMember "1" --> "1" CitizenId: citizenId
@@ -645,5 +659,9 @@ DockingSchedule "1" --> "1" Dock: dock
 DockingSchedule "1" --> "1" VesselVisitNotification: vesselVisitNotification
 DockingSchedule "1" --> "1..*" Staff: staff
 DockingSchedule "1" --> "1..*" PhysicalResource: physicalResources
+
+'DockDistance -> x
+DockDistance "1" --> "1" Dock: dock
+DockDistance "1" --> "1" StorageArea: storageArea
 
 @enduml

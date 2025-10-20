@@ -31,11 +31,7 @@ public class Vessel
 
 
     private Size? size;
-
-    public Size? getSize()
-    {
-        return size;
-    }
+    
 
     // Empty constructor for ORM tools
     private Vessel()
@@ -49,30 +45,17 @@ public class Vessel
         size = new Size(_size);
     }
 
-    public void UpdateVesselName(string newName)
-    {
-        vesselName!.Update(newName);
-    }
 
-    public void UpdateVesselImo(string newId)
-    {
-        imo!.Update(newId);
-    }
 
     public void UpdateSize(Size newSize) => size = newSize;
 
 
-    public string GetVesselIMO()
-    {
-        return imo!.ToString();
-    }
+    public IMO GetVesselImo() => imo!;
 
-    public string GetVesselName()
-    {
-        return VesselName!.ToString();
-    }
 
-    public string GetSize() => size?.ToString();
+    public Name GetVesselName() => vesselName!;
+
+    public Size GetVesselSize() => size!;
     
 }
 

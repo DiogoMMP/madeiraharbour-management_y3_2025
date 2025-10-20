@@ -40,12 +40,15 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
             return null;
         }
     }
-    
+
+
+
     public async Task<Vessel?> checkVesselExist(Vessel vessel)
     {
         return await queriesVesselByIMO(_vesselMapper.ToDataModel(vessel).IMO);
     }
     
+
 
     //------------------------------------------------------------------------------------
     // Create or Update Vessel  
@@ -56,22 +59,22 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
 
         if (existingVesselModel != null)
         {
-            updateVessel(existingVesselModel, vesselModel);
+            await updateVessel(existingVesselModel, vesselModel)!;
             return validatePersist(vesselModel);
         }
-        addVessel(vesselModel);
+        await addVessel(vesselModel)!;
         return validatePersist(vesselModel);
     }
     
         
-    public async Task addVessel(VesselModel vesselModel)
+    public async Task? addVessel(VesselModel vesselModel)
     {
         _context.Set<VesselModel>().Add(vesselModel);
 
         await _context.SaveChangesAsync();
     }
 
-    public async Task updateVessel(VesselModel updVesselModel, VesselModel vesselModel)
+    public async Task? updateVessel(VesselModel updVesselModel, VesselModel vesselModel)
     {
  
             _vesselMapper.UpdateDataModel(updVesselModel, vesselModel);
