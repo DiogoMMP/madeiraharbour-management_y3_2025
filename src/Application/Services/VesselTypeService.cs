@@ -20,6 +20,15 @@ public class VesselTypeService {
     }
 
  
+    public async Task<IEnumerable<VesselTypeDTO?>> GetAll()
+    {
+        IEnumerable<VesselType> vesselTypes = await _vesselTypeRepository.GetVesselTypesAsync();
+
+        IEnumerable<VesselTypeDTO?> vesselTypesDto = _vesselTypeMapper.ToDtoList(vesselTypes);
+
+        return vesselTypesDto;
+    }
+    
     public async Task<VesselTypeDTO?> GetVesselTypeByNameAsync(string vesselName)
     {
         VesselType? vesselType = await _vesselTypeRepository.QueriesVesselTypeByName(vesselName);
@@ -31,6 +40,19 @@ public class VesselTypeService {
 
         return vesselTypeDTO;
     }
+    
+    public async Task<VesselTypeDTO?> GetVesselTypeByDescAsync(string vesselTypeDesc)
+    {
+        VesselType? vesselType = await _vesselTypeRepository.QueriesVesselTypeByDesc(vesselTypeDesc);
+
+        if (vesselType == null)
+            return null;
+
+        VesselTypeDTO vesselTypeDto = _vesselTypeMapper.ToDto(vesselType);
+
+        return vesselTypeDto;
+    }
+    
     
     public async Task<bool> CreateUpdAsync(VesselTypeDTO vesselTypeDto)
     {
