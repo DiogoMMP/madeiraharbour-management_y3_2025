@@ -20,8 +20,8 @@ namespace Api.routes
         }
 
 
-        [HttpGet("VesselDto/{vesselDto}")]
-        public async Task<ActionResult<VesselDto>> getVesselByImo(string vesselImo)
+        [HttpGet("VesselImo/{vesselImo}")]
+        public async Task<ActionResult<VesselDto>> getVesselByImo([FromBody] string vesselImo)
         {
             var vessel = await _vesselService.getVesselByImoAsync(vesselImo);
             if (vessel == null)
@@ -29,8 +29,8 @@ namespace Api.routes
             return Ok(vessel);
         }
         
-        [HttpPost("VesselDto/{vesselDto}")]
-        public async Task<ActionResult<VesselDto>> addVessel(VesselDto vesselDto)
+        [HttpPost("Vessel/{vesselDto}")]
+        public async Task<ActionResult<VesselDto>> addVessel([FromBody] VesselDto vesselDto)
         {
             var errorMessages = new List<string>();
             bool isSuccess = await _vesselService.createUpdAsync(vesselDto);
