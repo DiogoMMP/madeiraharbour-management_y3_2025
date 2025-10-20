@@ -20,8 +20,15 @@ namespace Api.routes
         }
 
 
-        [HttpGet("VesselTypeDto/{vesselTypeDto}")]
-        public async Task<ActionResult<VesselTypeDTO>> getVesselTypeByName(string vesselTypeName)
+        [HttpGet]
+        public async Task<ActionResult<IEnumerable<VesselTypeDTO>>> GetAll()
+        {
+            var vesselTypes = await _vesselTypeService.GetAll();
+            return Ok(vesselTypes);
+        }
+        
+        [HttpGet("Get Vessel Type to update/{vesselTypeName}")]
+        public async Task<ActionResult<VesselTypeDTO>> GetVesselTypeByName([FromBody] string vesselTypeName)
         {
             var vesselType = await _vesselTypeService.GetVesselTypeByNameAsync(vesselTypeName);
             if (vesselType == null)
@@ -29,9 +36,34 @@ namespace Api.routes
             return Ok(vesselType);
         }
         
+        [HttpGet("Vessel Type with a description/{vesselTypeDesc}")]
+        public async Task<ActionResult<VesselTypeDTO>> GetVesselTypeByDesc([FromBody] string vesselTypeDesc)
+        {
+            var vesselType = await _vesselTypeService.GetVesselTypeByDescAsync(vesselTypeDesc);
+            if (vesselType == null)
+                return NotFound();
+            return Ok(vesselType);
+        } 
         
-        [HttpPost("VesselTypeDto/{vesselTypeDto}")]
-        public async Task<ActionResult<VesselTypeDTO>> addVesselType(VesselTypeDTO vesselTypeDto)
+        
+        [HttpPut("Create a Vessel Type/{vesselTypeDto}")]
+        public async Task<ActionResult<VesselTypeDTO>> AddVesselType(VesselTypeDTO vesselTypeDto)
+        {
+            var errorMessages = new List<string>();
+            bool isSuccess = await _vesselTypeService.CreateUpdAsync(vesselTypeDto);
+
+            if (!isSuccess)
+            {
+                if (errorMessages.Contains("Not found"))
+                    return NotFound(new { Errors = errorMessages });
+                return BadRequest(new { Errors = errorMessages });
+            }
+
+            return Ok(true);
+        }
+        
+        [HttpPost("Update a Vessel Type/{vesselTypeDto}")]
+        public async Task<ActionResult<VesselTypeDTO>> UpdVesselType([FromBody] VesselTypeDTO vesselTypeDto)
         {
             var errorMessages = new List<string>();
             bool isSuccess = await _vesselTypeService.CreateUpdAsync(vesselTypeDto);

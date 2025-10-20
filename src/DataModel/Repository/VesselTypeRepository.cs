@@ -1,14 +1,11 @@
-﻿using Domain.Model.Shared;
-
+﻿
 namespace DataModel.Repository;
-
 
 using DataModel.Mapper;
 using Domain.Model.VesselType.Entities;
 using Domain.Repository;
 using Microsoft.EntityFrameworkCore;
 using DataModel.Model;
-using DataModel.DTO;
 
 /// <summary>
 /// Repository for managing Qualification entities.
@@ -23,12 +20,38 @@ public class VesselTypeRepository : GenericRepository<VesselType>, IVesselTypeRe
         _vesselTypeMapper = mapper;
     }
     
+    public async Task<IEnumerable<VesselType>> GetVesselTypesAsync()
+    {
+        IEnumerable<VesselTypeModel?> vesselTypeModel = await _context.Set<VesselTypeModel>().ToListAsync();
+
+        return _vesselTypeMapper.ToDomainList(vesselTypeModel);
+    }
+
+    
     public async Task<VesselType?> QueriesVesselTypeByName(string? vesselTypeName)
     {
         try
         {
             VesselTypeModel? vesselTypeModel = await _context.Set<VesselTypeModel>()
                 .FirstOrDefaultAsync(c => c.VesselTypeName == vesselTypeName);
+
+            if (vesselTypeModel == null)
+                return null;
+
+            return _vesselTypeMapper.ToDomain(vesselTypeModel);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+    
+    public async Task<VesselType?> QueriesVesselTypeByDesc(string? vesselTypeDesc)
+    {
+        try
+        {
+            VesselTypeModel? vesselTypeModel = await _context.Set<VesselTypeModel>()
+                .FirstOrDefaultAsync(c => c.Description == vesselTypeDesc);
 
             if (vesselTypeModel == null)
                 return null;

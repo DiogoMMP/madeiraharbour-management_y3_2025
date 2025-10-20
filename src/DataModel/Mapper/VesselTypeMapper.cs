@@ -1,5 +1,4 @@
-﻿using DataModel.DTO;
-using DataModel.Model;
+﻿using DataModel.Model;
 using Domain.Factories;
 using Domain.Model.Shared;
 using Domain.Model.VesselType.Entities;
@@ -58,7 +57,7 @@ public class VesselTypeMapper
     }
    
     
-    public VesselType? ToDomain(VesselTypeDTO vesselTypeDto)
+    public VesselType ToDomain(VesselTypeDTO vesselTypeDto)
     {
         Name vesselTypeName = new Name(vesselTypeDto.VesselTypeName);
         Description description = new Description(vesselTypeDto.Description);
@@ -70,6 +69,17 @@ public class VesselTypeMapper
         VesselType vesselType = _vesselTypeFactory.NewVesselType(vesselTypeName, description, capacity, maxRows, maxBays, maxTiers);
 
         return vesselType;
+    }
+    
+    public List<VesselType> ToDomainList(IEnumerable<VesselTypeModel?> vesselTypeModels)
+    {
+        if (vesselTypeModels == null)
+            throw new ArgumentNullException(nameof(vesselTypeModels));
+
+        return vesselTypeModels
+            .Select(vm => ToDomain(vm!))
+            .Where(v => v is not null)
+            .ToList()!;
     }
     
     public VesselTypeModel? ToDataModelNull(VesselType? vesselType)
@@ -109,6 +119,15 @@ public class VesselTypeMapper
 
         return vesselTypeDto;
     }
+    
+    public List<VesselTypeDTO> ToDtoList(IEnumerable<VesselType?> vesselTypes)
+    {
+        if (vesselTypes == null) 
+            throw new ArgumentNullException(nameof(vesselTypes));
+
+        return vesselTypes.Select(v => ToDto(v!)).ToList();
+    }
+    
     public Task UpdateDataModel(VesselTypeModel updVesselTypeModel, VesselTypeModel vesselTypeModel)
     {
         updVesselTypeModel.VesselTypeName = vesselTypeModel.VesselTypeName;

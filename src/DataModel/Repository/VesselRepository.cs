@@ -45,6 +45,41 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
         }
     }
 
+    public async Task<Vessel?> QueriesVesselByName(string vesselName)
+    {
+        try
+        {
+            VesselModel? vesselModel = await _context.Set<VesselModel>()
+                .FirstOrDefaultAsync(c => c.VesselName == vesselName);
+
+            if (vesselModel == null)
+                return null;
+
+            return _vesselMapper.ToDomain(vesselModel);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+    
+    public async Task<Vessel?> QueriesVesselByOp(string vesselOperator)
+    {
+        try
+        {
+            VesselModel? vesselModel = await _context.Set<VesselModel>()
+                .FirstOrDefaultAsync(c => c.IMO == vesselOperator);
+
+            if (vesselModel == null)
+                return null;
+
+            return _vesselMapper.ToDomain(vesselModel);
+        }
+        catch
+        {
+            return null;
+        }
+    }
 
 
     public async Task<Vessel?> CheckVesselExist(Vessel vessel)

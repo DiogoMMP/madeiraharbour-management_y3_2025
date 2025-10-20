@@ -52,13 +52,13 @@ public class VesselTypeService {
 
         return vesselTypeDto;
     }
-    
+
     
     public async Task<bool> CreateUpdAsync(VesselTypeDTO vesselTypeDto)
     {
         if (ValidateVesselType(vesselTypeDto))
         {
-            VesselType? vesselType = _vesselTypeMapper.ToDomain(vesselTypeDto);
+            VesselType vesselType = _vesselTypeMapper.ToDomain(vesselTypeDto);
             VesselType? existingVesselType = await _vesselTypeRepository.CheckVesselTypeExist(vesselType);
             return await _vesselTypeRepository.CreateUpdVesselType(vesselType, existingVesselType)?? false;
         }

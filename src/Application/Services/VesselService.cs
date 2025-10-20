@@ -41,6 +41,30 @@ public class VesselService {
         return vesselDto;
     }
     
+    public async Task<VesselDto?> GetVesselByNameAsync(string imo)
+    {
+        Vessel? vessel = await _vesselRepository.QueriesVesselByImo(imo);
+
+        if (vessel == null)
+            return null;
+
+        VesselDto vesselDto = _vesselMapper.ToDto(vessel);
+
+        return vesselDto;
+    }
+    
+    public async Task<VesselDto?> GetVesselByOpAsync(string imo)
+    {
+        Vessel? vessel = await _vesselRepository.QueriesVesselByImo(imo);
+
+        if (vessel == null)
+            return null;
+
+        VesselDto vesselDto = _vesselMapper.ToDto(vessel);
+
+        return vesselDto;
+    }
+    
     public async Task<bool> CreateUpdAsync(VesselDto vesselDto)
     {
         if (ValidateVessel(vesselDto))

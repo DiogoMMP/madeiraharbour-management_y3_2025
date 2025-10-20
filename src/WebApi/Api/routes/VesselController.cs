@@ -19,21 +19,62 @@ namespace Api.routes
             _vesselService = vesselService;
         }
 
-
-        [HttpGet("VesselDto/{vesselDto}")]
-        public async Task<ActionResult<VesselDto>> getVesselByImo(string vesselImo)
+        [HttpGet("Get All Vessel Types Available/")]
+        public async Task<ActionResult<IEnumerable<VesselTypeDTO>>> GetAll()
         {
-            var vessel = await _vesselService.getVesselByImoAsync(vesselImo);
+            var vesselTypes = await _vesselService.GetAllVtAsync();
+            return Ok(vesselTypes);
+        }
+
+        [HttpGet("Get Vessel By IMO Number/{vesselImo}")]
+        public async Task<ActionResult<VesselDto>> GetVesselByImo([FromBody]string vesselImo)
+        {
+            var vessel = await _vesselService.GetVesselByImoAsync(vesselImo);
             if (vessel == null)
                 return NotFound();
             return Ok(vessel);
         }
         
-        [HttpPost("VesselDto/{vesselDto}")]
-        public async Task<ActionResult<VesselDto>> addVessel(VesselDto vesselDto)
+        [HttpGet("Get Vessel By Name/{vesselName}")]
+        public async Task<ActionResult<VesselDto>> GetVesselByName([FromBody]string vesselName)
+        {
+            var vessel = await _vesselService.GetVesselByNameAsync(vesselName);
+            if (vessel == null)
+                return NotFound();
+            return Ok(vessel);
+        }
+        
+        [HttpGet("Get Vessel By Operator/{vesselOperatorName}")]
+        public async Task<ActionResult<VesselDto>> GetVesselByOp([FromBody]string vesselOperatorName)
+        {
+            var vessel = await _vesselService.GetVesselByOpAsync(vesselOperatorName);
+            if (vessel == null)
+                return NotFound();
+            return Ok(vessel);
+        }
+        
+        
+        [HttpPost("Update a Vessel/{vesselDto}")]
+        public async Task<ActionResult<VesselDto>> UpdVessel([FromBody]VesselDto vesselDto)
         {
             var errorMessages = new List<string>();
-            bool isSuccess = await _vesselService.createUpdAsync(vesselDto);
+            bool isSuccess = await _vesselService.CreateUpdAsync(vesselDto);
+
+            if (!isSuccess)
+            {
+                if (errorMessages.Contains("Not found"))
+                    return NotFound(new { Errors = errorMessages });
+                return BadRequest(new { Errors = errorMessages });
+            }
+
+            return Ok(true);
+        }
+        
+        [HttpPut("Create a Vessel/{vesselDto}")]
+        public async Task<ActionResult<VesselDto>> CreateVessel([FromBody]VesselDto vesselDto)
+        {
+            var errorMessages = new List<string>();
+            bool isSuccess = await _vesselService.CreateUpdAsync(vesselDto);
 
             if (!isSuccess)
             {
