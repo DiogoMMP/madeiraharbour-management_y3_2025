@@ -72,6 +72,19 @@ public class VesselTypeMapper
         return vesselType;
     }
     
+    public VesselTypeModel? ToDataModelNull(VesselType? vesselType)
+    {
+        if (vesselType == null) return null;
+        VesselTypeModel vesselTypeDataModel = new VesselTypeModel(vesselType.VesselTypeName.Value,
+            vesselType.Description.Value,
+            vesselType.Capacity.Value,
+            vesselType.MaxRows.Value,
+            vesselType.MaxBays.Value,
+            vesselType.MaxTiers.Value);
+
+        return vesselTypeDataModel;
+    }
+    
     public VesselTypeModel ToDataModel(VesselType vesselType)
     {
         VesselTypeModel vesselTypeDataModel = new VesselTypeModel(vesselType.VesselTypeName.Value,
@@ -83,8 +96,7 @@ public class VesselTypeMapper
 
         return vesselTypeDataModel;
     }
-    
-    public VesselTypeDTO ToDTO(VesselType vesselType)
+    public VesselTypeDTO ToDto(VesselType vesselType)
     {
         if (vesselType == null) throw new ArgumentNullException(nameof(vesselType));
 

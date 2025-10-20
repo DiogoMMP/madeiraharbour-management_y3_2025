@@ -38,8 +38,8 @@ public class VesselModel
     public VesselModel(Vessel vessel)
     {
         Id = vessel.Id;
-        IMO = vessel.IMO.Value;
-        VesselName = vessel.VesselName.Value;
+        if (vessel.IMO != null) IMO = vessel.IMO.Value;
+        if (vessel.VesselName != null) VesselName = vessel.VesselName.Value;
         Size = vessel.GetVesselSize().teuValue;
     }
 }
