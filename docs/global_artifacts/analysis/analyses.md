@@ -50,6 +50,14 @@
 
 ![Cargo Manifest](./images/1.10_cargo_manifest.svg)
 
+### Docking Schedule
+
+![Docking Schedule](./images/1.11_docking_schedule.svg)
+
+### Dock Distance
+
+![Dock Distance](./images/1.12_dock_distance.svg)
+
 
 
 ## Functional Story – Sprint A

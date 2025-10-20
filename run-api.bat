@@ -1,10 +1,11 @@
-﻿@echo off
+@echo off
 setlocal
 
 echo =====================================
 echo LEI SEM5 PI - Startup Script (batch)"
 echo =====================================
 
+REM Trust development HTTPS certificates
 dotnet dev-certs https --trust
 
 REM Force the variable SKIP_DB=1 here, as if you had done $env:SKIP_DB = '1' in PowerShell
@@ -51,27 +52,26 @@ if not errorlevel 1 (
   echo [INFO] WSL not available on PATH.
 )
 
-        echo [WARN] Docker Desktop executable not found. Please start Docker Desktop manually, or set SKIP_DB=1 to skip DB startup.
-    )
+REM Original script had a misplaced closing parenthesis here, removed.
 
-    echo Waiting up to %DOCKER_WAIT_MAX%*2 seconds for Docker to become available...
-    set "DOCKER_WAIT_MAX=30"
-    set /a DOCKER_WAIT=0
-    :wait_docker
-    docker info >nul 2>&1
-    if not errorlevel 1 (
-        goto :docker_ready
-    )
-    set /a DOCKER_WAIT+=1
-    if %DOCKER_WAIT% GEQ %DOCKER_WAIT_MAX% (
-        echo [ERROR] Docker daemon did not become available after waiting.
-        echo Please start Docker Desktop manually, or run the script with SKIP_DB=1 to skip DB startup.
-        pause
-        exit /b 1
-    )
-    timeout /t 2 >nul
-    goto :wait_docker
+echo Waiting up to %DOCKER_WAIT_MAX%*2 seconds for Docker to become available...
+set "DOCKER_WAIT_MAX=30"
+set /a DOCKER_WAIT=0
+:wait_docker
+docker info >nul 2>&1
+if not errorlevel 1 (
+  goto :docker_ready
 )
+set /a DOCKER_WAIT+=1
+if %DOCKER_WAIT% GEQ %DOCKER_WAIT_MAX% (
+  echo [ERROR] Docker daemon did not become available after waiting.
+  echo Please start Docker Desktop manually, or run the script with SKIP_DB=1 to skip DB startup.
+  pause
+  exit /b 1
+)
+timeout /t 2 >nul
+goto :wait_docker
+
 :docker_ready
 echo [OK] Docker daemon available.
 
@@ -105,23 +105,35 @@ if not defined PROJECT (
 )
 echo Found project: %PROJECT%
 
-echo Running the API (HTTPS launch profile) in background (no new window)...
-start "" /B "%ProgramFiles%\dotnet\dotnet" run --no-build --project "%PROJECT%" --launch-profile https
-
-REM Give the API a short grace period to start before opening the browser.
-REM The ports come from Properties\launchSettings.json (https=7166, http=5137).
-echo Waiting for Swagger at https://localhost:7166/swagger to become available (will wait up to ~5s)...
-powershell -Command "[System.Net.ServicePointManager]::ServerCertificateValidationCallback = {param($a,$b,$c,$d) $true}; $max = 5; for($i=0; $i -lt $max; $i++) { try { $r = Invoke-WebRequest -Uri 'https://localhost:7166/swagger/index.html' -UseBasicParsing -ErrorAction Stop; if ($r.StatusCode -eq 200) { exit 0 } } catch { } Start-Sleep -Seconds 1 }; exit 1"
-
-if %ERRORLEVEL% EQU 0 (
-    echo Swagger appears ready on HTTPS; opening browser...
-    start https://localhost:7166/swagger
-    start http://localhost:5137/swagger
-) else (
-    echo Swagger did not respond on HTTPS within the timeout; opening HTTP fallback...
-    start http://localhost:5137/swagger
+REM Add dotnet clean before build as requested
+echo Cleaning project...
+dotnet clean "%PROJECT%"
+if errorlevel 1 (
+    echo [ERROR] dotnet clean failed.
+    pause
+    exit /b 1
 )
 
+echo Building project...
+dotnet build "%PROJECT%"
+if errorlevel 1 (
+    echo [ERROR] dotnet build failed.
+    pause
+    exit /b 1
+)
+
+echo Running the API (HTTPS launch profile) in a new window...
+start "API Process" dotnet run --no-build --project "%PROJECT%" --launch-profile https
+
+REM Display clickable links in the console
+echo.
+echo The API has been started. Please access the following links:
+echo https://localhost:7166/swagger
+echo http://localhost:5137/swagger
+echo.
+
 echo [OK] Done.
+
+REM Keep the main script window open until manually closed
 pause
 endlocal

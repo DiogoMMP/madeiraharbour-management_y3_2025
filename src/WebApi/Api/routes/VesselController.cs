@@ -42,8 +42,7 @@ namespace Api.routes
                 return BadRequest(new { Errors = errorMessages });
             }
 
-            var updatedQualification = await _vesselService.getVesselByImoAsync(vesselDto.IMO);
-            return Ok(updatedQualification);
+            return Ok(true);
         }
         
     }

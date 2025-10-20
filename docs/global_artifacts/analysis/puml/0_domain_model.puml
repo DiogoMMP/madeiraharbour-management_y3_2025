@@ -77,6 +77,10 @@ class TaskType {
 
 }
 
+class DockDistance {
+
+}
+
 'PortAuthority -> x
 PortAuthority "1" --> "*" StorageArea: manage
 PortAuthority "1" --> "*" Dock: manage
@@ -129,5 +133,9 @@ DockingSchedule "1" --> "1" Dock: dock
 DockingSchedule "1" --> "1" VesselVisitNotification: vesselVisitNotification
 DockingSchedule "1" --> "1..*" Staff: staff
 DockingSchedule "1" --> "1..*" PhysicalResource: physicalResources
+
+'DockDistance -> x
+DockDistance "1" --> "1" Dock: fromDock
+DockDistance "1" --> "1" StorageArea: toStorageArea
 
 @enduml

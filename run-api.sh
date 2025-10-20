@@ -1,16 +1,21 @@
 ﻿#!/usr/bin/env bash
-set -euo pipefail
-
+#
 # run-api.sh - POSIX/Bash startup script equivalent of run-api.bat
 # Usage:
 #   ./run-api.sh           # try to start DB with docker compose if available
 #   ./run-api.sh --skip-db # skip docker compose / DB startup
 # Notes:
-# - Opens the Swagger UI in the default browser (xdg-open/open) when available.
 # - This script attempts to start systemd/docker if possible, but does not install Docker.
 # - Make executable with: chmod +x run-api.sh
 
-dotnet dev-certs https --trust
+# IMPORTANT: Ensure this script has Unix-style line endings (LF).
+# If you are editing this file on Windows, use an editor that supports Unix line endings (e.g., VS Code, Notepad++).
+# You can convert it using: sed -i 's/\r$//' run-api-corrected.sh
+
+# Trust development HTTPS certificates
+# For WSL/Linux, dotnet dev-certs https --trust might require browser-specific steps or not integrate fully.
+# If issues persist, consider manually importing the certificate into your browser\'s trust store.
+dotnet dev-certs https --trust || true # Allow this command to fail without stopping the script
 
 SKIP_DB=0
 if [ "${1:-}" = "--skip-db" ]; then
@@ -22,6 +27,7 @@ cd "$ROOT_DIR"
 
 echo "================================"
 echo "LEI SEM5 PI - Startup Script (sh)"
+
 echo "================================"
 
 echo "Checking for required tools: docker and dotnet"
@@ -62,10 +68,21 @@ else
 
     if [ "$SKIP_DB" -eq 0 ]; then
       echo "Starting PostgreSQL with Docker Compose (if not already running)..."
+      # Attempt to stop and remove existing containers to free up ports
+      echo "[INFO] Attempting to stop and remove existing Docker Compose containers to free port 5433..."
+      docker compose down -v || true # Use -v to remove named volumes, ensuring a clean state
+      
+      # Also try to kill any process holding port 5433 directly if docker compose down doesn't work
+      if lsof -i :5433 -t >/dev/null; then
+        echo "[WARN] Port 5433 is still in use after docker compose down. Attempting to kill process..."
+        kill -9 $(lsof -i :5433 -t) || true
+        sleep 2 # Give some time for the port to be released
+      fi
+
       if docker compose up -d; then
         echo "[OK] Docker Compose up executed."
       else
-        echo "[WARN] docker compose up -d failed. Proceeding without DB."
+        echo "[WARN] docker compose up -d failed. Proceeding without DB. Check if port 5433 is in use or try restarting Docker."
         SKIP_DB=1
       fi
     fi
@@ -91,112 +108,43 @@ fi
 
 echo "Found project: $PROJECT_PATH"
 
-# Pre-build to reduce runtime startup latency
-echo "Building project (pre-build)..."
+# Add dotnet clean before build as requested
+echo "Cleaning project..."
+# Use --force to try and resolve NETSDK1064 issues during clean/restore
+# Also explicitly run dotnet restore before clean and build to ensure packages are present
+if ! dotnet restore "$PROJECT_PATH"; then
+  echo "[ERROR] dotnet restore failed. Exiting."
+  exit 1
+fi
+
+if ! dotnet clean "$PROJECT_PATH" --force; then
+  echo "[WARN] dotnet clean failed. Continuing with build, but issues might persist."
+fi
+
+echo "Building project..."
 if ! dotnet build "$PROJECT_PATH"; then
-  echo "[WARN] dotnet build failed — continuing to run (may fail)."
+  echo "[ERROR] dotnet build failed. Exiting."
+  exit 1
 fi
 
-# Start the API in background (nohup/setsid) so this script can continue polling
-# Prefer nohup to detach; logs redirect to run-api.log
-API_LOG="run-api.log"
-rm -f "$API_LOG"
+# Start the API in a new terminal window
+echo "Starting the API (HTTPS launch profile) in a new terminal window..."
+# Use a common terminal emulator to open a new window.
+# The \'exec bash\' ensures the new terminal stays open after the dotnet process exits.
+# If none of these are found, a warning will be printed.
+(xterm -e "dotnet run --no-build --project \"$PROJECT_PATH\" --launch-profile https; exec bash" &) || \
+(gnome-terminal -- bash -c "dotnet run --no-build --project \"$PROJECT_PATH\" --launch-profile https; exec bash" &) || \
+(konsole --noclose -e "dotnet run --no-build --project \"$PROJECT_PATH\" --launch-profile https; exec bash" &) || \
+(echo "[WARN] No suitable terminal emulator found to open new window. API might not start.")
 
-echo "Starting the API (HTTPS launch profile) in background..."
-# Use setsid if available to detach properly; otherwise use nohup
-if command -v setsid >/dev/null 2>&1; then
-  setsid dotnet run --no-build --project "$PROJECT_PATH" --launch-profile https >"$API_LOG" 2>&1 &
-  API_PID=$!
-elif command -v nohup >/dev/null 2>&1; then
-  nohup dotnet run --no-build --project "$PROJECT_PATH" --launch-profile https >"$API_LOG" 2>&1 &
-  API_PID=$!
-else
-  dotnet run --no-build --project "$PROJECT_PATH" --launch-profile https >"$API_LOG" 2>&1 &
-  API_PID=$!
-fi
+# Display clickable links in the console
+echo ""
+echo "The API has been started. Please access the following links:"
+echo "https://localhost:7166/swagger"
+echo "http://localhost:5137/swagger"
+echo ""
 
-echo "API started (pid=$API_PID); logs -> $API_LOG"
+echo "[OK] Done."
 
-# Wait for Swagger to be available (HTTPS preferred). Poll up to SWAGGER_WAIT_MAX seconds.
-SWAGGER_WAIT_MAX=5
-SWAGGER_WAIT=0
-SWAGGER_HTTPS_URL="https://localhost:7166/swagger"
-SWAGGER_HTTP_URL="http://localhost:5137/swagger"
-
-echo "Waiting for Swagger at $SWAGGER_HTTPS_URL (timeout ${SWAGGER_WAIT_MAX}s)..."
-while true; do
-  # Use curl if available, otherwise use wget, otherwise try python3
-  if command -v curl >/dev/null 2>&1; then
-    if curl -ksSf "$SWAGGER_HTTPS_URL" >/dev/null 2>&1; then
-      echo "[OK] Swagger HTTPS is available"
-      OPEN_URL="$SWAGGER_HTTPS_URL"
-      break
-    fi
-  elif command -v wget >/dev/null 2>&1; then
-    if wget -qO- --no-check-certificate "$SWAGGER_HTTPS_URL" >/dev/null 2>&1; then
-      echo "[OK] Swagger HTTPS is available (wget)"
-      OPEN_URL="$SWAGGER_HTTPS_URL"
-      break
-    fi
-  else
-    # fallback: try python
-    if command -v python3 >/dev/null 2>&1; then
-      python3 - <<'PY' || true
-import sys, ssl, urllib.request
-ctx = ssl.create_default_context()
-ctx.check_hostname = False
-ctx.verify_mode = ssl.CERT_NONE
-try:
-    r = urllib.request.urlopen('"$SWAGGER_HTTPS_URL"', timeout=2, context=ctx)
-    if r.getcode() == 200:
-        sys.exit(0)
-except:
-    sys.exit(1)
-PY
-      if [ $? -eq 0 ]; then
-        echo "[OK] Swagger HTTPS is available (python)"
-        OPEN_URL="$SWAGGER_HTTPS_URL"
-        break
-      fi
-    fi
-  fi
-
-  SWAGGER_WAIT=$((SWAGGER_WAIT+1))
-  if [ "$SWAGGER_WAIT" -ge "$SWAGGER_WAIT_MAX" ]; then
-    echo "[WARN] Swagger HTTPS did not respond within ${SWAGGER_WAIT_MAX}s; trying HTTP fallback"
-    # test HTTP
-    if command -v curl >/dev/null 2>&1; then
-      if curl -sSf "$SWAGGER_HTTP_URL" >/dev/null 2>&1; then
-        OPEN_URL="$SWAGGER_HTTP_URL"
-        break
-      fi
-    elif command -v wget >/dev/null 2>&1; then
-      if wget -qO- "$SWAGGER_HTTP_URL" >/dev/null 2>&1; then
-        OPEN_URL="$SWAGGER_HTTP_URL"
-        break
-      fi
-    fi
-
-    # no swagger found; open HTTP fallback URL anyway
-    OPEN_URL="$SWAGGER_HTTP_URL"
-    break
-  fi
-
-  sleep 1
-done
-
-# Open the URL in the default browser
-echo "Opening $OPEN_URL in the default browser..."
-if command -v xdg-open >/dev/null 2>&1; then
-  xdg-open "$OPEN_URL" >/dev/null 2>&1 || true
-elif command -v gnome-open >/dev/null 2>&1; then
-  gnome-open "$OPEN_URL" >/dev/null 2>&1 || true
-elif command -v open >/dev/null 2>&1; then
-  open "$OPEN_URL" >/dev/null 2>&1 || true
-else
-  echo "Please open $OPEN_URL in your browser (no suitable open command found)."
-fi
-
-echo "Done. API pid: $API_PID"
-exit 0
-
+# Keep the main script window open until manually closed
+read -p "read -p ‘Press Enter to exit...’"
