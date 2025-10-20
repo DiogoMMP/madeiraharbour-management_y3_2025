@@ -23,7 +23,26 @@ public class VesselTypeRepository : GenericRepository<VesselType>, IVesselTypeRe
         _vesselTypeMapper = mapper;
     }
     
-    public async Task<VesselType?> QueriesVesselTypeByName(string? vesselTypeName)
+    /// <summary>
+    /// Retrieves all vessel types from the database.
+    /// </summary>
+    /// <returns>A collection of <see cref="VesselType"/> entities.</returns> 
+    public async Task<IEnumerable<VesselType>> GetVesselTypesAsync()
+    {
+        try
+        {
+            var types = await _context.Set<VesselTypeModel>().ToListAsync();
+
+            return _vesselTypeMapper.ToDomain(types);
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            throw;
+        }
+    }
+    
+    public async Task<VesselType?> QueriesVesselTypeByName(string vesselTypeName)
     {
         try
         {
@@ -43,25 +62,23 @@ public class VesselTypeRepository : GenericRepository<VesselType>, IVesselTypeRe
     
     public async Task<VesselType?> CheckVesselTypeExist(VesselType vesselType)
     {
-        
         return await QueriesVesselTypeByName(_vesselTypeMapper.ToDataModel(vesselType).VesselTypeName);
     }
     
 
     //------------------------------------------------------------------------------------
     // Create or Update Vessel  
-    public async Task<bool?> CreateUpdVesselType(VesselType vesselType, VesselType? existingVesselType)
+    public async Task<bool?> CreateUpdVesselType(VesselType vesselType, VesselType existingVesselType)
     {
         VesselTypeModel vesselTypeModel = _vesselTypeMapper.ToDataModel(vesselType);
-        VesselTypeModel? existingVesselTypeModel = _vesselTypeMapper.ToDataModelNull(existingVesselType);
+        VesselTypeModel existingVesselTypeModel = _vesselTypeMapper.ToDataModel(existingVesselType);
 
-        if (existingVesselTypeModel == null)
+        if (existingVesselTypeModel != null)
         {
-            await AddVesselType(vesselTypeModel)!;
+            await UpdateVesselType(existingVesselTypeModel, vesselTypeModel)!;
             return ValidatePersist(vesselTypeModel);
         }
-     
-        await UpdateVesselType(existingVesselTypeModel, vesselTypeModel)!; 
+        await AddVesselType(vesselTypeModel)!;
         return ValidatePersist(vesselTypeModel);
     }
     
@@ -76,13 +93,13 @@ public class VesselTypeRepository : GenericRepository<VesselType>, IVesselTypeRe
     public async Task? UpdateVesselType(VesselTypeModel updVesselTypeModel, VesselTypeModel vesselTypeModel)
     {
  
-            await _vesselTypeMapper.UpdateDataModel(updVesselTypeModel, vesselTypeModel);
+            _vesselTypeMapper.UpdateDataModel(updVesselTypeModel, vesselTypeModel);
             _context.Entry(updVesselTypeModel).State = EntityState.Modified;
 
             await _context.SaveChangesAsync();
     }
     
-    public Boolean ValidatePersist(VesselTypeModel? vesselTypeModel)
+    public Boolean ValidatePersist(VesselTypeModel vesselTypeModel)
     {
         return true;
     }

@@ -33,6 +33,11 @@ public class DatabaseContext : DbContext
     public virtual DbSet<QualificationDataModel> Qualifications { get; set; } = null!;
 
     /// <summary>
+    /// The Docks table
+    /// </summary>
+    public virtual DbSet<DockDataModel> Docks { get; set; } = null!;
+
+    /// <summary>
     /// Fallback configuration if not already configured (e.g., design-time tools).
     /// </summary>
     /// <param name="optionsBuilder">
@@ -56,13 +61,43 @@ public class DatabaseContext : DbContext
     /// </param> 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        ConfigureQualificationEntity(modelBuilder);
+
+        ConfigureDockEntity(modelBuilder);
+        
+        ConfigureVesselTypeEntity(modelBuilder);
+
+        // Add any additional mapping here
+    }
+    
+    private void ConfigureQualificationEntity(ModelBuilder modelBuilder)
+    {
         modelBuilder.Entity<QualificationDataModel>(b =>
         {
             b.HasKey(e => e.Id);
             b.Property(e => e.Id).ValueGeneratedOnAdd();
             b.ToTable("qualifications");
         });
-
-        // Add any additional mapping here
+    }
+    
+    private void ConfigureDockEntity(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<DockDataModel>(b =>
+        {
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Id).ValueGeneratedOnAdd();
+            b.ToTable("docks");
+        });
+    }
+    
+    private void ConfigureVesselTypeEntity(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<VesselTypeModel>(b =>
+        {
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Id).ValueGeneratedOnAdd();
+            b.ToTable("vesselTypes");
+        });
     }
 }
+
