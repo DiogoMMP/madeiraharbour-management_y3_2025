@@ -69,6 +69,16 @@ public class Name
     }
 
     /// <summary>
+    /// Updates the current Name value after validating the provided string.
+    /// </summary>
+    /// <param name="newValue">The new name to set.</param>
+    public void Update(string newValue)
+    {
+        IsValid(newValue);
+        Value = newValue;
+    }
+
+    /// <summary>
     /// Returns the string representation of the Name object.
     /// </summary>
     /// <returns>
