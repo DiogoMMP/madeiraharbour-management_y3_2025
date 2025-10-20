@@ -1,4 +1,5 @@
-﻿using DataModel.Model;
+﻿using DataModel.DTO;
+using DataModel.Model;
 using Domain.Factories;
 using Domain.Model.Shared;
 using Domain.Model.VesselType.Entities;
@@ -31,53 +32,33 @@ public class VesselTypeMapper
     /// </summary>
     /// <param name="vesselTypeModel"> The VesselTypeDataModel to convert. </param>
     /// <returns> The corresponding VesselType domain entity, or null if the data is invalid. </returns>
-    public VesselType? ToDomain(VesselTypeModel? vesselTypeModel)
+    public VesselType? ToDomain(VesselTypeModel vesselTypeModel)
     {
         try
         {
-            if (vesselTypeModel != null)
-            {
-                Name vesselTypeName = new Name(vesselTypeModel.VesselTypeName);
-                Description description = new Description(vesselTypeModel.Description);
-                Capacity capacity = new Capacity(vesselTypeModel.Capacity);
-                Rows maxRows = new Rows(vesselTypeModel.MaxRows);
-                Bays maxBays = new Bays(vesselTypeModel.MaxBays);
-                Tiers maxTiers = new Tiers(vesselTypeModel.MaxTiers);
+            Name vesselTypeName = new Name(vesselTypeModel.VesselTypeName);
+            Description description = new Description(vesselTypeModel.Description);
+            Capacity capacity = new Capacity(vesselTypeModel.Capacity);
+            Rows maxRows = new Rows(vesselTypeModel.MaxRows);
+            Bays maxBays = new Bays(vesselTypeModel.MaxBays);
+            Tiers maxTiers = new Tiers(vesselTypeModel.MaxTiers);
             
-                VesselType vesselType = _vesselTypeFactory.NewVesselType(vesselTypeName, description, capacity, maxRows, maxBays, maxTiers);
+            VesselType vesselType = _vesselTypeFactory.NewVesselType(vesselTypeName, description, capacity, maxRows, maxBays, maxTiers);
 
-                vesselType.Id = vesselTypeModel.Id;
+            vesselType.Id = vesselTypeModel.Id;
 
-                return vesselType;
-            }
+            return vesselType;
         }
         catch (ArgumentException ex)
         {
             // Log and return null so the caller can decide how to handle invalid records
-            if (vesselTypeModel != null)
-                Console.WriteLine(
-                    $"VesselTypeMapper.ToDomain: invalid data for VesselTypeDataModel (Id={vesselTypeModel.Id}): {ex.Message}");
+            Console.WriteLine($"VesselTypeMapper.ToDomain: invalid data for VesselTypeDataModel (Id={vesselTypeModel.Id}): {ex.Message}");
             return null;
         }
-
-        return null;
     }
    
     
-    
-    public List<VesselType> ToDomainList(IEnumerable<VesselTypeModel?> vesselTypeModels)
-    {
-        if (vesselTypeModels == null)
-            throw new ArgumentNullException(nameof(vesselTypeModels));
-
-        return vesselTypeModels
-            .Select(vm => ToDomain(vm))
-            .Where(v => v is not null)
-            .ToList()!;
-    }
-    
-    
-    public VesselType ToDomain(VesselTypeDTO vesselTypeDto)
+    public VesselType? ToDomain(VesselTypeDTO vesselTypeDto)
     {
         Name vesselTypeName = new Name(vesselTypeDto.VesselTypeName);
         Description description = new Description(vesselTypeDto.Description);
@@ -104,22 +85,18 @@ public class VesselTypeMapper
         return vesselTypeDataModel;
     }
     
-    public VesselTypeModel? ToDataModel(VesselType? vesselType)
+    public VesselTypeModel ToDataModel(VesselType vesselType)
     {
-        if (vesselType != null)
-        {
-            VesselTypeModel vesselTypeDataModel = new VesselTypeModel(vesselType.VesselTypeName.Value,
-                vesselType.Description.Value,
-                vesselType.Capacity.Value,
-                vesselType.MaxRows.Value,
-                vesselType.MaxBays.Value,
-                vesselType.MaxTiers.Value);
+        VesselTypeModel vesselTypeDataModel = new VesselTypeModel(vesselType.VesselTypeName.Value,
+            vesselType.Description.Value,
+            vesselType.Capacity.Value,
+            vesselType.MaxRows.Value,
+            vesselType.MaxBays.Value,
+            vesselType.MaxTiers.Value);
 
-            return vesselTypeDataModel;
-        }
-        return null;
+        return vesselTypeDataModel;
     }
-    public VesselTypeDTO ToDto(VesselType? vesselType)
+    public VesselTypeDTO ToDto(VesselType vesselType)
     {
         if (vesselType == null) throw new ArgumentNullException(nameof(vesselType));
 
@@ -132,27 +109,15 @@ public class VesselTypeMapper
 
         return vesselTypeDto;
     }
-    
-    public List<VesselTypeDTO> ToDtoList(IEnumerable<VesselType?> vesselTypes)
+    public Task UpdateDataModel(VesselTypeModel updVesselTypeModel, VesselTypeModel vesselTypeModel)
     {
-        if (vesselTypes == null) 
-            throw new ArgumentNullException(nameof(vesselTypes));
-
-        return vesselTypes.Select(v => ToDto(v)).ToList();
-    }
-    
-    public Task UpdateDataModel(VesselTypeModel updVesselTypeModel, VesselTypeModel? vesselTypeModel)
-    {
-        if (vesselTypeModel != null)
-        {
-            updVesselTypeModel.VesselTypeName = vesselTypeModel.VesselTypeName;
-            updVesselTypeModel.Description = vesselTypeModel.Description;
-            updVesselTypeModel.Capacity = vesselTypeModel.Capacity;
-            updVesselTypeModel.MaxRows = vesselTypeModel.MaxRows;
-            updVesselTypeModel.MaxBays = vesselTypeModel.MaxBays;
-            updVesselTypeModel.MaxTiers = vesselTypeModel.MaxTiers;
-        }
-
+        updVesselTypeModel.VesselTypeName = vesselTypeModel.VesselTypeName;
+        updVesselTypeModel.Description = vesselTypeModel.Description;
+        updVesselTypeModel.Capacity = vesselTypeModel.Capacity;
+        updVesselTypeModel.MaxRows = vesselTypeModel.MaxRows;
+        updVesselTypeModel.MaxBays = vesselTypeModel.MaxBays;
+        updVesselTypeModel.MaxTiers = vesselTypeModel.MaxTiers;
+        
         return Task.CompletedTask;
     }
 

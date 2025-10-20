@@ -1,11 +1,14 @@
-﻿namespace DataModel.Repository;
+﻿using Domain.Model.Shared;
+
+namespace DataModel.Repository;
+
 
 using DataModel.Mapper;
-using DataModel.Model;
 using Domain.Model.VesselType.Entities;
 using Domain.Repository;
 using Microsoft.EntityFrameworkCore;
-
+using DataModel.Model;
+using DataModel.DTO;
 
 /// <summary>
 /// Repository for managing Qualification entities.
@@ -19,15 +22,6 @@ public class VesselTypeRepository : GenericRepository<VesselType>, IVesselTypeRe
     {
         _vesselTypeMapper = mapper;
     }
-    
-    
-    public async Task<IEnumerable<VesselType>> GetVesselTypesAsync()
-    {
-        IEnumerable<VesselTypeModel?> vesselTypeModel = await _context.Set<VesselTypeModel>().ToListAsync();
-
-        return _vesselTypeMapper.ToDomainList(vesselTypeModel);
-    }
-    
     
     public async Task<VesselType?> QueriesVesselTypeByName(string? vesselTypeName)
     {
@@ -47,37 +41,18 @@ public class VesselTypeRepository : GenericRepository<VesselType>, IVesselTypeRe
         }
     }
     
-    
-    public async Task<VesselType?> QueriesVesselTypeByDesc(string? vesselTypeDesc)
-    {
-        try
-        {
-            VesselTypeModel? vesselTypeModel = await _context.Set<VesselTypeModel>()
-                .FirstOrDefaultAsync(c => c.Description == vesselTypeDesc);
-
-            if (vesselTypeModel == null)
-                return null;
-
-            return _vesselTypeMapper.ToDomain(vesselTypeModel);
-        }
-        catch
-        {
-            return null;
-        }
-    }
-    
-    public async Task<VesselType?> CheckVesselTypeExist(VesselType? vesselType)
+    public async Task<VesselType?> CheckVesselTypeExist(VesselType vesselType)
     {
         
-        return await QueriesVesselTypeByName(_vesselTypeMapper.ToDataModel(vesselType)!.VesselTypeName);
+        return await QueriesVesselTypeByName(_vesselTypeMapper.ToDataModel(vesselType).VesselTypeName);
     }
     
 
     //------------------------------------------------------------------------------------
     // Create or Update Vessel  
-    public async Task<bool?> CreateUpdVesselType(VesselType? vesselType, VesselType? existingVesselType)
+    public async Task<bool?> CreateUpdVesselType(VesselType vesselType, VesselType? existingVesselType)
     {
-        VesselTypeModel? vesselTypeModel = _vesselTypeMapper.ToDataModel(vesselType);
+        VesselTypeModel vesselTypeModel = _vesselTypeMapper.ToDataModel(vesselType);
         VesselTypeModel? existingVesselTypeModel = _vesselTypeMapper.ToDataModelNull(existingVesselType);
 
         if (existingVesselTypeModel == null)
@@ -91,14 +66,14 @@ public class VesselTypeRepository : GenericRepository<VesselType>, IVesselTypeRe
     }
     
         
-    public async Task? AddVesselType(VesselTypeModel? vesselTypeModel)
+    public async Task? AddVesselType(VesselTypeModel vesselTypeModel)
     {
-        _context.Set<VesselTypeModel>().Add(vesselTypeModel!);
+        _context.Set<VesselTypeModel>().Add(vesselTypeModel);
 
         await _context.SaveChangesAsync();
     }
 
-    public async Task? UpdateVesselType(VesselTypeModel updVesselTypeModel, VesselTypeModel? vesselTypeModel)
+    public async Task? UpdateVesselType(VesselTypeModel updVesselTypeModel, VesselTypeModel vesselTypeModel)
     {
  
             await _vesselTypeMapper.UpdateDataModel(updVesselTypeModel, vesselTypeModel);
