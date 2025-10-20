@@ -23,7 +23,7 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
         _vesselMapper = mapper;
     }
     
-    public async Task<Vessel?> queriesVesselByIMO(string imo)
+    public async Task<Vessel?> QueriesVesselByImo(string imo)
     {
         try
         {
@@ -43,38 +43,38 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
 
 
 
-    public async Task<Vessel?> checkVesselExist(Vessel vessel)
+    public async Task<Vessel?> CheckVesselExist(Vessel vessel)
     {
-        return await queriesVesselByIMO(_vesselMapper.ToDataModel(vessel).IMO);
+        return await QueriesVesselByImo(_vesselMapper.ToDataModel(vessel).IMO);
     }
     
 
 
     //------------------------------------------------------------------------------------
     // Create or Update Vessel  
-    public async Task<bool?> createUpdVessel(Vessel vessel, Vessel existingVessel)
+    public async Task<bool?> CreateUpdVessel(Vessel vessel, Vessel? existingVessel)
     {
         VesselModel vesselModel = _vesselMapper.ToDataModel(vessel);
-        VesselModel existingVesselModel = _vesselMapper.ToDataModel(existingVessel);
+        VesselModel? existingVesselModel = _vesselMapper.ToDataModelNull(existingVessel);
 
         if (existingVesselModel != null)
         {
-            await updateVessel(existingVesselModel, vesselModel)!;
-            return validatePersist(vesselModel);
+            await UpdateVessel(existingVesselModel, vesselModel)!;
+            return ValidatePersist(vesselModel);
         }
-        await addVessel(vesselModel)!;
-        return validatePersist(vesselModel);
+        await AddVessel(vesselModel)!;
+        return ValidatePersist(vesselModel);
     }
     
         
-    public async Task? addVessel(VesselModel vesselModel)
+    public async Task? AddVessel(VesselModel vesselModel)
     {
         _context.Set<VesselModel>().Add(vesselModel);
 
         await _context.SaveChangesAsync();
     }
 
-    public async Task? updateVessel(VesselModel updVesselModel, VesselModel vesselModel)
+    public async Task? UpdateVessel(VesselModel updVesselModel, VesselModel vesselModel)
     {
  
             _vesselMapper.UpdateDataModel(updVesselModel, vesselModel);
@@ -83,7 +83,7 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
             await _context.SaveChangesAsync();
     }
     
-    public Boolean validatePersist(VesselModel vesselModel)
+    public Boolean ValidatePersist(VesselModel vesselModel)
     {
         return true;
     }

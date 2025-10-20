@@ -23,7 +23,7 @@ public class VesselTypeRepository : GenericRepository<VesselType>, IVesselTypeRe
         _vesselTypeMapper = mapper;
     }
     
-    public async Task<VesselType?> queriesVesselTypeByName(string vesselTypeName)
+    public async Task<VesselType?> QueriesVesselTypeByName(string? vesselTypeName)
     {
         try
         {
@@ -41,46 +41,48 @@ public class VesselTypeRepository : GenericRepository<VesselType>, IVesselTypeRe
         }
     }
     
-    public async Task<VesselType?> checkVesselTypeExist(VesselType vesselType)
+    public async Task<VesselType?> CheckVesselTypeExist(VesselType vesselType)
     {
-        return await queriesVesselTypeByName(_vesselTypeMapper.ToDataModel(vesselType).VesselTypeName);
+        
+        return await QueriesVesselTypeByName(_vesselTypeMapper.ToDataModel(vesselType).VesselTypeName);
     }
     
 
     //------------------------------------------------------------------------------------
     // Create or Update Vessel  
-    public async Task<bool?> createUpdVesselType(VesselType vesselType, VesselType existingVesselType)
+    public async Task<bool?> CreateUpdVesselType(VesselType vesselType, VesselType? existingVesselType)
     {
         VesselTypeModel vesselTypeModel = _vesselTypeMapper.ToDataModel(vesselType);
-        VesselTypeModel existingVesselTypeModel = _vesselTypeMapper.ToDataModel(existingVesselType);
+        VesselTypeModel? existingVesselTypeModel = _vesselTypeMapper.ToDataModelNull(existingVesselType);
 
-        if (existingVesselTypeModel != null)
+        if (existingVesselTypeModel == null)
         {
-            await updateVesselType(existingVesselTypeModel, vesselTypeModel)!;
-            return validatePersist(vesselTypeModel);
+            await AddVesselType(vesselTypeModel)!;
+            return ValidatePersist(vesselTypeModel);
         }
-        await addVesselType(vesselTypeModel)!;
-        return validatePersist(vesselTypeModel);
+     
+        await UpdateVesselType(existingVesselTypeModel, vesselTypeModel)!; 
+        return ValidatePersist(vesselTypeModel);
     }
     
         
-    public async Task? addVesselType(VesselTypeModel vesselTypeModel)
+    public async Task? AddVesselType(VesselTypeModel vesselTypeModel)
     {
         _context.Set<VesselTypeModel>().Add(vesselTypeModel);
 
         await _context.SaveChangesAsync();
     }
 
-    public async Task? updateVesselType(VesselTypeModel updVesselTypeModel, VesselTypeModel vesselTypeModel)
+    public async Task? UpdateVesselType(VesselTypeModel updVesselTypeModel, VesselTypeModel vesselTypeModel)
     {
  
-            _vesselTypeMapper.UpdateDataModel(updVesselTypeModel, vesselTypeModel);
+            await _vesselTypeMapper.UpdateDataModel(updVesselTypeModel, vesselTypeModel);
             _context.Entry(updVesselTypeModel).State = EntityState.Modified;
 
             await _context.SaveChangesAsync();
     }
     
-    public Boolean validatePersist(VesselTypeModel vesselTypeModel)
+    public Boolean ValidatePersist(VesselTypeModel? vesselTypeModel)
     {
         return true;
     }

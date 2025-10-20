@@ -48,7 +48,17 @@ public class VesselMapper
         return vesselDataModel;
     }
     
-    public VesselDto ToDTO(Vessel? vessel)
+    public VesselModel? ToDataModelNull(Vessel? vessel)
+    {
+        if (vessel == null)
+        {
+            return null;
+        }
+        VesselModel vesselDataModel = new VesselModel(vessel);
+
+        return vesselDataModel;
+    }
+    public VesselDto ToDto(Vessel? vessel)
     {
         if (vessel == null) throw new ArgumentNullException(nameof(vessel));
 

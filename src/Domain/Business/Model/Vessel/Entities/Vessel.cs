@@ -32,7 +32,10 @@ public class Vessel
 
     private Size? size;
     
-
+    public Size? Size
+    {
+        get { return size; }
+    }
     // Empty constructor for ORM tools
     private Vessel()
     {

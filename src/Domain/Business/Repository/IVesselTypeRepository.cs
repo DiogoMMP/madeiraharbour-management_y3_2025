@@ -6,8 +6,8 @@ namespace Domain.Repository;
 public interface IVesselTypeRepository : IGenericRepository<VesselType>
 {
     
-    new Task<VesselType?> queriesVesselTypeByName(string vesselTypeName);
-    new Task<VesselType?> checkVesselTypeExist(VesselType vesselType);
-    new Task<bool?> createUpdVesselType(VesselType vesselType, VesselType existingVesselType);
+    Task<VesselType?> QueriesVesselTypeByName(string vesselTypeName);
+    Task<VesselType?> CheckVesselTypeExist(VesselType vesselType);
+    Task<bool?> CreateUpdVesselType(VesselType vesselType, VesselType? existingVesselType);
   
 }
