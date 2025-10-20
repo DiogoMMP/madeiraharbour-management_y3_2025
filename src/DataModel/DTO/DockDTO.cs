@@ -41,11 +41,6 @@ public class DockDTO
     public decimal MaxDraft { get; set; }
     
     /// <summary>
-    /// Relative distance for this dock to storage areas.
-    /// </summary>
-    public Dictionary<string, decimal> DockDistance { get; set; } = new Dictionary<string, decimal>();
-    
-    /// <summary>
     /// Vessel Types for this dock
     /// </summary>
     public List<string> VesselTypes { get; set; } = new List<string>();
