@@ -15,19 +15,20 @@ public class VesselService {
     
     private readonly VesselMapper _vesselMapper;
 
-    public VesselService(IVesselRepository vesselRepository) {
+    public VesselService(IVesselRepository vesselRepository, VesselMapper vesselMapper) {
         _vesselRepository = vesselRepository;
+        _vesselMapper = vesselMapper;
     }
 
  
     public async Task<VesselDto?> getVesselByImoAsync(string imo)
     {
-        Vessel? vessel = await _vesselRepository.queriesVesselByIMO(imo);
+        Vessel? vessel = await _vesselRepository.QueriesVesselByImo(imo);
 
         if (vessel == null)
             return null;
 
-        VesselDto vesselDTO = _vesselMapper.ToDTO(vessel);
+        VesselDto vesselDTO = _vesselMapper.ToDto(vessel);
 
         return vesselDTO;
     }
@@ -37,8 +38,8 @@ public class VesselService {
         if (validateVessel(vesselDto))
         {
             Vessel vessel = _vesselMapper.ToDomain(vesselDto);
-            Vessel? existingVessel = await _vesselRepository.checkVesselExist(vessel);
-            return await _vesselRepository.createUpdVessel(vessel, existingVessel)?? false;
+            Vessel? existingVessel = await _vesselRepository.CheckVesselExist(vessel);
+            return await _vesselRepository.CreateUpdVessel(vessel, existingVessel)?? false;
         }
             return false;
     }
