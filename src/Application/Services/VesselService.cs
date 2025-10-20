@@ -1,5 +1,4 @@
-﻿using System.Runtime.InteropServices.JavaScript;
-using DataModel.Mapper;
+﻿using DataModel.Mapper;
 using Domain.Model.Vessel.Entities;
 using Domain.Repository;
 
@@ -20,22 +19,31 @@ public class VesselService {
         _vesselMapper = vesselMapper;
     }
 
- 
-    public async Task<VesselDto?> getVesselByImoAsync(string imo)
+    
+    public async Task<IEnumerable<VesselDto?>> GetAllVtAsync()
+    {
+        IEnumerable<Vessel> vessels = await _vesselRepository.GetAllVtList();
+
+        IEnumerable<VesselDto?> vesselsDto = _vesselMapper.ToDtoList(vessels);
+
+        return vesselsDto;
+    }
+    
+    public async Task<VesselDto?> GetVesselByImoAsync(string imo)
     {
         Vessel? vessel = await _vesselRepository.QueriesVesselByImo(imo);
 
         if (vessel == null)
             return null;
 
-        VesselDto vesselDTO = _vesselMapper.ToDto(vessel);
+        VesselDto vesselDto = _vesselMapper.ToDto(vessel);
 
-        return vesselDTO;
+        return vesselDto;
     }
     
-    public async Task<bool> createUpdAsync(VesselDto vesselDto)
+    public async Task<bool> CreateUpdAsync(VesselDto vesselDto)
     {
-        if (validateVessel(vesselDto))
+        if (ValidateVessel(vesselDto))
         {
             Vessel vessel = _vesselMapper.ToDomain(vesselDto);
             Vessel? existingVessel = await _vesselRepository.CheckVesselExist(vessel);
@@ -44,8 +52,8 @@ public class VesselService {
             return false;
     }
 
-    public Boolean validateVessel(VesselDto vesselDTO) {
-        if (vesselDTO == null) {
+    public Boolean ValidateVessel(VesselDto vesselDto) {
+        if (vesselDto == null) {
             return false;
         }
         else

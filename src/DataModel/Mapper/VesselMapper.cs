@@ -41,6 +41,17 @@ public class VesselMapper
         return vessel;
     }
     
+    public List<Vessel> ToDomainList(IEnumerable<VesselModel?> vesselModels)
+    {
+        if (vesselModels == null)
+            throw new ArgumentNullException(nameof(vesselModels));
+
+        return vesselModels
+            .Select(vm => ToDomain(vm!))
+            .Where(v => v is not null)
+            .ToList()!;
+    }
+    
     public VesselModel ToDataModel(Vessel vessel)
     {
         VesselModel vesselDataModel = new VesselModel(vessel);
@@ -65,6 +76,14 @@ public class VesselMapper
         VesselDto vesselDto = new VesselDto(vessel.GetVesselImo().Value, vessel.GetVesselName().Value, vessel.GetVesselSize().teuValue);
 
         return vesselDto;
+    }
+    
+    public List<VesselDto> ToDtoList(IEnumerable<Vessel?> vessels)
+    {
+        if (vessels == null) 
+            throw new ArgumentNullException(nameof(vessels));
+
+        return vessels.Select(v => ToDto(v)).ToList();
     }
     
     public bool UpdateDataModel(VesselModel vesselModel, VesselModel vesselDomain)

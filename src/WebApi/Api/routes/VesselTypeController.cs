@@ -29,7 +29,7 @@ namespace Api.routes
         
 
         [HttpGet("Get Vessel Type to update/{vesselTypeName}")]
-        public async Task<ActionResult<VesselTypeDTO>> getVesselTypeByName([FromBody] string vesselTypeName)
+        public async Task<ActionResult<VesselTypeDTO>> GetVesselTypeByName([FromBody] string vesselTypeName)
         {
             var vesselType = await _vesselTypeService.GetVesselTypeByNameAsync(vesselTypeName);
             if (vesselType == null)
@@ -39,7 +39,7 @@ namespace Api.routes
         
         
         [HttpGet("Vessel Type with a description/{vesselTypeDesc}")]
-        public async Task<ActionResult<VesselTypeDTO>> getVesselTypeByDesc([FromBody] string vesselTypeDesc)
+        public async Task<ActionResult<VesselTypeDTO>> GetVesselTypeByDesc([FromBody] string vesselTypeDesc)
         {
             var vesselType = await _vesselTypeService.GetVesselTypeByDescAsync(vesselTypeDesc);
             if (vesselType == null)

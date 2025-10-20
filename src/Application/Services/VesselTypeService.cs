@@ -1,5 +1,4 @@
-﻿using System.Runtime.InteropServices.JavaScript;
-using DataModel.Mapper;
+﻿using DataModel.Mapper;
 using Domain.Model.VesselType.Entities;
 using Domain.Repository;
 
@@ -15,8 +14,9 @@ public class VesselTypeService {
     
     private readonly VesselTypeMapper _vesselTypeMapper;
 
-    public VesselTypeService(IVesselTypeRepository vesselTypeRepository) {
+    public VesselTypeService(IVesselTypeRepository vesselTypeRepository, VesselTypeMapper vesselTypeMapper) {
         _vesselTypeRepository = vesselTypeRepository;
+        _vesselTypeMapper = vesselTypeMapper;
     }
 
  
@@ -36,9 +36,9 @@ public class VesselTypeService {
         if (vesselType == null)
             return null;
 
-        VesselTypeDTO vesselTypeDTO = _vesselTypeMapper.ToDto(vesselType);
+        VesselTypeDTO vesselTypeDto = _vesselTypeMapper.ToDto(vesselType);
 
-        return vesselTypeDTO;
+        return vesselTypeDto;
     }
     
     public async Task<VesselTypeDTO?> GetVesselTypeByDescAsync(string vesselTypeDesc)
@@ -58,15 +58,15 @@ public class VesselTypeService {
     {
         if (ValidateVesselType(vesselTypeDto))
         {
-            VesselType vesselType = _vesselTypeMapper.ToDomain(vesselTypeDto);
+            VesselType? vesselType = _vesselTypeMapper.ToDomain(vesselTypeDto);
             VesselType? existingVesselType = await _vesselTypeRepository.CheckVesselTypeExist(vesselType);
             return await _vesselTypeRepository.CreateUpdVesselType(vesselType, existingVesselType)?? false;
         }
         return false;
     }
 
-    public Boolean ValidateVesselType(VesselTypeDTO vesselTypeDTO) {
-        if (vesselTypeDTO == null) {
+    public Boolean ValidateVesselType(VesselTypeDTO vesselTypeDto) {
+        if (vesselTypeDto == null) {
             return false;
         }
         else

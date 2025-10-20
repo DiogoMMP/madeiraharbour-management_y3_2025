@@ -18,22 +18,29 @@ namespace Api.routes
         {
             _vesselService = vesselService;
         }
-
+        
+        [HttpGet("Get All Vessel Types/{vesselTypeDTO}")]
+        public async Task<ActionResult<IEnumerable<VesselTypeDTO>>> GetAllVesselTLst()
+        {
+            var vesselTypes = await _vesselService.GetAllVtAsync();
+            return Ok(vesselTypes);
+        }
+        
 
         [HttpGet("VesselImo/{vesselImo}")]
-        public async Task<ActionResult<VesselDto>> getVesselByImo([FromBody] string vesselImo)
+        public async Task<ActionResult<VesselDto>> GetVesselByImo([FromBody] string vesselImo)
         {
-            var vessel = await _vesselService.getVesselByImoAsync(vesselImo);
+            var vessel = await _vesselService.GetVesselByImoAsync(vesselImo);
             if (vessel == null)
                 return NotFound();
             return Ok(vessel);
         }
         
         [HttpPost("Vessel/{vesselDto}")]
-        public async Task<ActionResult<VesselDto>> addVessel([FromBody] VesselDto vesselDto)
+        public async Task<ActionResult<VesselDto>> UpdVessel([FromBody] VesselDto vesselDto)
         {
             var errorMessages = new List<string>();
-            bool isSuccess = await _vesselService.createUpdAsync(vesselDto);
+            bool isSuccess = await _vesselService.CreateUpdAsync(vesselDto);
 
             if (!isSuccess)
             {
@@ -45,6 +52,21 @@ namespace Api.routes
             return Ok(true);
         }
         
+        [HttpPut("Vessel/{vesselDto}")]
+        public async Task<ActionResult<VesselDto>> AddVessel([FromBody] VesselDto vesselDto)
+        {
+            var errorMessages = new List<string>();
+            bool isSuccess = await _vesselService.CreateUpdAsync(vesselDto);
+
+            if (!isSuccess)
+            {
+                if (errorMessages.Contains("Not found"))
+                    return NotFound(new { Errors = errorMessages });
+                return BadRequest(new { Errors = errorMessages });
+            }
+
+            return Ok(true);
+        }
     }
     
     
