@@ -14,33 +14,33 @@ public class VesselType
     /// Name for the VesselType entity.
     /// </summary>    
     [Key]
-    public Name VesselTypeName { get; private set; }
-    
+    public Name VesselTypeName { get; private set; } = null!;
+
     /// <summary>
     /// Description of the VesselType.
     /// </summary>
-    public Description Description { get; private set; }
-    
+    public Description Description { get; private set; } = null!;
+
     /// <summary>
     /// Capacity of the VesselType.
     /// </summary>
-    public Capacity Capacity { get; private set; }
-    
+    public Capacity Capacity { get; private set; } = null!;
+
     /// <summary>
     /// Max Rows of the VesselType.
     /// </summary>
-    public Rows MaxRows { get; private set; }
-    
+    public Rows MaxRows { get; private set; } = null!;
+
     /// <summary>
     /// Max Bays of the VesselType
     /// </summary>
-    public Bays MaxBays { get; private set; }
-    
+    public Bays MaxBays { get; private set; } = null!;
+
     /// <summary>
     /// Max Tiers of the VesselType
     /// </summary>
-    public Tiers MaxTiers { get; private set; }
-    
+    public Tiers MaxTiers { get; private set; } = null!;
+
     /// <summary>
     /// Protected constructor for Entity Framework Core.
     /// </summary>

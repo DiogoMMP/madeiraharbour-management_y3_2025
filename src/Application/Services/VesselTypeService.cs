@@ -1,5 +1,4 @@
-﻿using System.Runtime.InteropServices.JavaScript;
-using DataModel.Mapper;
+﻿using DataModel.Mapper;
 using Domain.Model.VesselType.Entities;
 using Domain.Repository;
 
@@ -15,11 +14,21 @@ public class VesselTypeService {
     
     private readonly VesselTypeMapper _vesselTypeMapper;
 
-    public VesselTypeService(IVesselTypeRepository vesselTypeRepository) {
+    public VesselTypeService(IVesselTypeRepository vesselTypeRepository, VesselTypeMapper vesselTypeMapper) {
         _vesselTypeRepository = vesselTypeRepository;
+        _vesselTypeMapper = vesselTypeMapper;
     }
 
  
+    public async Task<IEnumerable<VesselTypeDTO?>> GetAll()
+    {
+        IEnumerable<VesselType> vesselTypes = await _vesselTypeRepository.GetVesselTypesAsync();
+
+        IEnumerable<VesselTypeDTO?> vesselTypesDto = _vesselTypeMapper.ToDtoList(vesselTypes);
+
+        return vesselTypesDto;
+    }
+    
     public async Task<VesselTypeDTO?> GetVesselTypeByNameAsync(string vesselName)
     {
         VesselType? vesselType = await _vesselTypeRepository.QueriesVesselTypeByName(vesselName);
@@ -27,10 +36,23 @@ public class VesselTypeService {
         if (vesselType == null)
             return null;
 
-        VesselTypeDTO vesselTypeDTO = _vesselTypeMapper.ToDto(vesselType);
+        VesselTypeDTO vesselTypeDto = _vesselTypeMapper.ToDto(vesselType);
 
-        return vesselTypeDTO;
+        return vesselTypeDto;
     }
+    
+    public async Task<VesselTypeDTO?> GetVesselTypeByDescAsync(string vesselTypeDesc)
+    {
+        VesselType? vesselType = await _vesselTypeRepository.QueriesVesselTypeByDesc(vesselTypeDesc);
+
+        if (vesselType == null)
+            return null;
+
+        VesselTypeDTO vesselTypeDto = _vesselTypeMapper.ToDto(vesselType);
+
+        return vesselTypeDto;
+    }
+
     
     public async Task<bool> CreateUpdAsync(VesselTypeDTO vesselTypeDto)
     {
@@ -43,8 +65,8 @@ public class VesselTypeService {
         return false;
     }
 
-    public Boolean ValidateVesselType(VesselTypeDTO vesselTypeDTO) {
-        if (vesselTypeDTO == null) {
+    public Boolean ValidateVesselType(VesselTypeDTO vesselTypeDto) {
+        if (vesselTypeDto == null) {
             return false;
         }
         else

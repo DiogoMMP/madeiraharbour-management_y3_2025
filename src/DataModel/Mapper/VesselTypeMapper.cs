@@ -57,7 +57,7 @@ public class VesselTypeMapper
     }
    
     
-    public VesselType? ToDomain(VesselTypeDTO vesselTypeDto)
+    public VesselType ToDomain(VesselTypeDTO vesselTypeDto)
     {
         Name vesselTypeName = new Name(vesselTypeDto.VesselTypeName);
         Description description = new Description(vesselTypeDto.Description);
@@ -71,6 +71,17 @@ public class VesselTypeMapper
         return vesselType;
     }
     
+    public List<VesselType> ToDomainList(IEnumerable<VesselTypeModel?> vesselTypeModels)
+    {
+        if (vesselTypeModels == null)
+            throw new ArgumentNullException(nameof(vesselTypeModels));
+
+        return vesselTypeModels
+            .Select(vm => ToDomain(vm!))
+            .Where(v => v is not null)
+            .ToList()!;
+    }
+    
     public VesselTypeModel? ToDataModelNull(VesselType? vesselType)
     {
         if (vesselType == null) return null;
@@ -82,24 +93,6 @@ public class VesselTypeMapper
             vesselType.MaxTiers.Value);
 
         return vesselTypeDataModel;
-    }
-    
-    /// <summary>
-    /// Converts a collection of VesselTypeDataModels to a collection of VesselType domain entities.
-    /// </summary>
-    /// <param name="vesselTypesModel"> The collection of VesselTypeDataModels to convert. </param>
-    /// <returns> The corresponding collection of VesselType domain entities. </returns>
-    public IEnumerable<VesselType> ToDomain(IEnumerable<VesselTypeModel> vesselTypesModel)
-    {
-        var vesselTypesDomain = new List<VesselType>();
-
-        foreach (var vesselTypeModel in vesselTypesModel)
-        {
-            VesselType vesselTypeDomain = ToDomain(vesselTypeModel);
-            vesselTypesDomain.Add(vesselTypeDomain);
-        }
-
-        return vesselTypesDomain;
     }
     
     public VesselTypeModel ToDataModel(VesselType vesselType)
@@ -126,6 +119,15 @@ public class VesselTypeMapper
 
         return vesselTypeDto;
     }
+    
+    public List<VesselTypeDTO> ToDtoList(IEnumerable<VesselType?> vesselTypes)
+    {
+        if (vesselTypes == null) 
+            throw new ArgumentNullException(nameof(vesselTypes));
+
+        return vesselTypes.Select(v => ToDto(v!)).ToList();
+    }
+    
     public Task UpdateDataModel(VesselTypeModel updVesselTypeModel, VesselTypeModel vesselTypeModel)
     {
         updVesselTypeModel.VesselTypeName = vesselTypeModel.VesselTypeName;
