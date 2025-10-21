@@ -54,7 +54,7 @@ namespace Api.routes
         }
         
         
-        [HttpPost("Update a Vessel/{vesselDto}")]
+        [HttpPut("Update a Vessel/{vesselDto}")]
         public async Task<ActionResult<VesselDto>> UpdVessel([FromBody]VesselDto vesselDto)
         {
             var errorMessages = new List<string>();
@@ -70,7 +70,7 @@ namespace Api.routes
             return Ok(true);
         }
         
-        [HttpPut("Create a Vessel/{vesselDto}")]
+        [HttpPost("Create a Vessel/{vesselDto}")]
         public async Task<ActionResult<VesselDto>> CreateVessel([FromBody]VesselDto vesselDto)
         {
             var errorMessages = new List<string>();

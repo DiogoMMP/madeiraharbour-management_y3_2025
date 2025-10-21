@@ -46,8 +46,8 @@ namespace Api.routes
         } 
         
         
-        [HttpPut("Create a Vessel Type/{vesselTypeDto}")]
-        public async Task<ActionResult<VesselTypeDTO>> AddVesselType(VesselTypeDTO vesselTypeDto)
+        [HttpPost("Create a Vessel Type")]
+        public async Task<ActionResult<VesselTypeDTO>> AddVesselType([FromBody] VesselTypeDTO vesselTypeDto)
         {
             var errorMessages = new List<string>();
             bool isSuccess = await _vesselTypeService.CreateUpdAsync(vesselTypeDto);
@@ -62,7 +62,7 @@ namespace Api.routes
             return Ok(true);
         }
         
-        [HttpPost("Update a Vessel Type/{vesselTypeDto}")]
+        [HttpPut("Update a Vessel Type/{vesselTypeName}")]
         public async Task<ActionResult<VesselTypeDTO>> UpdVesselType([FromBody] VesselTypeDTO vesselTypeDto)
         {
             var errorMessages = new List<string>();
