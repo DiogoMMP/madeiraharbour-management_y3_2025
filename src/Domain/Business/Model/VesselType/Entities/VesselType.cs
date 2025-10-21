@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using Domain.Model.Shared;
+using Domain.Model.VesselType.ValueObjects;
 
 namespace Domain.Model.VesselType.Entities;
 
@@ -14,7 +15,7 @@ public class VesselType
     /// Name for the VesselType entity.
     /// </summary>    
     [Key]
-    public Name VesselTypeName { get; private set; } = null!;
+    public VesselTypeName VesselTypeName { get; private set; } = null!;
 
     /// <summary>
     /// Description of the VesselType.
@@ -55,21 +56,36 @@ public class VesselType
     /// <param name="maxRows">The maximum number of rows for the vessel type.</param>
     /// <param name="maxBays">The maximum number of bays for the vessel type.</param>
     /// <param name="maxTiers">The maximum number of tiers for the vessel type.</param>
-    public VesselType(Name name, Description description, Capacity capacity, Rows maxRows, Bays maxBays, Tiers maxTiers)
+    public VesselType(VesselTypeName name, Description description, Capacity capacity, Rows maxRows, Bays maxBays, Tiers maxTiers)
     {
-        VesselTypeName = name;
-        Description = description;
-        Capacity = capacity;
-        MaxRows = maxRows;
-        MaxBays = maxBays;
-        MaxTiers = maxTiers;
+        try
+        {
+            if (maxRows.Value*maxBays.Value*maxTiers.Value != capacity.Value)
+            {
+                VesselTypeName = name;
+                Description = description;
+                Capacity = capacity;
+                MaxRows = maxRows;
+                MaxBays = maxBays;
+                MaxTiers = maxTiers;
+            }
+            else
+            {
+                throw new ArgumentException("Capacity must be equal to MaxRows * MaxBays * MaxTiers");
+            }
+        }
+        catch (ArgumentException ex)
+        {
+            Console.WriteLine($"Invalid QualificationId: {ex.Message}");
+            throw;
+        }
     }
     
     /// <summary>
     /// Get the VesselType Name.
     /// </summary>
     /// <returns> The VesselType Name </returns>
-    public Name GetVesselTypeName() => VesselTypeName;
+    public VesselTypeName GetVesselTypeName() => VesselTypeName;
     
     /// <summary>
     /// Get the VesselType Description.

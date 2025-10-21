@@ -10,6 +10,7 @@ public interface IVesselTypeRepository : IGenericRepository<VesselType>
     Task<VesselType?> QueriesVesselTypeByName(string vesselTypeName);
     Task<VesselType?> QueriesVesselTypeByDesc(string? vesselTypeDesc);
     Task<VesselType?> CheckVesselTypeExist(VesselType vesselType);
-    Task<bool?> CreateUpdVesselType(VesselType vesselType, VesselType? existingVesselType);
-  
+    Task<VesselType?> AddVesselType(VesselType vesselType);
+    Task<VesselType?> UpdateVesselType(VesselType vesselType, List<string> errorMessages);
+
 }

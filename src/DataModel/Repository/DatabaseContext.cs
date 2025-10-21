@@ -61,12 +61,12 @@ public class DatabaseContext : DbContext
     /// </param> 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        ConfigureVesselTypeEntity(modelBuilder);
+
         ConfigureQualificationEntity(modelBuilder);
 
         ConfigureDockEntity(modelBuilder);
         
-        ConfigureVesselTypeEntity(modelBuilder);
-
         // Add any additional mapping here
     }
     
@@ -96,7 +96,7 @@ public class DatabaseContext : DbContext
         {
             b.HasKey(e => e.Id);
             b.Property(e => e.Id).ValueGeneratedOnAdd();
-            b.ToTable("vesselTypes");
+            b.ToTable("vesseltype");
         });
     }
 }
