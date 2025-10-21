@@ -87,6 +87,12 @@ public class DatabaseContext : DbContext
             b.HasKey(e => e.Id);
             b.Property(e => e.Id).ValueGeneratedOnAdd();
             b.ToTable("docks");
+            
+            
+            // Many-to-Many Configuration
+            b.HasMany(e => e.VesselTypes)
+                .WithMany()
+                .UsingEntity(j => j.ToTable("dock_vesseltypes"));
         });
     }
     

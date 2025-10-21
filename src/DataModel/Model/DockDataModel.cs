@@ -1,4 +1,5 @@
 ﻿using Domain.Model.Dock.Entities;
+using Domain.Model.VesselType.Entities;
 
 namespace DataModel.Model;
 
@@ -50,12 +51,12 @@ public class DockDataModel
     /// <summary>
     /// Constructor for DockDataModel
     /// </summary>
-    public DockDataModel() { }
+    protected DockDataModel() { }
     
     /// <summary>
     /// Constructor for DockDataModel from Dock entity
     /// </summary>
-    public DockDataModel(Dock dock)
+    public DockDataModel(Dock dock, List<VesselTypeModel> vesselTypes)
     {
         Id = dock.Id;
 
@@ -65,7 +66,7 @@ public class DockDataModel
         Length = dock.GetLength().Value;
         Depth = dock.GetDepth().Value;
         MaxDraft = dock.GetMaxDraft().Value;
-        VesselTypes = new List<VesselTypeModel>();
+        VesselTypes = vesselTypes;
 
     }
 }

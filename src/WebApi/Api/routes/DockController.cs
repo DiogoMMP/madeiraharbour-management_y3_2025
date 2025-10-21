@@ -1,4 +1,4 @@
-﻿using Application.DTO;
+﻿using DataModel.DTO;
 using Application.Services;
 using Microsoft.AspNetCore.Mvc;
 
@@ -41,7 +41,6 @@ public class DockController : ControllerBase
     /// </summary>
     /// <param name="dockId">The DockId of the dock to retrieve</param>
     /// <returns>The DockDTO if found, otherwise NotFound</returns>
-    [HttpGet("DockId/{dockID}")]
     [HttpGet("{dockId}")]
     public async Task<ActionResult<DockDTO>> GetByDockId([FromRoute] string dockId)
     {
