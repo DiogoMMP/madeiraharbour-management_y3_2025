@@ -97,6 +97,7 @@ builder.Services.AddScoped<DatabaseContext>(sp =>
 // Make DbContext resolvable when a constructor asks for DbContext (not just DatabaseContext).
 builder.Services.AddScoped<DbContext>(sp => sp.GetRequiredService<DatabaseContext>());
 
+// Qualification domain services and repositories
 // Register domain factories, mappers, repositories and services for DI
 // Register Qualification-related DI
 builder.Services.AddScoped<IQualificationFactory, QualificationFactory>();
@@ -110,6 +111,18 @@ builder.Services.AddScoped<StaffMapper>();
 builder.Services.AddScoped<PhysicalResourceMapper>();
 builder.Services.AddScoped<IStaffRepository, StaffRepository>();
 builder.Services.AddScoped<StaffService>();
+
+// Dock domain services and repositories
+builder.Services.AddScoped<IDockFactory, DockFactory>();
+builder.Services.AddScoped<DockMapper>();
+builder.Services.AddScoped<IDockRepository, DockRepository>();
+builder.Services.AddScoped<DockService>();
+
+// VesselType domain services and repositories
+builder.Services.AddScoped<IVesselTypeFactory, VesselTypeFactory>();
+builder.Services.AddScoped<VesselTypeMapper>();
+builder.Services.AddScoped<IVesselTypeRepository, VesselTypeRepository>();
+builder.Services.AddScoped<VesselTypeService>();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();

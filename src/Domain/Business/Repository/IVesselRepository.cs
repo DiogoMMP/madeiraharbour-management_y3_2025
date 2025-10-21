@@ -5,11 +5,16 @@ namespace Domain.Repository;
 
 public interface IVesselRepository : IGenericRepository<Vessel>
 {
-    
-    new Task<Vessel?> queriesVesselByIMO(string imo);
 
-    new Task<bool?> createUpdVessel(Vessel vessel, Vessel existingVessel);
+    Task<IEnumerable<Vessel>> GetAllVtList();
+    Task<Vessel?> QueriesVesselByImo(string imo);
+    Task<Vessel?> QueriesVesselByName(string vesselName);
 
-    Task<Vessel?> checkVesselExist(Vessel vessel);
+    Task<Vessel?> QueriesVesselByOp(string vesselOperator);
+
+
+    Task<bool?> CreateUpdVessel(Vessel vessel, Vessel? existingVessel);
+
+    Task<Vessel?> CheckVesselExist(Vessel vessel);
 
 }

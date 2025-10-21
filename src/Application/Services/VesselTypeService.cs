@@ -1,5 +1,4 @@
-﻿using System.Runtime.InteropServices.JavaScript;
-using DataModel.Mapper;
+﻿using DataModel.Mapper;
 using Domain.Model.VesselType.Entities;
 using Domain.Repository;
 
@@ -15,36 +14,59 @@ public class VesselTypeService {
     
     private readonly VesselTypeMapper _vesselTypeMapper;
 
-    public VesselTypeService(IVesselTypeRepository vesselTypeRepository) {
+    public VesselTypeService(IVesselTypeRepository vesselTypeRepository, VesselTypeMapper vesselTypeMapper) {
         _vesselTypeRepository = vesselTypeRepository;
+        _vesselTypeMapper = vesselTypeMapper;
     }
 
  
-    public async Task<VesselTypeDTO?> getVesselTypeByNameAsync(string vesselName)
+    public async Task<IEnumerable<VesselTypeDTO?>> GetAll()
     {
-        VesselType? vesselType = await _vesselTypeRepository.queriesVesselTypeByName(vesselName);
+        IEnumerable<VesselType> vesselTypes = await _vesselTypeRepository.GetVesselTypesAsync();
+
+        IEnumerable<VesselTypeDTO?> vesselTypesDto = _vesselTypeMapper.ToDtoList(vesselTypes);
+
+        return vesselTypesDto;
+    }
+    
+    public async Task<VesselTypeDTO?> GetVesselTypeByNameAsync(string vesselName)
+    {
+        VesselType? vesselType = await _vesselTypeRepository.QueriesVesselTypeByName(vesselName);
 
         if (vesselType == null)
             return null;
 
-        VesselTypeDTO vesselTypeDTO = _vesselTypeMapper.ToDTO(vesselType);
+        VesselTypeDTO vesselTypeDto = _vesselTypeMapper.ToDto(vesselType);
 
-        return vesselTypeDTO;
+        return vesselTypeDto;
     }
     
-    public async Task<bool> createUpdAsync(VesselTypeDTO vesselTypeDto)
+    public async Task<VesselTypeDTO?> GetVesselTypeByDescAsync(string vesselTypeDesc)
     {
-        if (validateVesselType(vesselTypeDto))
+        VesselType? vesselType = await _vesselTypeRepository.QueriesVesselTypeByDesc(vesselTypeDesc);
+
+        if (vesselType == null)
+            return null;
+
+        VesselTypeDTO vesselTypeDto = _vesselTypeMapper.ToDto(vesselType);
+
+        return vesselTypeDto;
+    }
+
+    
+    public async Task<bool> CreateUpdAsync(VesselTypeDTO vesselTypeDto)
+    {
+        if (ValidateVesselType(vesselTypeDto))
         {
             VesselType vesselType = _vesselTypeMapper.ToDomain(vesselTypeDto);
-            VesselType? existingVesselType = await _vesselTypeRepository.checkVesselTypeExist(vesselType);
-            return await _vesselTypeRepository.createUpdVesselType(vesselType, existingVesselType)?? false;
+            VesselType? existingVesselType = await _vesselTypeRepository.CheckVesselTypeExist(vesselType);
+            return await _vesselTypeRepository.CreateUpdVesselType(vesselType, existingVesselType)?? false;
         }
         return false;
     }
 
-    public Boolean validateVesselType(VesselTypeDTO vesselTypeDTO) {
-        if (vesselTypeDTO == null) {
+    public Boolean ValidateVesselType(VesselTypeDTO vesselTypeDto) {
+        if (vesselTypeDto == null) {
             return false;
         }
         else
