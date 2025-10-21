@@ -27,7 +27,7 @@ public class DockNameTest
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
-    public void Create_NullOrWhiteSpace_ShouldThrow(string input)
+    public void Create_NullOrWhiteSpace_ShouldThrow(string? input)
     {
         Assert.Throws<ArgumentException>(() => DockName.Create(input));
     }

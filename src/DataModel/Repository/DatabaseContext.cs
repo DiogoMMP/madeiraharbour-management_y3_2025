@@ -69,6 +69,10 @@ public class DatabaseContext : DbContext
         ConfigureQualificationEntity(modelBuilder);
 
         ConfigureStaffEntity(modelBuilder);
+        
+        ConfigureDockEntity(modelBuilder);
+        
+        ConfigureVesselTypeEntity(modelBuilder);
 
         // Add any additional mapping here
     }
@@ -124,16 +128,6 @@ public class DatabaseContext : DbContext
     /// <param name="modelBuilder">
     /// The ModelBuilder
     /// </param>
-    private static void ConfigureQualificationEntity(ModelBuilder modelBuilder)
-    {
-        ConfigureQualificationEntity(modelBuilder);
-
-        ConfigureDockEntity(modelBuilder);
-        
-        ConfigureVesselTypeEntity(modelBuilder);
-
-        // Add any additional mapping here
-    }
     
     private void ConfigureQualificationEntity(ModelBuilder modelBuilder)
     {

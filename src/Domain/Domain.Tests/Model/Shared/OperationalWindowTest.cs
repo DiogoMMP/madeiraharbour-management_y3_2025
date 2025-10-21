@@ -126,7 +126,7 @@ namespace Domain.Tests.Model.Shared
                 TimeInterval.Create(TimeSpan.FromHours(10), TimeSpan.FromHours(12))
             };
 
-            var windows = new Dictionary<DayOfWeek, IEnumerable<TimeInterval>>
+            var windows = new Dictionary<DayOfWeek, IEnumerable<TimeInterval>?>
             {
                 { DayOfWeek.Monday, mondayIntervals }
             };
@@ -153,7 +153,7 @@ namespace Domain.Tests.Model.Shared
                 TimeInterval.Create(TimeSpan.FromHours(9).Add(TimeSpan.FromMinutes(30)), TimeSpan.FromHours(11))
             };
 
-            var windows = new Dictionary<DayOfWeek, IEnumerable<TimeInterval>>
+            var windows = new Dictionary<DayOfWeek, IEnumerable<TimeInterval>?>
             {
                 { DayOfWeek.Monday, overlaps }
             };
@@ -172,7 +172,7 @@ namespace Domain.Tests.Model.Shared
                 TimeInterval.Create(TimeSpan.FromHours(7), TimeSpan.FromHours(9))
             };
 
-            var windows = new Dictionary<DayOfWeek, IEnumerable<TimeInterval>>
+            var windows = new Dictionary<DayOfWeek, IEnumerable<TimeInterval>?>
             {
                 { DayOfWeek.Monday, mondayIntervals }
             };

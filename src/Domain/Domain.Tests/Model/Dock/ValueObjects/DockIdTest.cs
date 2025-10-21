@@ -30,7 +30,7 @@ public class DockIdTest
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
-    public void Create_NullOrWhitespace_ShouldThrow(string input)
+    public void Create_NullOrWhitespace_ShouldThrow(string? input)
     {
         Assert.Throws<ArgumentException>(() => DockId.Create(input));
     }

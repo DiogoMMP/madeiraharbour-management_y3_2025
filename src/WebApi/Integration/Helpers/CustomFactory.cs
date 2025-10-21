@@ -15,8 +15,17 @@ namespace IntegrationTests.Helpers;
 /// </summary>
 public class CustomFactory : WebApplicationFactory<Program>
 {
+    /// <summary>
+    /// Unique database name for InMemory database instance
+    /// </summary>
     private readonly string _dbName = Guid.NewGuid().ToString();
 
+    /// <summary>
+    /// Configures the web host to use InMemory database for testing
+    /// </summary>
+    /// <param name="builder">
+    /// The IWebHostBuilder to configure
+    /// </param>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.ConfigureServices(services =>

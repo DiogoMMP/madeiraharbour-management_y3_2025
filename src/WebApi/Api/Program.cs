@@ -2,10 +2,6 @@ using Microsoft.EntityFrameworkCore;
 // Npgsql provider extensions are brought in via package reference; no additional using is required here.
 using DataModel.Repository;
 using Microsoft.Extensions.Configuration;
-using Domain.Factories; // for IQualificationFactory / QualificationFactory
-using DataModel.Mapper;  // for QualificationMapper
-using Domain.Repository; // for IQualificationRepository
-using Application.Services; // for QualificationService
 using System.Linq;
 using Microsoft.AspNetCore.Mvc.Formatters;
 using Domain.Factories; // for Factories
