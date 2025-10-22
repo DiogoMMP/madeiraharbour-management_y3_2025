@@ -9,7 +9,7 @@ public class Location : IEquatable<Location>
     /// <summary>
     /// The value of the location.
     /// </summary>
-    public string Value { get; }
+    public string Value { get; init; }
 
     /// <summary>
     /// Constructor is private to enforce the use of the factory method.

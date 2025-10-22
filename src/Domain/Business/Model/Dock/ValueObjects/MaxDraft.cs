@@ -9,7 +9,7 @@ public class MaxDraft : IEquatable<MaxDraft>
     /// <summary>
     /// Value of the maximum draft in meters, rounded to three decimal places.
     /// </summary>
-    public decimal Value { get; }
+    public decimal Value { get; init; }
 
     /// <summary>
     /// Private constructor to enforce the use of the factory method.

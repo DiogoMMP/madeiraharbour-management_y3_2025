@@ -98,7 +98,7 @@ public class VesselService {
     /// <returns>True if update succeeded; otherwise false.</returns>
     public async Task<bool> UpdAsync(string vesselImo, VesselDto vesselDto, List<string> errorMessages)
     {
-        ValidateVesselUpd(vesselImo, vesselDto, errorMessages);
+        await ValidateVesselUpd(vesselImo, vesselDto, errorMessages);
         if (errorMessages.Any()) return false;
 
         Vessel existing = (await _vesselRepository.QueriesVesselByImo(vesselImo))!;
@@ -115,7 +115,7 @@ public class VesselService {
     public async Task<(bool IsSuccess, VesselDto? VesselDTO, List<string> ErrorMessages)> CreateAsync(VesselDto vesselDto)
     {
         var errorMessages = new List<string>();
-        ValidateVesselCreate(vesselDto, errorMessages);
+        await ValidateVesselCreate(vesselDto, errorMessages);
         if (errorMessages.Any()) return (false, null, errorMessages);
 
         try
@@ -140,14 +140,13 @@ public class VesselService {
     /// <param name="vesselImo">The current IMO of the vessel to validate.</param>
     /// <param name="vesselDto">DTO containing the updated values.</param>
     /// <param name="errorMessages">List to collect validation errors.</param>
-    public async void ValidateVesselUpd(string vesselImo, VesselDto vesselDto, List<string> errorMessages)
+    public async Task ValidateVesselUpd(string vesselImo, VesselDto vesselDto, List<string> errorMessages)
     {
         Vessel? existing = await _vesselRepository.QueriesVesselByImo(vesselImo);
         if (existing == null) { errorMessages.Add("There is not a vessel with the IMO, "+ vesselImo +", to update"); return; }
 
         Vessel? nameOwner = await _vesselRepository.QueriesVesselByImo(vesselDto.IMO);
         if (nameOwner != null && nameOwner.Id != existing.Id) errorMessages.Add($"You cannot change the IMO to '{vesselDto.IMO}'.");
-        
     }
 
     /// <summary>
@@ -155,7 +154,7 @@ public class VesselService {
     /// </summary>
     /// <param name="vesselDto">DTO containing vessel data.</param>
     /// <param name="errorMessages">List to collect validation errors.</param>
-    public async void ValidateVesselCreate(VesselDto? vesselDto, List<string> errorMessages)
+    public async Task ValidateVesselCreate(VesselDto? vesselDto, List<string> errorMessages)
     {
         if (await _vesselRepository.QueriesVesselByName(vesselDto!.IMO) != null) errorMessages.Add($"A vessel with the name '{vesselDto.IMO}' already exists.");
     }
