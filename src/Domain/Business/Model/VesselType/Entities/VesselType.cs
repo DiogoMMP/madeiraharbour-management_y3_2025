@@ -60,7 +60,7 @@ public class VesselType
     {
         try
         {
-            if (maxRows.Value*maxBays.Value*maxTiers.Value != capacity.Value)
+            if (maxRows.Value*maxBays.Value*maxTiers.Value == capacity.Value)
             {
                 VesselTypeName = name;
                 Description = description;

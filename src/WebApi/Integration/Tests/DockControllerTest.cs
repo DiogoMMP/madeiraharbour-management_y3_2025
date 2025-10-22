@@ -46,7 +46,7 @@ public class DockControllerTest : IClassFixture<CustomFactory>
         var client = _factory.CreateClient();
 
         // Arrange - create a valid VesselType first
-        var vesselType = new VesselTypeDTO("VT12345", "desc", 100, 10, 10, 10);
+        var vesselType = new VesselTypeDTO("VT12345", "desc", 1000, 10, 10, 10);
         var vtResp = await client.PostAsJsonAsync("/api/VesselType/Create_VesselType", vesselType);
         Assert.True(vtResp.IsSuccessStatusCode, $"VesselType creation failed: {await vtResp.Content.ReadAsStringAsync()}");
 
@@ -108,7 +108,7 @@ public class DockControllerTest : IClassFixture<CustomFactory>
     {
         var client = _factory.CreateClient();
 
-        var vesselType = new VesselTypeDTO("VT12345", "desc", 100, 10, 10, 10);
+        var vesselType = new VesselTypeDTO("VT12345", "desc", 1000, 10, 10, 10);
         await client.PostAsJsonAsync("/api/VesselType/Create_VesselType", vesselType);
         
         var dto = new DockDTO("D00003", "Old Dock", "Loc", 100, 20, 10, new List<string> { "VT12345" });
