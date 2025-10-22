@@ -5,12 +5,12 @@ actor "Logistics Operator" as User
 participant "System Apram" as System <<System>> <<System (C4)>>
 
 activate User
-User -> System: 1. Requests the creation/update of a new operation
+User -> System: 1. Requests the creation/update of a new qualification
 activate System
-System -> User: 2. Displays the operation creation/update form
+System -> User: 2. Displays the qualification creation/update form
 deactivate System
 User -> System: 3. Fills out the form and submits it
 activate System
-System -> User: 4. Confirms the operation creation/update
+System -> User: 4. Confirms the qualification creation/update
 
 @enduml

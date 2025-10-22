@@ -12,26 +12,26 @@ database "Database" as DB <<component>> <<persistence>>
  -> BackendApi: 1. Requests the creation/update of a new staff
 
 activate BackendApi
-BackendApi -> Controller: 2. Get request to obtain qualifications
+BackendApi -> Controller: 2. Get request to obtain qualifications and the assigned physical recource
 activate Controller 
 Controller -> Controller: 3. Route the request to the appropriate service
 activate Controller
-Controller -> Service: 4. Asks to Get the qualifications
+Controller -> Service: 4. Asks to Get the qualifications and the assigned physical recource
 activate Service
 Service -> Repository: 5. Sends the request to the repository
 activate Repository
-Repository -> DB: 6. Obtains the qualifications data
+Repository -> DB: 6. Obtains the qualifications data and the assigned physical recource
 activate DB
-DB -> Repository: 7. Returns confirmation/qualifications data
+DB -> Repository: 7. Returns confirmation/data
 deactivate DB
 Repository -> Service: 8. Returns result to service
 deactivate Repository
-Service -> Controller: 9. Returns qualifications list
+Service -> Controller: 9. Returns qualifications list and assigned physical recource
 deactivate Service
 Controller -> BackendApi: 10. Returns qualifications list
 deactivate Controller
 deactivate Controller
- <- BackendApi: 11. Returns qualifications list
+ <- BackendApi: 11. Returns qualifications list and assigned physical recource
 deactivate BackendApi
 
 -> BackendApi: 1. Sends the staff data

@@ -80,8 +80,6 @@ In the Level 3 diagram we can see the component diagram of the Backend container
 
 In the Level 4 diagram we can see the implementation diagram of the Backend container, where we can see the main classes that make up the components involved in this user story. The main classes that are involved in this user story are the the Qualification controller class, the Qualification service class, the Qualification repository class, the Qualification class, the Qualification Dto class, the Qualification Data Model class and the database class.
 
-Here’s a well-structured draft filling out sections **5–7** based on the commits, PlantUML diagram, and context you provided:
-
 ---
 
 ## 5. Implementation
