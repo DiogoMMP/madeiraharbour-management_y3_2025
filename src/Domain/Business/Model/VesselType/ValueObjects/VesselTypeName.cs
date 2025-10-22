@@ -49,6 +49,29 @@ public class VesselTypeName
             throw;
         }
     }
+    
+    /// <summary>
+    /// Returns true if the provided string contains any digit characters.
+    /// </summary>
+    /// <param name="s">
+    /// the string to check
+    /// </param> 
+    /// <returns>
+    /// true if contains digits, false otherwise
+    /// </returns> 
+    public bool ContainsDigits(string s) => !string.IsNullOrEmpty(s) && s.Any(char.IsDigit);
+    
+    /// <summary>
+    /// Returns true if the provided string contains at least two words.
+    /// </summary>
+    /// <param name="s">
+    /// the string to check
+    /// </param> 
+    /// <returns>
+    /// true if at least two words, false otherwise
+    /// </returns> 
+    public bool HasAtLeastTwoWords(string s) => !string.IsNullOrWhiteSpace(s) && s.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries).Length >= 2;
+
 
     /// <summary>
     /// Validates the candidate string to ensure it is non-empty, contains no digits, has at least two words, and does not exceed 150 characters.
