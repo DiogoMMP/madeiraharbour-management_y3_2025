@@ -9,13 +9,13 @@ for the first time.
 
 ### 1.1 List of issues
 
-Analysis: 🧪 Testing
+Analysis: ✅ Done
 
-Design: 🧪 Testing
+Design: ✅ Done
 
-Implement: 🧪 Testing
+Implement: ✅ Done
 
-Test: 🧪 Testing
+Test: ✅ Done
 
 ## 2. Requirements
 
@@ -170,36 +170,58 @@ based on the HTTP method and route.
 
 3. The `DockController` calls the `DockService` to handle the business logic for creating or updating the dock.
 
-4. Inside the `DockService`, initial validation occurs — for example, checking if a dock with the same name or ID already 
-exists by querying the `DockRepository`.
+4. Inside the `DockService`, initial validation occurs. In the current implementation this includes:
+   - Validating the `DockId` format early (using `DockId.Create(...)`). If the format is invalid the service returns a
+     friendly validation error and the operation is aborted.
+   - Checking uniqueness for name and (when relevant) `DockId` by calling `IDockRepository` helper methods
+     (`DockExistsName(...)` and `DockExistsDockId(...)`).
 
-5. The `DockRepository` performs the necessary lookups in the `Database`, retrieving existing `DockDataModel` records or 
-returning null if none are found.
+5. The `DockService` resolves referenced vessel types before domain construction: it queries `IVesselTypeRepository`
+   to obtain the available `VesselType` entities and filters them according to the names provided in the `DockDTO`.
+   This ensures the domain `Dock` is constructed with concrete `VesselType` entities rather than plain strings.
 
-6. Once existence checks are complete, the `DockService` converts the received `DockDTO` into a domain entity (`Dock`) 
-using the `ToDomain()` method.
+6. Once existence checks and vessel-type resolution are complete, the `DockService` converts the received `DockDTO` into a
+   domain entity (`Dock`) using the DTO conversion helpers implemented in the project.
 
-7. The `DockService` then calls the `DockRepository` again to persist the new entity or update an existing one:
+7. The `DockService` then calls the `DockRepository` again to persist the new entity or update an existing one. The
+   repository is responsible for mapping between the domain `Dock` and the persistence `DockDataModel` and for executing
+   the DB operations. Concretely:
 
-    * **Add Dock**: The repository converts the domain object to a `DockDataModel`, saves it to the database, and commits 
-the transaction.
+   * Add Dock (Register):
+     - Repository maps domain -> data model using `DockMapper.ToDataModel(dock)`.
+     - Repository persists the `DockDataModel` to the database (set/save) and commits the transaction.
+     - Repository maps the persisted `DockDataModel` back to domain (e.g. `DockMapper.ToDomain(dockDataModel)`) and
+       returns it to the service.
 
-    * **Update Dock**: The repository retrieves the existing record, updates its fields based on the domain entity, and 
-then saves the modified version.
+   * Update Dock:
+     - Repository fetches existing `DockDataModel` (GetDockById) from DB.
+     - Repository updates the fields of the `DockDataModel` based on the provided domain `Dock` (via `UpdateDataModel` or
+       equivalent mapping helper).
+     - Repository persists the change and commits (Change/save).
+     - Repository maps the resulting `DockDataModel` back to domain and returns it to the service.
 
-10. After persistence, the `DockRepository` converts the resulting `DockDataModel` back to a domain object using `ToDomain()`.
+8. Important domain constraints and behaviours documented here (and enforced in the implementation):
+   - `DockId` is immutable: the identifier is not changed by updates (the service validates any `dockDto.DockId` and
+     rejects attempts to hijack another dock's identifier).
+   - Update operations must be logged (who performed the update and when). This requirement is documented in the client
+     clarifications and should be implemented by the service/repository via an audit trail (the current implementation
+     records error messages and may be extended to store audit metadata on updates).
 
-11. If a new dock was created, the `DockService` converts the domain entity into a `DockDTO` using the `ToDTO()` method to 
-prepare the final response.
+9. After persistence, if a new dock was created the `DockService` converts the resulting domain entity into a `DockDTO`
+   (using `DockDTO.ToDTO(...)`) to prepare the final response.
 
-12. The `DockService` returns the result (success flag and updated/created DockDTO) to the `DockController`.
+10. The `DockService` returns a structured result to the controller. The current implementation returns a richer shape
+    than a single boolean: for `Create` it returns a tuple `(bool IsSuccess, DockDTO? Dock, List<string> ErrorMessages)`;
+    for `Update` it returns a `bool` and expects an `errorMessages` list to be passed so the caller can inspect failures.
 
-13. The `DockController` sends a structured response back to the Backend API, which then returns it to the requester as an 
-HTTP response (e.g., `Response(true, dockDTO, Errors)`).
+11. The `DockController` maps the service result into an HTTP response (e.g. 201 Created with the created DTO on
+    success, or 4xx/5xx responses with error messages on failure) and returns it to the API client. The README/diagram
+    shows the simplified shape `Response(IsSuccess, DockDTO?, Errors)`, which matches the actual tuple returned by the
+    service.
 
-This level highlights the internal transformations and the separation of responsibilities between Controller, Service, 
-Repository, and the data conversion layers. It ensures that dock data integrity is maintained throughout the full 
-cycle — from external request to persistence and back to the client response.
+This level highlights the internal transformations and the separation of responsibilities between Controller, Service,
+Repository, and the data conversion layers. It also documents the extra implementation details (ID validation, vessel type
+resolution, mapping helpers and the exact return shapes) so that the design text mirrors the code behaviour.
 
 ![Level 4 - Process View US2.2.3](images/level4_process_view_us2.2.3.svg)
 
@@ -215,7 +237,7 @@ Key implementation details:
 used by the service and repository.
 - Presentation layer (API): the `DockController` exposes the REST endpoints used by the UI or clients:
   - GET `api/dock` -> list all docks
-  - GET `api/dock/{dockId}` and GET `api/dock/DockId/{dockId}` -> get by DockId
+  - GET `api/dock/{dockId}` -> get by DockId
   - GET `api/dock/name/{dockName}` -> get by name
   - GET `api/dock/vesselType/{vesselTypeName}` -> get by vessel type
   - GET `api/dock/location/{location}` -> get by location (free-text)
@@ -256,7 +278,7 @@ the REST endpoints interactively.
   "Depth": 10.5,
   "MaxDraft": 9.5,
   "DockDistance": { "StorageA": 150.0 },
-  "VesselTypes": [ "CargoSmall", "TankerMedium" ]
+  "VesselTypes": [ "VT12345", "VT67890" ]
 }
 ```
 
