@@ -47,6 +47,6 @@ namespace Domain.Repository
         /// <param name="vesselType">The VesselType domain entity with updated values.</param>
         /// <param name="errorMessages">A list to collect error messages during the update.</param>
         /// <returns>The updated VesselType or null if not found or update failed.</returns>
-        Task<VesselType?> UpdateVesselType(VesselType vesselType, List<string> errorMessages);
+        Task<VesselType?> UpdateVesselType(VesselType vesselType, string originalName, List<string> errorMessages);
     }
 }

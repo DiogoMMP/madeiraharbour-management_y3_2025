@@ -82,13 +82,13 @@ public class VesselTypeService
     /// <returns>A boolean indicating success or failure of the update operation.</returns>
     public async Task<bool> UpdAsync(string vesselTypeName, VesselTypeDTO vesselTypeDto, List<string> errorMessages)
     {
-        ValidateVesselTypeUpd(vesselTypeName, vesselTypeDto, errorMessages);
+        await ValidateVesselTypeUpd(vesselTypeName, vesselTypeDto, errorMessages);
 
         if (errorMessages.Any())
             return false;
 
         VesselType vesselType = _vesselTypeMapper.ToDomain(vesselTypeDto);
-        VesselType? vesselTypeUpd = await _vesselTypeRepository.UpdateVesselType(vesselType, errorMessages);
+        VesselType? vesselTypeUpd = await _vesselTypeRepository.UpdateVesselType(vesselType, vesselTypeName, errorMessages);
         return vesselTypeUpd != null;
     }
 
@@ -105,7 +105,7 @@ public class VesselTypeService
     public async Task<(bool IsSuccess, VesselTypeDTO? VesselTypeDTO, List<string> ErrorMessages)> CreateAsync(VesselTypeDTO vesselTypeDto)
     {
         var errorMessages = new List<string>();
-        ValidateVesselTypeCreate(vesselTypeDto, errorMessages);
+        await ValidateVesselTypeCreate(vesselTypeDto, errorMessages);
 
         if (errorMessages.Any())
             return (false, null, errorMessages);
@@ -130,7 +130,7 @@ public class VesselTypeService
     /// <param name="vesselTypeName">The name of the vessel type to update.</param>
     /// <param name="vesselTypeDto">The <see cref="VesselTypeDTO"/> containing updated details.</param>
     /// <param name="errorMessages">A list to collect error messages during validation.</param>
-    public async void ValidateVesselTypeUpd(string vesselTypeName, VesselTypeDTO vesselTypeDto, List<string> errorMessages)
+    public async Task ValidateVesselTypeUpd(string vesselTypeName, VesselTypeDTO vesselTypeDto, List<string> errorMessages)
     {
         VesselType? existing = await _vesselTypeRepository.QueriesVesselTypeByName(vesselTypeName);
         if (existing == null)
@@ -156,7 +156,7 @@ public class VesselTypeService
     /// </summary>
     /// <param name="vesselTypeDto">The <see cref="VesselTypeDTO"/> containing details to validate.</param>
     /// <param name="errorMessages">A list to collect error messages during validation.</param>
-    public async void ValidateVesselTypeCreate(VesselTypeDTO? vesselTypeDto, List<string> errorMessages)
+    public async Task ValidateVesselTypeCreate(VesselTypeDTO? vesselTypeDto, List<string> errorMessages)
     {
         if (await _vesselTypeRepository.QueriesVesselTypeByName(vesselTypeDto!.VesselTypeName) != null)
             errorMessages.Add($"A vessel type with the name '{vesselTypeDto.VesselTypeName}' already exists.");

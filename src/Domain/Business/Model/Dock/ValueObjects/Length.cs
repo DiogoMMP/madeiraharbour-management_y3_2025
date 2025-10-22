@@ -9,7 +9,7 @@ public class Length : IEquatable<Length>
     /// <summary>
     /// Value of the length in meters, rounded to three decimal places.
     /// </summary>
-    public decimal Value { get; }
+    public decimal Value { get; init; }
 
     /// <summary>
     /// Private constructor to enforce the use of the factory method.

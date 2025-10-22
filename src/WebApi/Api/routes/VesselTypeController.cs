@@ -2,46 +2,52 @@ using Application.Services;
 using DataModel.DTO;
 using Microsoft.AspNetCore.Mvc;
 
+
 namespace Api.routes
 {
+
     /// <summary>
-    /// API controller for managing vessel types.
+    /// Controller for managing VesselType entities.
     /// </summary>
     [Route("api/[controller]")]
     [ApiController]
     public class VesselTypeController : ControllerBase
     {
-        /// <summary>
-        /// Service for vessel type operations.
-        /// </summary>
-        private readonly VesselTypeService _vesselTypeService;
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="VesselTypeController"/> class.
+        /// The service for VesselType operations.
         /// </summary>
-        /// <param name="vesselTypeService">Service for vessel type operations.</param>
+        private readonly VesselTypeService _vesselTypeService;
+        
+        /// <summary>
+        /// Constructor for the VesselTypeController.
+        /// </summary>
         public VesselTypeController(VesselTypeService vesselTypeService)
         {
             _vesselTypeService = vesselTypeService;
         }
-
+        
         /// <summary>
-        /// Retrieves all vessel types.
+        /// Gets all VesselTypes.
         /// </summary>
-        /// <returns>A collection of <see cref="VesselTypeDTO"/> objects.</returns>
+        /// <returns>
+        /// A list of <see cref="VesselTypeDTO"/> representing all VesselTypes.
+        /// </returns>
         [HttpGet]
         public async Task<ActionResult<IEnumerable<VesselTypeDTO>>> GetAll()
         {
             var vesselTypes = await _vesselTypeService.GetAll();
             return Ok(vesselTypes);
         }
-
+        
         /// <summary>
-        /// Retrieves a vessel type by its name.
+        /// Gets a VesselType by its name.
         /// </summary>
-        /// <param name="vesselTypeName">The name of the vessel type to retrieve.</param>
-        /// <returns>A <see cref="VesselTypeDTO"/> if found; otherwise, NotFound.</returns>
-        [HttpGet("Get_VesselType_to_Update/{vesselTypeName}")]
+        /// <param name="vesselTypeName">The name of the VesselType.</param>
+        /// <returns>
+        /// The <see cref="VesselTypeDTO"/> representing the VesselType with the specified name.
+        /// </returns>
+        [HttpGet("Get_VesselType_With_Name/{vesselTypeName}")]
         public async Task<ActionResult<VesselTypeDTO>> GetVesselTypeByName([FromRoute] string vesselTypeName)
         {
             var vesselType = await _vesselTypeService.GetVesselTypeByNameAsync(vesselTypeName);
@@ -49,12 +55,14 @@ namespace Api.routes
                 return NotFound();
             return Ok(vesselType);
         }
-
+        
         /// <summary>
-        /// Retrieves a vessel type by its description.
+        /// Gets a VesselType by its description.
         /// </summary>
-        /// <param name="vesselTypeDesc">The description of the vessel type.</param>
-        /// <returns>A <see cref="VesselTypeDTO"/> if found; otherwise, NotFound.</returns>
+        /// <param name="vesselTypeDesc">The description of the VesselType.</param>
+        /// <returns>
+        /// The <see cref="VesselTypeDTO"/> representing the VesselType with the specified description.
+        /// </returns>
         [HttpGet("VesselType_With_Description/{vesselTypeDesc}")]
         public async Task<ActionResult<VesselTypeDTO>> GetVesselTypeByDesc([FromRoute] string vesselTypeDesc)
         {
@@ -62,18 +70,19 @@ namespace Api.routes
             if (vesselType == null)
                 return NotFound();
             return Ok(vesselType);
-        }
-
+        } 
+        
         /// <summary>
-        /// Creates a new vessel type.
+        /// Creates a new VesselType.
         /// </summary>
-        /// <param name="vesselTypeDto">The <see cref="VesselTypeDTO"/> containing the vessel type details to create.</param>
+        /// <param name="vesselTypeDto">The DTO representing the VesselType to create.</param>
         /// <returns>
-        /// A <see cref="VesselTypeDTO"/> representing the created vessel type, or appropriate error responses if creation fails.
+        /// The created <see cref="VesselTypeDTO"/>.
         /// </returns>
         [HttpPost("Create_VesselType")]
         public async Task<ActionResult<VesselTypeDTO>> AddVesselType([FromBody] VesselTypeDTO vesselTypeDto)
         {
+           
             var (isSuccess, createdVesselType, errorMessages) = await _vesselTypeService.CreateAsync(vesselTypeDto);
 
             if (!isSuccess)
@@ -82,19 +91,22 @@ namespace Api.routes
                     return NotFound(new { Errors = errorMessages });
                 return BadRequest(new { Errors = errorMessages });
             }
-
+ 
             if (createdVesselType == null)
-                return StatusCode(500, new { Errors = new List<string> { "Failed to create vessel type." } });
-
+                return StatusCode(500, new { Errors = new List<string> { "Failed to create qualification." } });
+            // DTO doesn't expose internal DB Id. Use business QualificationId to build the location.
             return CreatedAtAction(nameof(GetVesselTypeByName), new { vesselTypeName = createdVesselType.VesselTypeName }, createdVesselType);
+  
         }
-
+        
         /// <summary>
-        /// Updates an existing vessel type.
+        /// Updates an existing VesselType.
         /// </summary>
-        /// <param name="vesselTypeName">The name of the vessel type to update.</param>
-        /// <param name="vesselTypeDto">The <see cref="VesselTypeDTO"/> containing updated details.</param>
-        /// <returns>Ok if successful; otherwise, NotFound or BadRequest with errors.</returns>
+        /// <param name="vesselTypeName">The name of the VesselType to update.</param>
+        /// <param name="vesselTypeDto">The DTO representing the updated VesselType.</param>
+        /// <returns>
+        /// The updated <see cref="VesselTypeDTO"/>.
+        /// </returns>
         [HttpPut("Update_VesselType/{vesselTypeName}")]
         public async Task<ActionResult<VesselTypeDTO>> UpdVesselType([FromRoute] string vesselTypeName, [FromBody] VesselTypeDTO vesselTypeDto)
         {
@@ -108,7 +120,11 @@ namespace Api.routes
                 return BadRequest(new { Errors = errorMessages });
             }
 
-            return Ok(true);
+            // Return the DTO back to the caller to reflect the updated state
+            return Ok(vesselTypeDto);
         }
+        
     }
+
+
 }

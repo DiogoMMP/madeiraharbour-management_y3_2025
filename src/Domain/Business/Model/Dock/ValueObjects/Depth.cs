@@ -2,14 +2,17 @@
 
 /// <summary>
 /// Value object representing the depth of a dock.
+/// <summary>
+/// Value object representing the depth of a dock.
 /// Use <see cref="Create"/> to instantiate.
+/// </summary>
 /// </summary>
 public class Depth : IEquatable<Depth>
 {
     /// <summary>
     /// Value of the depth in meters, rounded to three decimal places.
     /// </summary>
-    public decimal Value { get; }
+    public decimal Value { get; init; }
 
     /// <summary>
     /// Private constructor to enforce the use of the factory method.
@@ -19,11 +22,6 @@ public class Depth : IEquatable<Depth>
     {
         Value = value;
     }
-
-    /// <summary>
-    /// Creates a new instance of <see cref="Depth"/> after validating the input.
-    /// </summary>
-    /// <param name="value"> Value of the depth in meters </param>
     /// <returns> The Depth </returns>
     /// <exception cref="ArgumentOutOfRangeException">
     /// Thrown when the provided value is negative.

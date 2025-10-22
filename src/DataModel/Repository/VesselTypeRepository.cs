@@ -99,23 +99,30 @@ public class VesselTypeRepository : GenericRepository<VesselType>, IVesselTypeRe
     /// Updates an existing vessel type in the database.
     /// </summary>
     /// <param name="vesselType">The vessel type domain object with updated values.</param>
+    /// <param name="originalName">The original name used to locate the existing record.</param>
     /// <param name="errorMessages">List to collect errors during the update process.</param>
     /// <returns>The updated VesselType if successful; otherwise null.</returns>
-    public async Task<VesselType?> UpdateVesselType(VesselType vesselType, List<string> errorMessages)
-    { 
-        VesselTypeModel vesselTypeModel = _vesselTypeMapper.ToDataModel(vesselType);
-        VesselType? updVesselType = await QueriesVesselTypeByName(vesselTypeModel.VesselTypeName);
+    public async Task<VesselType?> UpdateVesselType(VesselType vesselType, string originalName, List<string> errorMessages)
+    {
+        // Map incoming domain to data model
+        VesselTypeModel incomingModel = _vesselTypeMapper.ToDataModel(vesselType);
 
-        if (updVesselType == null)
+        // Find existing model by the provided original name (so renames are handled)
+        VesselTypeModel? existingModel = await _context.Set<VesselTypeModel>()
+            .FirstOrDefaultAsync(c => c.VesselTypeName == originalName);
+
+        if (existingModel == null)
         {
             errorMessages.Add("Not found");
             return null;
         }
 
-        VesselTypeModel updVesselTypeModel = _vesselTypeMapper.ToDataModel(updVesselType);
-        _vesselTypeMapper.UpdateDataModel(updVesselTypeModel, vesselTypeModel);
-        _context.Entry(updVesselTypeModel).State = EntityState.Modified;
+        // Apply updates from incoming model to the tracked existing model
+        _vesselTypeMapper.UpdateDataModel(existingModel, incomingModel);
+
+        _context.Set<VesselTypeModel>().Update(existingModel);
         await _context.SaveChangesAsync();
-        return _vesselTypeMapper.ToDomain(updVesselTypeModel);
+
+        return _vesselTypeMapper.ToDomain(existingModel);
     }
 }

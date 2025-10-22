@@ -1,6 +1,10 @@
 using DataModel.Model;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Domain.Model.Dock.ValueObjects;
+using Domain.Model.Shared;
+using Domain.Model.Vessel.ValueObjects;
+using Domain.Model.VesselType.ValueObjects;
 
 namespace DataModel.Repository;
 
@@ -97,6 +101,13 @@ public class DatabaseContext : DbContext
                 .WithMany()
                 .UsingEntity(j => j.ToTable("dock_vesseltypes"));
         });
+        
+        modelBuilder.Owned<DockId>();
+        modelBuilder.Owned<DockName>();
+        modelBuilder.Owned<Length>();
+        modelBuilder.Owned<Depth>();
+        modelBuilder.Owned <MaxDraft>();
+        modelBuilder.Owned<Location>();
     }
     
     private void ConfigureVesselEntity(ModelBuilder modelBuilder)
@@ -107,6 +118,10 @@ public class DatabaseContext : DbContext
             b.Property(e => e.Id).ValueGeneratedOnAdd();
             b.ToTable("vessel");
         });
+
+        modelBuilder.Owned<VesselName>();
+        modelBuilder.Owned<IMO>();
+        modelBuilder.Owned<Size>();
     }
     
     private void ConfigureVesselTypeEntity(ModelBuilder modelBuilder)
@@ -117,6 +132,12 @@ public class DatabaseContext : DbContext
             b.Property(e => e.Id).ValueGeneratedOnAdd();
             b.ToTable("vesseltype");
         });
+        
+        modelBuilder.Owned<VesselTypeName>();
+        modelBuilder.Owned<Description>();
+        modelBuilder.Owned<Capacity>();
+        modelBuilder.Owned<Rows>();
+        modelBuilder.Owned<Bays>();
+        modelBuilder.Owned<Tiers>();
     }
 }
-
