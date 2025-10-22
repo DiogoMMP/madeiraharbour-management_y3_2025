@@ -68,11 +68,7 @@ public class VesselType
                 MaxRows = maxRows;
                 MaxBays = maxBays;
                 MaxTiers = maxTiers;
-            }
-            else
-            {
-                throw new ArgumentException("Capacity must be equal to MaxRows * MaxBays * MaxTiers");
-            }
+         
         }
         catch (ArgumentException ex)
         {

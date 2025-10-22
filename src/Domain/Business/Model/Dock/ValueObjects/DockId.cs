@@ -17,7 +17,7 @@ public class DockId
     /// Private constructor to enforce the use of the factory method.
     /// </summary>
     /// <param name="value"> Value of the dock id </param>
-    private DockId(string value) => Value = value;
+    public DockId(string value) => Value = value;
     
     /// <summary>
     /// Creates a new instance of <see cref="DockId"/> after validating the input.

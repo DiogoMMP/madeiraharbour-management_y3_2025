@@ -5,60 +5,121 @@ using Domain.Model.Shared;
 namespace Domain.Model.Vessel.Entities;
 
 /// <summary>
-/// Represents a Qualification entity with properties for QualificationId and VesselName.
+/// Represents a Vessel entity with properties for IMO, VesselName, Size, VesselType, and Dock.
+/// Contains methods to access and update vessel details.
 /// </summary>
 public class Vessel
 {
     /// <summary>
-    /// For persistence only
+    /// For persistence only, the database-generated ID.
     /// </summary>
     public long Id { get; set; }
 
-    [Key] private IMO? imo;
+    /// <summary>
+    /// International Maritime Organization number.
+    /// </summary>
+    [Key] 
+    public IMO IMO{ get; private set; } = null!;
 
-    public IMO? IMO
+    /// <summary>
+    /// Name of the vessel.
+    /// </summary>
+    public VesselName VesselName{ get; private set; } = null!;
+
+    /// <summary>
+    /// Size of the vessel.
+    /// </summary>
+    public Size Size{ get; private set; } = null!;
+
+    /// <summary>
+    /// Type of the vessel.
+    /// </summary>
+    public VesselType.Entities.VesselType VesselType{ get; private set; } = null!;
+
+    /// <summary>
+    /// Dock assigned to the vessel.
+    /// </summary>
+    public Dock.Entities.Dock Dock{ get; private set; } = null!;
+
+    /// <summary>
+    /// Empty constructor for ORM tools.
+    /// </summary>
+    private Vessel() { }
+
+    /// <summary>
+    /// Constructs a Vessel with the specified details.
+    /// </summary>
+    /// <param name="imo">IMO number as string.</param>
+    /// <param name="vesselName">Name of the vessel.</param>
+    /// <param name="size">Size of the vessel.</param>
+    /// <param name="vesselType">VesselType object.</param>
+    /// <param name="dock">Dock object.</param>
+    public Vessel(string imo, string vesselName, int size, VesselType.Entities.VesselType vesselType, Dock.Entities.Dock dock)
     {
-        get { return imo; }
+        IMO = new IMO(imo);
+        VesselName = new VesselName(vesselName);
+        Size = new Size(size);
+        VesselType = new VesselType.Entities.VesselType(vesselType.VesselTypeName, vesselType.Description, vesselType.Capacity, vesselType.MaxRows, vesselType.MaxBays, vesselType.MaxTiers);
+        Dock = new Dock.Entities.Dock(dock.DockId, dock.DockName, dock.Location, dock.Length, dock.Depth, dock.MaxDraft, (dock.VesselTypes as List<VesselType.Entities.VesselType>)!);
     }
 
+    /// <summary>
+    /// Gets the vessel's IMO number.
+    /// </summary>
+    /// <returns>The IMO object.</returns>
+    public IMO GetVesselImo() => IMO;
 
-    private Name? vesselName;
+    /// <summary>
+    /// Gets the vessel's name.
+    /// </summary>
+    /// <returns>The VesselName object.</returns>
+    public VesselName GetVesselName() => VesselName;
 
-    public Name? VesselName
-    {
-        get { return vesselName; }
-    }
+    /// <summary>
+    /// Gets the vessel's size.
+    /// </summary>
+    /// <returns>The Size object.</returns>
+    public Size GetVesselSize() => Size;
 
+    /// <summary>
+    /// Gets the vessel's dock.
+    /// </summary>
+    /// <returns>The Dock object.</returns>
+    public Dock.Entities.Dock GetVesselDock() => Dock;
 
-    private Size? size;
-    
-    public Size? Size
-    {
-        get { return size; }
-    }
-    // Empty constructor for ORM tools
-    private Vessel()
-    {
-    }
+    /// <summary>
+    /// Gets the vessel's type.
+    /// </summary>
+    /// <returns>The VesselType object.</returns>
+    public VesselType.Entities.VesselType GetVesselType() => VesselType;
 
-    public Vessel(string _imo, string _vesselName, int _size)
-    {
-        imo = new IMO(_imo);
-        vesselName = new Name(_vesselName);
-        size = new Size(_size);
-    }
+    /// <summary>
+    /// Updates the vessel's name.
+    /// </summary>
+    /// <param name="vesselName">The new VesselName object.</param>
+    public void UpdateVesselName(VesselName vesselName) => VesselName = vesselName;
 
+    /// <summary>
+    /// Updates the vessel's size.
+    /// </summary>
+    /// <param name="size">The new Size object.</param>
+    public void UpdateVesselSize(Size size) => Size = size;
 
+    /// <summary>
+    /// Updates the vessel's IMO number.
+    /// </summary>
+    /// <param name="imo">The new IMO object.</param>
+    public void UpdateVesselImo(IMO imo) => IMO = imo;
 
-    public void UpdateSize(Size newSize) => size = newSize;
+    /// <summary>
+    /// Updates the vessel's type.
+    /// </summary>
+    /// <param name="vesselType">The new VesselType object.</param>
+    public void UpdateVesselType(VesselType.Entities.VesselType vesselType) => VesselType = vesselType;
 
-
-    public IMO GetVesselImo() => imo!;
-
-
-    public Name GetVesselName() => vesselName!;
-
-    public Size GetVesselSize() => size!;
-    
+    /// <summary>
+    /// Updates the vessel's dock.
+    /// </summary>
+    /// <param name="dock">The new Dock object.</param>
+    public void UpdateVesselDock(Dock.Entities.Dock dock) => Dock = dock;
 }
-

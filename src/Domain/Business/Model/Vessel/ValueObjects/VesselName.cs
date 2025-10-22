@@ -13,9 +13,8 @@ public class VesselName
     /// <summary>
     /// Constructor that initializes the VesselName object with the provided value after validation.
     /// </summary>
-    /// <param name="value">
-    /// the string value to set
-    /// </param> 
+    /// <param name="value">The string value to set.</param>
+    /// <exception cref="ArgumentException">Thrown when the value is invalid.</exception>
     public VesselName(string value)
     {
         try
@@ -30,35 +29,25 @@ public class VesselName
         }
     }
 
+    /// <summary>
+    /// Checks if the provided string contains any digit characters.
+    /// </summary>
+    /// <param name="s">The string to check.</param>
+    /// <returns>True if the string contains digits; otherwise, false.</returns>
+    public bool ContainsDigits(string s) => !string.IsNullOrEmpty(s) && s.Any(char.IsDigit);
 
     /// <summary>
-    /// Returns true if the provided string contains any digit characters.
+    /// Checks if the provided string contains at least two words.
     /// </summary>
-    /// <param name="s">
-    /// the string to check
-    /// </param> 
-    /// <returns>
-    /// true if contains digits, false otherwise
-    /// </returns> 
-    public bool ContainsDigits(string s) => !string.IsNullOrEmpty(s) && s.Any(char.IsDigit);
-    
-    /// <summary>
-    /// Returns true if the provided string contains at least two words.
-    /// </summary>
-    /// <param name="s">
-    /// the string to check
-    /// </param> 
-    /// <returns>
-    /// true if at least two words, false otherwise
-    /// </returns> 
+    /// <param name="s">The string to check.</param>
+    /// <returns>True if the string contains at least two words; otherwise, false.</returns>
     public bool HasAtLeastTwoWords(string s) => !string.IsNullOrWhiteSpace(s) && s.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries).Length >= 2;
 
     /// <summary>
-    /// Updates the value of the Name object after validating the new value.
+    /// Updates the vessel name with a new value after validation.
     /// </summary>
-    /// <param name="newValue">
-    /// the new string value to set
-    /// </param> 
+    /// <param name="newValue">The new string value for the vessel name.</param>
+    /// <exception cref="ArgumentException">Thrown when the new value is invalid.</exception>
     public void Update(string newValue)
     {
         try
@@ -74,17 +63,11 @@ public class VesselName
     }
 
     /// <summary>
-    /// Validates the candidate string to ensure it is non-empty, contains no digits, has at least two words, and does not exceed 150 characters.
+    /// Validates the vessel name against rules: not null/empty, no digits, at least two words, max 150 characters.
     /// </summary>
-    /// <param name="candidate">
-    /// the string to validate
-    /// </param> 
-    /// <returns>
-    /// true if valid
-    /// </returns> 
-    /// <exception cref="ArgumentException">
-    /// if the candidate is invalid
-    /// </exception> 
+    /// <param name="candidate">The string value to validate.</param>
+    /// <returns>True if the vessel name is valid.</returns>
+    /// <exception cref="ArgumentException">Thrown when the value violates validation rules.</exception>
     public bool IsValid(string candidate)
     {
         if (string.IsNullOrWhiteSpace(candidate))
@@ -99,10 +82,8 @@ public class VesselName
     }
 
     /// <summary>
-    /// Returns the string representation of the VesselName object.
+    /// Returns the string representation of the vessel name.
     /// </summary>
-    /// <returns>
-    /// the string value
-    /// </returns> 
+    /// <returns>The vessel name as a string.</returns>
     public override string ToString() => Value;
 }

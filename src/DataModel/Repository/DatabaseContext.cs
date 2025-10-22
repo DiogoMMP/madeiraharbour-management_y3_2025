@@ -66,7 +66,10 @@ public class DatabaseContext : DbContext
         ConfigureQualificationEntity(modelBuilder);
 
         ConfigureDockEntity(modelBuilder);
-        
+
+        ConfigureVesselEntity(modelBuilder);
+
+
         // Add any additional mapping here
     }
     
@@ -93,6 +96,16 @@ public class DatabaseContext : DbContext
             b.HasMany(e => e.VesselTypes)
                 .WithMany()
                 .UsingEntity(j => j.ToTable("dock_vesseltypes"));
+        });
+    }
+    
+    private void ConfigureVesselEntity(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<VesselModel>(b =>
+        {
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Id).ValueGeneratedOnAdd();
+            b.ToTable("vessel");
         });
     }
     
