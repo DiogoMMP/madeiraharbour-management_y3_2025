@@ -18,9 +18,9 @@ public class Tiers
     /// </param>
     public Tiers(int value)
     {
-        if (value < 0)
+        if (value <= 0)
         {
-            throw new ArgumentException("Tiers cannot be negative.");
+            throw new ArgumentException("Tiers cannot be negative or null.");
         }
 
         Value = value;

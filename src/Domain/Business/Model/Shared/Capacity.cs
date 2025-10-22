@@ -18,9 +18,9 @@ public class Capacity
     /// </param>
     public Capacity(int value)
     {
-        if (value < 0)
+        if (value <= 0)
         {
-            throw new ArgumentException("Capacity cannot be negative.");
+            throw new ArgumentException("Capacity cannot be negative or null.");
         }
 
         Value = value;

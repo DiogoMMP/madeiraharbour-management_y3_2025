@@ -65,27 +65,79 @@ public class VesselService {
         return vesselDto;
     }
     
-    public async Task<bool> CreateUpdAsync(VesselDto vesselDto)
+  public async Task<bool> UpdAsync(string vesselImo, VesselDto vesselDto, List<string> errorMessages)
     {
-        if (ValidateVessel(vesselDto))
+        ValidateVesselUpd(vesselImo, vesselDto, errorMessages);
+        
+        if (errorMessages.Any())
+            return false;
+        
+        // Update the domain object with DTO values
+        Vessel vessel = _vesselMapper.ToDomain(vesselDto);
+        Vessel? vesselUpd = (await _vesselRepository.UpdateVessel(vessel, errorMessages));
+        if (vesselUpd != null)
+        {
+            return false;
+        }
+        return true;
+    }
+
+    public async Task<(bool IsSuccess, VesselDto? VesselDTO, List<string> ErrorMessages)> CreateAsync(VesselDto vesselDto)
+    {
+        var errorMessages = new List<string>();
+
+        ValidateVesselCreate(vesselDto, errorMessages);
+  
+        if (errorMessages.Any())
+        {
+            return (false, null, errorMessages);
+        }
+        try
         {
             Vessel vessel = _vesselMapper.ToDomain(vesselDto);
-            Vessel? existingVessel = await _vesselRepository.CheckVesselExist(vessel);
-            return await _vesselRepository.CreateUpdVessel(vessel, existingVessel)?? false;
-        }
-            return false;
-    }
+            Vessel? createdVessel = await _vesselRepository.AddVessel(vessel);
+            VesselDto? createdVesselDto = createdVessel != null ? _vesselMapper.ToDto(createdVessel) : null;
+            return (true, createdVesselDto, errorMessages);
 
-    public Boolean ValidateVessel(VesselDto vesselDto) {
-        if (vesselDto == null) {
-            return false;
         }
-        else
+        catch (Exception e)
         {
-            return true;
+            errorMessages.Add($"An error occurred while creating the vessel type: {e.Message}");
+            return (false, null, errorMessages);
+        } 
+    }
+
+    public async void ValidateVesselUpd(string vesselImo, VesselDto vesselDto, List<string> errorMessages)
+    {
+        Vessel? existing =  await _vesselRepository.QueriesVesselByImo(vesselImo);
+        if (existing == null)
+        {
+            errorMessages.Add("Not found");
+            return;
+        }
+
+        Vessel? nameOwner = await _vesselRepository.QueriesVesselByImo(vesselDto.IMO);
+        if (nameOwner != null && nameOwner.Id != existing.Id)
+        {
+            errorMessages.Add($"A vessel with the IMO '{vesselDto.IMO}' already exists.");
+        }
+
+        if (vesselDto.IMO != vesselImo)
+        {
+            Vessel? idOwner =  await _vesselRepository.QueriesVesselByName(vesselDto.IMO);
+            if (idOwner != null && idOwner.Id != existing.Id)
+            {
+                errorMessages.Add($"A vessel with the IMO '{vesselDto.IMO}' already exists.");
+            }
         }
     }
-    
 
+    public async void ValidateVesselCreate(VesselDto? vesselDto, List<string> errorMessages)
+    {
+        if (await _vesselRepository.QueriesVesselByName(vesselDto!.IMO ) != null)
+        {
+            errorMessages.Add($"A vessel with the name '{vesselDto.IMO}' already exists.");
+        }
 
+    }
 }

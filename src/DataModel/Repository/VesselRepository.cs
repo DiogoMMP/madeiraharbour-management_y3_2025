@@ -89,44 +89,45 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
     
 
 
-    //------------------------------------------------------------------------------------
-    // Create or Update Vessel  
-    public async Task<bool?> CreateUpdVessel(Vessel vessel, Vessel? existingVessel)
+//-----------------------------------------------------------------------------------
+        
+    //-----------------------------------------------------------------------------------
+
+    public async Task<Vessel?> AddVessel(Vessel vessel)
     {
         VesselModel vesselModel = _vesselMapper.ToDataModel(vessel);
-        VesselModel? existingVesselModel = _vesselMapper.ToDataModelNull(existingVessel);
-
-        if (existingVesselModel != null)
-        {
-            await UpdateVessel(existingVesselModel, vesselModel)!;
-            return ValidatePersist(vesselModel);
-        }
-        await AddVessel(vesselModel)!;
-        return ValidatePersist(vesselModel);
-    }
-    
-        
-    public async Task? AddVessel(VesselModel vesselModel)
-    {
-        _context.Set<VesselModel>().Add(vesselModel);
+        var vesselEntityEntry = _context.Set<VesselModel>().Add(vesselModel);
 
         await _context.SaveChangesAsync();
+
+        VesselModel savedModel = vesselEntityEntry.Entity;
+        Vessel? saved = _vesselMapper.ToDomain(savedModel);
+
+        return saved;
     }
 
-    public async Task? UpdateVessel(VesselModel updVesselModel, VesselModel vesselModel)
-    {
- 
-            _vesselMapper.UpdateDataModel(updVesselModel, vesselModel);
-            _context.Entry(updVesselModel).State = EntityState.Modified;
+    public async Task<Vessel?> UpdateVessel(Vessel vessel, List<string> errorMessages)
+    { 
+        VesselModel vesselModel = _vesselMapper.ToDataModel(vessel);
 
-            await _context.SaveChangesAsync();
-    }
-    
-    public Boolean ValidatePersist(VesselModel vesselModel)
-    {
-        return true;
-    }
-    
+        // procurar o existente pelo Name (como antes)
+        Vessel? existing = await QueriesVesselByName(vesselModel.VesselName);
 
+        if (existing == null)
+        {
+            errorMessages.Add("Not found");
+            return null;
+        }
+
+        VesselModel existingVesselModel = _vesselMapper.ToDataModel(existing);
+
+        // aplicar as alterações
+        _vesselMapper.UpdateDataModel(existingVesselModel, vesselModel);
+
+        _context.Entry(existingVesselModel).State = EntityState.Modified;
+        await _context.SaveChangesAsync();
+
+        return _vesselMapper.ToDomain(existingVesselModel);
+    }
 
 }

@@ -1,5 +1,7 @@
 ﻿using Domain.Model.Shared;
+using Domain.Model.VesselType;
 using Domain.Model.VesselType.Entities;
+using Domain.Model.VesselType.ValueObjects;
 
 namespace Domain.Factories;
 
@@ -18,7 +20,7 @@ public class VesselTypeFactory : IVesselTypeFactory
     /// <param name="maxBays"> Vessel Type Max Bays </param>
     /// <param name="maxTiers"> Vessel Type Max Tiers </param>
     /// <returns> New VesselType </returns>
-    public VesselType NewVesselType(Name vesselTypeName, Description description, Capacity capacity, Rows maxRows, Bays maxBays, Tiers maxTiers)
+    public VesselType NewVesselType(VesselTypeName vesselTypeName, Description description, Capacity capacity, Rows maxRows, Bays maxBays, Tiers maxTiers)
     {
         return new VesselType(vesselTypeName, description, capacity, maxRows, maxBays, maxTiers);
     }

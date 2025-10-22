@@ -18,9 +18,9 @@ public class Rows
     /// </param>
     public Rows(int value)
     {
-        if (value < 0)
+        if (value <= 0)
         {
-            throw new ArgumentException("Rows cannot be negative.");
+            throw new ArgumentException("Rows cannot be negative or null.");
         }
 
         Value = value;

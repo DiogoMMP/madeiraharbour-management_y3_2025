@@ -1,4 +1,6 @@
-﻿namespace Domain.Tests.Model.Dock.Entities;
+﻿using Domain.Model.VesselType.ValueObjects;
+
+namespace Domain.Tests.Model.Dock.Entities;
 
 using System;
 using System.Collections.Generic;
@@ -26,7 +28,7 @@ public class DockTest
         var depth = Depth.Create(12.345m);
         var maxDraft = MaxDraft.Create(10.5m);
 
-        var vt = new VesselTypeEntity(new Name("Panamax"), new Description("Standard vessel type"), new Capacity(1000), new Rows(10), new Bays(5), new Tiers(3));
+        var vt = new VesselTypeEntity(new VesselTypeName("Panamax"), new Description("Standard vessel type"), new Capacity(1000), new Rows(10), new Bays(5), new Tiers(3));
         var vesselTypes = new List<VesselTypeEntity> { vt };
 
         var dock = new DockEntity(dockId, dockName, location, length, depth, maxDraft, vesselTypes);
@@ -73,7 +75,7 @@ public class DockTest
     {
         var dock = CreateSampleDock();
 
-        var vt2 = new VesselTypeEntity(new Name("NeoPanamax"), new Description("Another type"), new Capacity(2000), new Rows(12), new Bays(6), new Tiers(4));
+        var vt2 = new VesselTypeEntity(new VesselTypeName("NeoPanamax"), new Description("Another type"), new Capacity(2000), new Rows(12), new Bays(6), new Tiers(4));
         var newList = new List<VesselTypeEntity> { vt2 };
 
         dock.UpdateVesselTypes(newList);
@@ -106,7 +108,7 @@ public class DockTest
         var depth = Depth.Create(8.5m);
         var maxDraft = MaxDraft.Create(7);
 
-        var vt = new VesselTypeEntity(new Name("Panamax"), 
+        var vt = new VesselTypeEntity(new VesselTypeName("Panamax"), 
             new Description("Standard vessel type"), 
             new Capacity(1000), 
             new Rows(10), 

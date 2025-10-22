@@ -2,6 +2,7 @@
 using Domain.Factories;
 using Domain.Model.Shared;
 using Domain.Model.VesselType.Entities;
+using Domain.Model.VesselType.ValueObjects;
 using VesselTypeDTO = DataModel.DTO.VesselTypeDTO;
 
 namespace DataModel.Mapper;
@@ -35,7 +36,7 @@ public class VesselTypeMapper
     {
         try
         {
-            Name vesselTypeName = new Name(vesselTypeModel.VesselTypeName);
+            VesselTypeName vesselTypeName = new VesselTypeName(vesselTypeModel.VesselTypeName);
             Description description = new Description(vesselTypeModel.Description);
             Capacity capacity = new Capacity(vesselTypeModel.Capacity);
             Rows maxRows = new Rows(vesselTypeModel.MaxRows);
@@ -59,7 +60,7 @@ public class VesselTypeMapper
     
     public VesselType ToDomain(VesselTypeDTO vesselTypeDto)
     {
-        Name vesselTypeName = new Name(vesselTypeDto.VesselTypeName);
+        VesselTypeName vesselTypeName = new VesselTypeName(vesselTypeDto.VesselTypeName);
         Description description = new Description(vesselTypeDto.Description);
         Capacity capacity = new Capacity(vesselTypeDto.Capacity);
         Rows maxRows = new Rows(vesselTypeDto.MaxRows);
@@ -128,7 +129,7 @@ public class VesselTypeMapper
         return vesselTypes.Select(v => ToDto(v!)).ToList();
     }
     
-    public Task UpdateDataModel(VesselTypeModel updVesselTypeModel, VesselTypeModel vesselTypeModel)
+    public VesselTypeModel UpdateDataModel(VesselTypeModel updVesselTypeModel, VesselTypeModel vesselTypeModel)
     {
         updVesselTypeModel.VesselTypeName = vesselTypeModel.VesselTypeName;
         updVesselTypeModel.Description = vesselTypeModel.Description;
@@ -137,7 +138,7 @@ public class VesselTypeMapper
         updVesselTypeModel.MaxBays = vesselTypeModel.MaxBays;
         updVesselTypeModel.MaxTiers = vesselTypeModel.MaxTiers;
         
-        return Task.CompletedTask;
+        return updVesselTypeModel;
     }
 
 }

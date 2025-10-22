@@ -11,10 +11,6 @@ public interface IVesselRepository : IGenericRepository<Vessel>
     Task<Vessel?> QueriesVesselByName(string vesselName);
 
     Task<Vessel?> QueriesVesselByOp(string vesselOperator);
-
-
-    Task<bool?> CreateUpdVessel(Vessel vessel, Vessel? existingVessel);
-
-    Task<Vessel?> CheckVesselExist(Vessel vessel);
-
+    Task<Vessel?> AddVessel(Vessel vessel);
+    Task<Vessel?> UpdateVessel(Vessel vessel, List<string> errorMessages);
 }
