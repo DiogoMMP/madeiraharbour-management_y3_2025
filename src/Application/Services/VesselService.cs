@@ -1,143 +1,162 @@
 ﻿using DataModel.Mapper;
+using DataModel.Repository;
+using Domain.Model.Dock.Entities;
+using Domain.Model.Dock.ValueObjects;
 using Domain.Model.Vessel.Entities;
+using Domain.Model.VesselType.Entities;
 using Domain.Repository;
 
 namespace Application.Services;
 
 using DataModel.DTO;
 
-
-
 public class VesselService {
 
     private readonly IVesselRepository _vesselRepository;
-    
     private readonly VesselMapper _vesselMapper;
+    private readonly VesselTypeRepository _vesselTypeRepository;
 
-    public VesselService(IVesselRepository vesselRepository, VesselMapper vesselMapper) {
+    /// <summary>
+    /// Initializes a new instance of the VesselService with repository and mapper dependencies.
+    /// </summary>
+    /// <param name="vesselRepository">Repository used to access vessel data.</param>
+    /// <param name="vesselMapper">Mapper used to convert between domain and DTO vessels.</param>
+    /// <param name="vesselTypeRepository">Repository used to access vessel type data.</param>
+    public VesselService(IVesselRepository vesselRepository, VesselMapper vesselMapper, VesselTypeRepository vesselTypeRepository) {
         _vesselRepository = vesselRepository;
         _vesselMapper = vesselMapper;
+        _vesselTypeRepository = vesselTypeRepository;
     }
 
-    
+    /// <summary>
+    /// Retrieves all vessels including vessel type information.
+    /// </summary>
+    /// <returns>A collection of VesselDto with vessel type details.</returns>
     public async Task<IEnumerable<VesselDto?>> GetAllVtAsync()
     {
         IEnumerable<Vessel> vessels = await _vesselRepository.GetAllVtList();
-
         IEnumerable<VesselDto?> vesselsDto = _vesselMapper.ToDtoList(vessels);
-
         return vesselsDto;
     }
-    
+
+    /// <summary>
+    /// Retrieves a vessel by its IMO identifier.
+    /// </summary>
+    /// <param name="imo">The unique IMO of the vessel.</param>
+    /// <returns>A VesselDto if found; otherwise null.</returns>
     public async Task<VesselDto?> GetVesselByImoAsync(string imo)
     {
         Vessel? vessel = await _vesselRepository.QueriesVesselByImo(imo);
+        if (vessel == null) return null;
+        return _vesselMapper.ToDto(vessel);
+    }
 
-        if (vessel == null)
-            return null;
+    /// <summary>
+    /// Returns all vessels of a specific type as DTOs.
+    /// </summary>
+    /// <param name="vesselTypeName">The name of the vessel type.</param>
+    /// <returns>List of VesselDto objects matching the type.</returns>
+    public async Task<IEnumerable<VesselDto>> GetVesselByTypeAsync(string vesselTypeName)
+    {
+        // Call the repository to get vessels by type
+        var vessels = await _vesselRepository.QueriesVesselsByType(vesselTypeName);
 
-        VesselDto vesselDto = _vesselMapper.ToDto(vessel);
-
-        return vesselDto;
+        // Map the domain objects to DTOs and return
+        return _vesselMapper.ToDtoList(vessels);
     }
     
+    /// <summary>
+    /// Retrieves a vessel by its name.
+    /// </summary>
+    /// <param name="imo">The name of the vessel.</param>
+    /// <returns>A VesselDto if found; otherwise null.</returns>
     public async Task<VesselDto?> GetVesselByNameAsync(string imo)
     {
         Vessel? vessel = await _vesselRepository.QueriesVesselByImo(imo);
-
-        if (vessel == null)
-            return null;
-
-        VesselDto vesselDto = _vesselMapper.ToDto(vessel);
-
-        return vesselDto;
+        if (vessel == null) return null;
+        return _vesselMapper.ToDto(vessel);
     }
-    
+
+    /// <summary>
+    /// Retrieves a vessel by its operator or other logical key.
+    /// </summary>
+    /// <param name="imo">The operator key of the vessel.</param>
+    /// <returns>A VesselDto if found; otherwise null.</returns>
     public async Task<VesselDto?> GetVesselByOpAsync(string imo)
     {
         Vessel? vessel = await _vesselRepository.QueriesVesselByImo(imo);
-
-        if (vessel == null)
-            return null;
-
-        VesselDto vesselDto = _vesselMapper.ToDto(vessel);
-
-        return vesselDto;
+        if (vessel == null) return null;
+        return _vesselMapper.ToDto(vessel);
     }
-    
-  public async Task<bool> UpdAsync(string vesselImo, VesselDto vesselDto, List<string> errorMessages)
+
+    /// <summary>
+    /// Updates an existing vessel with new DTO values.
+    /// </summary>
+    /// <param name="vesselImo">The current IMO of the vessel to update.</param>
+    /// <param name="vesselDto">DTO containing updated vessel information.</param>
+    /// <param name="errorMessages">List of errors encountered during validation or update.</param>
+    /// <returns>True if update succeeded; otherwise false.</returns>
+    public async Task<bool> UpdAsync(string vesselImo, VesselDto vesselDto, List<string> errorMessages)
     {
         ValidateVesselUpd(vesselImo, vesselDto, errorMessages);
-        
-        if (errorMessages.Any())
-            return false;
-        
-        // Update the domain object with DTO values
-        Vessel vessel = _vesselMapper.ToDomain(vesselDto);
-        Vessel? vesselUpd = (await _vesselRepository.UpdateVessel(vessel, errorMessages));
-        if (vesselUpd != null)
-        {
-            return false;
-        }
-        return true;
+        if (errorMessages.Any()) return false;
+
+        Vessel existing = (await _vesselRepository.QueriesVesselByImo(vesselImo))!;
+        Vessel vessel = _vesselMapper.UpdateToDomain(existing ,vesselDto);
+        Vessel? vesselUpd = (await _vesselRepository.UpdateVessel(vessel, existing, errorMessages));
+        return vesselUpd != null;
     }
 
+    /// <summary>
+    /// Creates a new vessel after validation.
+    /// </summary>
+    /// <param name="vesselDto">DTO containing vessel data to persist.</param>
+    /// <returns>Tuple with success flag, created VesselDto, and error messages if any.</returns>
     public async Task<(bool IsSuccess, VesselDto? VesselDTO, List<string> ErrorMessages)> CreateAsync(VesselDto vesselDto)
     {
         var errorMessages = new List<string>();
-
         ValidateVesselCreate(vesselDto, errorMessages);
-  
-        if (errorMessages.Any())
-        {
-            return (false, null, errorMessages);
-        }
+        if (errorMessages.Any()) return (false, null, errorMessages);
+
         try
         {
-            Vessel vessel = _vesselMapper.ToDomain(vesselDto);
+            VesselType vesselType = (await _vesselTypeRepository.QueriesVesselTypeByName(vesselDto.VesselTypeName))!;
+            Dock dock = (await _vesselRepository.QueriesDockById(new DockId(vesselDto.DockId)))!;
+            Vessel vessel = _vesselMapper.dtoToDomain(vesselDto, vesselType, dock);
             Vessel? createdVessel = await _vesselRepository.AddVessel(vessel);
             VesselDto? createdVesselDto = createdVessel != null ? _vesselMapper.ToDto(createdVessel) : null;
             return (true, createdVesselDto, errorMessages);
-
         }
         catch (Exception e)
         {
             errorMessages.Add($"An error occurred while creating the vessel type: {e.Message}");
             return (false, null, errorMessages);
-        } 
+        }
     }
 
+    /// <summary>
+    /// Validates a vessel update to ensure existence and uniqueness.
+    /// </summary>
+    /// <param name="vesselImo">The current IMO of the vessel to validate.</param>
+    /// <param name="vesselDto">DTO containing the updated values.</param>
+    /// <param name="errorMessages">List to collect validation errors.</param>
     public async void ValidateVesselUpd(string vesselImo, VesselDto vesselDto, List<string> errorMessages)
     {
-        Vessel? existing =  await _vesselRepository.QueriesVesselByImo(vesselImo);
-        if (existing == null)
-        {
-            errorMessages.Add("Not found");
-            return;
-        }
+        Vessel? existing = await _vesselRepository.QueriesVesselByImo(vesselImo);
+        if (existing == null) { errorMessages.Add("There is not a vessel with the IMO, "+ vesselImo +", to update"); return; }
 
         Vessel? nameOwner = await _vesselRepository.QueriesVesselByImo(vesselDto.IMO);
-        if (nameOwner != null && nameOwner.Id != existing.Id)
-        {
-            errorMessages.Add($"A vessel with the IMO '{vesselDto.IMO}' already exists.");
-        }
-
-        if (vesselDto.IMO != vesselImo)
-        {
-            Vessel? idOwner =  await _vesselRepository.QueriesVesselByName(vesselDto.IMO);
-            if (idOwner != null && idOwner.Id != existing.Id)
-            {
-                errorMessages.Add($"A vessel with the IMO '{vesselDto.IMO}' already exists.");
-            }
-        }
+        if (nameOwner != null && nameOwner.Id != existing.Id) errorMessages.Add($"You cannot change the IMO to '{vesselDto.IMO}'.");
+        
     }
 
+    /// <summary>
+    /// Validates a vessel creation to ensure uniqueness.
+    /// </summary>
+    /// <param name="vesselDto">DTO containing vessel data.</param>
+    /// <param name="errorMessages">List to collect validation errors.</param>
     public async void ValidateVesselCreate(VesselDto? vesselDto, List<string> errorMessages)
     {
-        if (await _vesselRepository.QueriesVesselByName(vesselDto!.IMO ) != null)
-        {
-            errorMessages.Add($"A vessel with the name '{vesselDto.IMO}' already exists.");
-        }
-
+        if (await _vesselRepository.QueriesVesselByName(vesselDto!.IMO) != null) errorMessages.Add($"A vessel with the name '{vesselDto.IMO}' already exists.");
     }
 }

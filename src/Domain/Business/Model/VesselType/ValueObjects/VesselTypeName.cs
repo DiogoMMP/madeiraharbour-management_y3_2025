@@ -29,30 +29,7 @@ public class VesselTypeName
             throw;
         }
     }
-
-
-    /// <summary>
-    /// Returns true if the provided string contains any digit characters.
-    /// </summary>
-    /// <param name="s">
-    /// the string to check
-    /// </param> 
-    /// <returns>
-    /// true if contains digits, false otherwise
-    /// </returns> 
-    public bool ContainsDigits(string s) => !string.IsNullOrEmpty(s) && s.Any(char.IsDigit);
     
-    /// <summary>
-    /// Returns true if the provided string contains at least two words.
-    /// </summary>
-    /// <param name="s">
-    /// the string to check
-    /// </param> 
-    /// <returns>
-    /// true if at least two words, false otherwise
-    /// </returns> 
-    public bool HasAtLeastTwoWords(string s) => !string.IsNullOrWhiteSpace(s) && s.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries).Length >= 2;
-
     /// <summary>
     /// Updates the value of the Name object after validating the new value.
     /// </summary>

@@ -1,4 +1,6 @@
-﻿using Domain.Model.Vessel.Entities;
+﻿using Domain.Model.Dock.Entities;
+using Domain.Model.Vessel.Entities;
+using Domain.Model.VesselType.Entities;
 
 namespace Domain.Factories;
 
@@ -19,9 +21,9 @@ public class VesselFactory : IVesselFactory
     /// <returns>
     /// A new instance of the Qualification class.
     /// </returns> 
-    public Vessel NewVessel(string imo, string name, int size)
+    public Vessel NewVessel(string imo, string name, int size, VesselType vesselType, Dock dockId)
     {
-        return new Vessel(imo, name, size);
+        return new Vessel(imo, name, size, vesselType, dockId);
     }
 
 
