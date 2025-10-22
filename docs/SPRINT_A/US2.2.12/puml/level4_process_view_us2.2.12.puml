@@ -1,0 +1,140 @@
+@startuml
+set separator none
+
+title Level 4 - Sequence Diagram for US 2.2.12 (Manage Physical Resources)
+
+participant "Backend Api" as BackendApi <<component>> <<container (C4)>>
+participant "PhysicalResourceController" as Controller <<component>> <<Routing>> <<controller>>
+participant "PhysicalResourceService" as Service <<component>> <<service>>
+participant "QualificationService" as qualificationService <<component>> <<service>>
+participant "PhysicalResourceRepository" as Repository <<component>> <<repository>>
+participant "PhysicalResource" as Resource <<component>> <<domain>>
+participant "PhysicalResourceDTO" as DTO <<component>> <<dto>>
+participant "PhysicalResourceModel" as Model <<component>> <<model>>
+participant "QualificationRepository" as qualificationRepository <<component>> <<repository>>
+participant "Qualification" as qualification <<component>> <<domain>>
+participant "QualificationModel" as qualificationModel <<component>> <<model>>
+participant "QualificationDto" as qualificationDto <<component>> <<dto>>
+database "Database" as DB <<component>> <<persistence>>
+
+' =====================================================================
+' === SCENARIO 1: Fetch qualifications or reference data (optional) ===
+' =====================================================================
+
+-> BackendApi: 1. GET request to retrieve reference data (qualifications or areas)
+activate BackendApi
+BackendApi -> Controller: 2. Routes GET /qualifications or /areas
+activate Controller
+Controller -> qualificationService: 3. getAllQualifications()
+activate qualificationService
+qualificationService -> qualificationRepository: 4. findAll()
+activate qualificationRepository
+qualificationRepository -> DB: 5. SELECT all qualifications
+activate DB
+DB --> qualificationRepository: 6. qualificationDataModels
+deactivate DB
+qualificationRepository -> qualificationModel: 7. mapToDomainEntities(dataModels)
+activate qualificationModel
+qualificationModel --> qualificationRepository: 8. qualificationEntities
+deactivate qualificationModel
+qualificationRepository --> qualificationService: 9. qualificationEntities
+deactivate qualificationRepository
+qualificationService -> qualificationDto: 10. mapToDto(qualificationEntities)
+activate qualificationDto
+qualificationDto --> qualificationService: 11. qualificationDtos
+deactivate qualificationDto
+qualificationService --> Controller: 12. qualifications
+deactivate qualificationService
+Controller --> BackendApi: 13. Returns qualification data
+deactivate Controller
+deactivate Controller
+<-- BackendApi: 14. Response(qualificationDtos)
+deactivate BackendApi
+
+
+' =====================================================================
+' === SCENARIO 2: Create or Update a Physical Resource ================
+' =====================================================================
+
+-> BackendApi: 15. Sends POST/PUT request with PhysicalResource data
+activate BackendApi
+BackendApi -> Controller: 16. POST /resources or PUT /resources/{id}
+activate Controller
+Controller -> Service: 17. createOrUpdatePhysicalResource(resourceDto)
+activate Service
+
+Service -> Service: 18. validatePhysicalResourceDto(resourceDto)
+activate Service
+deactivate Service
+
+Service -> Repository: 19. checkIfResourceExists(resourceDto)
+activate Repository
+Repository -> DB: 20. SELECT * FROM PhysicalResources WHERE id = resourceId
+activate DB
+DB --> Repository: 21. existingResourceModel/null
+deactivate DB
+Repository --> Service: 22. resourceEntity/null
+deactivate Repository
+
+Service -> Resource: 23. mapToDomain(resourceDto)
+activate Resource
+Resource --> Service: 24. resourceEntity
+deactivate Resource
+
+Service -> Repository: 25. savePhysicalResource(resourceEntity)
+activate Repository
+
+alt Create Resource
+  Repository -> Model: 26. mapToDataModel(resourceEntity)
+  activate Model
+  Model --> Repository: 27. resourceDataModel
+  deactivate Model
+
+  Repository -> DB: 28. INSERT INTO PhysicalResources(resourceDataModel)
+  activate DB
+  deactivate DB
+  Repository -> DB: 29. save()
+  activate DB
+  deactivate DB
+
+else Update Resource
+  Repository -> DB: 30. SELECT * FROM PhysicalResources WHERE id = resourceId
+  activate DB
+  DB --> Repository: 31. existingResourceDataModel
+  deactivate DB
+
+  Repository -> Model: 32. updateDataModel(existingResourceDataModel, resourceEntity)
+  activate Model
+  deactivate Model
+
+  Repository -> DB: 33. UPDATE PhysicalResources SET ...
+  activate DB
+  deactivate DB
+  Repository -> DB: 34. save()
+  activate DB
+  deactivate DB
+end
+
+Repository -> Resource: 35. mapToDomainEntity(resourceDataModel)
+activate Resource
+Resource --> Repository: 36. resourceEntity
+deactivate Resource
+
+Repository --> Service: 37. resourceEntity
+deactivate Repository
+
+alt Create Resource
+  Service -> DTO: 38. mapToDto(resourceEntity)
+  activate DTO
+  DTO --> Service: 39. resourceDto
+  deactivate DTO
+end
+
+Service --> Controller: 40. resourceEntity and successFlag(true/false)
+deactivate Service
+Controller --> BackendApi: 41. Returns response(success, resourceDto, errors)
+deactivate Controller
+<-- BackendApi: 42. Response(true, resourceDto, errors)
+deactivate BackendApi
+
+@enduml

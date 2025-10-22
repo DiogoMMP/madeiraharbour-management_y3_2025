@@ -1,0 +1,71 @@
+@startuml
+set separator none
+
+title Level 3 - Combined Sequence Diagram for US 2.2.12 (Manage Physical Resources)
+
+participant "Backend Api" as BackendApi <<component>> <<container (C4)>>
+participant "Controller" as Controller <<component>> <<Routing>> <<controller>>
+participant "Service" as Service <<component>> <<service>>
+participant "Repository" as Repository <<component>> <<repository>>
+database "Database" as DB <<component>> <<persistence>>
+
+' =====================================================================
+' === SCENARIO 1: Obtain Operational Areas or Qualifications ==========
+' =====================================================================
+
+-> BackendApi: 1. Requests data needed for creating/updating a physical resource (e.g., available areas or qualifications)
+
+activate BackendApi
+BackendApi -> Controller: 2. Sends GET request to obtain operational areas or qualifications
+activate Controller 
+Controller -> Controller: 3. Routes the request to the appropriate service
+activate Controller
+Controller -> Service: 4. Calls service to get available areas or qualifications
+activate Service
+Service -> Repository: 5. Requests the necessary data from the repository
+activate Repository
+Repository -> DB: 6. Queries the database for available areas/qualifications
+activate DB
+DB -> Repository: 7. Returns the corresponding data
+deactivate DB
+Repository -> Service: 8. Returns retrieved data to the service layer
+deactivate Repository
+Service -> Controller: 9. Returns data (areas, qualifications)
+deactivate Service
+Controller -> BackendApi: 10. Returns the data as a response
+deactivate Controller
+deactivate Controller
+<- BackendApi: 11. Provides data for the resource creation/update form
+deactivate BackendApi
+
+
+' =====================================================================
+' === SCENARIO 2: Create or Update Physical Resource ==================
+' =====================================================================
+
+-> BackendApi: 12. Sends request to create or update a physical resource
+
+activate BackendApi
+BackendApi -> Controller: 13. Sends POST/PUT request with resource data
+activate Controller 
+Controller -> Controller: 14. Routes the request to the appropriate service
+activate Controller
+Controller -> Service: 15. Calls createOrUpdatePhysicalResource(resourceDTO)
+activate Service
+Service -> Repository: 16. Sends the persistence request to the repository
+activate Repository
+Repository -> DB: 17. INSERT or UPDATE physical resource data
+activate DB
+DB -> Repository: 18. Returns confirmation or persisted resource data
+deactivate DB
+Repository -> Service: 19. Returns updated entity
+deactivate Repository
+Service -> Controller: 20. Returns DTO with confirmation
+deactivate Service
+Controller -> BackendApi: 21. Returns HTTP 200/201 response with confirmation
+deactivate Controller
+deactivate Controller
+<- BackendApi: 22. Confirms successful physical resource creation/update
+deactivate BackendApi
+
+@enduml

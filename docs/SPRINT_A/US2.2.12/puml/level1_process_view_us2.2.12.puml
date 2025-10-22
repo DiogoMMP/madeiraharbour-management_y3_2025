@@ -1,0 +1,16 @@
+@startuml
+set separator none
+
+actor "Logistics Operator" as User
+participant "System Apram" as System <<System>> <<System (C4)>>
+
+activate User
+User -> System: 1. Requests the creation/update
+activate System
+System -> User: 2. Displays the staff creation/update form
+deactivate System
+User -> System: 3. Fills out the form and submits it
+activate System
+System -> User: 4. Confirms the creation/update
+
+@enduml
