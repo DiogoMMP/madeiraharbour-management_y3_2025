@@ -1,4 +1,5 @@
-﻿using DataModel.Model;
+﻿using DataModel.DTO;
+using DataModel.Model;
 using Domain.Factories;
 using Domain.Model.Dock.Entities;
 using Domain.Model.Dock.ValueObjects;
@@ -89,7 +90,13 @@ public class DockMapper
     /// <returns> The corresponding DockDataModel. </returns>
     public DockDataModel ToDataModel(Dock dock)
     {
-        DockDataModel dockDataModel = new DockDataModel(dock);
+        List<VesselTypeModel> vesselTypeModels = new List<VesselTypeModel>();
+        foreach (var vesselType in dock.GetVesselTypes())
+        {
+            VesselTypeModel vesselTypeDataModel = _vesselTypeMapper.ToDataModel(vesselType);
+            vesselTypeModels.Add(vesselTypeDataModel);
+        }
+        DockDataModel dockDataModel = new DockDataModel(dock, vesselTypeModels);
 
         return dockDataModel;
     }
@@ -119,6 +126,88 @@ public class DockMapper
         dockDataModel.VesselTypes = vesselTypeModels;
         
         return true;
+    }
+    
+    /// <summary>
+    /// Convert single domain object to DTO
+    /// </summary>
+    public DockDTO ToDTO(Dock? dock)
+    {
+        if (dock == null) throw new ArgumentNullException(nameof(dock));
+        
+        List<string> vesselTypes = new List<string>();
+        foreach (var vesselType in dock.VesselTypes)
+        {
+            vesselTypes.Add(vesselType.GetVesselTypeName().Value);
+        }
+
+        DockDTO dockDto = new DockDTO(
+            dock.GetDockId().Value, 
+            dock.GetDockName().Value,
+            dock.GetLocation().Value,
+            dock.GetLength().Value,
+            dock.GetDepth().Value,
+            dock.GetMaxDraft().Value,
+            vesselTypes);
+
+        return dockDto;
+    }
+
+    /// <summary>
+    /// Convert list of domain objects to list of DTOs
+    /// </summary>
+    public IEnumerable<DockDTO> ToDTO(IEnumerable<Dock> docks)
+    {
+        List<DockDTO> docksDto = new List<DockDTO>();
+
+        foreach (Dock dock in docks)
+        {
+            DockDTO dockDto = ToDTO(dock);
+
+            docksDto.Add(dockDto);
+        }
+
+        return docksDto;
+    }
+    
+    /// <summary>
+    /// Update existing domain object with DTO values
+    /// </summary>
+    /// <param name="dock">The existing Dock entity to update</param>
+    /// <param name="dockDto">The DockDTO containing updated values</param>
+    /// <param name="vesselTypes">Optional list of VesselType entities to associate with the Dock</param>
+    /// <returns>The updated Dock entity</returns>
+    public Dock UpdateToDomain(Dock dock, DockDTO dockDto, IEnumerable<VesselType> vesselTypes)
+    {
+        if (dock == null) throw new ArgumentNullException(nameof(dock));
+        if (dockDto == null) throw new ArgumentNullException(nameof(dockDto));
+
+        dock.UpdateDockName(DockName.Create(dockDto.DockName));
+        dock.UpdateLocation(Location.Create(dockDto.Location));
+        dock.UpdateLength(Length.Create(dockDto.Length));
+        dock.UpdateDepth(Depth.Create(dockDto.Depth));
+        dock.UpdateMaxDraft(MaxDraft.Create(dockDto.MaxDraft));
+
+        var vesselTypesList = vesselTypes.ToList();
+        dock.UpdateVesselTypes(vesselTypesList);
+
+        return dock;
+
+    }
+
+    /// <summary>
+    /// Converts a DockDTO and VesselTypes directly to a Dock domain entity.
+    /// </summary>
+    public Dock ToDomain(DockDTO dockDto, List<VesselType> vesselTypes)
+    {
+        var dockId = DockId.Create(dockDto.DockId);
+        var dockName = DockName.Create(dockDto.DockName);
+        var location = Location.Create(dockDto.Location);
+        var length = Length.Create(dockDto.Length);
+        var depth = Depth.Create(dockDto.Depth);
+        var maxDraft = MaxDraft.Create(dockDto.MaxDraft);
+        var dock = _dockFactory.NewDock(dockId, dockName, location, length, depth, maxDraft, vesselTypes);
+        return dock;
     }
 
 }
