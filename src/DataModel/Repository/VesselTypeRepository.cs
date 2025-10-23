@@ -108,21 +108,15 @@ public class VesselTypeRepository : GenericRepository<VesselType>, IVesselTypeRe
         VesselTypeModel incomingModel = _vesselTypeMapper.ToDataModel(vesselType);
 
         // Find existing model by the provided original name (so renames are handled)
-        VesselTypeModel? existingModel = await _context.Set<VesselTypeModel>()
-            .FirstOrDefaultAsync(c => c.VesselTypeName == originalName);
-
-        if (existingModel == null)
-        {
-            errorMessages.Add("Not found");
-            return null;
-        }
+        VesselType? existingVt = await QueriesVesselTypeByName(originalName);
+        VesselTypeModel existingVtModel = _vesselTypeMapper.ToDataModel(existingVt!);
 
         // Apply updates from incoming model to the tracked existing model
-        _vesselTypeMapper.UpdateDataModel(existingModel, incomingModel);
+        _vesselTypeMapper.UpdateDataModel(existingVtModel, incomingModel);
 
-        _context.Set<VesselTypeModel>().Update(existingModel);
+        _context.Set<VesselTypeModel>().Update(existingVtModel);
         await _context.SaveChangesAsync();
 
-        return _vesselTypeMapper.ToDomain(existingModel);
+        return _vesselTypeMapper.ToDomain(existingVtModel);
     }
 }
