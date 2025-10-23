@@ -70,7 +70,7 @@ Controller -> Service: 28. route()
 activate Service
 Service --> Controller: service
 deactivate Service
-Controller -> Service: 29. createUpdAsync(vesselTypeDTO)
+Controller -> Service: 29. createAsync(vesselTypeDTO)/\nupdateAsync(vesselTypeName, vesselTypeDto, errorMessages)
 activate Service
 Service -> Service: 30. validateVesselType(vesselTypeDTO)
 activate Service
@@ -80,23 +80,12 @@ Service -> VT : 32. toDomain(vesselTypeDTO)
 activate VT
 VT --> Service : 33. vesselType
 deactivate VT
-Service --> Repository : 34. checkVesselTypeExist(vesselType)
+
+Service -> Repository: 42. createVesselModel(vesselType)/ \n updateVesselModel(vesselType, vesselTypeName, errorMessages)
 activate Repository
-Repository -> VM : 35. toDataModel(vesselType)
-activate VM
-VM --> Repository : 36. vesselTypeModel
-deactivate VM
-Repository -> DB : 37. queriesVesselTypeByIMO(vesselTypeModel.imo)
-activate DB
-DB --> Repository : 38. existingVesselTypeModel
-deactivate DB
-Repository -> VT : 39. toDomain(vesselTypeModel)
-activate VT
-VT --> Repository : 40. existingVesselType
-deactivate VT
-Repository --> Service : 41. existingVesselType
-deactivate Repository
-Service -> Repository: 42. createUpdVesselModel(vesselType, existingVesselType)
+
+alt Update Vessel
+Repository -> Repository: 47. updateVesselType(existingVesselTypeModel, vesselTypeModel)
 activate Repository
 Repository -> VM : 43. toDataModel(vesselType)
 activate VM
@@ -106,10 +95,6 @@ Repository -> VM : 45. toDataModel(existingVesselType)
 activate VM
 VM --> Repository : 46. existingVesselTypeModel
 deactivate VM
-
-alt (existingVesselTypeModel != null) = Update Vessel
-Repository -> Repository: 47. updateVesselType(existingVesselTypeModel, vesselTypeModel)
-activate Repository
 Repository -> VM: 48. updateDataModel(vesselTypeModel)
 activate VM
 VM --> Repository:
@@ -118,12 +103,20 @@ Repository -> DB: 49. save()
 activate DB
 DB --> Repository:
 deactivate DB
-Repository --> Repository:
+Repository -> VT : 53. toDomain(vesselTypeUpdModel)
+activate VT
+VT --> Repository : 54. vesselTypeUpd
+deactivate VT
+Repository --> Repository: vesselTypeUpd
 deactivate Repository
 
-else (existingVesselTypeModel = null) -> Create Vessel
+else Create Vessel
 Repository -> Repository: 50. addVesselType(vesselTypeModel)
 activate Repository
+Repository -> VM : 43. toDataModel(vesselType)
+activate VM
+VM --> Repository : 44. vesselTypeModel
+deactivate VM
 Repository -> DB: 51. set(vesselTypeModel)
 activate DB
 DB --> Repository:
@@ -132,16 +125,20 @@ Repository -> DB: 52. save()
 activate DB
 DB --> Repository:
 deactivate DB
-Repository --> Repository:
+Repository -> VT : 53. toDomain(vesselTypeCreatedModel)
+activate VT
+VT --> Repository : 54. vesselTypeCreated
+deactivate VT
+Repository --> Repository: vesselTypeCreated
 deactivate Repository
 end
 
-Repository -> DB: 53. validatePersist(vesselTypeModel)
-activate DB
-DB --> Repository : 54. true
-deactivate DB
-Repository --> Service: 55. true
+Repository --> Service: 55. vesselType
 deactivate Repository
+Service -> Service : validateVesselType(vesselType)
+activate Service
+Service --> Service : true
+deactivate Service
 Service --> Controller: 56. true
 deactivate Service
 Controller --> UI: 57. true
