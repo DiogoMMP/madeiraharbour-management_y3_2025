@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env bash
+#!/usr/bin/env bash
 #
 # run-api.sh - POSIX/Bash startup script equivalent of run-api.bat
 # Usage:
@@ -12,10 +12,6 @@
 # If you are editing this file on Windows, use an editor that supports Unix line endings (e.g., VS Code, Notepad++).
 # You can convert it using: sed -i 's/\r$//' run-api-corrected.sh
 
-# Trust development HTTPS certificates
-# For WSL/Linux, dotnet dev-certs https --trust might require browser-specific steps or not integrate fully.
-# If issues persist, consider manually importing the certificate into your browser\'s trust store.
-dotnet dev-certs https --trust || true # Allow this command to fail without stopping the script
 
 SKIP_DB=0
 if [ "${1:-}" = "--skip-db" ]; then
@@ -27,7 +23,6 @@ cd "$ROOT_DIR"
 
 echo "================================"
 echo "LEI SEM5 PI - Startup Script (sh)"
-
 echo "================================"
 
 echo "Checking for required tools: docker and dotnet"
@@ -128,18 +123,41 @@ if ! dotnet build "$PROJECT_PATH"; then
 fi
 
 # Start the API in a new terminal window
-echo "Starting the API (HTTPS launch profile) in a new terminal window..."
-# Use a common terminal emulator to open a new window.
-# The \'exec bash\' ensures the new terminal stays open after the dotnet process exits.
-# If none of these are found, a warning will be printed.
-(xterm -e "dotnet run --no-build --project \"$PROJECT_PATH\" --launch-profile https; exec bash" &) || \
-(gnome-terminal -- bash -c "dotnet run --no-build --project \"$PROJECT_PATH\" --launch-profile https; exec bash" &) || \
-(konsole --noclose -e "dotnet run --no-build --project \"$PROJECT_PATH\" --launch-profile https; exec bash" &) || \
-(echo "[WARN] No suitable terminal emulator found to open new window. API might not start.")
+echo "Starting the API (HTTPS launch profile)..."
+
+# Explicit urls to make HTTP available as a fallback (helps when dev certs are not trusted)
+URL_ARGS="http://localhost:5137;https://localhost:7166"
+
+TERMINAL_STARTED=0
+
+# Try common Linux terminal emulators, then fallback to background nohup
+if command -v x-terminal-emulator >/dev/null 2>&1; then
+  x-terminal-emulator -e bash -lc "dotnet run --no-build --project \"$PROJECT_PATH\" --launch-profile https --urls \"$URL_ARGS\"; exec bash" &
+  TERMINAL_STARTED=1
+elif command -v gnome-terminal >/dev/null 2>&1; then
+  gnome-terminal -- bash -c "dotnet run --no-build --project \"$PROJECT_PATH\" --launch-profile https --urls \"$URL_ARGS\"; exec bash" &
+  TERMINAL_STARTED=1
+elif command -v konsole >/dev/null 2>&1; then
+  konsole --noclose -e "dotnet run --no-build --project \"$PROJECT_PATH\" --launch-profile https --urls \"$URL_ARGS\"; exec bash" &
+  TERMINAL_STARTED=1
+elif command -v xterm >/dev/null 2>&1; then
+  xterm -e "dotnet run --no-build --project \"$PROJECT_PATH\" --launch-profile https --urls \"$URL_ARGS\"; exec bash" &
+  TERMINAL_STARTED=1
+else
+  echo "[WARN] No graphical terminal emulator found. Running dotnet run in background (nohup)..."
+  nohup dotnet run --no-build --project "$PROJECT_PATH" --launch-profile https --urls "$URL_ARGS" >/dev/null 2>&1 &
+  PID=$!
+  echo "[INFO] Started dotnet in background with PID=${PID}"
+  TERMINAL_STARTED=1
+fi
+
+if [ "$TERMINAL_STARTED" -eq 0 ]; then
+  echo "[WARN] API may not have been started. Please run: dotnet run --no-build --project \"$PROJECT_PATH\" --launch-profile https --urls \"$URL_ARGS\""
+fi
 
 # Display clickable links in the console
 echo ""
-echo "The API has been started. Please access the following links:"
+echo "The API has been started (if a process was launched). Please access the following links:"
 echo "https://localhost:7166/swagger"
 echo "http://localhost:5137/swagger"
 echo ""
@@ -147,4 +165,5 @@ echo ""
 echo "[OK] Done."
 
 # Keep the main script window open until manually closed
-read -p "read -p ‘Press Enter to exit...’"
+# Use a plain ASCII prompt and standard read flags to avoid smart-quote issues
+read -r -p "Press Enter to exit..." _
