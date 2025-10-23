@@ -79,7 +79,7 @@ public class Qualification
     /// <returns>
     /// Returns the string representation of the QualificationId.
     /// </returns> 
-    public string GetQualificationId()
+    public string? GetQualificationId()
     {
         return _qualificationId!.ToString();
     }
@@ -89,7 +89,7 @@ public class Qualification
     /// <returns>
     /// Returns the string representation of the QualificationName.
     /// </returns> 
-    public string GetQualificationName()
+    public string? GetQualificationName()
     {
         return _qualificationName!.ToString();
     }
