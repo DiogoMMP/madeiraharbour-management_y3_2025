@@ -90,9 +90,8 @@ public class VesselTypeName
         if (string.IsNullOrWhiteSpace(candidate))
             throw new ArgumentException("Name cannot be null or empty.", nameof(candidate));
 
-        // Formato obrigatório: VT + 5 dígitos entre 1 e 9
-        if (!System.Text.RegularExpressions.Regex.IsMatch(candidate, @"^VT[0-9]{5}$"))
-            throw new ArgumentException("Name must follow format VTXXXXX where X is 0-9.", nameof(candidate));
+        if (ContainsDigits(candidate))
+            throw new ArgumentException("Name cannot contain digits.", nameof(candidate));
 
         return true;
     }
