@@ -45,7 +45,8 @@ public class VesselTypeControllerTest : IClassFixture<CustomFactory>
     {
         var client = _factory.CreateClient();
 
-        var vesselType = new VesselTypeDTO("VT12345", "desc", 1000, 10, 10, 10);
+        // Use a valid vessel type name: no digits and at least two words
+        var vesselType = new VesselTypeDTO("Bulk Carrier", "desc", 1000, 10, 10, 10);
 
         // Act
         var resp = await client.PostAsJsonAsync("/api/VesselType/Create_VesselType", vesselType);
@@ -62,10 +63,10 @@ public class VesselTypeControllerTest : IClassFixture<CustomFactory>
     {
         var client = _factory.CreateClient();
 
-        var vesselType = new VesselTypeDTO("VT54321", "desc", 8, 2, 2, 2);
+        var vesselType = new VesselTypeDTO("General Cargo", "desc", 8, 2, 2, 2);
         await client.PostAsJsonAsync("/api/VesselType/Create_VesselType", vesselType);
 
-        var resp = await client.GetAsync($"/api/VesselType/Get_VesselType_With_Name/{vesselType.VesselTypeName}");
+        var resp = await client.GetAsync($"/api/VesselType/Get_VesselType_With_Name/{Uri.EscapeDataString(vesselType.VesselTypeName)}");
 
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
         var result = await resp.Content.ReadFromJsonAsync<VesselTypeDTO>();
@@ -81,7 +82,7 @@ public class VesselTypeControllerTest : IClassFixture<CustomFactory>
     {
         var client = _factory.CreateClient();
 
-        var vesselType = new VesselTypeDTO("VT99999", "unique-desc-xyz", 27, 3, 3, 3);
+        var vesselType = new VesselTypeDTO("Oil Tanker", "unique-desc-xyz", 27, 3, 3, 3);
         await client.PostAsJsonAsync("/api/VesselType/Create_VesselType", vesselType);
 
         var resp = await client.GetAsync($"/api/VesselType/VesselType_With_Description/{Uri.EscapeDataString(vesselType.Description)}");
@@ -96,11 +97,11 @@ public class VesselTypeControllerTest : IClassFixture<CustomFactory>
     {
         var client = _factory.CreateClient();
 
-        var vesselType = new VesselTypeDTO("VT22222", "desc", 8, 2, 2, 2);
+        var vesselType = new VesselTypeDTO("Chemical Tanker", "desc", 8, 2, 2, 2);
         await client.PostAsJsonAsync("/api/VesselType/Create_VesselType", vesselType);
 
-        var updated = new VesselTypeDTO("VT22222", "new-desc", 8, 2, 2, 2);
-        var resp = await client.PutAsJsonAsync($"/api/VesselType/Update_VesselType/{vesselType.VesselTypeName}", updated);
+        var updated = new VesselTypeDTO("Chemical Tanker", "new-desc", 8, 2, 2, 2);
+        var resp = await client.PutAsJsonAsync($"/api/VesselType/Update_VesselType/{Uri.EscapeDataString(vesselType.VesselTypeName)}", updated);
 
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
         var updatedDto = await resp.Content.ReadFromJsonAsync<VesselTypeDTO>();
@@ -117,8 +118,8 @@ public class VesselTypeControllerTest : IClassFixture<CustomFactory>
     {
         var client = _factory.CreateClient();
 
-        var vt1 = new VesselTypeDTO("VT10000", "d1", 1, 1, 1, 1);
-        var vt2 = new VesselTypeDTO("VT10001", "d2", 1, 1, 1, 1);
+        var vt1 = new VesselTypeDTO("Reefer Vessel", "d1", 1, 1, 1, 1);
+        var vt2 = new VesselTypeDTO("Container Ship", "d2", 1, 1, 1, 1);
         await client.PostAsJsonAsync("/api/VesselType/Create_VesselType", vt1);
         await client.PostAsJsonAsync("/api/VesselType/Create_VesselType", vt2);
 

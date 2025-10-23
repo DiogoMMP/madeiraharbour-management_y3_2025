@@ -17,7 +17,7 @@ public class VesselTypeNameTest
     public void Constructor_WithValidValue_SetsValue()
     {
         // Arrange
-        var value = "VT12345";
+        var value = "Bulk Carrier";
 
         // Act
         var name = new VesselTypeName(value);
@@ -43,9 +43,10 @@ public class VesselTypeNameTest
     [Fact]
     public void Constructor_WithInvalidFormat_ThrowsArgumentException()
     {
-        Assert.Throws<ArgumentException>(() => new VesselTypeName("VT1234")); // too short
-        Assert.Throws<ArgumentException>(() => new VesselTypeName("ABC12345")); // wrong prefix
-        Assert.Throws<ArgumentException>(() => new VesselTypeName("VT12A45")); // contains letter in digits
+        // Names containing digits are considered invalid per new rules
+        Assert.Throws<ArgumentException>(() => new VesselTypeName("Type1"));
+        Assert.Throws<ArgumentException>(() => new VesselTypeName("12345"));
+        Assert.Throws<ArgumentException>(() => new VesselTypeName("Name9Name"));
     }
 
     /// <summary>
@@ -54,11 +55,11 @@ public class VesselTypeNameTest
     [Fact]
     public void Update_WithValidValue_ChangesValue()
     {
-        var name = new VesselTypeName("VT00001");
+        var name = new VesselTypeName("General Cargo");
 
-        name.Update("VT99999");
+        name.Update("Bulk Carrier");
 
-        Assert.Equal("VT99999", name.Value);
+        Assert.Equal("Bulk Carrier", name.Value);
     }
 
     /// <summary>
@@ -67,10 +68,10 @@ public class VesselTypeNameTest
     [Fact]
     public void Update_WithInvalidValue_ThrowsAndDoesNotChange()
     {
-        var name = new VesselTypeName("VT00001");
+        var name = new VesselTypeName("General Cargo");
 
-        Assert.Throws<ArgumentException>(() => name.Update("invalid"));
-        Assert.Equal("VT00001", name.Value);
+        Assert.Throws<ArgumentException>(() => name.Update("Invalid1"));
+        Assert.Equal("General Cargo", name.Value);
     }
 
     /// <summary>
@@ -79,7 +80,7 @@ public class VesselTypeNameTest
     [Fact]
     public void ContainsDigits_ReturnsExpected()
     {
-        var name = new VesselTypeName("VT11111");
+        var name = new VesselTypeName("General Cargo");
 
         Assert.True(name.ContainsDigits("abc1"));
         Assert.False(name.ContainsDigits("abcdef"));
@@ -91,7 +92,7 @@ public class VesselTypeNameTest
     [Fact]
     public void HasAtLeastTwoWords_ReturnsExpected()
     {
-        var name = new VesselTypeName("VT11111");
+        var name = new VesselTypeName("General Cargo");
 
         Assert.True(name.HasAtLeastTwoWords("hello world"));
         Assert.False(name.HasAtLeastTwoWords("singleword"));

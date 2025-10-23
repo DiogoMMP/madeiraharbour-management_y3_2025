@@ -46,12 +46,12 @@ public class DockControllerTest : IClassFixture<CustomFactory>
         var client = _factory.CreateClient();
 
         // Arrange - create a valid VesselType first
-        var vesselType = new VesselTypeDTO("VT12345", "desc", 1000, 10, 10, 10);
+        var vesselType = new VesselTypeDTO("Panamax", "desc", 1000, 10, 10, 10);
         var vtResp = await client.PostAsJsonAsync("/api/VesselType/Create_VesselType", vesselType);
         Assert.True(vtResp.IsSuccessStatusCode, $"VesselType creation failed: {await vtResp.Content.ReadAsStringAsync()}");
 
         var dto = new DockDTO("D00001", "Initial Dock", "SomeLocation", 100.0m, 20.0m,
-            10.0m, new List<string> { "VT12345" });
+            10.0m, new List<string> { "Panamax" });
 
         // Act
         var resp = await client.PostAsJsonAsync("/api/Dock", dto);
@@ -68,7 +68,7 @@ public class DockControllerTest : IClassFixture<CustomFactory>
         var client = _factory.CreateClient();
 
         var dto = new DockDTO("D00001", "Initial Dock", "SomeLocation", 100.0m, 20.0m,
-            10.0m, new List<string> { "VT12345" });
+            10.0m, new List<string> { "Panamax" });
         await client.PostAsJsonAsync("/api/Dock", dto);
 
         var resp = await client.GetAsync("/api/Dock/D00001");
@@ -93,7 +93,7 @@ public class DockControllerTest : IClassFixture<CustomFactory>
         var client = _factory.CreateClient();
 
         var dto = new DockDTO("D00001", "Initial Dock", "SomeLocation", 100.0m, 20.0m,
-            10.0m, new List<string> { "VT12345" });
+            10.0m, new List<string> { "Panamax" });
         await client.PostAsJsonAsync("/api/Dock", dto);
 
         var resp = await client.GetAsync("/api/Dock/name/Initial%20Dock");
@@ -108,13 +108,13 @@ public class DockControllerTest : IClassFixture<CustomFactory>
     {
         var client = _factory.CreateClient();
 
-        var vesselType = new VesselTypeDTO("VT12345", "desc", 1000, 10, 10, 10);
+        var vesselType = new VesselTypeDTO("Panamax", "desc", 1000, 10, 10, 10);
         await client.PostAsJsonAsync("/api/VesselType/Create_VesselType", vesselType);
         
-        var dto = new DockDTO("D00003", "Old Dock", "Loc", 100, 20, 10, new List<string> { "VT12345" });
+        var dto = new DockDTO("D00003", "Old Dock", "Loc", 100, 20, 10, new List<string> { "Panamax" });
         await client.PostAsJsonAsync("/api/Dock", dto);
 
-        var updated = new DockDTO("D00003", "New Dock", "Loc", 120, 25, 11, new List<string> { "VT12345" });
+        var updated = new DockDTO("D00003", "New Dock", "Loc", 120, 25, 11, new List<string> { "Panamax" });
         var resp = await client.PutAsJsonAsync("/api/Dock/update/D00003", updated);
 
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
