@@ -1,12 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 // Npgsql provider extensions are brought in via package reference; no additional using is required here.
 using DataModel.Repository;
-using Microsoft.Extensions.Configuration;
 using Domain.Factories; // for IQualificationFactory / QualificationFactory
 using DataModel.Mapper;  // for QualificationMapper
 using Domain.Repository; // for IQualificationRepository
 using Application.Services; // for QualificationService
-using System.Linq;
 using Microsoft.AspNetCore.Mvc.Formatters;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -100,6 +98,12 @@ builder.Services.AddScoped<IVesselTypeFactory, VesselTypeFactory>();
 builder.Services.AddScoped<VesselTypeMapper>();
 builder.Services.AddScoped<IVesselTypeRepository, VesselTypeRepository>();
 builder.Services.AddScoped<VesselTypeService>();
+
+// Vessel domain services and repositories
+builder.Services.AddScoped<IVesselFactory, VesselFactory>();
+builder.Services.AddScoped<VesselMapper>();
+builder.Services.AddScoped<IVesselRepository, VesselRepository>();
+builder.Services.AddScoped<VesselService>();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();

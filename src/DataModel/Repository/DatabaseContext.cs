@@ -20,10 +20,10 @@ public class DatabaseContext : DbContext
     /// </summary>
     /// <param name="options">
     /// List of DbContextOptions
-    /// </param> 
+    /// </param>
     /// <param name="configuration">
     /// Optional IConfiguration for connection string fallback
-    /// </param> 
+    /// </param>
     public DatabaseContext(DbContextOptions<DatabaseContext> options, IConfiguration? configuration = null)
         : base(options)
     {
@@ -42,11 +42,22 @@ public class DatabaseContext : DbContext
     public virtual DbSet<DockDataModel> Docks { get; set; } = null!;
 
     /// <summary>
+    /// The Vessels table
+    /// </summary>
+    public virtual DbSet<VesselModel> Vessels { get; set; } = null!;
+
+    /// <summary>
+    /// The VesselTypes table
+    /// </summary>
+    public virtual DbSet<VesselTypeModel> VesselTypes { get; set; } = null!;
+
+
+    /// <summary>
     /// Fallback configuration if not already configured (e.g., design-time tools).
     /// </summary>
     /// <param name="optionsBuilder">
     /// The DbContextOptionsBuilder
-    /// </param> 
+    /// </param>
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
         if (!optionsBuilder.IsConfigured && _configuration != null)
@@ -62,7 +73,7 @@ public class DatabaseContext : DbContext
     /// </summary>
     /// <param name="modelBuilder">
     /// The ModelBuilder
-    /// </param> 
+    /// </param>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ConfigureVesselTypeEntity(modelBuilder);
@@ -76,7 +87,7 @@ public class DatabaseContext : DbContext
 
         // Add any additional mapping here
     }
-    
+
     private void ConfigureQualificationEntity(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<QualificationDataModel>(b =>
@@ -86,7 +97,7 @@ public class DatabaseContext : DbContext
             b.ToTable("qualifications");
         });
     }
-    
+
     private void ConfigureDockEntity(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<DockDataModel>(b =>
@@ -94,14 +105,14 @@ public class DatabaseContext : DbContext
             b.HasKey(e => e.Id);
             b.Property(e => e.Id).ValueGeneratedOnAdd();
             b.ToTable("docks");
-            
-            
+
+
             // Many-to-Many Configuration
             b.HasMany(e => e.VesselTypes)
                 .WithMany()
                 .UsingEntity(j => j.ToTable("dock_vesseltypes"));
         });
-        
+
         modelBuilder.Owned<DockId>();
         modelBuilder.Owned<DockName>();
         modelBuilder.Owned<Length>();
@@ -109,35 +120,46 @@ public class DatabaseContext : DbContext
         modelBuilder.Owned <MaxDraft>();
         modelBuilder.Owned<Location>();
     }
-    
+
     private void ConfigureVesselEntity(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<VesselModel>(b =>
         {
             b.HasKey(e => e.Id);
             b.Property(e => e.Id).ValueGeneratedOnAdd();
-            b.ToTable("vessel");
+            b.ToTable("Vessel");
+
+
+            // One-to-One Configuration
+            b.HasOne(e => e.VesselType)
+                .WithOne()
+                .HasForeignKey<VesselModel>(e => e.VesselType);
+
+            // One-to-One Configuration
+            b.HasOne(e => e.Dock)
+                .WithOne()
+                .HasForeignKey<VesselModel>(e => e.Dock);
         });
 
-        modelBuilder.Owned<VesselName>();
         modelBuilder.Owned<IMO>();
+        modelBuilder.Owned<VesselName>();
         modelBuilder.Owned<Size>();
     }
-    
+
     private void ConfigureVesselTypeEntity(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<VesselTypeModel>(b =>
         {
             b.HasKey(e => e.Id);
             b.Property(e => e.Id).ValueGeneratedOnAdd();
-            b.ToTable("vesseltype");
+            b.ToTable("VesselType");
         });
-        
+
         modelBuilder.Owned<VesselTypeName>();
         modelBuilder.Owned<Description>();
         modelBuilder.Owned<Capacity>();
         modelBuilder.Owned<Rows>();
-        modelBuilder.Owned<Bays>();
+        modelBuilder.Owned <Bays>();
         modelBuilder.Owned<Tiers>();
     }
 }

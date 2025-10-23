@@ -14,18 +14,15 @@ public class VesselService {
 
     private readonly IVesselRepository _vesselRepository;
     private readonly VesselMapper _vesselMapper;
-    private readonly VesselTypeRepository _vesselTypeRepository;
 
     /// <summary>
     /// Initializes a new instance of the VesselService with repository and mapper dependencies.
     /// </summary>
     /// <param name="vesselRepository">Repository used to access vessel data.</param>
     /// <param name="vesselMapper">Mapper used to convert between domain and DTO vessels.</param>
-    /// <param name="vesselTypeRepository">Repository used to access vessel type data.</param>
-    public VesselService(IVesselRepository vesselRepository, VesselMapper vesselMapper, VesselTypeRepository vesselTypeRepository) {
+    public VesselService(IVesselRepository vesselRepository, VesselMapper vesselMapper) {
         _vesselRepository = vesselRepository;
         _vesselMapper = vesselMapper;
-        _vesselTypeRepository = vesselTypeRepository;
     }
 
     /// <summary>
@@ -120,7 +117,7 @@ public class VesselService {
 
         try
         {
-            VesselType vesselType = (await _vesselTypeRepository.QueriesVesselTypeByName(vesselDto.VesselTypeName))!;
+            VesselType vesselType = (await _vesselRepository.QueriesVesselTypeByName(vesselDto.VesselTypeName))!;
             Dock dock = (await _vesselRepository.QueriesDockById(new DockId(vesselDto.DockId)))!;
             Vessel vessel = _vesselMapper.dtoToDomain(vesselDto, vesselType, dock);
             Vessel? createdVessel = await _vesselRepository.AddVessel(vessel);
