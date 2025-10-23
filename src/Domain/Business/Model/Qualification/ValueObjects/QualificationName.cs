@@ -8,7 +8,7 @@ public class QualificationName
     /// <summary>
     /// The string value of the QualificationName object.
     /// </summary>
-    public string? Value { get; private set; }
+    public string Value { get; private set; }
 
     /// <summary>
     /// Constructor that initializes the QualificationName object with the provided value after validation.
@@ -18,15 +18,8 @@ public class QualificationName
     /// </param> 
     public QualificationName(string value)
     {
-        try
-        {
-            IsValid(value);
-            Value = value;
-        }
-        catch (ArgumentException ex)
-        {
-            Console.WriteLine($"Invalid Name: {ex.Message}");
-        }
+        IsValid(value);
+        Value = value;
     }
 
 
@@ -60,15 +53,8 @@ public class QualificationName
     /// </param> 
     public void Update(string newValue)
     {
-        try
-        {
-            IsValid(newValue);
-            Value = newValue;
-        }
-        catch (ArgumentException ex)
-        {
-            Console.WriteLine($"Invalid Name: {ex.Message}");
-        }
+        IsValid(newValue);
+        Value = newValue;
     }
 
     /// <summary>
@@ -102,5 +88,5 @@ public class QualificationName
     /// <returns>
     /// the string value
     /// </returns> 
-    public override string? ToString() => Value;
+    public override string ToString() => Value;
 }

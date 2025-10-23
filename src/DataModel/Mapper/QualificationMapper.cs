@@ -40,9 +40,19 @@ public class QualificationMapper
     /// </returns> 
     public Qualification? ToDomain(QualificationDataModel qualDm)
     {
+
+        // Defensive sanity checks to avoid passing null/empty strings to the factory
+        var id = qualDm.QualificationId;
+        var name = qualDm.QualificationName;
+        if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(name))
+        {
+            Console.WriteLine($"QualificationMapper.ToDomain: missing id or name for QualificationDataModel (Id={qualDm.Id}). Skipping.");
+            return null;
+        }
+
         try
         {
-            Qualification qualDomain = _qualificationFactory.NewQualification(qualDm.QualificationId, qualDm.QualificationName);
+            Qualification qualDomain = _qualificationFactory.NewQualification(id, name);
 
             qualDomain.Id = qualDm.Id;
 
@@ -119,8 +129,11 @@ public class QualificationMapper
     /// </returns> 
     public bool UpdateDataModel(QualificationDataModel qualificationDataModel, Qualification qualificationDomain)
     {
-        qualificationDataModel.QualificationName = qualificationDomain.GetQualificationName();
-        qualificationDataModel.QualificationId = qualificationDomain.GetQualificationId();
+        if (qualificationDataModel == null) throw new ArgumentNullException(nameof(qualificationDataModel));
+        if (qualificationDomain == null) throw new ArgumentNullException(nameof(qualificationDomain));
+
+        qualificationDataModel.QualificationName = qualificationDomain.GetQualificationName() ?? string.Empty;
+        qualificationDataModel.QualificationId = qualificationDomain.GetQualificationId() ?? string.Empty;
         return true;
     }
     

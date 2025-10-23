@@ -32,7 +32,12 @@ public class CrewMember
     /// <summary>
     /// Private constructor for ORM
     /// </summary>
-    private CrewMember () { }
+    private CrewMember () { 
+        // For ORM - initialize non-nullable properties to satisfy nullable analysis
+        CitizenId = null!;
+        Nationality = null!;
+        Name = null!;
+    }
 
     /// <summary>
     /// Constructor for CrewMember

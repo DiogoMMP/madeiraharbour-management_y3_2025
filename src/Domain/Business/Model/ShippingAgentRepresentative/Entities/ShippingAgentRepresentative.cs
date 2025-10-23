@@ -36,7 +36,10 @@ public class ShippingAgentRepresentative
     /// </summary>
     private ShippingAgentRepresentative()
     {
-        
+        // For ORM - initialize non-nullable properties to satisfy nullable analysis
+        ShippingAgentRepresentativeId = null!;
+        Name = null!;
+        ShippingAgent = null!;
     }
 
     /// <summary>

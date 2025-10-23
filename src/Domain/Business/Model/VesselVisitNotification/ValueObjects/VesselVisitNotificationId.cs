@@ -20,7 +20,7 @@ public sealed class VesselVisitNotificationId : IEquatable<VesselVisitNotificati
     /// <summary>
     /// The canonical string value of the identifier.
     /// </summary>
-    public string Value { get; private set; }
+    public string Value { get; private set; } = null!;
 
     /// <summary>
     /// Private constructor used internally after validation.

@@ -35,7 +35,10 @@ public class CrewManifest
     /// </summary>
     private CrewManifest()
     {
-        
+        // For ORM - initialize non-nullable properties to satisfy nullable analysis
+        CrewMembers = new List<CrewMember>();
+        CrewManifestId = null!;
+        TotalCrew = new TotalCrewMembers(0);
     }
 
   

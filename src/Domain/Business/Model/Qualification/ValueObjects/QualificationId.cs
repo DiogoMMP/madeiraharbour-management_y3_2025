@@ -11,7 +11,7 @@ public class QualificationId
     /// <summary>
     /// The string value of the QualificationId object.
     /// </summary>
-    public string? Value { get; private set; }
+    public string Value { get; private set; }
 
     /// <summary>
     /// Constructor that initializes the QualificationId object with the provided value after validation.
@@ -21,15 +21,8 @@ public class QualificationId
     /// </param> 
     public QualificationId(string value)
     {
-        try
-        {
-            IsValid(value);
-            Value = value;
-        }
-        catch (ArgumentException ex)
-        {
-            Console.WriteLine($"Invalid QualificationId: {ex.Message}");
-        }
+        IsValid(value);
+        Value = value;
     }
 
     /// <summary>
@@ -74,15 +67,8 @@ public class QualificationId
     /// </param> 
     public void Update(string newValue)
     {
-        try
-        {
-            IsValid(newValue);
-            Value = newValue;
-        }
-        catch (ArgumentException ex)
-        {
-            Console.WriteLine($"Invalid QualificationId: {ex.Message}");
-        }
+        IsValid(newValue);
+        Value = newValue;
     }
 
 
@@ -92,5 +78,5 @@ public class QualificationId
     /// <returns>
     /// the string value
     /// </returns> 
-    public override string? ToString() => Value;
+    public override string ToString() => Value;
 }

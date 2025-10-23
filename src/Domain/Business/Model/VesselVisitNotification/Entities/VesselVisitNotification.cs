@@ -1,5 +1,4 @@
-﻿
-namespace Domain.Model.VesselVisitNotification.Entities;
+﻿namespace Domain.Model.VesselVisitNotification.Entities;
 
 using System.ComponentModel.DataAnnotations;
 using ValueObjects;
@@ -15,7 +14,7 @@ public class VesselVisitNotification
     /// <summary>
     /// Persistence ID for the VesselVisitNotification entity.
     /// </summary>
-    private long id { get; set; }
+    private long Id { get; set; }
     
     /// <summary>
     /// ID for the VesselVisitNotification entity.
@@ -78,7 +77,17 @@ public class VesselVisitNotification
     /// </summary>
     private VesselVisitNotification()
     {
-        // For ORM use only
+        // For ORM use only - initialize non-nullable properties to satisfy the compiler/nullable analysis
+        VesselVisitNotificationId = null!;
+        VVNStatus = default;
+        CrewManifest = null!;
+        DateArrival = default!;
+        DateDeparture = default!;
+        Timestamp = null!;
+        CargoManifest = null!;
+        PortAuthorityOfficer = null!;
+        Vessel = null!;
+        ShippingAgentRepresentative = null!;
     }
     
     /// <summary>
@@ -87,8 +96,11 @@ public class VesselVisitNotification
     /// <param name="crewManifest">
     /// The manifest of the crew on board the vessel.
     /// </param>
-    /// <param name="date">
-    /// The date of the vessel visit.
+    /// <param name="dateOfArrival">
+    /// The date of arrival of the vessel.
+    /// </param>
+    /// <param name="dateOfDeparture">
+    /// The date of departure of the vessel.
     /// </param>
     /// <param name="cargoManifests">
     /// The list of cargo manifests associated with the vessel visit.
@@ -120,7 +132,7 @@ public class VesselVisitNotification
         CrewManifest = crewManifest;
         DateArrival = dateOfArrival;
         DateDeparture = dateOfDeparture;
-        verifyIfDatesAreValid(DateArrival, DateDeparture);
+        VerifyIfDatesAreValid(DateArrival, DateDeparture);
         VVNStatus = VVNStatus.InProgress;
         CargoManifest = cargoManifests;
         PortAuthorityOfficer = portAuthorityOfficer;
@@ -129,7 +141,7 @@ public class VesselVisitNotification
         Timestamp = new Timestamp();
     }
     
-    public void verifyIfDatesAreValid(Date dateOfArrival, Date dateOfDeparture)
+    public void VerifyIfDatesAreValid(Date dateOfArrival, Date dateOfDeparture)
     {
         if (dateOfDeparture.IsBefore(dateOfArrival))
         {
@@ -272,7 +284,7 @@ public class VesselVisitNotification
     public void UpdateDateOfArrival(Date dateOfArrival)
     {
         DateArrival = dateOfArrival;
-        verifyIfDatesAreValid(DateArrival, DateDeparture);
+        VerifyIfDatesAreValid(DateArrival, DateDeparture);
     }
     
     /// <summary>
@@ -284,7 +296,7 @@ public class VesselVisitNotification
     public void UpdateDateOfDeparture(Date dateOfDeparture)
     {
         DateDeparture = dateOfDeparture;
-        verifyIfDatesAreValid(DateArrival, DateDeparture);
+        VerifyIfDatesAreValid(DateArrival, DateDeparture);
     }
 
     /// <summary>
