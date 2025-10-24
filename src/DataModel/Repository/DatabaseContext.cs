@@ -88,6 +88,12 @@ public class DatabaseContext : DbContext
         // Add any additional mapping here
     }
 
+    /// <summary>
+    /// Configure the Qualification entity
+    /// </summary>
+    /// <param name="modelBuilder">
+    /// The ModelBuilder
+    /// </param>
     private void ConfigureQualificationEntity(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<QualificationDataModel>(b =>
@@ -98,6 +104,12 @@ public class DatabaseContext : DbContext
         });
     }
 
+    /// <summary>
+    /// Configure the Dock entity
+    /// </summary>
+    /// <param name="modelBuilder">
+    /// The ModelBuilder
+    /// </param>
     private void ConfigureDockEntity(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<DockDataModel>(b =>
@@ -112,15 +124,14 @@ public class DatabaseContext : DbContext
                 .WithMany()
                 .UsingEntity(j => j.ToTable("dock_vesseltypes"));
         });
-
-        modelBuilder.Owned<DockId>();
-        modelBuilder.Owned<DockName>();
-        modelBuilder.Owned<Length>();
-        modelBuilder.Owned<Depth>();
-        modelBuilder.Owned <MaxDraft>();
-        modelBuilder.Owned<Location>();
     }
 
+    /// <summary>
+    /// Configure the Vessel entity
+    /// </summary>
+    /// <param name="modelBuilder">
+    /// The ModelBuilder
+    /// </param>
     private void ConfigureVesselEntity(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<VesselModel>(b =>
@@ -140,12 +151,14 @@ public class DatabaseContext : DbContext
                 .HasForeignKey(v => v.DockId)
                 .IsRequired();
         });
-
-        modelBuilder.Owned<IMO>();
-        modelBuilder.Owned<VesselName>();
-        modelBuilder.Owned<Size>();
     }
 
+    /// <summary>
+    /// Configure the VesselType entity
+    /// </summary>
+    /// <param name="modelBuilder">
+    /// The ModelBuilder
+    /// </param>
     private void ConfigureVesselTypeEntity(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<VesselTypeModel>(b =>
@@ -154,12 +167,5 @@ public class DatabaseContext : DbContext
             b.Property(e => e.Id).ValueGeneratedOnAdd();
             b.ToTable("VesselType");
         });
-
-        modelBuilder.Owned<VesselTypeName>();
-        modelBuilder.Owned<Description>();
-        modelBuilder.Owned<Capacity>();
-        modelBuilder.Owned<Rows>();
-        modelBuilder.Owned <Bays>();
-        modelBuilder.Owned<Tiers>();
     }
 }
