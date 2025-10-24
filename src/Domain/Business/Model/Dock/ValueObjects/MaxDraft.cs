@@ -29,7 +29,7 @@ public class MaxDraft : IEquatable<MaxDraft>
     /// </exception>
     public static MaxDraft Create(decimal value)
     {
-        if (value < 0m) throw new ArgumentOutOfRangeException(nameof(value), "MaxDraft must be greater or equal to 0.");
+        if (value <= 0m) throw new ArgumentOutOfRangeException(nameof(value), "MaxDraft must be a positive value.");
         var normalized = decimal.Round(value, 3);
         return new MaxDraft(normalized);
     }
