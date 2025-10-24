@@ -73,9 +73,7 @@ public class PhysicalResource
     /// <summary>
     /// Empty constructor for ORM tools
     /// </summary>
-    private PhysicalResource()
-    {
-    }
+    public PhysicalResource() { }
 
     /// <summary>
     /// Creates a new PhysicalResource with required properties.

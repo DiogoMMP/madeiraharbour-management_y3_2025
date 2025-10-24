@@ -108,6 +108,11 @@ builder.Services.AddScoped<PhysicalResourceMapper>();
 builder.Services.AddScoped<IStaffRepository, StaffRepository>();
 builder.Services.AddScoped<StaffService>();
 
+// Register PhysicalResource-related DI
+builder.Services.AddScoped<IPhysicalResourceRepository, PhysicalResourceRepository>();
+builder.Services.AddScoped<PhysicalResourceMapper>();
+builder.Services.AddScoped<PhysicalResourceService>();
+
 // Dock domain services and repositories
 builder.Services.AddScoped<IDockFactory, DockFactory>();
 builder.Services.AddScoped<DockMapper>();

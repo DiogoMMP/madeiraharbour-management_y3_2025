@@ -75,6 +75,8 @@ public class DatabaseContext : DbContext
         ConfigureVesselTypeEntity(modelBuilder);
 
         // Add any additional mapping here
+
+        ConfigurePhysicalResourceEntity(modelBuilder);
     }
 
     /// <summary>
@@ -91,13 +93,15 @@ public class DatabaseContext : DbContext
             b.Property(e => e.Id).ValueGeneratedOnAdd();
             b.ToTable("staff");
 
-            // Map PhysicalResource reference as a FK column "PhysicalResourceId"
-            b.OwnsOne(e => e.PhysicalResource, pr =>
-            {
-                // If PhysicalResourceModel is stored as a separate table, we could map a relationship;
-                // but PhysicalResourceModel only has Id currently, so store FK on staff table as PhysicalResourceId
-                pr.Property(p => p.Id).HasColumnName("PhysicalResourceId");
-            });
+            // Previously this embedded PhysicalResource as an owned value object on Staff which
+            // caused PhysicalResourceModel to be configured as 'owned'. We now persist physical
+            // resources in their own table, so model PhysicalResourceModel is a regular entity.
+            // Map a FK column "PhysicalResourceId" on staff table to reference PhysicalResourceModel.Id
+            b.HasOne<PhysicalResourceModel>()
+                .WithMany()
+                .HasForeignKey("PhysicalResourceId")
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.SetNull);
 
             // Map OperationalWindow (Dictionary<string,string>) to JSON using a ValueConverter
             var opWindowConverter = new Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<Dictionary<string, string>, string>(
@@ -158,5 +162,18 @@ public class DatabaseContext : DbContext
             b.ToTable("vesselTypes");
         });
     }
-}
 
+    private static void ConfigurePhysicalResourceEntity(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<PhysicalResourceModel>(b =>
+        {
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Id).ValueGeneratedOnAdd();
+            b.ToTable("physicalResources");
+
+            // Business identifier / code
+            b.Property(e => e.PhysicalResourceId).HasMaxLength(20);
+            b.HasIndex(e => e.PhysicalResourceId).IsUnique();
+        });
+    }
+}
