@@ -126,7 +126,7 @@ public class VesselService {
         }
         catch (Exception e)
         {
-            errorMessages.Add($"An error occurred while creating the vessel type: {e.Message}");
+            errorMessages.Add($"An error occurred while creating the vessel: {e.Message}");
             return (false, null, errorMessages);
         }
     }

@@ -15,14 +15,28 @@ namespace DataModel.Mapper;
 public class VesselMapper
 {
     private readonly IVesselFactory _vesselFactory;
+    
+    /// <summary>
+    /// Mapper for converting between VesselType domain entities and VesselType data models.
+    /// </summary>
+    private readonly VesselTypeMapper _vesselTypeMapper;
+    
+    /// <summary>
+    /// Mapper for converting between Dock domain entities and Dock data models.
+    /// </summary>
+    private readonly DockMapper _dockMapper;
 
     /// <summary>
     /// Constructor to initialize the mapper with a vessel factory.
     /// </summary>
     /// <param name="vesselFactory">Factory for creating Vessel domain entities.</param>
-    public VesselMapper(IVesselFactory vesselFactory)
+    /// <param name="vesselTypeMapper"></param>
+    /// <param name="dockMapper"></param>
+    public VesselMapper(IVesselFactory vesselFactory, VesselTypeMapper vesselTypeMapper, DockMapper dockMapper)
     {
         _vesselFactory = vesselFactory;
+        _vesselTypeMapper = vesselTypeMapper;
+        _dockMapper = dockMapper;
     }
 
     /// <summary>
@@ -34,7 +48,7 @@ public class VesselMapper
     {
         try
         {
-            Vessel vesselDomain = _vesselFactory.NewVessel(vesselModel.IMO, vesselModel.VesselName, vesselModel.Size, vesselModel.VesselType, vesselModel.Dock);
+            Vessel vesselDomain = _vesselFactory.NewVessel(vesselModel.IMO, vesselModel.VesselName, vesselModel.Size, _vesselTypeMapper.ToDomain(vesselModel.VesselType)! , _dockMapper.ToDomain(vesselModel.Dock));
             vesselDomain.Id = vesselModel.Id;
             return vesselDomain;
         }
@@ -68,7 +82,9 @@ public class VesselMapper
     /// <returns>The corresponding VesselModel data model.</returns>
     public VesselModel ToDataModel(Vessel vessel)
     {
-        return new VesselModel(vessel);
+        VesselTypeModel vesselTypeModel = _vesselTypeMapper.ToDataModel(vessel.VesselType);
+        DockDataModel dockModel = _dockMapper.ToDataModel(vessel.Dock);
+        return new VesselModel(vessel, vesselTypeModel, dockModel);
     }
 
     /// <summary>

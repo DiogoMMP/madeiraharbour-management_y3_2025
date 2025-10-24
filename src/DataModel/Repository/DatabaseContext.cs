@@ -130,15 +130,15 @@ public class DatabaseContext : DbContext
             b.ToTable("Vessel");
 
 
-            // One-to-One Configuration
-            b.HasOne(e => e.VesselType)
-                .WithOne()
-                .HasForeignKey<VesselModel>(e => e.VesselType);
+            b.HasOne(v => v.VesselType)
+                .WithMany()
+                .HasForeignKey(v => v.VesselTypeId)
+                .IsRequired();
 
-            // One-to-One Configuration
-            b.HasOne(e => e.Dock)
-                .WithOne()
-                .HasForeignKey<VesselModel>(e => e.Dock);
+            b.HasOne(v => v.Dock)
+                .WithMany()
+                .HasForeignKey(v => v.DockId)
+                .IsRequired();
         });
 
         modelBuilder.Owned<IMO>();

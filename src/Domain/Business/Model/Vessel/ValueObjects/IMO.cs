@@ -32,12 +32,13 @@ public class IMO
         if (candidate.Length != 7 || !candidate.All(char.IsDigit))
             throw new ArgumentException("IMO must consist of exactly 7 digits.", nameof(candidate));
 
-        int checkDigit = int.Parse(candidate[6].ToString());
-        int sum = 0;
+        int checkDigit = candidate[6] - '0';
+        int[] weights = { 7, 6, 5, 4, 3, 2 };
 
+        int sum = 0;
         for (int i = 0; i < 6; i++)
         {
-            sum += (i + 1) * (candidate[i] - '0'); // multiply digit by its position (1-based)
+            sum += weights[i] * (candidate[i] - '0');
         }
 
         if (sum % 10 != checkDigit)
