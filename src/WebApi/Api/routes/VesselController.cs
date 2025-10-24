@@ -28,10 +28,10 @@ namespace Api.routes
         /// </summary>
         /// <returns>A collection of VesselTypeDTO representing all vessel types.</returns>
         [HttpGet("Get All Vessel Types Available/")]
-        public async Task<ActionResult<IEnumerable<VesselTypeDTO>>> GetAll()
+        public async Task<ActionResult<IEnumerable<VesselDto>>> GetAll()
         {
-            var vesselTypes = await _vesselService.GetAllVtAsync();
-            return Ok(vesselTypes);
+            var vessels = await _vesselService.GetAllVtAsync();
+            return Ok(vessels);
         }
 
         /// <summary>

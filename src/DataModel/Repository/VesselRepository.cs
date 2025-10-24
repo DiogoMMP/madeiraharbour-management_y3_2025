@@ -161,9 +161,16 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
     public async Task<Vessel?> AddVessel(Vessel vessel)
     {
         VesselModel vesselModel = _vesselMapper.ToDataModel(vessel);
-        var vesselEntityEntry = _context.Set<VesselModel>().Add(vesselModel);
+        
+        Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<VesselModel> vesselModelEntityEntry = _context.Set<VesselModel>().Add(vesselModel);
+
         await _context.SaveChangesAsync();
-        return _vesselMapper.ToDomain(vesselEntityEntry.Entity);
+
+        VesselModel vesselModelSaved = vesselModelEntityEntry.Entity;
+
+        Vessel? vesselSaved = _vesselMapper.ToDomain(vesselModelSaved);
+
+        return vesselSaved;
     }
 
     /// <summary>
