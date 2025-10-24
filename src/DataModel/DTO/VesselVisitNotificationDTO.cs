@@ -7,6 +7,11 @@
 /// </summary>
 public class VesselVisitNotificationDTO
 {
+    /// <summary>
+    /// Business identifier for the Vessel Visit Notification.
+    /// This is automatically generated when creating a new VVN.
+    /// </summary>
+    public string VesselVisitNotificationId { get; set; } = string.Empty;
 
     /// <summary>
     /// Status of the Vessel Visit Notification.
@@ -69,6 +74,10 @@ public class VesselVisitNotificationDTO
     /// <summary>
     /// Constructor to initialize properties
     /// </summary>
+    /// <param name="vvnId">
+    /// Business identifier for the Vessel Visit Notification.
+    /// This is automatically generated when creating a new VVN.
+    /// </param>
     /// <param name="vvnStatus">
     /// Status of the Vessel Visit Notification.
     /// </param>
@@ -99,10 +108,11 @@ public class VesselVisitNotificationDTO
     /// <param name="shippingAgentRepresentative">
     /// Shipping Agent Representative associated with the Vessel Visit Notification.
     /// </param>
-    public VesselVisitNotificationDTO(string vvnStatus, CrewManifestDTO crewManifest, DateDTO dateArrival,
+    public VesselVisitNotificationDTO(string vvnId,string vvnStatus, CrewManifestDTO crewManifest, DateDTO dateArrival,
         DateDTO dateDeparture, string? reason, TimestampDTO timestamp, CargoManifestDTO cargoManifest,
         PortAuthorityOfficerDTO portAuthorityOfficer, string vesselIMO, string shippingAgentRepresentative)
     {
+        VesselVisitNotificationId = vvnId;
         VVNStatus = vvnStatus;
         CrewManifest = crewManifest;
         DateArrival = dateArrival;
