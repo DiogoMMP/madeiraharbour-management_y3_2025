@@ -71,6 +71,12 @@ public class PhysicalResource
     public List<Qualification> QualificationsList { get; private set; } = new List<Qualification>();
 
     /// <summary>
+    /// Creation and last-update timestamps (UTC). Nullable for legacy records.
+    /// </summary>
+    public DateTime? CreatedAt { get; set; }
+    public DateTime? UpdatedAt { get; set; }
+
+    /// <summary>
     /// Empty constructor for ORM tools
     /// </summary>
     public PhysicalResource() { }
@@ -202,4 +208,8 @@ public class PhysicalResource
     public Dock? GetAssignedDock() => AssignedDock;
     public StorageArea? GetAssignedStorageArea() => AssignedStorageArea;
     public List<Qualification> GetQualificationsList() => QualificationsList;
+
+    // Timestamp accessors
+    public DateTime? GetCreatedAt() => CreatedAt;
+    public DateTime? GetUpdatedAt() => UpdatedAt;
 }

@@ -13,16 +13,11 @@ namespace Api.routes
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class PhysicalResourceController : ControllerBase
+    public class PhysicalResourceController(PhysicalResourceService service, IPhysicalResourceRepository repo)
+        : ControllerBase
     {
-        private readonly PhysicalResourceService _service;
-        private readonly IPhysicalResourceRepository _repo;
-
-        public PhysicalResourceController(PhysicalResourceService service, IPhysicalResourceRepository repo)
-        {
-            _service = service;
-            _repo = repo;
-        }
+        private readonly PhysicalResourceService _service = service;
+        private readonly IPhysicalResourceRepository _repo = repo;
 
         /// <summary>
         /// Get all physical resources (minimal DTO: code + description).
@@ -30,15 +25,9 @@ namespace Api.routes
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
-            var domains = await _repo.GetPhysicalResourcesAsync();
-            var dtos = new List<PhysicalResourceDto>();
-            foreach (var d in domains)
-            {
-                var code = d.GetPhysicalResourceId()?.Value ?? string.Empty;
-                var desc = d.GetDescription()?.Value;
-                dtos.Add(new PhysicalResourceDto(code, desc));
-            }
-            return Ok(dtos);
+            var (results, errors) = await _service.GetAllAsync();
+            if (errors != null && errors.Any()) return BadRequest(new { Errors = errors });
+            return Ok(results);
         }
 
         /// <summary>
@@ -49,50 +38,99 @@ namespace Api.routes
         {
             if (string.IsNullOrWhiteSpace(id)) return BadRequest(new { Errors = new[] { "Invalid id" } });
 
-            var domain = await _repo.GetPhysicalResourceByIdAsync(id);
-            if (domain == null) return NotFound();
-
-            var dto = new PhysicalResourceDto(domain.GetPhysicalResourceId()?.Value ?? id, domain.GetDescription()?.Value);
-            return Ok(dto);
+            var (result, errors) = await _service.GetByIdAsync(id);
+            if (errors != null && errors.Any())
+            {
+                if (errors.Contains("Not found")) return NotFound(new { Errors = errors });
+                return BadRequest(new { Errors = errors });
+            }
+            if (result == null) return NotFound();
+            return Ok(result);
         }
 
         /// <summary>
         /// Create a new physical resource. Minimal creation uses generic capacity and Other type when not provided.
         /// </summary>
         [HttpPost]
-        public async Task<IActionResult> Create([FromBody] PhysicalResourceDto dto)
+        public async Task<IActionResult> Create([FromBody] PhysicalResourceCreateDto dto)
         {
+            // Basic validation
             if (dto == null || string.IsNullOrWhiteSpace(dto.PhysicalResourceId))
-                return BadRequest(new { Errors = new[] { "Invalid payload: PhysicalResourceCode is required." } });
+                return BadRequest(new { Errors = new[] { "Invalid payload: PhysicalResourceId is required." } });
 
-            // Prevent duplicate codes
-            if (await _repo.PhysicalResourceExistsCode(dto.PhysicalResourceId))
-                return Conflict(new { Errors = new[] { "PhysicalResource with this code already exists." } });
+            // Delegate creation logic (type + capacity handling) to the application service
+            var (created, errors) = await _service.CreateAsync(dto);
 
-            // Minimal creation: Generic capacity and Other type
-            var idVo = new PhysicalResourceId(dto.PhysicalResourceId);
-            var descVo = new Description(dto.Description ?? string.Empty);
-            var cap = OperationalCapacity.ForGeneric(1);
-            var domain = new PhysicalResource(idVo, descVo, cap, PhysicalResourceType.Other);
+            if (errors != null && errors.Count > 0)
+            {
+                // If service reports conflicts or validation errors, forward them as BadRequest
+                return BadRequest(new { Errors = errors });
+            }
 
-            var added = await _repo.Add(domain);
-            if (added == null) return StatusCode(500, new { Errors = new[] { "Failed to create resource." } });
+            if (created == null) return StatusCode(500, new { Errors = new[] { "Failed to create resource." } });
 
-            var resultDto = new PhysicalResourceDto(added.GetPhysicalResourceId()?.Value ?? dto.PhysicalResourceId, added.GetDescription()?.Value);
-            return CreatedAtAction(nameof(GetById), new { id = resultDto.PhysicalResourceId }, resultDto);
+            return CreatedAtAction(nameof(GetById), new { id = created.PhysicalResourceId }, created);
         }
 
         /// <summary>
         /// Update an existing physical resource identified by its business code.
         /// The business identifier (PhysicalResourceCode) cannot be changed.
         /// </summary>
-        [HttpPut("update/{currentCode}")]
-        public async Task<IActionResult> Update([FromRoute] string currentCode, [FromBody] PhysicalResourceUpdateDto dto)
+        [HttpPut("update/{id}")]
+        public async Task<IActionResult> Update([FromRoute] string id, [FromBody] PhysicalResourceUpdateDto dto)
         {
-            // Controller-level validation: business identifier (code) cannot change
+            // Model binding will populate dto from the JSON body. If missing/null, return a clear error.
             if (dto == null) return BadRequest(new { Errors = new[] { "Invalid payload" } });
 
-            var (updated, errors) = await _service.UpdateAsync(currentCode, dto);
+            // Nested OperationalCapacity is accepted by the DTO directly; no merging into removed top-level fields is required.
+
+            // Fallback: if qualification ids didn't bind (different casing or client sent non-standard payload), attempt to read raw request body
+            // Note: Only read the raw body if Qualifications is empty to avoid double-reading on normal requests.
+            if ((dto.Qualifications == null || !dto.Qualifications.Any()) && Request.Body != null)
+            {
+                try
+                {
+                    // Rewind the body stream if possible (in tests the body can be seekable). Otherwise read using a buffered copy.
+                    Request.Body.Position = 0;
+                }
+                catch { /* ignore - stream not seekable */ }
+
+                try
+                {
+                    using var reader = new System.IO.StreamReader(Request.Body);
+                    var body = await reader.ReadToEndAsync();
+                    if (!string.IsNullOrWhiteSpace(body))
+                    {
+                        using var jdoc = System.Text.Json.JsonDocument.Parse(body);
+                        var root = jdoc.RootElement;
+                        foreach (var prop in root.EnumerateObject())
+                        {
+                            if (string.Equals(prop.Name, "qualifications", StringComparison.OrdinalIgnoreCase) ||
+                                string.Equals(prop.Name, "qualificationids", StringComparison.OrdinalIgnoreCase) ||
+                                string.Equals(prop.Name, "qualificationIds", StringComparison.OrdinalIgnoreCase))
+                            {
+                                if (prop.Value.ValueKind == System.Text.Json.JsonValueKind.Array)
+                                {
+                                    var list = new List<string>();
+                                    foreach (var el in prop.Value.EnumerateArray())
+                                    {
+                                        if (el.ValueKind == System.Text.Json.JsonValueKind.String)
+                                        {
+                                            var s = el.GetString();
+                                            if (!string.IsNullOrWhiteSpace(s)) list.Add(s);
+                                        }
+                                    }
+                                    if (list.Any()) dto.Qualifications = list;
+                                }
+                                break;
+                            }
+                        }
+                    }
+                }
+                catch { }
+            }
+
+            var (updated, errors) = await _service.UpdateAsync(id, dto);
 
             if (errors != null && errors.Count > 0)
             {
@@ -116,14 +154,14 @@ namespace Api.routes
         {
             if (string.IsNullOrWhiteSpace(id)) return BadRequest(new { Errors = new[] { "Invalid id" } });
 
-            var existing = await _repo.GetPhysicalResourceByIdAsync(id);
-            if (existing == null) return NotFound();
-
-            var updated = await _repo.Deactivate(existing);
-            if (updated == null) return StatusCode(500, new { Errors = new[] { "Failed to deactivate resource." } });
-
-            var dto = new PhysicalResourceDto(updated.GetPhysicalResourceId()?.Value ?? id, updated.GetDescription()?.Value);
-            return Ok(dto);
+            var (result, errors) = await _service.DeactivateAsync(id);
+            if (errors != null && errors.Any())
+            {
+                if (errors.Contains("Not found")) return NotFound(new { Errors = errors });
+                return BadRequest(new { Errors = errors });
+            }
+            if (result == null) return StatusCode(500, new { Errors = new[] { "Failed to deactivate resource." } });
+            return Ok(result);
         }
 
         /// <summary>
@@ -154,49 +192,18 @@ namespace Api.routes
                 parsedStatus = pStatus;
             }
 
-            // Load all domain objects and filter in-memory. Repository provides targeted queries, but
-            // combining filters server-side is simpler and safe for expected dataset sizes.
-            var domains = await _repo.GetPhysicalResourcesAsync();
+            // Use the service to get fully populated DTOs, then filter DTOs in-memory (safe for expected dataset sizes)
+            var (allDtos, svcErrors) = await _service.GetAllAsync();
+            if (svcErrors != null && svcErrors.Any()) return BadRequest(new { Errors = svcErrors });
 
-            var filtered = domains.Where(d =>
-                (string.IsNullOrWhiteSpace(code) || string.Equals(d.GetPhysicalResourceId()?.Value, code, System.StringComparison.OrdinalIgnoreCase))
-                && (string.IsNullOrWhiteSpace(description) || (d.GetDescription()?.Value != null && d.GetDescription().Value.IndexOf(description, System.StringComparison.OrdinalIgnoreCase) >= 0))
-                && (!parsedType.HasValue || d.GetResourceType() == parsedType.Value)
-                && (!parsedStatus.HasValue || d.GetStatus() == parsedStatus.Value)
+            var filtered = allDtos.Where(d =>
+                (string.IsNullOrWhiteSpace(code) || string.Equals(d.PhysicalResourceId, code, System.StringComparison.OrdinalIgnoreCase))
+                && (string.IsNullOrWhiteSpace(description) || (!string.IsNullOrWhiteSpace(d.Description) && d.Description.IndexOf(description, System.StringComparison.OrdinalIgnoreCase) >= 0))
+                && (!parsedType.HasValue || string.Equals(d.PhysicalResourceType, parsedType.Value.ToString(), System.StringComparison.OrdinalIgnoreCase))
+                && (!parsedStatus.HasValue || string.Equals(d.PhysicalResourceStatus, parsedStatus.Value.ToString(), System.StringComparison.OrdinalIgnoreCase))
             ).ToList();
 
-            var dtos = filtered.Select(d => new PhysicalResourceDto(d.GetPhysicalResourceId()?.Value ?? string.Empty, d.GetDescription()?.Value)).ToList();
-            return Ok(dtos);
-        }
-
-        /// <summary>
-        /// Get physical resources by type (FixedCrane, MobileCrane, Truck, Other).
-        /// </summary>
-        [HttpGet("type/{type}")]
-        public async Task<IActionResult> GetByType([FromRoute] string type)
-        {
-            if (string.IsNullOrWhiteSpace(type)) return BadRequest(new { Errors = new[] { "type is required" } });
-            if (!Enum.TryParse<PhysicalResourceType>(type, true, out var parsed))
-                return BadRequest(new { Errors = new[] { "Invalid type" } });
-
-            var result = await _repo.GetPhysicalResourcesByTypeAsync(parsed);
-            var dtos = result.Select(d => new PhysicalResourceDto(d.GetPhysicalResourceId()?.Value ?? string.Empty, d.GetDescription()?.Value)).ToList();
-            return Ok(dtos);
-        }
-
-        /// <summary>
-        /// Get physical resources by status (Active, Inactive, UnderMaintenance).
-        /// </summary>
-        [HttpGet("status/{status}")]
-        public async Task<IActionResult> GetByStatus([FromRoute] string status)
-        {
-            if (string.IsNullOrWhiteSpace(status)) return BadRequest(new { Errors = new[] { "status is required" } });
-            if (!Enum.TryParse<PhysicalResourceStatus>(status, true, out var parsed))
-                return BadRequest(new { Errors = new[] { "Invalid status" } });
-
-            var result = await _repo.GetPhysicalResourcesByStatusAsync(parsed);
-            var dtos = result.Select(d => new PhysicalResourceDto(d.GetPhysicalResourceId()?.Value ?? string.Empty, d.GetDescription()?.Value)).ToList();
-            return Ok(dtos);
+            return Ok(filtered);
         }
 
         /// <summary>
@@ -205,9 +212,9 @@ namespace Api.routes
         [HttpGet("assigned/dock/{dockId:long}")]
         public async Task<IActionResult> GetByAssignedDock([FromRoute] long dockId)
         {
-            var result = await _repo.GetPhysicalResourcesByAssignedDockAsync(dockId);
-            var dtos = result.Select(d => new PhysicalResourceDto(d.GetPhysicalResourceId()?.Value ?? string.Empty, d.GetDescription()?.Value)).ToList();
-            return Ok(dtos);
+            var (results, errors) = await _service.GetByAssignedDockAsync(dockId);
+            if (errors != null && errors.Any()) return BadRequest(new { Errors = errors });
+            return Ok(results);
         }
 
         /// <summary>
@@ -216,41 +223,9 @@ namespace Api.routes
         [HttpGet("assigned/storage/{storageAreaId:long}")]
         public async Task<IActionResult> GetByAssignedStorageArea([FromRoute] long storageAreaId)
         {
-            var result = await _repo.GetPhysicalResourcesByAssignedStorageAreaAsync(storageAreaId);
-            var dtos = result.Select(d => new PhysicalResourceDto(d.GetPhysicalResourceId()?.Value ?? string.Empty, d.GetDescription()?.Value)).ToList();
-            return Ok(dtos);
-        }
-
-        /// <summary>
-        /// Returns resources that require any of the provided qualification ids.
-        /// The body should be a JSON array of qualification id strings.
-        /// </summary>
-        [HttpPost("byQualifications")]
-        public async Task<IActionResult> GetByQualifications([FromBody] List<string>? qualificationIds)
-        {
-            if (qualificationIds == null || !qualificationIds.Any()) return BadRequest(new { Errors = new[] { "qualificationIds are required" } });
-
-            // Build domain Qualification instances. Use a safe placeholder name for query (name validation requires at least two words)
-            var qlist = new List<Domain.Model.Qualification.Entities.Qualification>();
-            foreach (var qid in qualificationIds)
-            {
-                if (string.IsNullOrWhiteSpace(qid)) continue;
-                try
-                {
-                    var q = new Domain.Model.Qualification.Entities.Qualification(qid, "Query Qualification");
-                    qlist.Add(q);
-                }
-                catch
-                {
-                    // if the id is invalid according to VO rules, skip it
-                }
-            }
-
-            if (!qlist.Any()) return BadRequest(new { Errors = new[] { "No valid qualification ids provided" } });
-
-            var result = await _repo.GetPhysicalResourcesByQualificationAsync(qlist);
-            var dtos = result.Select(d => new PhysicalResourceDto(d.GetPhysicalResourceId()?.Value ?? string.Empty, d.GetDescription()?.Value)).ToList();
-            return Ok(dtos);
+            var (results, errors) = await _service.GetByAssignedStorageAreaAsync(storageAreaId);
+            if (errors != null && errors.Any()) return BadRequest(new { Errors = errors });
+            return Ok(results);
         }
 
         /// <summary>
@@ -261,14 +236,14 @@ namespace Api.routes
         {
             if (string.IsNullOrWhiteSpace(id)) return BadRequest(new { Errors = new[] { "Invalid id" } });
 
-            var existing = await _repo.GetPhysicalResourceByIdAsync(id);
-            if (existing == null) return NotFound();
-
-            var updated = await _repo.Activate(existing);
-            if (updated == null) return StatusCode(500, new { Errors = new[] { "Failed to activate resource." } });
-
-            var dto = new PhysicalResourceDto(updated.GetPhysicalResourceId()?.Value ?? id, updated.GetDescription()?.Value);
-            return Ok(dto);
+            var (result, errors) = await _service.ActivateAsync(id);
+            if (errors != null && errors.Any())
+            {
+                if (errors.Contains("Not found")) return NotFound(new { Errors = errors });
+                return BadRequest(new { Errors = errors });
+            }
+            if (result == null) return StatusCode(500, new { Errors = new[] { "Failed to activate resource." } });
+            return Ok(result);
         }
     }
 }

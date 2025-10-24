@@ -105,7 +105,48 @@ public class PhysicalResourceRepository : GenericRepository<PhysicalResource>, I
 
     public new async Task<PhysicalResource?> Add(PhysicalResource physicalResource)
     {
-        PhysicalResourceModel model = _mapper.ToModel(physicalResource) ?? new PhysicalResourceModel();
+        // Validate requested qualifications exist before attempting to map/persist.
+        try
+        {
+            var qlist = physicalResource?.GetQualificationsList();
+            if (qlist != null && qlist.Any())
+            {
+                var desiredIds = qlist.Select(q => q.GetQualificationId()).Where(s => !string.IsNullOrWhiteSpace(s)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                if (desiredIds.Any())
+                {
+                    var found = await _context.Set<QualificationDataModel>().Where(q => desiredIds.Contains(q.QualificationId)).Select(q => q.QualificationId).ToListAsync();
+                    var missing = desiredIds.Except(found, StringComparer.OrdinalIgnoreCase).ToList();
+                    if (missing.Any())
+                    {
+                        throw new InvalidOperationException($"Missing qualifications: {string.Join(',', missing)}");
+                    }
+                }
+            }
+        }
+        catch (InvalidOperationException)
+        {
+            // rethrow to be handled by outer service try/catch to provide user-facing errors
+            throw;
+        }
+        catch
+        {
+            // if validation fails for unexpected reasons, continue and let mapping fail later
+        }
+
+        // Pass a resolver that prefers the DbContext local cache (tracked entities) and falls back to querying the DB.
+        PhysicalResourceModel model = _mapper.ToModel(physicalResource, qid =>
+        {
+            try
+            {
+                var local = _context.Set<QualificationDataModel>().Local.FirstOrDefault(x => x.QualificationId == qid);
+                if (local != null) return local;
+                return _context.Set<QualificationDataModel>().FirstOrDefault(x => x.QualificationId == qid);
+            }
+            catch
+            {
+                return null;
+            }
+        }) ?? new PhysicalResourceModel();
 
         var entry = _context.Set<PhysicalResourceModel>().Add(model);
         await _context.SaveChangesAsync();
@@ -132,6 +173,30 @@ public class PhysicalResourceRepository : GenericRepository<PhysicalResource>, I
                 return null;
             }
 
+            // Validate requested qualifications exist before mapping. If any are missing, return a clear error.
+            try
+            {
+                var qlist = physicalResource?.GetQualificationsList();
+                if (qlist != null && qlist.Any())
+                {
+                    var desiredIds = qlist.Select(q => q.GetQualificationId()).Where(s => !string.IsNullOrWhiteSpace(s)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    if (desiredIds.Any())
+                    {
+                        var found = await _context.Set<QualificationDataModel>().Where(q => desiredIds.Contains(q.QualificationId)).Select(q => q.QualificationId).ToListAsync();
+                        var missing = desiredIds.Except(found, StringComparer.OrdinalIgnoreCase).ToList();
+                        if (missing.Any())
+                        {
+                            errorMessages.AddRange(missing.Select(m => $"Qualification '{m}' does not exist"));
+                            return null;
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // If validation has unexpected failure, continue to mapping and let SaveChanges surface the issue
+            }
+
             // Prevent changing the business identifier (PhysicalResourceId) during update.
             // We compare the incoming domain object's PhysicalResourceId VO (if present)
             // with the currentPhysicalResourceId parameter and reject the update if they differ.
@@ -154,7 +219,23 @@ public class PhysicalResourceRepository : GenericRepository<PhysicalResource>, I
             }
 
             // Update model fields from domain object using mapper; mapper intentionally does not overwrite PhysicalResourceCode.
-            _mapper.UpdateModel(model, physicalResource);
+            // Pass a resolver to ensure mapper re-uses tracked QualificationDataModel instances when available.
+            _mapper.UpdateModel(model, physicalResource, qid =>
+            {
+                try
+                {
+                    var local = _context.Set<QualificationDataModel>().Local.FirstOrDefault(x => x.QualificationId == qid);
+                    if (local != null) return local;
+                    return _context.Set<QualificationDataModel>().FirstOrDefault(x => x.QualificationId == qid);
+                }
+                catch
+                {
+                    return null;
+                }
+            });
+
+            // Ensure UpdatedAt is set for any update operation so DB record reflects the change time.
+            model.UpdatedAt = System.DateTime.UtcNow;
 
             _context.Entry(model).State = EntityState.Modified;
             await _context.SaveChangesAsync();
@@ -183,6 +264,8 @@ public class PhysicalResourceRepository : GenericRepository<PhysicalResource>, I
         if (model == null) return null;
 
         model.Status = (int)Domain.Model.PhysicalResource.ValueObjects.PhysicalResourceStatus.Inactive;
+        // Update UpdatedAt timestamp
+        model.UpdatedAt = DateTime.UtcNow;
 
         _context.Entry(model).State = EntityState.Modified;
         await _context.SaveChangesAsync();
@@ -197,6 +280,8 @@ public class PhysicalResourceRepository : GenericRepository<PhysicalResource>, I
         if (model == null) return null;
 
         model.Status = (int)Domain.Model.PhysicalResource.ValueObjects.PhysicalResourceStatus.Active;
+        // Update UpdatedAt timestamp
+        model.UpdatedAt = DateTime.UtcNow;
 
         _context.Entry(model).State = EntityState.Modified;
         await _context.SaveChangesAsync();

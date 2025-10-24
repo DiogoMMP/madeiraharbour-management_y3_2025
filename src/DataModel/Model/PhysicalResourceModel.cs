@@ -47,4 +47,8 @@ public class PhysicalResourceModel
     // Qualifications: simple collection of qualification data models (join table recommended for real schema)
     public List<QualificationDataModel>? Qualifications { get; set; } = new List<QualificationDataModel>();
 
+    // Timestamps (stored in UTC)
+    public System.DateTime? CreatedAt { get; set; }
+    public System.DateTime? UpdatedAt { get; set; }
+
 }

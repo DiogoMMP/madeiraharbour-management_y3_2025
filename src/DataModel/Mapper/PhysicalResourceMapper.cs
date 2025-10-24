@@ -6,6 +6,8 @@ using Domain.Model.PhysicalResource.Entities;
 using Domain.Model.PhysicalResource.ValueObjects;
 using Domain.Model.Shared;
 using Domain.Model.Qualification.Entities;
+using Domain.Model.Dock.Entities;
+using Domain.Model.StorageArea.Entities;
 
 namespace DataModel.Mapper;
 
@@ -83,6 +85,10 @@ public class PhysicalResourceMapper
         var domain = new PhysicalResource(prId, desc, opCap, resourceType, setup);
         domain.Id = physicalResource.Id;
 
+        // Map timestamps if present
+        try { domain.CreatedAt = physicalResource.CreatedAt; } catch { }
+        try { domain.UpdatedAt = physicalResource.UpdatedAt; } catch { }
+
         // Map status if present
         if (physicalResource.Status.HasValue)
         {
@@ -109,6 +115,29 @@ public class PhysicalResourceMapper
             if (quals.Any()) domain.AssignQualifications(quals);
         }
 
+        // Populate assigned relationships from FK ids if present by creating minimal domain instances
+        try
+        {
+            if (physicalResource.AssignedDockId.HasValue)
+            {
+                var dockObj = (Dock)Activator.CreateInstance(typeof(Dock), true)!;
+                dockObj.Id = physicalResource.AssignedDockId.Value;
+                domain.AssignDock(dockObj);
+            }
+        }
+        catch { /* ignore if Dock cannot be materialized */ }
+
+        try
+        {
+            if (physicalResource.AssignedStorageAreaId.HasValue)
+            {
+                var saObj = (StorageArea)Activator.CreateInstance(typeof(StorageArea), true)!;
+                saObj.Id = physicalResource.AssignedStorageAreaId.Value;
+                domain.AssignStorageArea(saObj);
+            }
+        }
+        catch { /* ignore if StorageArea cannot be materialized */ }
+
         // Note: AssignedDock and AssignedStorageArea mapping require richer models (IDs only in this model)
         // These relationships can be populated later by repository if necessary.
 
@@ -126,7 +155,7 @@ public class PhysicalResourceMapper
         return list;
     }
 
-    public PhysicalResourceModel? ToModel(PhysicalResource? domain)
+    public PhysicalResourceModel? ToModel(PhysicalResource? domain, Func<string, QualificationDataModel?>? qualificationResolver = null)
     {
         if (domain == null) return null;
 
@@ -153,6 +182,10 @@ public class PhysicalResourceMapper
         try { model.Status = (int)domain.GetStatus(); } catch { }
         try { model.SetupSeconds = domain.GetSetupTime().Seconds; } catch { }
 
+        // Map timestamps from domain to persistence model (if available)
+        try { model.CreatedAt = domain.GetCreatedAt(); } catch { }
+        try { model.UpdatedAt = domain.GetUpdatedAt(); } catch { }
+
         // Operational capacity mapping
         try
         {
@@ -174,16 +207,47 @@ public class PhysicalResourceMapper
         }
         catch { }
 
-        // Qualifications mapping: create QualificationDataModel for each domain Qualification
+        // Qualifications mapping: create or resolve QualificationDataModel for each domain Qualification
         try
         {
             var qlist = domain.GetQualificationsList();
             if (qlist != null && qlist.Any())
             {
-                model.Qualifications = qlist.Select(q => new QualificationDataModel(q)).ToList();
+                var mapped = new List<QualificationDataModel>();
+                foreach (var q in qlist)
+                {
+                    var qid = q.GetQualificationId();
+                    QualificationDataModel? dm = null;
+                    if (!string.IsNullOrWhiteSpace(qid) && qualificationResolver != null)
+                    {
+                        try { dm = qualificationResolver(qid); } catch (Exception) { dm = null; }
+                    }
+
+                    if (dm != null)
+                    {
+                        // Use the resolved/tracked instance
+                        mapped.Add(dm);
+                    }
+                    else
+                    {
+                        // Resolver couldn't find the qualification in the DbContext/DB.
+                        // Strict behavior: throw so callers can return a clear error instead of silently skipping.
+                        throw new InvalidOperationException($"Qualification '{qid}' does not exist");
+                    }
+                }
+
+                if (mapped.Any()) model.Qualifications = mapped;
             }
         }
-        catch { }
+        catch (InvalidOperationException)
+        {
+            // Re-throw so callers (repository/service) can handle validation errors explicitly.
+            throw;
+        }
+        catch
+        {
+            // For unexpected exceptions, do not fail mapping catastrophically here; let higher layers surface issues.
+        }
 
         return model;
     }
@@ -191,7 +255,7 @@ public class PhysicalResourceMapper
     /// <summary>
     /// Update an existing data-model instance from a domain object. Does not change the business identifier (PhysicalResourceCode).
     /// </summary>
-    public bool UpdateModel(PhysicalResourceModel? model, PhysicalResource? domain)
+    public bool UpdateModel(PhysicalResourceModel? model, PhysicalResource? domain, Func<string, QualificationDataModel?>? qualificationResolver = null)
     {
         if (model == null || domain == null) return false;
 
@@ -206,6 +270,10 @@ public class PhysicalResourceMapper
         try { model.ResourceType = (int)domain.GetResourceType(); } catch { }
         try { model.Status = (int)domain.GetStatus(); } catch { }
         try { model.SetupSeconds = domain.GetSetupTime().Seconds; } catch { }
+
+        // Map timestamps
+        try { model.CreatedAt = domain.GetCreatedAt(); } catch { }
+        try { model.UpdatedAt = domain.GetUpdatedAt(); } catch { }
 
         // Operational capacity mapping
         try
@@ -248,20 +316,71 @@ public class PhysicalResourceMapper
         }
         catch { model.AssignedStorageAreaId = null; }
 
-        // Qualifications: override the list from domain
+        // Qualifications: override the list from domain, re-using resolved/tracked instances when possible
         try
         {
             var qlist = domain.GetQualificationsList();
             if (qlist != null)
             {
-                model.Qualifications = qlist.Select(q => new QualificationDataModel(q)).ToList();
+                if (model.Qualifications == null) model.Qualifications = new List<QualificationDataModel>();
+
+                var existingById = model.Qualifications
+                    .Where(x => !string.IsNullOrWhiteSpace(x.QualificationId))
+                    .ToDictionary(x => x.QualificationId!, StringComparer.OrdinalIgnoreCase);
+
+                var newList = new List<QualificationDataModel>();
+
+                foreach (var q in qlist)
+                {
+                    var qid = q.GetQualificationId();
+                    if (string.IsNullOrWhiteSpace(qid)) continue;
+
+                    if (existingById.TryGetValue(qid, out var existingDm))
+                    {
+                        try
+                        {
+                            existingDm.QualificationName = q.GetQualificationName() ?? existingDm.QualificationName;
+                            existingDm.QualificationId = qid;
+                        }
+                        catch { }
+
+                        newList.Add(existingDm);
+                    }
+                    else
+                    {
+                        QualificationDataModel? dm = null;
+                        if (qualificationResolver != null)
+                        {
+                            try { dm = qualificationResolver(qid); } catch (Exception) { dm = null; }
+                        }
+
+                        if (dm != null)
+                        {
+                            newList.Add(dm);
+                        }
+                        else
+                        {
+                            // Strict behavior: throw so callers can return a clear error instead of silently skipping.
+                            throw new InvalidOperationException($"Qualification '{qid}' does not exist");
+                        }
+                    }
+                }
+
+                model.Qualifications = newList;
             }
             else
             {
                 model.Qualifications = new List<QualificationDataModel>();
             }
         }
-        catch { }
+        catch (InvalidOperationException)
+        {
+            throw;
+        }
+        catch
+        {
+            // Ignore unexpected mapping exceptions here; higher layers will surface issues.
+        }
 
         return true;
     }

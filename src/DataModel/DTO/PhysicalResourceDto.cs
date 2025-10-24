@@ -34,7 +34,7 @@ public class PhysicalResourceDto
     public long? AssignedStorageAreaId { get; set; }
 
     // Qualifications required (ids)
-    public List<string>? QualificationIds { get; set; }
+    public List<string>? Qualifications { get; set; }
 
     // Optional timestamps
     public DateTime? CreatedAt { get; set; }
@@ -59,19 +59,23 @@ public class PhysicalResourceCreateDto
     // Setup in minutes for user-friendliness
     public double? SetupMinutes { get; set; }
 
-    // Operational capacity fields (client may provide the appropriate ones for the type)
-    public string? CapacityKind { get; set; }
-    public int? GenericValue { get; set; }
-    public double? ContainersPerHour { get; set; }
-    public int? ContainersPerTrip { get; set; }
-    public double? AverageSpeedKmph { get; set; }
+    // Remove duplicate top-level operational capacity fields. Clients should provide a single
+    // nested `OperationalCapacity` object (Swagger UI will show that) instead of repeating fields at the top.
+    // public string? CapacityKind { get; set; }
+    // public int? GenericValue { get; set; }
+    // public double? ContainersPerHour { get; set; }
+    // public int? ContainersPerTrip { get; set; }
+    // public double? AverageSpeedKmph { get; set; }
+
+    // Allow clients to send a nested operationalCapacity object (swagger UI often does this)
+    public OperationalCapacityDto? OperationalCapacity { get; set; }
 
     // Assignments
     public long? AssignedDockId { get; set; }
     public long? AssignedStorageAreaId { get; set; }
 
     // Qualifications required (ids)
-    public List<string>? QualificationIds { get; set; }
+    public List<string>? Qualifications { get; set; }
 }
 
 public class PhysicalResourceUpdateDto
@@ -81,13 +85,17 @@ public class PhysicalResourceUpdateDto
     public string? PhysicalResourceType { get; set; }
     public double? SetupMinutes { get; set; }
 
-    public string? CapacityKind { get; set; }
-    public int? GenericValue { get; set; }
-    public double? ContainersPerHour { get; set; }
-    public int? ContainersPerTrip { get; set; }
-    public double? AverageSpeedKmph { get; set; }
+    // Remove duplicate top-level capacity fields; prefer nested OperationalCapacity
+    // public string? CapacityKind { get; set; }
+    // public int? GenericValue { get; set; }
+    // public double? ContainersPerHour { get; set; }
+    // public int? ContainersPerTrip { get; set; }
+    // public double? AverageSpeedKmph { get; set; }
+
+    // Accept nested operationalCapacity object on update as well
+    public OperationalCapacityDto? OperationalCapacity { get; set; }
 
     public long? AssignedDockId { get; set; }
     public long? AssignedStorageAreaId { get; set; }
-    public List<string>? QualificationIds { get; set; }
+    public List<string>? Qualifications { get; set; }
 }
