@@ -11,7 +11,7 @@ package "StorageArea " <<aggregate>> {
     
     '==== Value Objects ====
 
-    class StorageId <<Value Object>> {
+            class StorageId <<Value Object>> {
 
     }
 
@@ -77,9 +77,6 @@ package "Shared" <<aggregate>> {
 
     }
 
-    class DockDistance <<Value Object>> {
-
-    }
 
     class Rows <<Value Object>> {
 
@@ -101,9 +98,6 @@ package "Shared" <<aggregate>> {
     
     'x -> Location
     StorageArea "1" --> "1" Location: location
-
-    'x -> DockDistance
-    StorageArea "1" --> "*" DockDistance: dockDistances
 
     'x -> Rows
     StorageArea "1" --> "1" Rows: rows

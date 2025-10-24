@@ -31,10 +31,8 @@ namespace DataModel.Mapper
         /// </summary>
         /// <param name="vesselTypeModel">The VesselTypeModel to convert.</param>
         /// <returns>The corresponding VesselType domain entity, or null if the data is invalid.</returns>
-        public VesselType? ToDomain(VesselTypeModel vesselTypeModel)
+        public VesselType ToDomain(VesselTypeModel vesselTypeModel)
         {
-            try
-            {
                 VesselTypeName vesselTypeName = new VesselTypeName(vesselTypeModel.VesselTypeName);
                 Description description = new Description(vesselTypeModel.Description);
                 Capacity capacity = new Capacity(vesselTypeModel.Capacity);
@@ -46,12 +44,6 @@ namespace DataModel.Mapper
                 vesselType.Id = vesselTypeModel.Id;
 
                 return vesselType;
-            }
-            catch (ArgumentException ex)
-            {
-                Console.WriteLine($"VesselTypeMapper.ToDomain: invalid data for VesselTypeModel (Id={vesselTypeModel.Id}): {ex.Message}");
-                return null;
-            }
         }
 
         /// <summary>
@@ -71,10 +63,11 @@ namespace DataModel.Mapper
             return _vesselTypeFactory.NewVesselType(vesselTypeName, description, capacity, maxRows, maxBays, maxTiers);
         }
 
-        
+
         /// <summary>
         /// Converts a VesselTypeDTO to a VesselType domain entity.
         /// </summary>
+        /// <param name="vesselType"></param>
         /// <param name="vesselTypeDto">The DTO to convert.</param>
         /// <returns>The corresponding VesselType domain entity.</returns>
         public VesselType UpdateToDomain(VesselType vesselType ,VesselTypeDTO vesselTypeDto)
