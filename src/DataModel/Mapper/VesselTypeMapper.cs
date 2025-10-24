@@ -71,6 +71,24 @@ namespace DataModel.Mapper
             return _vesselTypeFactory.NewVesselType(vesselTypeName, description, capacity, maxRows, maxBays, maxTiers);
         }
 
+        
+        /// <summary>
+        /// Converts a VesselTypeDTO to a VesselType domain entity.
+        /// </summary>
+        /// <param name="vesselTypeDto">The DTO to convert.</param>
+        /// <returns>The corresponding VesselType domain entity.</returns>
+        public VesselType UpdateToDomain(VesselType vesselType ,VesselTypeDTO vesselTypeDto)
+        {
+            vesselType.UpdateVesselTypeName(new VesselTypeName(vesselTypeDto.VesselTypeName));
+            vesselType.UpdateDescription( new Description( vesselTypeDto.Description));
+            vesselType.UpdateCapacity(new Capacity( vesselTypeDto.Capacity));
+            vesselType.UpdateMaxRows(new Rows( vesselTypeDto.MaxRows));
+            vesselType.UpdateMaxBays(new Bays( vesselTypeDto.MaxBays));
+            vesselType.UpdateMaxTiers(new Tiers( vesselTypeDto.MaxTiers));
+
+            return vesselType;
+        }
+
         /// <summary>
         /// Converts a collection of VesselTypeModels to a list of VesselType domain entities.
         /// </summary>

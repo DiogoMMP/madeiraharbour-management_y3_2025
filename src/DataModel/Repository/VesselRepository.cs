@@ -184,7 +184,7 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
         VesselModel vesselModel = _vesselMapper.ToDataModel(vessel);
         VesselModel existingVesselModel = _vesselMapper.ToDataModel(existing);
         _vesselMapper.UpdateDataModel(existingVesselModel, vesselModel);
-        _context.Set<VesselModel>().Update(existingVesselModel);
+        _context.Entry(existingVesselModel).State = EntityState.Modified;
         await _context.SaveChangesAsync();
         return _vesselMapper.ToDomain(existingVesselModel);
     }

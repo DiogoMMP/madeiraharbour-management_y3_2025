@@ -50,7 +50,7 @@ public class Dock
     /// </summary>
     private readonly List<VesselType.Entities.VesselType> _vesselTypes;
     public IReadOnlyList<VesselType.Entities.VesselType> VesselTypes => _vesselTypes.AsReadOnly();
-
+    
     /// <summary>
     /// Protected constructor for Entity Framework Core.
     /// </summary>

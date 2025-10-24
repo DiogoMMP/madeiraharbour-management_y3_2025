@@ -86,8 +86,8 @@ public class VesselTypeService
 
         if (errorMessages.Any())
             return false;
-
-        VesselType vesselType = _vesselTypeMapper.ToDomain(vesselTypeDto);
+        VesselType? existingVesselType = await _vesselTypeRepository.QueriesVesselTypeByName(vesselTypeName);
+        VesselType vesselType = _vesselTypeMapper.UpdateToDomain(existingVesselType! ,vesselTypeDto);
         VesselType? vesselTypeUpd = await _vesselTypeRepository.UpdateVesselType(vesselType, vesselTypeName, errorMessages);
         return vesselTypeUpd != null;
     }
