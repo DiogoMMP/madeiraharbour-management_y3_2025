@@ -1,0 +1,117 @@
+﻿namespace DataModel.DTO;
+
+/// <summary>
+/// DTO that captures a full Vessel Visit Notification (VVN) including related entities.
+/// This file contains small nested DTOs for related domain objects to keep the VVN DTO
+/// self-contained and easy to use from the Web/API layer.
+/// </summary>
+public class VesselVisitNotificationDTO
+{
+
+    /// <summary>
+    /// Status of the Vessel Visit Notification.
+    /// </summary>
+    public string VVNStatus { get; set; } = string.Empty;
+    
+    /// <summary>
+    /// Crew manifest associated with the Vessel Visit Notification.
+    /// </summary>
+    public CrewManifestDTO CrewManifest { get; set; } = new CrewManifestDTO();
+
+    /// <summary>
+    /// Date of the arrival of the vessel.
+    /// </summary>
+    public DateDTO DateArrival { get; set; } = new DateDTO();
+    
+    /// <summary>
+    /// Date of the departure of the vessel.
+    /// </summary>
+    public DateDTO DateDeparture { get; set; } = new DateDTO();
+
+    /// <summary>
+    /// Reason for approval or rejection of the Vessel Visit Notification.
+    /// </summary>
+    public string? Reason { get; set; }
+
+    /// <summary>
+    /// Timestamp of the events related to the Vessel Visit Notification.
+    /// </summary>
+    public TimestampDTO Timestamp { get; set; } = new TimestampDTO();
+
+    /// <summary>
+    /// List of cargo manifests associated with the Vessel Visit Notification. Minimum 0 and maximum 2.
+    /// </summary>
+    public CargoManifestDTO CargoManifest { get; set; } = new CargoManifestDTO();
+
+    /// <summary>
+    /// Port Authority Officer associated with the Vessel Visit Notification.
+    /// </summary>
+    public PortAuthorityOfficerDTO PortAuthorityOfficer { get; set; } = new PortAuthorityOfficerDTO();
+
+    /// <summary>
+    /// Vessel associated with the Vessel Visit Notification.
+    /// </summary>
+    public string VesselIMO { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Shipping Agent Representative associated with the Vessel Visit Notification.
+    /// </summary>
+    public string ShippingAgentRepresentative { get; set; } = string.Empty;
+    
+    /// <summary>
+    /// Parameterless constructor for serialization/deserialization
+    /// </summary>
+    public VesselVisitNotificationDTO()
+    {
+        
+    }
+    
+    /// <summary>
+    /// Constructor to initialize properties
+    /// </summary>
+    /// <param name="vvnStatus">
+    /// Status of the Vessel Visit Notification.
+    /// </param>
+    /// <param name="crewManifest">
+    /// Crew manifest associated with the Vessel Visit Notification.
+    /// </param>
+    /// <param name="dateArrival">
+    /// Date of the arrival of the vessel.
+    /// </param>
+    /// <param name="dateDeparture">
+    /// Date of the departure of the vessel.
+    /// </param>
+    /// <param name="reason">
+    /// Reason for approval or rejection of the Vessel Visit Notification.
+    /// </param>
+    /// <param name="timestamp">
+    /// Timestamp of the events related to the Vessel Visit Notification.
+    /// </param>
+    /// <param name="cargoManifest">
+    /// List of cargo manifests associated with the Vessel Visit Notification. Minimum 0 and maximum 2.
+    /// </param>
+    /// <param name="portAuthorityOfficer">
+    /// Port Authority Officer associated with the Vessel Visit Notification.
+    /// </param>
+    /// <param name="vesselIMO">
+    /// Vessel associated with the Vessel Visit Notification.
+    /// </param>
+    /// <param name="shippingAgentRepresentative">
+    /// Shipping Agent Representative associated with the Vessel Visit Notification.
+    /// </param>
+    public VesselVisitNotificationDTO(string vvnStatus, CrewManifestDTO crewManifest, DateDTO dateArrival,
+        DateDTO dateDeparture, string? reason, TimestampDTO timestamp, CargoManifestDTO cargoManifest,
+        PortAuthorityOfficerDTO portAuthorityOfficer, string vesselIMO, string shippingAgentRepresentative)
+    {
+        VVNStatus = vvnStatus;
+        CrewManifest = crewManifest;
+        DateArrival = dateArrival;
+        DateDeparture = dateDeparture;
+        Reason = reason;
+        Timestamp = timestamp;
+        CargoManifest = cargoManifest;
+        PortAuthorityOfficer = portAuthorityOfficer;
+        VesselIMO = vesselIMO;
+        ShippingAgentRepresentative = shippingAgentRepresentative;
+    }
+}

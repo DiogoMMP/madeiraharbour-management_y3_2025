@@ -1,4 +1,5 @@
-﻿using Domain.Model.PortAuthorityOfficer.ValueObjects;
+﻿using System.ComponentModel.DataAnnotations;
+using Domain.Model.PortAuthorityOfficer.ValueObjects;
 
 namespace Domain.Model.PortAuthorityOfficer.Entities;
 
@@ -16,6 +17,7 @@ public class PortAuthorityOfficer{
     /// <summary>
     /// The unique identifier for the Port Authority Officer.
     /// </summary>
+    [Key]
     public PortAuthorityOfficerId PortAuthorityOfficerId { get; private set;  }
     
     /// <summary>
