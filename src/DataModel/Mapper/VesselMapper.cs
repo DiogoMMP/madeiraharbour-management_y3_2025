@@ -50,7 +50,7 @@ public class VesselMapper
         {
             VesselType? vesselTypeModel =  _vesselTypeMapper.ToDomain(vesselModel.VesselType);
             Dock? dockModel = _dockMapper.ToDomain(vesselModel.Dock);
-            if (vesselTypeModel == null || dockModel == null)
+            if (vesselTypeModel == null)
             {
                 Console.WriteLine($"VesselMapper.ToDomain: unable to convert VesselModel (Id={vesselModel.Id}) due to missing VesselType or Dock.");
                 return null;
