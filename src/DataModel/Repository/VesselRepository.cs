@@ -195,4 +195,6 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
         await _context.SaveChangesAsync();
         return _vesselMapper.ToDomain(existingVesselModel);
     }
+    
+    
 }

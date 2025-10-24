@@ -91,7 +91,7 @@ public class DockMapper
     public DockDataModel ToDataModel(Dock dock)
     {
         List<VesselTypeModel> vesselTypeModels = new List<VesselTypeModel>();
-        foreach (var vesselType in dock.GetVesselTypes())
+        foreach (var vesselType in dock.VesselTypes)
         {
             VesselTypeModel vesselTypeDataModel = _vesselTypeMapper.ToDataModel(vesselType);
             vesselTypeModels.Add(vesselTypeDataModel);

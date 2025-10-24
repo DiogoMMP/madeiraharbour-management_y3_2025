@@ -14,15 +14,21 @@ public class VesselService {
 
     private readonly IVesselRepository _vesselRepository;
     private readonly VesselMapper _vesselMapper;
+    private readonly IDockRepository _dockRepository;
+    private readonly IVesselTypeRepository _vesselTypeRepository;
 
     /// <summary>
     /// Initializes a new instance of the VesselService with repository and mapper dependencies.
     /// </summary>
     /// <param name="vesselRepository">Repository used to access vessel data.</param>
     /// <param name="vesselMapper">Mapper used to convert between domain and DTO vessels.</param>
-    public VesselService(IVesselRepository vesselRepository, VesselMapper vesselMapper) {
+    /// <param name="dockRepository"></param>
+    /// <param name="vesselTypeRepository"></param>
+    public VesselService(IVesselRepository vesselRepository, VesselMapper vesselMapper, IDockRepository dockRepository, IVesselTypeRepository vesselTypeRepository) {
         _vesselRepository = vesselRepository;
         _vesselMapper = vesselMapper;
+        _dockRepository = dockRepository;
+        _vesselTypeRepository = vesselTypeRepository;
     }
 
     /// <summary>
@@ -114,8 +120,8 @@ public class VesselService {
         var errorMessages = new List<string>();
         try
         {
-            VesselType? vesselType = (await _vesselRepository.QueriesVesselTypeByName(vesselDto.VesselTypeName));
-            Dock? dock = await _vesselRepository.QueriesDockById(new DockId(vesselDto.DockId));
+            VesselType? vesselType = await _vesselTypeRepository.QueriesVesselTypeByName(vesselDto.VesselTypeName);
+            Dock? dock = await _dockRepository.GetDockByDockIdAsync(new DockId(vesselDto.DockId));
             
             await ValidateVesselCreate(vesselDto, vesselType, dock, errorMessages);
             if (errorMessages.Any()) return (false, null, errorMessages);
