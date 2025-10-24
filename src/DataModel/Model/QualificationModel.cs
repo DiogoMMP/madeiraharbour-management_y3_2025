@@ -36,8 +36,12 @@ public class QualificationDataModel
     /// </param> 
     public QualificationDataModel(Qualification qualification)
     {
+        if (qualification == null) throw new ArgumentNullException(nameof(qualification));
+
         Id = qualification.Id;
-        QualificationId = qualification.GetQualificationId();
-        QualificationName = qualification.GetQualificationName();
+        var qid = qualification.GetQualificationId();
+        var qname = qualification.GetQualificationName();
+        QualificationId = qid ?? string.Empty;
+        QualificationName = qname ?? string.Empty;
     }
 }

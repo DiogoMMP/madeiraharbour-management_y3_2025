@@ -13,21 +13,21 @@ public class Qualification
     public long Id { get; set; }
 
     [Key]
-    private ValueObjects.QualificationId? _qualificationId;
+    private ValueObjects.QualificationId _qualificationId;
     /// <summary>
     /// The QualificationId value object representing the unique identifier of the qualification.
     /// </summary>
-    public ValueObjects.QualificationId? QualificationId
+    public ValueObjects.QualificationId QualificationId
     {
         get { return _qualificationId; }
     }
 
 
-    private ValueObjects.QualificationName? _qualificationName;
+    private ValueObjects.QualificationName _qualificationName;
     /// <summary>
     /// The QualificationName value object representing the name of the qualification.
     /// </summary>
-    public ValueObjects.QualificationName? QualificationName
+    public ValueObjects.QualificationName QualificationName
     {
         get { return _qualificationName; }
     }
@@ -35,7 +35,11 @@ public class Qualification
     /// <summary>
     /// Empty constructor for ORM tools
     /// </summary>
-    private Qualification() { }
+    private Qualification() {
+        // For ORM - initialize non-nullable fields
+        _qualificationId = null!;
+        _qualificationName = null!;
+    }
     /// <summary>
     /// Constructor that initializes the Qualification object with the provided QualificationId and Name.
     /// </summary>
@@ -59,7 +63,7 @@ public class Qualification
     /// </param> 
     public void UpdateQualificationName(string newName)
     {
-        _qualificationName!.Update(newName);
+        _qualificationName.Update(newName);
     }
 
     /// <summary>
@@ -70,7 +74,7 @@ public class Qualification
     /// </param>
     public void UpdateQualificationId(string newId)
     {
-        _qualificationId!.Update(newId);
+        _qualificationId.Update(newId);
     }
 
     /// <summary>
@@ -79,9 +83,9 @@ public class Qualification
     /// <returns>
     /// Returns the string representation of the QualificationId.
     /// </returns> 
-    public string GetQualificationId()
+    public string? GetQualificationId()
     {
-        return _qualificationId!.ToString();
+        return _qualificationId.ToString();
     }
     /// <summary>
     /// Returns the string representation of the QualificationName.
@@ -89,9 +93,9 @@ public class Qualification
     /// <returns>
     /// Returns the string representation of the QualificationName.
     /// </returns> 
-    public string GetQualificationName()
+    public string? GetQualificationName()
     {
-        return _qualificationName!.ToString();
+        return _qualificationName.ToString();
     }
         
 
