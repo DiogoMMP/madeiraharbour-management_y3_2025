@@ -45,7 +45,9 @@ public class Dock
     /// </summary>
     public MaxDraft MaxDraft { get; private set; } = null!;
 
-  
+    /// <summary>
+    /// List of Vessel Types that can be accommodated at this dock.
+    /// </summary>
     public List<VesselType.Entities.VesselType> VesselTypes ;
     
     /// <summary>
@@ -53,6 +55,7 @@ public class Dock
     /// </summary>
     protected Dock()
     {
+        VesselTypes = new List<VesselType.Entities.VesselType>();
     }
 
     /// <summary>
@@ -172,7 +175,6 @@ public class Dock
     {
         if (vesselTypes == null || !vesselTypes.Any())
             throw new ArgumentException("Dock must have at least one allowed vessel type.", nameof(vesselTypes));
-
         
         VesselTypes.Clear();
         VesselTypes.AddRange(vesselTypes);
