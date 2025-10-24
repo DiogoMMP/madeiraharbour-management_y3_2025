@@ -48,7 +48,14 @@ public class VesselMapper
     {
         try
         {
-            Vessel vesselDomain = _vesselFactory.NewVessel(vesselModel.IMO, vesselModel.VesselName, vesselModel.Size, _vesselTypeMapper.ToDomain(vesselModel.VesselType)! , _dockMapper.ToDomain(vesselModel.Dock));
+            VesselType? vesselTypeModel =  _vesselTypeMapper.ToDomain(vesselModel.VesselType);
+            Dock? dockModel = _dockMapper.ToDomain(vesselModel.Dock);
+            if (vesselTypeModel == null || dockModel == null)
+            {
+                Console.WriteLine($"VesselMapper.ToDomain: unable to convert VesselModel (Id={vesselModel.Id}) due to missing VesselType or Dock.");
+                return null;
+            }
+            Vessel vesselDomain = _vesselFactory.NewVessel(vesselModel.IMO, vesselModel.VesselName, vesselModel.Size, vesselTypeModel , dockModel);
             vesselDomain.Id = vesselModel.Id;
             return vesselDomain;
         }
@@ -154,8 +161,12 @@ public class VesselMapper
     /// <param name="vesselType">The VesselType to assign.</param>
     /// <param name="dock">The Dock to assign.</param>
     /// <returns>A new Vessel domain entity.</returns>
-    public Vessel dtoToDomain(VesselDto vesselDto, VesselType vesselType, Dock dock)
+    public Vessel dtoToDomain(VesselDto vesselDto, VesselType? vesselType, Dock? dock)
     {
+        if (vesselType == null || dock == null)
+        {
+            throw new ArgumentNullException("VesselType or Dock cannot be null when converting DTO to Domain.");
+        }
         return _vesselFactory.NewVessel(vesselDto.IMO, vesselDto.VesselName, vesselDto.Size, vesselType, dock);
     }
 }

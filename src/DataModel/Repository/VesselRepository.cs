@@ -119,7 +119,7 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
             return null;
         }
     }
-    
+
     /// <summary>
     /// Returns all vessels that have the specified VesselType.
     /// </summary>
@@ -128,7 +128,6 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
     /// <summary>
     /// Retrieves all vessels that have the specified VesselType.
     /// </summary>
-    /// <param name="vesselTypeName">The name of the VesselType.</param>
     /// <returns>A list of Vessel domain objects.</returns>
     public async Task<IEnumerable<Vessel>> QueriesVesselsByType(string vesselTypeName)
     {

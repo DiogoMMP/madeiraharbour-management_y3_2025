@@ -8,5 +8,5 @@ namespace Domain.Factories;
 
 public interface IVesselFactory
 {
-    Vessel NewVessel(string imo, string name, int size, VesselType vesselType, Dock dockId);
+    Vessel NewVessel(string imo, string name, int size, VesselType? vesselType, Dock dockId);
 }
