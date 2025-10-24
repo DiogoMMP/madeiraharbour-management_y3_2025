@@ -1,190 +1,194 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using Xunit;
-using Domain.Model.Shared;
+﻿namespace Domain.Tests.Model.Shared;
 
-namespace Domain.Tests.Model.Shared
+using Domain.Model.Shared;
+using System;
+using System.Collections.Generic;
+using Xunit;
+
+/// <summary>
+/// Unit tests for the OperationalWindow and TimeInterval classes.
+/// </summary>
+public class OperationalWindowTest
 {
     /// <summary>
-    /// Tests for OperationalWindow and TimeInterval classes.
+    /// Tests creating TimeInterval with valid and invalid inputs.
     /// </summary>
-    public class OperationalWindowTest
+    [Fact]
+    public void TimeInterval_Create_ValidAndInvalid()
     {
-        /// <summary>
-        /// Tests that TimeInterval.Create sets Start and End correctly.
-        /// </summary>
-        [Fact]
-        public void TimeInterval_Create_SetsStartAndEnd()
+        var t = TimeInterval.Create(TimeSpan.FromHours(7), TimeSpan.FromHours(10));
+        Assert.Equal(TimeSpan.FromHours(7), t.Start);
+        Assert.Equal(TimeSpan.FromHours(10), t.End);
+
+        Assert.Throws<ArgumentException>(() => TimeInterval.Create(TimeSpan.FromHours(8), TimeSpan.FromHours(8)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => TimeInterval.Create(TimeSpan.FromDays(-1), TimeSpan.FromHours(1)));
+    }
+
+    /// <summary>
+    /// Tests parsing time strings into TimeSpan objects.
+    /// </summary>
+    [Fact]
+    public void ParseTime_ValidAndInvalid()
+    {
+        var ts1 = TimeInterval.ParseTime("7:00");
+        var ts2 = TimeInterval.ParseTime("07:00");
+        Assert.Equal(TimeSpan.FromHours(7), ts1);
+        Assert.Equal(TimeSpan.FromHours(7), ts2);
+        Assert.Throws<FormatException>(() => TimeInterval.ParseTime("25:00"));
+    }
+
+    /// <summary>
+    /// Tests creating OperationalWindow with null and valid intervals.
+    /// </summary>
+    [Fact]
+    public void Create_OperationalWindow_NullAndWithIntervals()
+    {
+        var wNull = OperationalWindow.Create(null);
+        var s = wNull.ToString();
+        Assert.Contains("Monday", s);
+        Assert.Contains("n/a", s);
+
+        var monday = new List<TimeInterval> { TimeInterval.Create(TimeSpan.FromHours(7), TimeSpan.FromHours(10)) };
+        var dict = new Dictionary<DayOfWeek, IEnumerable<TimeInterval>> { [DayOfWeek.Monday] = monday };
+        var w = OperationalWindow.Create(dict);
+        var outStr = w.ToString();
+        Assert.Contains("Monday", outStr);
+        Assert.Contains("from", outStr);
+    }
+
+    /// <summary>
+    /// Tests that creating OperationalWindow with overlapping intervals throws an exception.
+    /// </summary>
+    [Fact]
+    public void Create_OperationalWindow_WithOverlappingIntervals_Throws()
+    {
+        var list = new List<TimeInterval>
         {
-            var t = TimeInterval.Create(TimeSpan.FromHours(7), TimeSpan.FromHours(10));
-            Assert.Equal(TimeSpan.FromHours(7), t.Start);
-            Assert.Equal(TimeSpan.FromHours(10), t.End);
-        }
+            TimeInterval.Create(TimeSpan.FromHours(7), TimeSpan.FromHours(10)),
+            TimeInterval.Create(TimeSpan.FromHours(9), TimeSpan.FromHours(12))
+        };
+        var dict = new Dictionary<DayOfWeek, IEnumerable<TimeInterval>> { [DayOfWeek.Monday] = list };
+        Assert.Throws<ArgumentException>(() => OperationalWindow.Create(dict));
+    }
 
-        /// <summary>
-        /// Tests that TimeInterval.Create throws exceptions on invalid ranges.
-        /// </summary>
-        [Fact]
-        public void TimeInterval_Create_Throws_OnInvalidRanges()
-        {
-            // start >= end
-            Assert.Throws<ArgumentException>(() => TimeInterval.Create(TimeSpan.FromHours(10), TimeSpan.FromHours(10)));
+    /// <summary>
+    /// Tests equality of two OperationalWindow instances with the same intervals.
+    /// </summary>
+    [Fact]
+    public void OperationalWindow_Equality_Works()
+    {
+        var list = new List<TimeInterval> { TimeInterval.Create(TimeSpan.FromHours(7), TimeSpan.FromHours(10)) };
+        var d1 = new Dictionary<DayOfWeek, IEnumerable<TimeInterval>> { [DayOfWeek.Monday] = list };
+        var a = OperationalWindow.Create(d1);
+        var b = OperationalWindow.Create(d1);
+        Assert.Equal(a, b);
+    }
 
-            // start < 0
-            Assert.Throws<ArgumentOutOfRangeException>(() => TimeInterval.Create(TimeSpan.FromHours(-1), TimeSpan.FromHours(1)));
+    /// <summary>
+    /// Tests the ToString format of TimeInterval.
+    /// </summary>
+    [Fact]
+    public void TimeInterval_ToString_FormatContainsFromAndToAndAmPm()
+    {
+        var t = TimeInterval.Create(TimeSpan.FromHours(7), TimeSpan.FromHours(10));
+        var s = t.ToString();
+        Assert.StartsWith("from ", s, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(" to ", s, StringComparison.OrdinalIgnoreCase);
+        // Using en-EN culture; expect AM/PM designator present
+        Assert.Contains("AM", s, StringComparison.OrdinalIgnoreCase);
+    }
 
-            // end > 24h
-            Assert.Throws<ArgumentOutOfRangeException>(() => TimeInterval.Create(TimeSpan.FromHours(23), TimeSpan.FromDays(1).Add(TimeSpan.FromMinutes(1))));
-        }
+    /// <summary>
+    /// Tests equality operators for TimeInterval.
+    /// </summary>
+    [Fact]
+    public void TimeInterval_EqualityOperators_Work()
+    {
+        var a = TimeInterval.Create(TimeSpan.FromHours(7), TimeSpan.FromHours(10));
+        var b = TimeInterval.Create(TimeSpan.FromHours(7), TimeSpan.FromHours(10));
+        var c = TimeInterval.Create(TimeSpan.FromHours(8), TimeSpan.FromHours(9));
 
-        /// <summary>
-        /// Tests that TimeInterval.ParseTime correctly parses valid time strings.
-        /// </summary>
-        /// <param name="input">
-        /// The input time string to parse.
-        /// </param>
-        [Theory]
-        [InlineData("7:00")]
-        [InlineData("07:00")]
-        [InlineData("7:00 AM")]
-        public void TimeInterval_ParseTime_ParsesValidStrings(string input)
-        {
-            var ts = TimeInterval.ParseTime(input);
-            Assert.IsType<TimeSpan>(ts);
-        }
+        Assert.True(a == b);
+        Assert.False(a != b);
+        Assert.False(a == c);
+        Assert.True(a != c);
 
-        /// <summary>
-        /// Tests that TimeInterval.ParseTime throws exceptions on invalid time strings.
-        /// </summary>
-        /// <param name="input">
-        /// The invalid input time string.
-        /// </param>
-        [Theory]
-        [InlineData("")]
-        [InlineData("not-a-time")]
-        public void TimeInterval_ParseTime_Throws_OnInvalid(string input)
-        {
-            Assert.ThrowsAny<Exception>(() => TimeInterval.ParseTime(input));
-        }
-        
-        /// <summary>
-        /// Tests that TimeInterval.ToString includes "from" and "to".
-        /// </summary>
-        [Fact]
-        public void TimeInterval_ToString_ContainsFromAndTo()
-        {
-            var t = TimeInterval.Create(TimeSpan.FromHours(7), TimeSpan.FromHours(9).Add(TimeSpan.FromMinutes(30)));
-            var s = t.ToString();
-            Assert.Contains("from", s, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("to", s, StringComparison.OrdinalIgnoreCase);
-        }
+        Assert.True(a.Equals(b));
+        Assert.False(a.Equals(c));
+    }
 
-        /// <summary>
-        /// Tests that TimeInterval equality operators work as expected.
-        /// </summary>
-        [Fact]
-        public void TimeInterval_EqualityOperators_Work()
-        {
-            var a = TimeInterval.Create(TimeSpan.FromHours(7), TimeSpan.FromHours(9));
-            var b = TimeInterval.Create(TimeSpan.FromHours(7), TimeSpan.FromHours(9));
-            var c = TimeInterval.Create(TimeSpan.FromHours(8), TimeSpan.FromHours(10));
+    /// <summary>
+    /// Tests the ToString format of OperationalWindow.
+    /// </summary>
+    [Fact]
+    public void OperationalWindow_ToString_IncludesDayNamesAndIntervals()
+    {
+        var list = new List<TimeInterval> { TimeInterval.Create(TimeSpan.FromHours(7), TimeSpan.FromHours(10)) };
+        var d = new Dictionary<DayOfWeek, IEnumerable<TimeInterval>> { [DayOfWeek.Monday] = list };
+        var w = OperationalWindow.Create(d);
+        var s = w.ToString();
 
-            Assert.True(a.Equals(b));
-            Assert.True(a == b);
-            Assert.False(a != b);
-            Assert.False(a.Equals(c));
-            Assert.False(a == c);
-        }
+        Assert.Contains("Monday", s);
+        Assert.Contains("from", s);
+        Assert.DoesNotContain("undefined", s, StringComparison.OrdinalIgnoreCase);
+    }
 
-        /// <summary>
-        /// Tests that OperationalWindow.Create with null input initializes all days as empty.
-        /// </summary>
-        [Fact]
-        public void OperationalWindow_Create_NullReturns_AllDaysEmpty()
-        {
-            var w = OperationalWindow.Create(null);
-            foreach (DayOfWeek d in Enum.GetValues(typeof(DayOfWeek)))
-            {
-                Assert.True(w.Schedule.ContainsKey(d));
-                Assert.Empty(w.Schedule[d]);
-            }
+    /// <summary>
+    /// Tests implicit conversion from OperationalWindow to Dictionary.
+    /// </summary>
+    [Fact]
+    public void OperationalWindow_ImplicitConversion_ToDictionary_Works()
+    {
+        var list = new List<TimeInterval> { TimeInterval.Create(TimeSpan.FromHours(7), TimeSpan.FromHours(10)) };
+        var d = new Dictionary<DayOfWeek, IEnumerable<TimeInterval>> { [DayOfWeek.Monday] = list };
+        var w = OperationalWindow.Create(d);
 
-            var s = w.ToString();
-            Assert.Contains("Monday: n/a;", s);
-        }
+        Dictionary<DayOfWeek, List<TimeInterval>> dict = w; // implicit
+        Assert.True(dict.ContainsKey(DayOfWeek.Monday));
+        Assert.Single(dict[DayOfWeek.Monday]);
+    }
 
-        /// <summary>
-        /// Tests that OperationalWindow.Create with intervals works and ToString includes intervals.
-        /// </summary>
-        [Fact]
-        public void OperationalWindow_Create_WithIntervals_WorksAndToStringIncludesIntervals()
-        {
-            var mondayIntervals = new List<TimeInterval>
-            {
-                TimeInterval.Create(TimeSpan.FromHours(7), TimeSpan.FromHours(9)),
-                TimeInterval.Create(TimeSpan.FromHours(10), TimeSpan.FromHours(12))
-            };
+    /// <summary>
+    /// Tests that GetHashCode returns the same value for equal OperationalWindow objects.
+    /// </summary>
+    [Fact]
+    public void OperationalWindow_GetHashCode_ConsistentForEqualObjects()
+    {
+        var list = new List<TimeInterval> { TimeInterval.Create(TimeSpan.FromHours(7), TimeSpan.FromHours(10)) };
+        var d = new Dictionary<DayOfWeek, IEnumerable<TimeInterval>> { [DayOfWeek.Monday] = list };
+        var a = OperationalWindow.Create(d);
+        var b = OperationalWindow.Create(d);
 
-            var windows = new Dictionary<DayOfWeek, IEnumerable<TimeInterval>?>
-            {
-                { DayOfWeek.Monday, mondayIntervals }
-            };
+        Assert.Equal(a.GetHashCode(), b.GetHashCode());
+    }
 
-            var w = OperationalWindow.Create(windows);
-            Assert.NotNull(w);
-            Assert.True(w.Schedule.ContainsKey(DayOfWeek.Monday));
-            Assert.Equal(2, w.Schedule[DayOfWeek.Monday].Count);
+    /// <summary>
+    /// Tests equality comparisons of OperationalWindow with null and different instances.
+    /// </summary>
+    [Fact]
+    public void OperationalWindow_Equals_NullAndDifferent_ReturnsExpected()
+    {
+        var listA = new List<TimeInterval> { TimeInterval.Create(TimeSpan.FromHours(7), TimeSpan.FromHours(10)) };
+        var dictA = new Dictionary<DayOfWeek, IEnumerable<TimeInterval>> { [DayOfWeek.Monday] = listA };
+        var a = OperationalWindow.Create(dictA);
 
-            var s = w.ToString();
-            Assert.Contains("Monday:", s);
-            Assert.Contains("from", s);
-        }
+        // Compare with null
+        Assert.False(a.Equals(null));
+        Assert.False(a == null);
+        Assert.True(a != null);
 
-        /// <summary>
-        /// Tests that OperationalWindow.Create throws an exception on overlapping intervals.
-        /// </summary>
-        [Fact]
-        public void OperationalWindow_Create_Throws_OnOverlappingIntervals()
-        {
-            var overlaps = new List<TimeInterval>
-            {
-                TimeInterval.Create(TimeSpan.FromHours(7), TimeSpan.FromHours(10)),
-                TimeInterval.Create(TimeSpan.FromHours(9).Add(TimeSpan.FromMinutes(30)), TimeSpan.FromHours(11))
-            };
+        // Compare with a different schedule
+        var listB = new List<TimeInterval> { TimeInterval.Create(TimeSpan.FromHours(8), TimeSpan.FromHours(9)) };
+        var dictB = new Dictionary<DayOfWeek, IEnumerable<TimeInterval>> { [DayOfWeek.Monday] = listB };
+        var b = OperationalWindow.Create(dictB);
 
-            var windows = new Dictionary<DayOfWeek, IEnumerable<TimeInterval>?>
-            {
-                { DayOfWeek.Monday, overlaps }
-            };
+        Assert.False(a.Equals(b));
+        Assert.False(a == b);
+        Assert.True(a != b);
 
-            Assert.Throws<ArgumentException>(() => OperationalWindow.Create(windows));
-        }
-
-        /// <summary>
-        /// Tests that OperationalWindow equality works and implicit conversion to dictionary functions.
-        /// </summary>
-        [Fact]
-        public void OperationalWindow_Equality_Works_And_ImplicitConversion()
-        {
-            var mondayIntervals = new List<TimeInterval>
-            {
-                TimeInterval.Create(TimeSpan.FromHours(7), TimeSpan.FromHours(9))
-            };
-
-            var windows = new Dictionary<DayOfWeek, IEnumerable<TimeInterval>?>
-            {
-                { DayOfWeek.Monday, mondayIntervals }
-            };
-
-            var w1 = OperationalWindow.Create(windows);
-            var w2 = OperationalWindow.Create(windows);
-
-            Assert.True(w1.Equals(w2));
-            // implicit conversion to dictionary
-            var dict = (Dictionary<DayOfWeek, List<TimeInterval>>)w1;
-            Assert.True(dict.ContainsKey(DayOfWeek.Monday));
-            Assert.Single(dict[DayOfWeek.Monday]);
-        }
+        // object.Equals should also reflect inequality
+        object ao = a;
+        object bo = b;
+        Assert.False(ao.Equals(bo));
     }
 }

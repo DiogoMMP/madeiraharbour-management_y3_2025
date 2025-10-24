@@ -1,0 +1,183 @@
+﻿@startuml
+set separator none
+
+participant "Backend Api" as BackendApi <<component>> <<container (C4)>>
+participant "StorageAreaController" as Controller <<component>> <<Routing>> <<controller>>
+participant "StorageAreaService" as Service <<component>> <<service>>
+participant "DockService" as DockService <<component>> <<service>>
+participant "StorageAreaRepository" as Repository <<component>> <<repository>>
+participant "StorageArea" as StorageArea <<component>> <<domain>>
+participant "StorageAreaDTO" as DTO <<component>> <<dto>>
+participant "StorageAreaModel" as Model <<component>> <<model>>
+participant "DockRepository" as DockRepository <<component>> <<repository>>
+participant "Dock" as Dock <<component>> <<domain>>
+participant "DockModel" as DockModel <<component>> <<model>>
+participant "DockDto" as DockDto <<component>> <<dto>>
+database "Database" as DB <<component>> <<persistence>>
+
+
+-> BackendApi: 1. Get request to get operations
+activate BackendApi
+alt Updating Staff
+BackendApi -> Controller : 2.1 Get request to get docks by StorageArea ID
+activate Controller
+Controller -> Service: 2.2 route()
+activate Service
+Service --> Controller : 2.3 service
+deactivate Service
+Controller -> Service: 2.4 getDocksDistancesByStorageId(storageId)
+activate Service
+Service -> Repository: 2.5 findDocksDistancesByStorageId(storageId)
+activate Repository
+Repository -> DB: 2.6 queryDocksDistanceByStorageId(storageId)
+activate DB
+DB --> Repository: 2.7 docksDistancesDataModels
+deactivate DB
+Repository -> Model: 2.8 mapToDomainEntities(dataModels)
+activate Model
+Model --> Repository: 2.9 dockDistancesEntities
+deactivate Model
+
+Repository --> Service: 2.10 docksDistances
+
+deactivate Repository
+Service -> DockDto : 2.11 mapToDto(dockDistancesEntities)
+activate DockDto
+DockDto --> Service : 2.12 dockDistancesDtos
+deactivate DockDto
+Service --> Controller: 2.13 docksDistances
+deactivate Service
+Controller --> BackendApi: 2.14 Sends StorageArea result
+deactivate Controller
+deactivate Controller
+end
+
+alt Creating Staff
+BackendApi -> Controller : 3.1 Get request to get all docks
+activate Controller
+Controller -> Service: 3.2 route()
+activate Service
+Service --> Controller : 3.3 service
+deactivate Service
+Controller -> DockService: 3.4 getAllDocks()
+activate DockService
+DockService -> DockRepository: 3.5 findAll()
+activate DockRepository
+
+DockRepository -> DB: 3.6 queryAllDocks()
+activate DB
+DB --> DockRepository: 3.7 DockDataModels
+deactivate DB
+
+DockRepository -> DockModel: 3.8 mapToDomainEntities(dataModels)
+
+activate DockModel
+DockModel --> DockRepository: 3.9 DockEntities
+deactivate DockModel
+DockRepository --> DockService: 3.10 DockEntities
+deactivate DockRepository
+DockService -> DockDto : 3.11 mapToDto(dockEntities)
+activate DockDto
+DockDto --> DockService : 3.12 dockDtos
+deactivate DockDto
+DockService --> Controller: 3.13 docks
+deactivate DockService
+Controller --> BackendApi: 3.14 Sends operations result
+deactivate Controller
+deactivate Controller
+end
+ <-- BackendApi: 4. Return data
+deactivate BackendApi
+ -> BackendApi: 5.fillAndSubmitDockForm(formData)
+
+
+activate BackendApi
+
+
+BackendApi -> Controller: 6.1 Posts/Put request with StorageArea data
+activate Controller
+Controller -> Service: 6.2 route()
+activate Service
+Service --> Controller : 6.3 service
+deactivate Service
+Controller -> Service: 6.4 createOrUpdateStorageArea(strorageDto)
+activate Service
+
+Service -> Service: 6.5 validateStorageDto(storageDto)
+activate Service
+
+Service -> Repository : 6.6 checkIfStorageExists(storageDto)
+activate Repository
+Repository -> DB: 6.7 getStorageById(storageId)
+activate DB
+DB --> Repository: 6.8 storageDataModel/null
+deactivate DB
+Repository --> Service: 6.9 storageEntity/null
+deactivate Repository
+Service -> StorageArea : 6.10 mapToDomain(storageDto)
+activate StorageArea
+StorageArea --> Service : 6.11 storageEntity
+deactivate StorageArea
+Service -> Repository: 6.12 saveStorage(storageEntity)
+activate Repository
+
+alt Create Staff
+ Repository -> Model: 6.13 mapToDataModel(storageEntity)
+ activate Model
+ Model --> Repository: 6.14 storageDataModel
+ deactivate Model
+
+ Repository -> DB: 6.15 insert(storageDataModel)
+ activate DB
+ deactivate DB
+ Repository -> DB: 6.16 save()
+ activate DB
+ deactivate DB
+
+else Update Staff
+ Repository -> DB: 6.17 getStorageById(storageId)
+ activate DB
+ DB --> Repository: 6.18 storageDataModel
+ deactivate DB
+
+ Repository -> Model: 6.19 updateDataModel(storageDataModel, storageEntity)
+ activate Model
+ deactivate Model
+
+ Repository -> DB: 6.20 update(storageDataModel)
+ activate DB
+ deactivate DB
+  Repository -> DB: 6.21 save()
+ activate DB
+ deactivate DB
+end
+
+Repository -> Staff : 6.22 mapToDomainEntity(storageDataModel)
+activate Staff
+Staff --> Repository : 6.23 storageEntity
+deactivate Staff
+
+
+Repository --> Service: 6.24 storageEntity
+
+deactivate Repository
+
+alt Create Staff
+ Service -> DTO : 6.25 mapToDto(storageEntity)
+    activate DTO
+    DTO --> Service : 6.26 storageDto
+    deactivate DTO
+end
+
+Service --> Controller: 6.27 storageEntity and true/false
+deactivate Service
+deactivate Service
+
+Controller --> BackendApi: 6.28 storageEntity and true/false
+deactivate Controller
+deactivate Controller
+ <-- BackendApi: 7. true/ Response(true,storageDTO,Errors)
+
+deactivate BackendApi
+@enduml
+

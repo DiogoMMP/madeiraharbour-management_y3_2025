@@ -3,11 +3,11 @@ using Microsoft.EntityFrameworkCore;
 using DataModel.Repository;
 using Microsoft.Extensions.Configuration;
 using System.Linq;
+using Domain.Factories; // for IQualificationFactory / QualificationFactory
+using DataModel.Mapper;  // for QualificationMapper
+using Domain.Repository; // for IQualificationRepository
+using Application.Services; // for QualificationService
 using Microsoft.AspNetCore.Mvc.Formatters;
-using Domain.Factories; // for Factories
-using DataModel.Mapper;  // for Mappers
-using Domain.Repository; // for Repositories
-using Application.Services; // for Services
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -124,6 +124,12 @@ builder.Services.AddScoped<IVesselTypeFactory, VesselTypeFactory>();
 builder.Services.AddScoped<VesselTypeMapper>();
 builder.Services.AddScoped<IVesselTypeRepository, VesselTypeRepository>();
 builder.Services.AddScoped<VesselTypeService>();
+
+// Vessel domain services and repositories
+builder.Services.AddScoped<IVesselFactory, VesselFactory>();
+builder.Services.AddScoped<VesselMapper>();
+builder.Services.AddScoped<IVesselRepository, VesselRepository>();
+builder.Services.AddScoped<VesselService>();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();

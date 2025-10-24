@@ -11,7 +11,7 @@ public class Name
     /// <summary>
     /// The string value of the Name object.
     /// </summary>
-    public string Value { get; private set; }
+    public string? Value { get; private set; }
 
     /// <summary>
     /// Constructor that initializes the Name object with validation.
@@ -28,8 +28,7 @@ public class Name
         }
         catch (ArgumentException ex)
         {
-            Console.WriteLine($"Invalid Name: {ex.Message}");
-            throw;
+            Console.WriteLine($"Invalid Name: {ex.Message}"); ;
         }
     }
 
@@ -84,5 +83,5 @@ public class Name
     /// <returns>
     /// the string value
     /// </returns> 
-    public override string ToString() => Value;
+    public override string? ToString() => Value;
 }

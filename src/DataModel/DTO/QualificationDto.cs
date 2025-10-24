@@ -53,7 +53,10 @@ public class QualificationDto
 	{
 		if (qualification == null) throw new ArgumentNullException(nameof(qualification));
 
-		QualificationDto qualificationDto = new QualificationDto(qualification.GetQualificationId(), qualification.GetQualificationName());
+		var id = qualification.GetQualificationId() ?? string.Empty;
+		var name = qualification.GetQualificationName() ?? string.Empty;
+
+		QualificationDto qualificationDto = new QualificationDto(id, name);
 
 		return qualificationDto;
 	}

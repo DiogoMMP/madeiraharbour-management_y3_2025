@@ -6,13 +6,17 @@ participant "StaffController" as Controller <<component>> <<Routing>> <<controll
 participant "StaffService" as Service <<component>> <<service>>
 participant "QualificationService" as qualificationService <<component>> <<service>>
 participant "StaffRepository" as Repository <<component>> <<repository>>
+participant "QualificationRepository" as qualificationRepository <<component>> <<repository>>
+participant "PhysicalRecourceRepository" as physicalResourceRepository <<component>> <<repository>>
 participant "Staff" as staff <<component>> <<domain>>
 participant "StaffDTO" as DTO <<component>> <<dto>>
 participant "StaffModel" as Model <<component>> <<model>>
-participant "QualificationRepository" as qualificationRepository <<component>> <<repository>>
 participant "Qualification" as qualification <<component>> <<domain>>
 participant "QualificationModel" as qualificationModel <<component>> <<model>>
 participant "QualificationDto" as qualificationDto <<component>> <<dto>>
+participant "PhysicalRecource" as physicalResource <<component>> <<domain>>
+participant "PhysicalRecourceDTO" as physicalResourceDto <<component>> <<dto>>
+participant "PhysicalRecourceModel" as physicalResourceModel <<component>> <<model>>
 database "Database" as DB <<component>> <<persistence>>
 
 
@@ -49,6 +53,34 @@ Service --> Controller: 2.13 qualifications
 deactivate Service
 Controller --> BackendApi: 2.14 Sends staff operations result
 deactivate Controller
+deactivate Controller
+BackendApi -> Controller: 2.15 Get request to get the assigned recourse by staff ID
+activate Controller
+Controller -> Service: 2.16 route()
+activate Service
+Service --> Controller : 2.17 service
+deactivate Service
+Controller -> Service: 2.18 getPhysicalResourceByStaffId(staffId)
+activate Service
+Service -> physicalResourceRepository: 2.19 findPhysicalResourcesByStaffId(staffId)
+activate physicalResourceRepository
+physicalResourceRepository -> DB: 2.20 queryPhysicalResourceByStaffId(staffId)
+activate DB
+DB --> physicalResourceRepository: 2.21 physicalResourceDataModel
+deactivate DB
+physicalResourceRepository -> physicalResourceModel: 2.22 mapToDomainEntitiy(dataModel)
+activate physicalResourceModel
+physicalResourceModel --> physicalResourceRepository: 2.23 physicalResourceEntity
+deactivate physicalResourceModel
+physicalResourceRepository --> Service: 2.24 physicalResourceEntity
+deactivate physicalResourceRepository
+Service -> physicalResourceDto : 2.25 mapToDto(physicalResourceEntitiy)
+activate physicalResourceDto
+physicalResourceDto --> Service : 2.26 physicalResourceDto
+deactivate physicalResourceDto
+Service --> Controller: 2.27 physicalResource
+deactivate Service
+Controller --> BackendApi: 2.28 Sends physical resource result
 deactivate Controller
 end
 
@@ -152,10 +184,10 @@ else Update Staff
  deactivate DB
 end
 
-Repository -> Staff : 6.22 mapToDomainEntity(staffDataModel)
-activate Staff
-Staff --> Repository : 6.23 staffEntity
-deactivate Staff
+Repository -> staff : 6.22 mapToDomainEntity(staffDataModel)
+activate staff
+staff --> Repository : 6.23 staffEntity
+deactivate staff
 
 
 Repository --> Service: 6.24 staffEntity

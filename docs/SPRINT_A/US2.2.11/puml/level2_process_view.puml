@@ -8,6 +8,14 @@ participant "Backend" as Backend <<component>> <<container (C4)>>
 activate User
 User -> UI: 1. Requests the creation/update of a new staff
 activate UI
+UI -> Backend : 1.1 Gets necessary data for staff creation/update form
+activate Backend
+Backend -> Backend : 1.2 Retrieves necessary data from the database
+activate Backend
+Backend -> UI : 1.3 Sends necessary data for staff creation/update form
+deactivate Backend
+deactivate Backend
+
 UI -> User: 2. Displays the staff creation/update form
 deactivate UI
 User -> UI: 3. Fills out the form and submits it

@@ -6,11 +6,6 @@
 public class VesselTypeDTO
 {
     /// <summary>
-    /// only of ef core
-    /// </summary>
-    public long Id { get; set; }
-    
-    /// <summary>
     /// Name for the VesselType entity.
     /// </summary>
     public string VesselTypeName { get; set; } = string.Empty;

@@ -1,4 +1,5 @@
-﻿using Application.DTO;
+﻿using DataModel.DTO;
+using DataModel.Mapper;
 using Domain.Model.Dock.Entities;
 using Domain.Model.Dock.ValueObjects;
 using Domain.Model.Shared;
@@ -21,15 +22,19 @@ public class DockService
     /// </summary>
     private readonly IVesselTypeRepository _vesselTypeRepository;
 
+    private readonly DockMapper _dockMapper;
+
     /// <summary>
     /// Constructor to initialize the service with required repositories
     /// </summary>
     /// <param name="dockRepository">Repository for dock data</param>
     /// <param name="vesselTypeRepository">Repository for vessel type data</param>
-    public DockService(IDockRepository dockRepository, IVesselTypeRepository vesselTypeRepository)
+    /// <param name="dockMapper">Mapper para conversão de Dock</param>
+    public DockService(IDockRepository dockRepository, IVesselTypeRepository vesselTypeRepository, DockMapper dockMapper)
     {
         _dockRepository = dockRepository;
         _vesselTypeRepository = vesselTypeRepository;
+        _dockMapper = dockMapper;
     }
     
     /// <summary>
@@ -40,7 +45,7 @@ public class DockService
     {
         IEnumerable<Dock> docks = await _dockRepository.GetDocksAsync();
 
-        IEnumerable<DockDTO> docksDto = DockDTO.ToDTO(docks);
+        IEnumerable<DockDTO> docksDto = _dockMapper.ToDTO(docks);
 
         return docksDto;
     }
@@ -60,7 +65,7 @@ public class DockService
             if (dock == null)
                 return null;
 
-            DockDTO dockDto = DockDTO.ToDTO(dock);
+            DockDTO dockDto = _dockMapper.ToDTO(dock);
 
             return dockDto;
         }
@@ -86,7 +91,7 @@ public class DockService
         if (dock == null)
             return null;
 
-        DockDTO dockDto = DockDTO.ToDTO(dock);
+        DockDTO dockDto = _dockMapper.ToDTO(dock);
 
         return dockDto;
     }
@@ -101,7 +106,7 @@ public class DockService
         var vesselTypeNameVo = new Name(vesselTypeName);
         IEnumerable<Dock> docks = await _dockRepository.GetDocksByVesselTypeAsync(vesselTypeNameVo);
 
-        IEnumerable<DockDTO> docksDto = DockDTO.ToDTO(docks);
+        IEnumerable<DockDTO> docksDto = _dockMapper.ToDTO(docks);
 
         return docksDto;
     }
@@ -116,27 +121,9 @@ public class DockService
         var locationVo = Location.Create(location);
         IEnumerable<Dock> docks = await _dockRepository.GetDocksByLocationAsync(locationVo);
 
-        IEnumerable<DockDTO> docksDto = DockDTO.ToDTO(docks);
+        IEnumerable<DockDTO> docksDto = _dockMapper.ToDTO(docks);
 
         return docksDto;
-    }
-    
-    /// <summary>
-    /// Creates a new Dock domain entity from the provided DockDTO
-    /// </summary>
-    /// <param name="dockDto">The DockDTO containing the data for the new dock</param>
-    /// <returns>The created Dock domain entity</returns>
-    public async Task<Dock> CreateDockAsync(DockDTO dockDto)
-    {
-        var allVesselTypes = await _vesselTypeRepository.GetVesselTypesAsync();
-        
-        var selectedVesselTypes = allVesselTypes
-            .Where(vt => dockDto.VesselTypes.Contains(vt.GetVesselTypeName().Value))
-            .ToList();
-        
-        var dock = DockDTO.ToDomain(dockDto, selectedVesselTypes);
-
-        return dock;
     }
     
     /// <summary>
@@ -184,6 +171,17 @@ public class DockService
             errorMessages.Add(ex.Message);
         }
 
+        // VesselType validation: must have at least one valid vessel type
+        var allVesselTypes = await _vesselTypeRepository.GetVesselTypesAsync();
+        var selectedVesselTypes = allVesselTypes
+            .Where(vt => dockDto.VesselTypes.Contains(vt.GetVesselTypeName().Value))
+            .ToList();
+        if (selectedVesselTypes.Count == 0)
+        {
+            errorMessages.Add($"At least one valid Vessel Type must be selected for the dock.");
+            return (false, null, errorMessages);
+        }
+
         if (errorMessages.Any())
         {
             return (false, null, errorMessages);
@@ -191,10 +189,10 @@ public class DockService
 
         try
         {
-            Dock dock = await CreateDockAsync(dockDto);
+            Dock dock = _dockMapper.ToDomain(dockDto, selectedVesselTypes);
 
             Dock createdDock = await _dockRepository.Register(dock);
-            DockDTO createdDockDto = DockDTO.ToDTO(createdDock);
+            DockDTO createdDockDto = _dockMapper.ToDTO(createdDock);
 
             return (true, createdDockDto, errorMessages);
         }
@@ -253,8 +251,14 @@ public class DockService
         var selectedVesselTypes = allVesselTypes
             .Where(vt => dockDto.VesselTypes.Contains(vt.GetVesselTypeName().Value))
             .ToList();
+
+        if (selectedVesselTypes.Count == 0)
+        {
+            errorMessages.Add($"At least one valid Vessel Type must be selected for the dock.");
+            return false;
+        }
         
-        Dock updatedDomain = DockDTO.UpdateToDomain(existing, dockDto, selectedVesselTypes);
+        Dock updatedDomain = _dockMapper.UpdateToDomain(existing, dockDto, selectedVesselTypes);
         
         await _dockRepository.Update(DockId.Create(dockId), updatedDomain, errorMessages);
         

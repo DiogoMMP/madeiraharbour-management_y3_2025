@@ -18,9 +18,9 @@ public class Bays
     /// </param>
     public Bays(int value)
     {
-        if (value < 0)
+        if (value <= 0)
         {
-            throw new ArgumentException("Bays cannot be negative.");
+            throw new ArgumentException("Bays cannot be negative or null.");
         }
 
         Value = value;

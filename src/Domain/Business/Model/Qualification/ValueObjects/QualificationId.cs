@@ -21,16 +21,8 @@ public class QualificationId
     /// </param> 
     public QualificationId(string value)
     {
-        try
-        {
-            IsValid(value);
-            Value = value;
-        }
-        catch (ArgumentException ex)
-        {
-            Console.WriteLine($"Invalid QualificationId: {ex.Message}");
-            throw;
-        }
+        IsValid(value);
+        Value = value;
     }
 
     /// <summary>
@@ -75,16 +67,8 @@ public class QualificationId
     /// </param> 
     public void Update(string newValue)
     {
-        try
-        {
-            IsValid(newValue);
-            Value = newValue;
-        }
-        catch (ArgumentException ex)
-        {
-            Console.WriteLine($"Invalid QualificationId: {ex.Message}");
-            throw;
-        }
+        IsValid(newValue);
+        Value = newValue;
     }
 
 

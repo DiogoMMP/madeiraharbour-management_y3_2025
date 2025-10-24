@@ -19,6 +19,7 @@ skinparam database {
 participant "Backend API" as BackendAPI <<component>> <<container (C4)>>
 participant "DockController" as Controller <<component>> <<Routing>> <<controller>>
 participant "DockService" as Service <<component>> <<service>>
+participant "VesselTypeRepository" as VTRepo <<component>> <<repository>>
 participant "DockRepository" as Repository <<component>> <<repository>>
 participant "Dock" as dock <<component>> <<domain>>
 participant "DockDTO" as DTO <<component>> <<dto>>
@@ -34,104 +35,104 @@ activate Controller
 Controller -> Service: 3. route()
 activate Service 
 
-Service -> Controller: 4. service
-deactivate Service
+Service -> Service: 4. Validate DockId format (DockId.Create)
 
-Controller -> Service: 5. Create(dockDto)/Update(dockId, dockDto)
+Service -> VTRepo: 5. GetVesselTypesAsync()
+activate VTRepo
+VTRepo --> Service: 6. VesselType list
+deactivate VTRepo
+
+Controller -> Service: 7. Create(dockDto)/Update(dockId, dockDto)
 activate Service
 
-Service -> Repository : 6. DockExistsName(dockName) and DockExistsDockId(dockId)
+Service -> Repository : 8. DockExistsName(dockName) and DockExistsDockId(dockId)
 activate Repository
 
-Repository -> DB: 7. GetDockByName(dockName)/GetDockById(dockId)
+Repository -> DB: 9. GetDockByNameAsync(dockName)/GetDockByDockIdAsync(dockId)
 activate DB
 
-DB --> Repository: 8. DockDataModel/null
+DB --> Repository: 10. DockDataModel/null
 deactivate DB
 
-Repository --> Service: 9. Dock/null
+Repository --> Service: 11. Dock/null
 deactivate Repository
 
-Service -> dock : 10. ToDomain(dockDto)
+Service -> dock : 12. ToDomain(dockDto)  (DockDTO.ToDomain / UpdateToDomain)
 activate dock
 
-dock -> Service : 11. dock
+dock -> Service : 13. dock
 deactivate dock
 
-Service -> Repository: 12. Register(dock)/Update(dockId, dock, errorMessages)
+Service -> Repository: 14. Register(dock)/Update(dockId, dock, errorMessages)
 activate Repository
 
 alt Add Dock
-    Repository -> Model: 13. ToDataModel(dock)
+    Repository -> Model: 15. ToDataModel(dock)  (DockMapper.ToDataModel)
     activate Model
  
-    Model --> Repository: 14. dockDataModel
+    Model --> Repository: 16. dockDataModel
     deactivate Model
  
-    Repository -> DB: 15. set(dockDataModel)
+    Repository -> DB: 17. set(dockDataModel)
     activate DB
  
     deactivate DB
  
-    Repository -> DB: 16. save()
+    Repository -> DB: 18. save()
     activate DB
  
     deactivate DB
 
 else Update Dock
-    Repository -> DB: 17. GetDockById(dockId)
+    Repository -> DB: 19. GetDockByDockIdAsync(dockId)
     activate DB
     
-    DB --> Repository: 18. dockDataModel
+    DB --> Repository: 20. dockDataModel
     deactivate DB
     
-    Repository -> Model: 19. UpdateDataModel(dockDataModel, dock)
+    Repository -> Model: 21. UpdateDataModel(dockDataModel, dock)
     activate Model
     
     deactivate Model
     
-    Repository -> DB: 20. Change(dockDataModel)
+    Repository -> DB: 22. Change(dockDataModel)
     activate DB
     
     deactivate DB
     
-    Repository -> DB: 21. save()
+    Repository -> DB: 23. save()
     activate DB
      
     deactivate DB
 end
 
-
-Repository --> dock: 22. ToDomain(dockDataModel)
+Repository --> dock: 24. ToDomain(dockDataModel)  (DockMapper.ToDomain)
 activate dock
 
-dock --> Repository: 23. dock
+dock --> Repository: 25. dock
 deactivate dock
 
-Repository --> Service: 24. dock
+Repository --> Service: 26. dock
 deactivate Repository
 
 alt Create Dock
-    Service -> DTO: 25. ToDTO(dock)
+    Service -> DTO: 27. ToDTO(dock)  (DockDTO.ToDTO)
     activate DTO
      
-    DTO --> Service: 26. dockDto
+    DTO --> Service: 28. dockDto
     deactivate DTO
 
 end
+
 deactivate Repository
 
-Service --> Controller: 27. true and dockDto/ true
+Service --> Controller: 29. (IsSuccess, DockDTO?, Errors)
 deactivate Service
 
-deactivate Service
-
-Controller --> BackendAPI: 28. true and dockDto/ true
+Controller --> BackendAPI: 30. (IsSuccess, DockDTO?, Errors)
 deactivate Controller
 
-deactivate Controller
-
-<- BackendAPI: 29. true/ Response(true, dockDto, Errors)
+<- BackendAPI: 31. Response(IsSuccess, DockDTO?, Errors)
 deactivate BackendAPI
 
 @enduml

@@ -38,7 +38,10 @@ public class DockRepository : GenericRepository<Dock>, IDockRepository
     {
         try
         {
-            var docksDataModel = await _context.Set<DockDataModel>().ToListAsync();
+            // Ensure VesselTypes are eager-loaded so mapper receives the collection
+            var docksDataModel = await _context.Set<DockDataModel>()
+                .Include(d => d.VesselTypes)
+                .ToListAsync();
 
             return _dockMapper.ToDomain(docksDataModel);
         }
@@ -57,6 +60,7 @@ public class DockRepository : GenericRepository<Dock>, IDockRepository
     public async Task<Dock?> GetDockByDockIdAsync(DockId id)
     {
         var dockDataModel = await _context.Set<DockDataModel>()
+            .Include(d => d.VesselTypes)
             .FirstOrDefaultAsync(d => d.DockId == id.Value);
 
         if (dockDataModel == null)
@@ -73,6 +77,7 @@ public class DockRepository : GenericRepository<Dock>, IDockRepository
     public async Task<Dock?> GetDockByNameAsync(DockName name)
     {
         var dockDataModel = await _context.Set<DockDataModel>()
+            .Include(d => d.VesselTypes)
             .FirstOrDefaultAsync(d => d.DockName == name.Value);
 
         if (dockDataModel == null)
@@ -103,10 +108,11 @@ public class DockRepository : GenericRepository<Dock>, IDockRepository
     /// <returns>A collection of <see cref="Dock"/> entities located in the specified location.</returns>
     public Task<IEnumerable<Dock>> GetDocksByLocationAsync(Location location)
     {
-        var docksDataModel = _context.Set<DockDataModel>();
-        var filteredDocks = docksDataModel
+        var filteredDocks = _context.Set<DockDataModel>()
+            .Include(d => d.VesselTypes)
             .Where(d => d.Location == location.Value)
             .ToListAsync();
+
         return Task.FromResult(_dockMapper.ToDomain(filteredDocks.Result));
     }
     
@@ -117,9 +123,12 @@ public class DockRepository : GenericRepository<Dock>, IDockRepository
     /// <returns>The registered <see cref="Dock"/> entity.</returns>
     public async Task<Dock> Register(Dock dock)
     {
-        try
-        {
             DockDataModel dockDataModel = _dockMapper.ToDataModel(dock);
+
+            // Resolve vessel types to tracked instances (existing + newly added)
+            var trackedVesselTypes = await ResolveTrackedVesselTypesAsync(dockDataModel.VesselTypes);
+
+            dockDataModel.VesselTypes = trackedVesselTypes;
 
             EntityEntry<DockDataModel> dockDataModelEntityEntry = _context.Set<DockDataModel>().Add(dockDataModel);
 
@@ -129,13 +138,7 @@ public class DockRepository : GenericRepository<Dock>, IDockRepository
 
             Dock dockSaved = _dockMapper.ToDomain(dockDataModelSaved);
 
-
             return dockSaved;
-        }
-        catch
-        {
-            throw;
-        }
     }
 
     /// <summary>
@@ -154,6 +157,7 @@ public class DockRepository : GenericRepository<Dock>, IDockRepository
         }
 
         DockDataModel? dockDataModel = await _context.Set<DockDataModel>()
+            .Include(d => d.VesselTypes)
             .FirstOrDefaultAsync(d => d.DockId == currentDockId.Value);
 
         if (dockDataModel == null)
@@ -163,6 +167,12 @@ public class DockRepository : GenericRepository<Dock>, IDockRepository
         }
 
         _dockMapper.UpdateDataModel(dockDataModel, dock);
+
+        // Resolve vessel types to tracked instances and update navigation in-place
+        var trackedVesselTypes2 = await ResolveTrackedVesselTypesAsync(dockDataModel.VesselTypes);
+        dockDataModel.VesselTypes.Clear();
+        foreach (var vt in trackedVesselTypes2)
+            dockDataModel.VesselTypes.Add(vt);
 
         _context.Entry(dockDataModel).State = EntityState.Modified;
 
@@ -189,5 +199,56 @@ public class DockRepository : GenericRepository<Dock>, IDockRepository
     public async Task<bool> DockExistsDockId(DockId id)
     {
         return await _context.Set<DockDataModel>().AnyAsync(e => e.DockId == id.Value);
+    }
+
+    /// <summary>
+    /// Helper: normalizes incoming VesselTypeModel list, finds existing tracked instances in the DbContext,
+    /// creates missing ones, and returns a deduplicated list of tracked VesselTypeModel.
+    /// </summary>
+    private async Task<List<VesselTypeModel>> ResolveTrackedVesselTypesAsync(IEnumerable<VesselTypeModel> incoming)
+    {
+        // Extract and normalize names
+        var incomingNames = incoming
+            .Select(v => v.VesselTypeName.Trim())
+            .Where(n => !string.IsNullOrEmpty(n))
+            .ToList();
+
+        var pairs = incomingNames
+            .Select(n => new { Original = n, Lower = n.ToLowerInvariant() })
+            .GroupBy(x => x.Lower)
+            .Select(g => g.First())
+            .ToList();
+
+        var lowers = pairs.Select(p => p.Lower).ToList();
+
+        // Load existing tracked models from DB matching normalized names
+        var trackedFromDb = new List<VesselTypeModel>();
+        if (lowers.Any())
+        {
+            trackedFromDb = await _context.Set<VesselTypeModel>()
+                .Where(vt => lowers.Contains(vt.VesselTypeName.ToLower()))
+                .ToListAsync();
+        }
+
+        var existingLower = trackedFromDb
+            .Select(v => v.VesselTypeName.Trim().ToLowerInvariant())
+            .ToHashSet();
+
+        // Create any missing VesselTypeModel instances and attach them to context
+        foreach (var p in pairs.Where(p => !existingLower.Contains(p.Lower)))
+        {
+            var newModel = new VesselTypeModel { VesselTypeName = p.Original };
+            _context.Set<VesselTypeModel>().Add(newModel);
+            trackedFromDb.Add(newModel);
+            existingLower.Add(p.Lower);
+        }
+
+        // Deduplicate by normalized name to be safe
+        var result = trackedFromDb
+            .GroupBy(v => v.VesselTypeName.Trim().ToLowerInvariant())
+            .Select(g => g.First())
+            .ToList();
+
+        return result;
     }
 }

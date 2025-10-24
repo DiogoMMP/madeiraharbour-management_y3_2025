@@ -1,65 +1,59 @@
-﻿using System;
-using System.Linq;
-
-namespace Domain.Model.Vessel.ValueObjects;
+﻿namespace Domain.Model.Vessel.ValueObjects;
 
 /// <summary>
-/// Represents a QualificationId value object with validation for alphanumeric characters and length constraints.
+/// Represents an IMO (International Maritime Organization) value object with official format validation.
 /// </summary>
 public class IMO
 {
-    /// <summary>
-    /// The string value of the QualificationId object.
-    /// </summary>
     public string Value { get; private set; }
 
     /// <summary>
-    /// Constructor that initializes the QualificationId object with the provided value after validation.
+    /// Creates a new IMO object and validates it.
     /// </summary>
-    /// <param name="value">
-    /// the string value to set
-    /// </param> 
+    /// <param name="value">The IMO number as a string.</param>
+    /// <exception cref="ArgumentException">Thrown if the IMO number is invalid.</exception>
     public IMO(string value)
     {
-        try
-        {
-            IsValid(value);
-            Value = value;
-        }
-        catch (ArgumentException ex)
-        {
-            Console.WriteLine($"Invalid IMO: {ex.Message}");
-            throw;
-        }
+        Validate(value);
+        Value = value;
     }
-    
-    public bool IsAlphanumeric(string s) => !string.IsNullOrEmpty(s) && s.All(char.IsLetterOrDigit);
 
-    public bool IsValid(string candidate)
+    /// <summary>
+    /// Validates the IMO number format and check digit.
+    /// Official format: 7 digits, last digit is a check digit.
+    /// </summary>
+    /// <param name="candidate">IMO string to validate.</param>
+    /// <exception cref="ArgumentException">Thrown if invalid.</exception>
+    private void Validate(string candidate)
     {
         if (string.IsNullOrWhiteSpace(candidate))
             throw new ArgumentException("IMO cannot be null or empty.", nameof(candidate));
-        if (!IsAlphanumeric(candidate))
-            throw new ArgumentException("IMO must be alphanumeric (letters and digits only).", nameof(candidate));
-        if (candidate.Length > 15)
-            throw new ArgumentException("IMO must not exceed 15 characters.", nameof(candidate));
-        return true;
-    }
-    
-    public void Update(string newValue)
-    {
-        try
+
+        if (candidate.Length != 7 || !candidate.All(char.IsDigit))
+            throw new ArgumentException("IMO must consist of exactly 7 digits.", nameof(candidate));
+
+        int checkDigit = candidate[6] - '0';
+        int[] weights = { 7, 6, 5, 4, 3, 2 };
+
+        int sum = 0;
+        for (int i = 0; i < 6; i++)
         {
-            IsValid(newValue);
-            Value = newValue;
+            sum += weights[i] * (candidate[i] - '0');
         }
-        catch (ArgumentException ex)
-        {
-            Console.WriteLine($"Invalid QualificationId: {ex.Message}");
-            throw;
-        }
+
+        if (sum % 10 != checkDigit)
+            throw new ArgumentException("Invalid IMO number: check digit does not match.", nameof(candidate));
     }
 
-    
+    /// <summary>
+    /// Updates the IMO value after validation.
+    /// </summary>
+    /// <param name="newValue">New IMO number.</param>
+    public void Update(string newValue)
+    {
+        Validate(newValue);
+        Value = newValue;
+    }
+
     public override string ToString() => Value;
 }

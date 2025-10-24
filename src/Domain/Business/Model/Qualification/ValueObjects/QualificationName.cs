@@ -18,16 +18,8 @@ public class QualificationName
     /// </param> 
     public QualificationName(string value)
     {
-        try
-        {
-            IsValid(value);
-            Value = value;
-        }
-        catch (ArgumentException ex)
-        {
-            Console.WriteLine($"Invalid Name: {ex.Message}");
-            throw;
-        }
+        IsValid(value);
+        Value = value;
     }
 
 
@@ -61,16 +53,8 @@ public class QualificationName
     /// </param> 
     public void Update(string newValue)
     {
-        try
-        {
-            IsValid(newValue);
-            Value = newValue;
-        }
-        catch (ArgumentException ex)
-        {
-            Console.WriteLine($"Invalid Name: {ex.Message}");
-            throw;
-        }
+        IsValid(newValue);
+        Value = newValue;
     }
 
     /// <summary>

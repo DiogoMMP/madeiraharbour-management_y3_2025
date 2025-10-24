@@ -1,6 +1,10 @@
 using DataModel.Model;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Domain.Model.Dock.ValueObjects;
+using Domain.Model.Shared;
+using Domain.Model.Vessel.ValueObjects;
+using Domain.Model.VesselType.ValueObjects;
 
 namespace DataModel.Repository;
 
@@ -16,10 +20,10 @@ public class DatabaseContext : DbContext
     /// </summary>
     /// <param name="options">
     /// List of DbContextOptions
-    /// </param> 
+    /// </param>
     /// <param name="configuration">
     /// Optional IConfiguration for connection string fallback
-    /// </param> 
+    /// </param>
     public DatabaseContext(DbContextOptions<DatabaseContext> options, IConfiguration? configuration = null)
         : base(options)
     {
@@ -43,11 +47,22 @@ public class DatabaseContext : DbContext
     public virtual DbSet<DockDataModel> Docks { get; set; } = null!;
 
     /// <summary>
+    /// The Vessels table
+    /// </summary>
+    public virtual DbSet<VesselModel> Vessels { get; set; } = null!;
+
+    /// <summary>
+    /// The VesselTypes table
+    /// </summary>
+    public virtual DbSet<VesselTypeModel> VesselTypes { get; set; } = null!;
+
+
+    /// <summary>
     /// Fallback configuration if not already configured (e.g., design-time tools).
     /// </summary>
     /// <param name="optionsBuilder">
     /// The DbContextOptionsBuilder
-    /// </param> 
+    /// </param>
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
         if (!optionsBuilder.IsConfigured && _configuration != null)
@@ -63,21 +78,31 @@ public class DatabaseContext : DbContext
     /// </summary>
     /// <param name="modelBuilder">
     /// The ModelBuilder
-    /// </param> 
+    /// </param>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        ConfigureVesselTypeEntity(modelBuilder);
+
         ConfigureQualificationEntity(modelBuilder);
 
         ConfigureStaffEntity(modelBuilder);
         
         ConfigureDockEntity(modelBuilder);
-        
-        ConfigureVesselTypeEntity(modelBuilder);
+
+        ConfigureVesselEntity(modelBuilder);
+
 
         // Add any additional mapping here
 
         ConfigurePhysicalResourceEntity(modelBuilder);
     }
+
+    /// <summary>
+    /// Configure the Qualification entity
+    /// </summary>
+    /// <param name="modelBuilder">
+    /// The ModelBuilder
+    /// </param>
 
     /// <summary>
     /// Configure the Staff entity mapping
@@ -142,7 +167,13 @@ public class DatabaseContext : DbContext
             b.ToTable("qualifications");
         });
     }
-    
+
+    /// <summary>
+    /// Configure the Dock entity
+    /// </summary>
+    /// <param name="modelBuilder">
+    /// The ModelBuilder
+    /// </param>
     private void ConfigureDockEntity(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<DockDataModel>(b =>
@@ -150,16 +181,55 @@ public class DatabaseContext : DbContext
             b.HasKey(e => e.Id);
             b.Property(e => e.Id).ValueGeneratedOnAdd();
             b.ToTable("docks");
+
+
+            // Many-to-Many Configuration
+            b.HasMany(e => e.VesselTypes)
+                .WithMany()
+                .UsingEntity(j => j.ToTable("dock_vesseltypes"));
         });
     }
-    
+
+    /// <summary>
+    /// Configure the Vessel entity
+    /// </summary>
+    /// <param name="modelBuilder">
+    /// The ModelBuilder
+    /// </param>
+    private void ConfigureVesselEntity(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<VesselModel>(b =>
+        {
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Id).ValueGeneratedOnAdd();
+            b.ToTable("Vessel");
+
+
+            b.HasOne(v => v.VesselType)
+                .WithMany()
+                .HasForeignKey(v => v.VesselTypeId)
+                .IsRequired();
+
+            b.HasOne(v => v.Dock)
+                .WithMany()
+                .HasForeignKey(v => v.DockId)
+                .IsRequired();
+        });
+    }
+
+    /// <summary>
+    /// Configure the VesselType entity
+    /// </summary>
+    /// <param name="modelBuilder">
+    /// The ModelBuilder
+    /// </param>
     private void ConfigureVesselTypeEntity(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<VesselTypeModel>(b =>
         {
             b.HasKey(e => e.Id);
             b.Property(e => e.Id).ValueGeneratedOnAdd();
-            b.ToTable("vesselTypes");
+            b.ToTable("VesselType");
         });
     }
 

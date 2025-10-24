@@ -1,0 +1,28 @@
+﻿@startuml
+set separator none
+
+actor "Logistics Operator" as User
+participant "Visualization (UI)" as UI <<component>> <<container (C4)>>
+participant "Backend" as Backend <<component>> <<container (C4)>>
+
+activate User
+User -> UI: 1. Requests the creation/update of a new storage area 
+activate UI
+UI -> User: 2. Displays the storage area creation/update form
+deactivate UI
+User -> UI: 3. Fills out the form and submits it
+activate UI
+UI -> Backend: 3.1 Sends the storage area data
+activate Backend 
+Backend -> Backend: 3.2 Validates and processes the data
+activate Backend
+Backend -> Backend: 3.3 Stores/updates the storage area in the database
+activate Backend
+Backend -> UI: 3.4 Sends confirmation of storage area creation/update
+deactivate Backend
+deactivate Backend
+deactivate Backend
+UI -> User: 4. Confirms the storage area creation/update
+deactivate UI
+
+@enduml

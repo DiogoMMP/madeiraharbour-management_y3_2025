@@ -6,13 +6,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace IntegrationTests.Helpers;
 
-
-/// <summary>
-/// Custom WebApplicationFactory that replaces the real database configuration with an
-/// EF Core InMemory database (unique per test run). It also registers the base DbContext
-/// type to resolve to <see cref="DatabaseContext"/> so existing repository constructors
-/// that depend on <c>DbContext</c> are satisfied.
-/// </summary>
 public class CustomFactory : WebApplicationFactory<Program>
 {
     /// <summary>
@@ -28,6 +21,9 @@ public class CustomFactory : WebApplicationFactory<Program>
     /// </param>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        // Force the same environment as in your IDE
+        builder.UseEnvironment("Development");
+
         builder.ConfigureServices(services =>
         {
             // Remove existing DatabaseContext and DbContext registrations
@@ -37,23 +33,29 @@ public class CustomFactory : WebApplicationFactory<Program>
             var ctxDesc = services.SingleOrDefault(d => d.ServiceType == typeof(DbContext));
             if (ctxDesc != null) services.Remove(ctxDesc);
 
-            // Add DatabaseContext configured to use InMemory with a unique name
+            // Add in-memory database
             services.AddDbContext<DatabaseContext>(options =>
             {
                 options.UseInMemoryDatabase(_dbName);
             });
 
-            // Ensure DbContext (base type) resolves to DatabaseContext for existing repositories
+            // Ensure DbContext base type resolves to DatabaseContext
             services.AddScoped<DbContext>(sp => sp.GetRequiredService<DatabaseContext>());
 
-            // Build the service provider to create the DB and seed if necessary
+            // Create the database
             var sp = services.BuildServiceProvider();
             using (var scope = sp.CreateScope())
             {
-                var scopedServices = scope.ServiceProvider;
-                var db = scopedServices.GetRequiredService<DatabaseContext>();
+                var db = scope.ServiceProvider.GetRequiredService<DatabaseContext>();
                 db.Database.EnsureCreated();
             }
         });
+    }
+
+    protected override void ConfigureClient(HttpClient client)
+    {
+        // Prevent HTTPS redirection issues
+        client.BaseAddress = new Uri("http://localhost");
+        base.ConfigureClient(client);
     }
 }
