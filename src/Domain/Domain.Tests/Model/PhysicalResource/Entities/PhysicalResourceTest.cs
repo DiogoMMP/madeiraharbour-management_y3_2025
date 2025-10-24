@@ -1,3 +1,5 @@
+using Domain.Model.VesselType.ValueObjects;
+
 namespace Domain.Tests.Model.PhysicalResource.Entities;
 
 using System.Collections.Generic;
@@ -123,7 +125,7 @@ public class PhysicalResourceTest
 
         var depth = Depth.Create(10m);
         var maxDraft = MaxDraft.Create(9m);
-        var vt = new VesselType(new Name("TestVT"), new Description("desc"), new Capacity(1000),
+        var vt = new VesselType(new VesselTypeName("TestVT"), new Description("desc"), new Capacity(1000),
             new Rows(10), new Bays(5), new Tiers(3));
         var vesselTypes = new List<VesselType> { vt };
 

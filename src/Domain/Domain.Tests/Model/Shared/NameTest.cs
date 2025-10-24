@@ -1,4 +1,7 @@
-﻿namespace Domain.Tests.Model.Shared;
+﻿using System;
+using Domain.Model.Shared;
+
+namespace Domain.Tests.Model.Shared;
 
 using Xunit;
 
