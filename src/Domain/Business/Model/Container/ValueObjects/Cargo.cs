@@ -135,6 +135,11 @@ public sealed class Cargo : IEquatable<Cargo>
             throw new InvalidOperationException($"Combined cargo ({combined.Teu} TEU) exceeds container capacity ({containerTeuCapacity} TEU).");
         return combined;
     }
+    
+    public Cargo Remove(Cargo other)
+    {
+        return Subtract(other);
+    }
 
     /// <summary>
     /// Returns a string representation of the Cargo in TEU.

@@ -20,7 +20,7 @@ public class VesselVisitNotification
     /// ID for the VesselVisitNotification entity.
     /// </summary>
     [Key]
-    public VesselVisitNotificationId VesselVisitNotificationId { get; private set; } = null!;
+    public VesselVisitNotificationId VesselVisitNotificationId { get; private set; }
     
     /// <summary>
     /// Status of the Vessel Visit Notification.
@@ -30,7 +30,7 @@ public class VesselVisitNotification
     /// <summary>
     /// Crew manifest associated with the Vessel Visit Notification.
     /// </summary>
-    public CrewManifest CrewManifest { get; private set; } = null!;
+    public CrewManifest CrewManifest { get; private set; }
     
     /// <summary>
     /// Date of the arrival of the vessel.
@@ -60,17 +60,17 @@ public class VesselVisitNotification
     /// <summary>
     /// Port Authority Officer associated with the Vessel Visit Notification.
     /// </summary>
-    public PortAuthorityOfficer PortAuthorityOfficer { get; private set; } = null!;
+    public PortAuthorityOfficer PortAuthorityOfficer { get; private set; }
     
     /// <summary>
     /// The vessel making the visit associated with the Vessel Visit Notification.
     /// </summary>
-    public Vessel Vessel { get; private set; } = null!;
+    public Vessel Vessel { get; private set; }
     
     /// <summary>
     /// Shipping Agent associated with the Vessel Visit Notification.
     /// </summary>
-    public ShippingAgentRepresentative ShippingAgentRepresentative { get; private set; } = null!;
+    public ShippingAgentRepresentative ShippingAgentRepresentative { get; private set; }
     
     /// <summary>
     /// Private constructor for ORM use only.
@@ -203,7 +203,7 @@ public class VesselVisitNotification
     /// <returns>
     /// The Timestamp.
     /// </returns>
-    public Timestamp? GetTimestamp() => Timestamp;
+    public Timestamp GetTimestamp() => Timestamp;
     
     /// <summary>
     /// Get the list of CargoManifests.

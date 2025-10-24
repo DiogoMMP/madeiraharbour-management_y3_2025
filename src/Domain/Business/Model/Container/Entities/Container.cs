@@ -1,5 +1,4 @@
-﻿using System;
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using Domain.Model.Container.ValueObjects;
 using Domain.Model.Shared;
 
@@ -131,54 +130,6 @@ public class Container
     }
 
     /// <summary>
-    /// Factory method to create a Container from a string container ID
-    /// </summary>
-    /// <param name="containerIdString">
-    /// The container identifier as a string
-    /// </param>
-    /// <param name="cargo">
-    /// The quantity of cargo units in the container
-    /// </param>
-    /// <param name="cargoType">
-    /// The type of cargo in the container
-    /// </param>
-    /// <param name="description">
-    /// The description of the container
-    /// </param>
-    /// <param name="row">
-    /// The row where the container is located
-    /// </param>
-    /// <param name="bay">
-    /// The bay where the container is located
-    /// </param>
-    /// <param name="tier">
-    /// The tier where the container is located
-    /// </param>
-    /// <param name="size">
-    /// The size of the container
-    /// </param>
-    /// <returns>
-    /// The created Container
-    /// </returns>
-    /// <exception cref="FormatException">
-    /// Thrown when the container ID string is invalid
-    /// </exception>
-    public static Container Create(
-        string containerIdString,
-        Cargo cargo,
-        CargoType cargoType,
-        Description description,
-        Rows row,
-        Bays bay,
-        Tiers tier,
-        Size size)
-    {
-        if (!ContainerId.TryParse(containerIdString, out var parsed))
-            throw new FormatException($"Invalid container id: {containerIdString}");
-        return new Container(parsed!, cargo, cargoType, description, row, bay, tier, size);
-    }
-
-    /// <summary>
     /// Updates the cargo in the container, ensuring it fits within capacity.
     /// </summary>
     /// <param name="newCargo">
@@ -187,7 +138,7 @@ public class Container
     /// <exception cref="ArgumentNullException">
     /// Thrown when newCargo is null
     /// </exception>
-    public void UpdateCargo(Cargo newCargo)
+    private void UpdateCargo(Cargo newCargo)
     {
         if (newCargo == null) throw new ArgumentNullException(nameof(newCargo));
         newCargo.EnsureFits(Size.teuValue);
@@ -211,8 +162,7 @@ public class Container
         error = null;
         try
         {
-            newCargo.EnsureFits(Size.teuValue);
-            Cargo = newCargo;
+            UpdateCargo(newCargo);
             return true;
         }
         catch (Exception ex)
@@ -221,29 +171,16 @@ public class Container
             return false;
         }
     }
-
-    /// <summary>
-    /// Checks if the container can accept the given cargo without exceeding capacity.
-    /// </summary>
-    /// <param name="cargo">
-    /// The cargo to check
-    /// </param>
-    /// <returns>
-    /// True if the cargo can be accepted; false otherwise
-    /// </returns>
-    /// <exception cref="ArgumentNullException">
-    /// Thrown when cargo is null
-    /// </exception>
-    public bool CanAccept(Cargo cargo)
-    {
-        if (cargo == null) throw new ArgumentNullException(nameof(cargo));
-        return cargo.FitsIn(Size.teuValue);
-    }
-
     /// <summary>
     /// Adds additional cargo to this container, ensuring capacity is not exceeded.
     /// </summary>
-    public void AddCargo(Cargo additional)
+    /// <param name="additional">
+    /// The additional cargo to add
+    /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// Thrown when additional is null
+    /// </exception>
+    private void AddCargo(Cargo additional)
     {
         if (additional == null) throw new ArgumentNullException(nameof(additional));
         Cargo = Cargo.AddWithCapacity(additional, Size.teuValue);
@@ -266,7 +203,50 @@ public class Container
         error = null;
         try
         {
-            Cargo = Cargo.AddWithCapacity(additional, Size.teuValue);
+            AddCargo(additional);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+            return false;
+        }
+    }
+    
+    /// <summary>
+    /// Removes cargo from the container
+    /// </summary>
+    /// <param name="toRemove">
+    /// The cargo to remove
+    /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// Thrown when toRemove is null
+    /// </exception>
+    private void RemoveCargo(Cargo toRemove)
+    {
+        if (toRemove == null) throw new ArgumentNullException(nameof(toRemove));
+        Cargo = Cargo.Remove(toRemove);
+    }
+    
+    
+    /// <summary>
+    /// Attempts to remove cargo from the container, returning false and an error message if removal fails.
+    /// </summary>
+    /// <param name="toRemove">
+    /// The cargo to remove
+    /// </param>
+    /// <param name="error">
+    /// The error message if the removal fails
+    /// </param>
+    /// <returns>
+    /// True if the removal succeeded; false otherwise
+    /// </returns>
+    public bool TryRemoveCargo(Cargo toRemove, out string? error)
+    {
+        error = null;
+        try
+        {
+            RemoveCargo(toRemove);
             return true;
         }
         catch (Exception ex)
