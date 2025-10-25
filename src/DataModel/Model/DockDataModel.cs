@@ -51,7 +51,7 @@ public class DockDataModel
     /// <summary>
     /// Constructor for DockDataModel
     /// </summary>
-    protected DockDataModel() { }
+    public DockDataModel() { }
     
     /// <summary>
     /// Constructor for DockDataModel from Dock entity

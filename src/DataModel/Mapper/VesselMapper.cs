@@ -44,31 +44,15 @@ public class VesselMapper
     /// </summary>
     /// <param name="vesselModel">The data model to convert.</param>
     /// <returns>A Vessel domain entity or null if conversion fails.</returns>
-    public Vessel? ToDomain(VesselModel? vesselModel)
+    public Vessel ToDomain(VesselModel vesselModel)
     {
-        try
-        {
-            if (vesselModel != null)
-            {
+     
                 var vesselType =  _vesselTypeMapper.ToDomain(vesselModel.VesselType);
                 var dockModel = _dockMapper.ToDomain(vesselModel.Dock);
-                if (vesselType != null && dockModel != null)
-                {
-                    Vessel vesselDomain = _vesselFactory.NewVessel(vesselModel.IMO, vesselModel.VesselName, vesselModel.Size, vesselType , dockModel);
+                
+                    Vessel vesselDomain = _vesselFactory.NewVessel(vesselModel.IMO, vesselModel.VesselName, vesselModel.Size, vesselType ?? throw new InvalidOperationException() , dockModel);
                     vesselDomain.Id = vesselModel.Id;
                     return vesselDomain;
-                }
-            }
-
-            return null;
-        }
-        catch (ArgumentException ex)
-        {
-            if (vesselModel != null)
-                Console.WriteLine(
-                    $"VesselMapper.ToDomain: invalid data for VesselModel (Id={vesselModel.Id}): {ex.Message}");
-            return null;
-        }
     }
 
     /// <summary>
@@ -82,8 +66,11 @@ public class VesselMapper
 
         foreach (var vesselModel in vesselModels)
         {
-            Vessel? vessel = ToDomain(vesselModel);
-            if (vessel != null) vessels.Add(vessel);
+            if (vesselModel != null)
+            {
+                Vessel? vessel = ToDomain(vesselModel);
+                if (vessel != null) vessels.Add(vessel);
+            }
         }
 
         return vessels;
@@ -117,27 +104,33 @@ public class VesselMapper
     /// </summary>
     /// <param name="vessels">Collection of Vessel domain entities.</param>
     /// <returns>List of VesselDto objects.</returns>
-    public List<VesselDto> ToDtoList(IEnumerable<Vessel?> vessels)
+    public IEnumerable<VesselDto> ToDtoList(IEnumerable<Vessel?> vessels)
     {
-        if (vessels == null) 
-            throw new ArgumentNullException(nameof(vessels));
+        List<VesselDto> vesselDtos = new List<VesselDto>();
 
-        return vessels.Select(v => ToDto(v)).ToList();
+        foreach (Vessel? vessel in vessels)
+        {
+            VesselDto vesselDto = ToDto(vessel);
+
+            vesselDtos.Add(vesselDto);
+        }
+
+        return vesselDtos;
     }
 
     /// <summary>
     /// Updates the values of a VesselModel data model from another VesselModel.
     /// </summary>
-    /// <param name="vesselModel">The data model to update.</param>
-    /// <param name="vesselDomain">The data model with new values.</param>
+    /// <param name="existVesselModel">The data model to update.</param>
+    /// <param name="vesselModel">The data model with new values.</param>
     /// <returns>True if update is successful.</returns>
-    public bool UpdateDataModel(VesselModel vesselModel, VesselModel vesselDomain)
+    public bool UpdateDataModel(VesselModel existVesselModel, VesselModel vesselModel)
     {
-        vesselModel.VesselName = vesselDomain.VesselName;
-        vesselModel.IMO = vesselDomain.IMO;
-        vesselModel.Size = vesselDomain.Size;
-        vesselModel.VesselType = vesselDomain.VesselType;
-        vesselModel.Dock = vesselDomain.Dock;
+        existVesselModel.VesselName = vesselModel.VesselName;
+        existVesselModel.IMO = vesselModel.IMO;
+        existVesselModel.Size = vesselModel.Size;
+        existVesselModel.VesselType = vesselModel.VesselType;
+        existVesselModel.Dock = vesselModel.Dock;
         return true;
     }
 
