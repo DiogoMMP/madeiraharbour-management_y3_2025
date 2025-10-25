@@ -1,7 +1,7 @@
 @startuml
 set separator none
 
-title Level 3 - Combined Sequence Diagram for US 2.2.12 (Manage Physical Resources)
+title Level 3 - Process View for US 2.2.12 (Manage Physical Resources) - Simplified (match US2.2.11 level3)
 
 participant "Backend Api" as BackendApi <<component>> <<container (C4)>>
 participant "Controller" as Controller <<component>> <<Routing>> <<controller>>
@@ -9,63 +9,58 @@ participant "Service" as Service <<component>> <<service>>
 participant "Repository" as Repository <<component>> <<repository>>
 database "Database" as DB <<component>> <<persistence>>
 
-' =====================================================================
-' === SCENARIO 1: Obtain Operational Areas or Qualifications ==========
-' =====================================================================
+' Simple, high-level flows: reference-data and create/update (success path)
 
--> BackendApi: 1. Requests data needed for creating/updating a physical resource (e.g., available areas or qualifications)
-
+-> BackendApi: 1. Client requests reference data or submits resource
 activate BackendApi
-BackendApi -> Controller: 2. Sends GET request to obtain operational areas or qualifications
-activate Controller 
-Controller -> Controller: 3. Routes the request to the appropriate service
+BackendApi -> Controller: 2. HTTP request (GET reference data OR POST/PUT resource)
 activate Controller
-Controller -> Service: 4. Calls service to get available areas or qualifications
+Controller -> Service: 3. Route to Service (getReferenceData / CreateAsync / UpdateAsync)
 activate Service
-Service -> Repository: 5. Requests the necessary data from the repository
-activate Repository
-Repository -> DB: 6. Queries the database for available areas/qualifications
-activate DB
-DB -> Repository: 7. Returns the corresponding data
-deactivate DB
-Repository -> Service: 8. Returns retrieved data to the service layer
-deactivate Repository
-Service -> Controller: 9. Returns data (areas, qualifications)
-deactivate Service
-Controller -> BackendApi: 10. Returns the data as a response
-deactivate Controller
-deactivate Controller
-<- BackendApi: 11. Provides data for the resource creation/update form
-deactivate BackendApi
 
+' Use alt with else so both flows are part of the same diagram
+alt Request reference data
+  Service -> Repository: 4. Fetch reference data (qualifications / areas)
+  activate Repository
+  Repository -> DB: 5. SELECT reference rows
+  activate DB
+  DB --> Repository: 6. reference data models
+  deactivate DB
+  Repository --> Service: 7. mapToDomain/mapToDto
+  deactivate Repository
+  Service --> Controller: 8. return reference DTOs
+  deactivate Service
+  Controller --> BackendApi: 9. Response(reference DTOs)
+  deactivate Controller
+  deactivate BackendApi
+else Create or Update resource
 
-' =====================================================================
-' === SCENARIO 2: Create or Update Physical Resource ==================
-' =====================================================================
+  ' Create / Update flow (success-only, condensed)
+  Service -> Repository: 10. Check existence (existsByCode / getById)
+  activate Repository
+  Repository -> DB: 11. SELECT ...
+  activate DB
+  DB --> Repository: 12. existingDataModelOrNull
+  deactivate DB
+  Repository --> Service: 13. existingDomainOrNull
+  deactivate Repository
 
--> BackendApi: 12. Sends request to create or update a physical resource
+  Service -> Service: 14. mapToDomain(dto) / set timestamps
+  Service -> Repository: 15. mapToDataModel and Persist (INSERT/UPDATE)
+  activate Repository
+  Repository -> DB: 16. INSERT/UPDATE physical_resources (+ link qualifications table)
+  activate DB
+  DB --> Repository: 17. persistedDataModel
+  deactivate DB
+  Repository --> Service: 18. mapToDomain(persistedDataModel)
+  deactivate Repository
 
-activate BackendApi
-BackendApi -> Controller: 13. Sends POST/PUT request with resource data
-activate Controller 
-Controller -> Controller: 14. Routes the request to the appropriate service
-activate Controller
-Controller -> Service: 15. Calls createOrUpdatePhysicalResource(resourceDTO)
-activate Service
-Service -> Repository: 16. Sends the persistence request to the repository
-activate Repository
-Repository -> DB: 17. INSERT or UPDATE physical resource data
-activate DB
-DB -> Repository: 18. Returns confirmation or persisted resource data
-deactivate DB
-Repository -> Service: 19. Returns updated entity
-deactivate Repository
-Service -> Controller: 20. Returns DTO with confirmation
-deactivate Service
-Controller -> BackendApi: 21. Returns HTTP 200/201 response with confirmation
-deactivate Controller
-deactivate Controller
-<- BackendApi: 22. Confirms successful physical resource creation/update
-deactivate BackendApi
+  Service --> Controller: 19. return success + mapped DTO
+  deactivate Service
+  Controller --> BackendApi: 20. Response(success, DTO)
+  deactivate Controller
+  <-- BackendApi: 21. Client receives success
+  deactivate BackendApi
+end
 
 @enduml
