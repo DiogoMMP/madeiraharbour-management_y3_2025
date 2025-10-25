@@ -20,12 +20,7 @@ skinparam folder {
   BorderColor #000000
 }
 
-node "localhost:??" as localhost {
-    component "Browser" as browser{
-        [UI] as ui
-    }
 
-}
 
 node "System APRAM:WEB API" as system_apram {
 
@@ -41,18 +36,9 @@ node "System APRAM:WEB API" as system_apram {
     infra -down-> db
 
 
-    localhost -down-> system_apram : "http/s"
 }
 
-node "System APRAM:HTTP/S" as system_apram_http {
 
-    component "HTTP/S Server" as http <<component>>
-
-    folder "UI" as UI {
-
-    }
-    localhost -down- system_apram_http : "http/s"
-}
 
 @enduml
 
