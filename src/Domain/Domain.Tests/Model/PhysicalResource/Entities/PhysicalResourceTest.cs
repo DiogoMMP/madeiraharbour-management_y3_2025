@@ -1,3 +1,4 @@
+using Domain.Model.StorageArea.ValueObjects;
 using Domain.Model.VesselType.ValueObjects;
 
 namespace Domain.Tests.Model.PhysicalResource.Entities;
@@ -49,7 +50,18 @@ public class PhysicalResourceTest
         var pr = CreateSamplePhysicalResource();
 
         var dock = CreateSampleDock();
-        var storage = new StorageArea(1, "SA-1", 100);
+        var storage = new StorageArea(
+            new StorageId("YA-001"),
+            // Occupancy must be a positive integer (Ocuppancy throws if <= 0)
+            new Ocuppancy(1),
+            // Construct StorageType using the provided factory method
+            StorageType.FromEnum(StorageTypeEnum.Yard),
+            new Capacity(100),
+            new Location("Dock A"),
+            new Rows(10),
+            new Bays(5),
+            new Tiers(2),
+            new List<Domain.Model.Container.Entities.Container>());
 
         pr.AssignStorageArea(storage);
         Assert.Equal(storage, pr.GetAssignedStorageArea());
@@ -58,6 +70,36 @@ public class PhysicalResourceTest
         pr.AssignDock(dock);
         Assert.Equal(dock, pr.GetAssignedDock());
         Assert.Null(pr.GetAssignedStorageArea());
+    }
+
+    /// <summary>
+    /// Assigning a storage area should set AssignedStorageArea and clear AssignedDock.
+    /// </summary>
+    [Fact]
+    public void AssignStorageArea_SetsAssignedStorageArea_AndClearsDock()
+    {
+        var pr = CreateSamplePhysicalResource();
+
+        var dock = CreateSampleDock();
+        var storage = new StorageArea(
+            new StorageId("YA-002"),
+            new Ocuppancy(1),
+            StorageType.FromEnum(StorageTypeEnum.Warehouse),
+            new Capacity(50),
+            new Location("Dock B"),
+            new Rows(5),
+            new Bays(2),
+            new Tiers(1),
+            new List<Domain.Model.Container.Entities.Container>());
+
+        // assign a dock first, then assign storage area and expect the dock to be cleared
+        pr.AssignDock(dock);
+        Assert.Equal(dock, pr.GetAssignedDock());
+        Assert.Null(pr.GetAssignedStorageArea());
+
+        pr.AssignStorageArea(storage);
+        Assert.Equal(storage, pr.GetAssignedStorageArea());
+        Assert.Null(pr.GetAssignedDock());
     }
 
     /// <summary>

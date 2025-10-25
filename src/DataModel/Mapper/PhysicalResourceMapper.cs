@@ -182,8 +182,8 @@ public class PhysicalResourceMapper
             {
                 try
                 {
-                    var saObj = _storageAreaFactory.NewStorageArea(physicalResource.AssignedStorageAreaId.Value);
-                    domain.AssignStorageArea(saObj);
+//                    var saObj = _storageAreaFactory.NewStorageArea(physicalResource.AssignedStorageAreaId.Val);
+//                    domain.AssignStorageArea(saObj);
                 }
                 catch (Exception) { Debug.WriteLine("Failed to materialize StorageArea from AssignedStorageAreaId"); }
             }
