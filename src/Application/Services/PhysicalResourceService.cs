@@ -4,45 +4,29 @@ using Domain.Model.PhysicalResource.Entities;
 using Domain.Model.PhysicalResource.ValueObjects;
 using Domain.Model.Qualification.Entities;
 using Domain.Model.Shared;
+using Domain.Model.Dock.ValueObjects;
+using Domain.Model.Dock.Entities;
 
 namespace Application.Services;
 
-public class PhysicalResourceService(IPhysicalResourceRepository repo, IQualificationRepository qualificationRepo)
+public class PhysicalResourceService
 {
-    private readonly IPhysicalResourceRepository _repo = repo;
-    private readonly IQualificationRepository _qualificationRepo = qualificationRepo;
+    private readonly IPhysicalResourceRepository _repo;
+    private readonly IQualificationRepository _qualificationRepo;
+    private readonly DataModel.Mapper.PhysicalResourceMapper _mapper;
+    private readonly IDockRepository _dockRepository;
 
-    // Helper to convert domain to DTO
-    private static PhysicalResourceDto ToDto(PhysicalResource d)
+    public PhysicalResourceService(IPhysicalResourceRepository repo, IQualificationRepository qualificationRepo,
+        DataModel.Mapper.PhysicalResourceMapper mapper, IDockRepository dockRepository)
     {
-        var oc = d.GetOperationalCapacity();
-        var ocDto = new OperationalCapacityDto
-        {
-            CapacityKind = oc.Kind.ToString(),
-            GenericValue = oc.GenericValue,
-            ContainersPerHour = oc.ContainersPerHour,
-            ContainersPerTrip = oc.ContainersPerTrip,
-            AverageSpeedKmph = oc.AverageSpeedKmph
-        };
-
-        return new PhysicalResourceDto
-        {
-            Id = d.Id,
-            PhysicalResourceId = d.GetPhysicalResourceId().Value,
-            Description = d.GetDescription().Value,
-            PhysicalResourceType = d.GetResourceType().ToString(),
-            PhysicalResourceStatus = d.GetStatus().ToString(),
-            SetupMinutes = d.GetSetupTime().Minutes,
-            OperationalCapacity = ocDto,
-            AssignedDockId = d.GetAssignedDock()?.Id,
-            AssignedStorageAreaId = d.GetAssignedStorageArea()?.Id,
-            Qualifications = d.GetQualificationsList().Select(q => q.GetQualificationId()).Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!).ToList(),
-            CreatedAt = d.GetCreatedAt(),
-            UpdatedAt = d.GetUpdatedAt()
-        };
+        _repo = repo;
+        _qualificationRepo = qualificationRepo;
+        _mapper = mapper;
+        _dockRepository = dockRepository;
     }
 
-    private static OperationalCapacity BuildOperationalCapacityFor(PhysicalResourceType resourceType, PhysicalResourceCreateDto dto)
+    private static OperationalCapacity BuildOperationalCapacityFor(PhysicalResourceType resourceType,
+        PhysicalResourceCreateDto dto)
     {
         var oc = dto.OperationalCapacity;
 
@@ -54,13 +38,17 @@ public class PhysicalResourceService(IPhysicalResourceRepository repo, IQualific
                 switch (k)
                 {
                     case OperationalCapacity.CapacityKind.Crane:
-                        if (oc?.ContainersPerHour.HasValue == true && oc.ContainersPerHour.Value > 0) return OperationalCapacity.ForCrane(oc.ContainersPerHour.Value);
+                        if (oc?.ContainersPerHour.HasValue == true && oc.ContainersPerHour.Value > 0)
+                            return OperationalCapacity.ForCrane(oc.ContainersPerHour.Value);
                         break;
                     case OperationalCapacity.CapacityKind.Truck:
-                        if (oc?.ContainersPerTrip.HasValue == true && oc.AverageSpeedKmph.HasValue && oc.ContainersPerTrip.Value > 0 && oc.AverageSpeedKmph.Value > 0) return OperationalCapacity.ForTruck(oc.ContainersPerTrip.Value, oc.AverageSpeedKmph.Value);
+                        if (oc?.ContainersPerTrip.HasValue == true && oc.AverageSpeedKmph.HasValue &&
+                            oc.ContainersPerTrip.Value > 0 && oc.AverageSpeedKmph.Value > 0)
+                            return OperationalCapacity.ForTruck(oc.ContainersPerTrip.Value, oc.AverageSpeedKmph.Value);
                         break;
                     default:
-                        if (oc?.GenericValue.HasValue == true && oc.GenericValue.Value > 0) return OperationalCapacity.ForGeneric(oc.GenericValue.Value);
+                        if (oc?.GenericValue.HasValue == true && oc.GenericValue.Value > 0)
+                            return OperationalCapacity.ForGeneric(oc.GenericValue.Value);
                         break;
                 }
             }
@@ -69,13 +57,22 @@ public class PhysicalResourceService(IPhysicalResourceRepository repo, IQualific
         // Otherwise use resourceType-based required fields
         return resourceType switch
         {
-            PhysicalResourceType.FixedCrane or PhysicalResourceType.MobileCrane => (oc?.ContainersPerHour.HasValue == true && oc.ContainersPerHour.Value > 0) ? OperationalCapacity.ForCrane(oc!.ContainersPerHour.Value) : OperationalCapacity.ForCrane(1.0),
-            PhysicalResourceType.Truck => (oc?.ContainersPerTrip.HasValue == true && oc.AverageSpeedKmph.HasValue && oc.ContainersPerTrip.Value > 0 && oc.AverageSpeedKmph.Value > 0) ? OperationalCapacity.ForTruck(oc!.ContainersPerTrip.Value, oc.AverageSpeedKmph.Value) : OperationalCapacity.ForTruck(1, 10.0),
-            _ => (oc?.GenericValue.HasValue == true && oc.GenericValue.Value > 0) ? OperationalCapacity.ForGeneric(oc!.GenericValue.Value) : OperationalCapacity.ForGeneric(1)
+            PhysicalResourceType.FixedCrane or PhysicalResourceType.MobileCrane =>
+                (oc?.ContainersPerHour.HasValue == true && oc.ContainersPerHour.Value > 0)
+                    ? OperationalCapacity.ForCrane(oc!.ContainersPerHour.Value)
+                    : OperationalCapacity.ForCrane(1.0),
+            PhysicalResourceType.Truck => (oc?.ContainersPerTrip.HasValue == true && oc.AverageSpeedKmph.HasValue &&
+                                           oc.ContainersPerTrip.Value > 0 && oc.AverageSpeedKmph.Value > 0)
+                ? OperationalCapacity.ForTruck(oc!.ContainersPerTrip.Value, oc.AverageSpeedKmph.Value)
+                : OperationalCapacity.ForTruck(1, 10.0),
+            _ => (oc?.GenericValue.HasValue == true && oc.GenericValue.Value > 0)
+                ? OperationalCapacity.ForGeneric(oc!.GenericValue.Value)
+                : OperationalCapacity.ForGeneric(1)
         };
     }
 
-    private static OperationalCapacity BuildOperationalCapacityForUpdate(PhysicalResourceType resourceType, PhysicalResourceUpdateDto dto, OperationalCapacity existing)
+    private static OperationalCapacity BuildOperationalCapacityForUpdate(PhysicalResourceType resourceType,
+        PhysicalResourceUpdateDto dto, OperationalCapacity existing)
     {
         var oc = dto.OperationalCapacity;
 
@@ -87,13 +84,17 @@ public class PhysicalResourceService(IPhysicalResourceRepository repo, IQualific
                 switch (k)
                 {
                     case OperationalCapacity.CapacityKind.Crane:
-                        if (oc?.ContainersPerHour.HasValue == true && oc.ContainersPerHour.Value > 0) return OperationalCapacity.ForCrane(oc.ContainersPerHour.Value);
+                        if (oc?.ContainersPerHour.HasValue == true && oc.ContainersPerHour.Value > 0)
+                            return OperationalCapacity.ForCrane(oc.ContainersPerHour.Value);
                         break;
                     case OperationalCapacity.CapacityKind.Truck:
-                        if (oc?.ContainersPerTrip.HasValue == true && oc.AverageSpeedKmph.HasValue && oc.ContainersPerTrip.Value > 0 && oc.AverageSpeedKmph.Value > 0) return OperationalCapacity.ForTruck(oc.ContainersPerTrip.Value, oc.AverageSpeedKmph.Value);
+                        if (oc?.ContainersPerTrip.HasValue == true && oc.AverageSpeedKmph.HasValue &&
+                            oc.ContainersPerTrip.Value > 0 && oc.AverageSpeedKmph.Value > 0)
+                            return OperationalCapacity.ForTruck(oc.ContainersPerTrip.Value, oc.AverageSpeedKmph.Value);
                         break;
                     default:
-                        if (oc?.GenericValue.HasValue == true && oc.GenericValue.Value > 0) return OperationalCapacity.ForGeneric(oc.GenericValue.Value);
+                        if (oc?.GenericValue.HasValue == true && oc.GenericValue.Value > 0)
+                            return OperationalCapacity.ForGeneric(oc.GenericValue.Value);
                         break;
                 }
             }
@@ -101,11 +102,14 @@ public class PhysicalResourceService(IPhysicalResourceRepository repo, IQualific
 
         // Otherwise, if resource type changed or specific fields provided, build accordingly
         var type = resourceType;
-        if ((type == PhysicalResourceType.FixedCrane || type == PhysicalResourceType.MobileCrane) && oc?.ContainersPerHour.HasValue == true && oc.ContainersPerHour.Value > 0)
+        if ((type == PhysicalResourceType.FixedCrane || type == PhysicalResourceType.MobileCrane) &&
+            oc?.ContainersPerHour.HasValue == true && oc.ContainersPerHour.Value > 0)
             return OperationalCapacity.ForCrane(oc!.ContainersPerHour.Value);
-        if (type == PhysicalResourceType.Truck && oc?.ContainersPerTrip.HasValue == true && oc.AverageSpeedKmph.HasValue && oc.ContainersPerTrip.Value > 0 && oc.AverageSpeedKmph.Value > 0)
+        if (type == PhysicalResourceType.Truck && oc?.ContainersPerTrip.HasValue == true &&
+            oc.AverageSpeedKmph.HasValue && oc.ContainersPerTrip.Value > 0 && oc.AverageSpeedKmph.Value > 0)
             return OperationalCapacity.ForTruck(oc!.ContainersPerTrip.Value, oc.AverageSpeedKmph.Value);
-        if (oc?.GenericValue.HasValue == true && oc.GenericValue.Value > 0) return OperationalCapacity.ForGeneric(oc.GenericValue.Value);
+        if (oc?.GenericValue.HasValue == true && oc.GenericValue.Value > 0)
+            return OperationalCapacity.ForGeneric(oc.GenericValue.Value);
 
         return existing;
     }
@@ -114,13 +118,15 @@ public class PhysicalResourceService(IPhysicalResourceRepository repo, IQualific
     private static PhysicalResourceType InferTypeForCreate(PhysicalResourceCreateDto dto)
     {
         // If explicit type provided, respect it
-        if (!string.IsNullOrWhiteSpace(dto.PhysicalResourceType) && Enum.TryParse<PhysicalResourceType>(dto.PhysicalResourceType, true, out var explicitType))
+        if (!string.IsNullOrWhiteSpace(dto.PhysicalResourceType) &&
+            Enum.TryParse<PhysicalResourceType>(dto.PhysicalResourceType, true, out var explicitType))
             return explicitType;
 
         var oc = dto.OperationalCapacity;
 
         // If capacity kind provided, prefer it
-        if (!string.IsNullOrWhiteSpace(oc?.CapacityKind) && Enum.TryParse<OperationalCapacity.CapacityKind>(oc.CapacityKind, true, out var k))
+        if (!string.IsNullOrWhiteSpace(oc?.CapacityKind) &&
+            Enum.TryParse<OperationalCapacity.CapacityKind>(oc.CapacityKind, true, out var k))
         {
             return k switch
             {
@@ -131,8 +137,10 @@ public class PhysicalResourceService(IPhysicalResourceRepository repo, IQualific
         }
 
         // Heuristics based on provided numeric fields
-        if (oc?.ContainersPerHour.HasValue == true && oc.ContainersPerHour.Value > 0) return PhysicalResourceType.FixedCrane;
-        if (oc?.ContainersPerTrip.HasValue == true && oc.AverageSpeedKmph.HasValue && oc.ContainersPerTrip.Value > 0 && oc.AverageSpeedKmph.Value > 0) return PhysicalResourceType.Truck;
+        if (oc?.ContainersPerHour.HasValue == true && oc.ContainersPerHour.Value > 0)
+            return PhysicalResourceType.FixedCrane;
+        if (oc?.ContainersPerTrip.HasValue == true && oc.AverageSpeedKmph.HasValue && oc.ContainersPerTrip.Value > 0 &&
+            oc.AverageSpeedKmph.Value > 0) return PhysicalResourceType.Truck;
         if (oc?.GenericValue.HasValue == true && oc.GenericValue.Value > 0) return PhysicalResourceType.Other;
 
         // Default fallback
@@ -143,13 +151,15 @@ public class PhysicalResourceService(IPhysicalResourceRepository repo, IQualific
     private static PhysicalResourceType InferTypeForUpdate(PhysicalResourceUpdateDto dto, PhysicalResourceType existing)
     {
         // If explicit type provided, respect it
-        if (!string.IsNullOrWhiteSpace(dto.PhysicalResourceType) && Enum.TryParse<PhysicalResourceType>(dto.PhysicalResourceType, true, out var explicitType))
+        if (!string.IsNullOrWhiteSpace(dto.PhysicalResourceType) &&
+            Enum.TryParse<PhysicalResourceType>(dto.PhysicalResourceType, true, out var explicitType))
             return explicitType;
 
         var oc = dto.OperationalCapacity;
 
         // If capacity kind provided, prefer it
-        if (!string.IsNullOrWhiteSpace(oc?.CapacityKind) && Enum.TryParse<OperationalCapacity.CapacityKind>(oc.CapacityKind, true, out var k))
+        if (!string.IsNullOrWhiteSpace(oc?.CapacityKind) &&
+            Enum.TryParse<OperationalCapacity.CapacityKind>(oc.CapacityKind, true, out var k))
         {
             return k switch
             {
@@ -160,10 +170,12 @@ public class PhysicalResourceService(IPhysicalResourceRepository repo, IQualific
         }
 
         // If fields for a crane are provided (and >0) infer crane
-        if (oc?.ContainersPerHour.HasValue == true && oc.ContainersPerHour.Value > 0) return PhysicalResourceType.FixedCrane;
+        if (oc?.ContainersPerHour.HasValue == true && oc.ContainersPerHour.Value > 0)
+            return PhysicalResourceType.FixedCrane;
 
         // If fields for a truck are provided (and >0) infer truck
-        if (oc?.ContainersPerTrip.HasValue == true && oc.AverageSpeedKmph.HasValue && oc.ContainersPerTrip.Value > 0 && oc.AverageSpeedKmph.Value > 0) return PhysicalResourceType.Truck;
+        if (oc?.ContainersPerTrip.HasValue == true && oc.AverageSpeedKmph.HasValue && oc.ContainersPerTrip.Value > 0 &&
+            oc.AverageSpeedKmph.Value > 0) return PhysicalResourceType.Truck;
 
         // If a generic value provided, infer other
         if (oc?.GenericValue.HasValue == true && oc.GenericValue.Value > 0) return PhysicalResourceType.Other;
@@ -185,14 +197,16 @@ public class PhysicalResourceService(IPhysicalResourceRepository repo, IQualific
         }
 
         // If client provided an explicit physical resource type string, validate it rather than silently accepting incorrect values.
-        if (!string.IsNullOrWhiteSpace(dto.PhysicalResourceType) && !Enum.TryParse<PhysicalResourceType>(dto.PhysicalResourceType, true, out _))
+        if (!string.IsNullOrWhiteSpace(dto.PhysicalResourceType) &&
+            !Enum.TryParse<PhysicalResourceType>(dto.PhysicalResourceType, true, out _))
         {
             errors.Add("Invalid PhysicalResourceType");
             return (null, errors);
         }
 
         // If client provided an explicit capacity kind string, validate it rather than silently accepting incorrect values.
-        if (!string.IsNullOrWhiteSpace(dto.OperationalCapacity?.CapacityKind) && !Enum.TryParse<OperationalCapacity.CapacityKind>(dto.OperationalCapacity.CapacityKind, true, out _))
+        if (!string.IsNullOrWhiteSpace(dto.OperationalCapacity?.CapacityKind) &&
+            !Enum.TryParse<OperationalCapacity.CapacityKind>(dto.OperationalCapacity.CapacityKind, true, out _))
         {
             errors.Add("Invalid CapacityKind");
             return (null, errors);
@@ -225,19 +239,23 @@ public class PhysicalResourceService(IPhysicalResourceRepository repo, IQualific
             domain.CreatedAt = now;
             domain.UpdatedAt = now;
 
-            // Qualifications: attach domain Qualification objects if q ids present
-            if (dto.Qualifications != null && dto.Qualifications.Any())
+            // Qualifications: attach domain Qualification objects if ids present
+            if (dto.QualificationsNames != null && dto.QualificationsNames.Any())
             {
                 var quals = new List<Qualification>();
                 var missing = new List<string>();
-                foreach (var qid in dto.Qualifications.Where(q => !string.IsNullOrWhiteSpace(q)))
+                foreach (var qid in dto.QualificationsNames.Where(q => !string.IsNullOrWhiteSpace(q)))
                 {
-                    // Try to resolve qualification by QualificationId first, then fall back to looking up by name.
+                    // Try to resolve qualification by name.
                     Qualification? existingQual = null;
-                    try { existingQual = await _qualificationRepo.GetQualificationByQualificationIdAsync(qid); } catch { existingQual = null; }
-                    if (existingQual == null)
+
+                    try
                     {
-                        try { existingQual = await _qualificationRepo.GetQualificationByNameAsync(qid); } catch { existingQual = null; }
+                        existingQual = await _qualificationRepo.GetQualificationByNameAsync(qid);
+                    }
+                    catch
+                    {
+                        existingQual = null;
                     }
 
                     if (existingQual == null)
@@ -260,13 +278,43 @@ public class PhysicalResourceService(IPhysicalResourceRepository repo, IQualific
                 if (quals.Any()) domain.AssignQualifications(quals);
             }
 
+            // Assigned Dock: resolve by name if present
+            if (!string.IsNullOrWhiteSpace(dto.AssignedDockName))
+            {
+                Dock? dock = null;
+                try
+                {
+                    // repository expects a DockName value object
+                    dock = await _dockRepository.GetDockByNameAsync(DockName.Create(dto.AssignedDockName));
+                }
+                catch
+                {
+                    dock = null;
+                }
+
+                if (dock == null)
+                {
+                    errors.Add($"Dock '{dto.AssignedDockName}' does not exist.");
+                    return (null, errors);
+                }
+
+                domain.AssignDock(dock);
+            }
+
             var added = await _repo.Add(domain);
-            if (added == null) { errors.Add("Failed to create resource."); return (null, errors); }
-            return (ToDto(added), errors);
+            if (added == null)
+            {
+                errors.Add("Failed to create resource.");
+                return (null, errors);
+            }
+
+            return (_mapper.ToDto(added), errors);
         }
         catch (Exception ex)
         {
-            errors.Add(ex.Message);
+            // Include inner exception when available for debugging purposes so callers can see the DB error
+            var detailed = ex.InnerException != null ? ex.InnerException.Message : ex.ToString();
+            errors.Add(detailed);
             return (null, errors);
         }
     }
@@ -274,21 +322,28 @@ public class PhysicalResourceService(IPhysicalResourceRepository repo, IQualific
     /// <summary>
     /// Update using Update DTO (business id is immutable and passed separately).
     /// </summary>
-    public async Task<(PhysicalResourceDto? Updated, List<string> Errors)> UpdateAsync(string currentCode, PhysicalResourceUpdateDto dto)
+    public async Task<(PhysicalResourceDto? Updated, List<string> Errors)> UpdateAsync(string currentCode,
+        PhysicalResourceUpdateDto dto)
     {
         var errors = new List<string>();
         var existing = await _repo.GetPhysicalResourceByIdAsync(currentCode);
-        if (existing == null) { errors.Add("Not found"); return (null, errors); }
+        if (existing == null)
+        {
+            errors.Add("Not found");
+            return (null, errors);
+        }
 
         // If client provided an explicit physical resource type string on update, validate it.
-        if (!string.IsNullOrWhiteSpace(dto.PhysicalResourceType) && !Enum.TryParse<PhysicalResourceType>(dto.PhysicalResourceType, true, out _))
+        if (!string.IsNullOrWhiteSpace(dto.PhysicalResourceType) &&
+            !Enum.TryParse<PhysicalResourceType>(dto.PhysicalResourceType, true, out _))
         {
             errors.Add("Invalid PhysicalResourceType");
             return (null, errors);
         }
 
         // If client provided an explicit capacity kind string on update, validate it.
-        if (!string.IsNullOrWhiteSpace(dto.OperationalCapacity?.CapacityKind) && !Enum.TryParse<OperationalCapacity.CapacityKind>(dto.OperationalCapacity.CapacityKind, true, out _))
+        if (!string.IsNullOrWhiteSpace(dto.OperationalCapacity?.CapacityKind) &&
+            !Enum.TryParse<OperationalCapacity.CapacityKind>(dto.OperationalCapacity.CapacityKind, true, out _))
         {
             errors.Add("Invalid CapacityKind");
             return (null, errors);
@@ -310,7 +365,8 @@ public class PhysicalResourceService(IPhysicalResourceRepository repo, IQualific
             var newCap = BuildOperationalCapacityForUpdate(type, dto, existing.GetOperationalCapacity());
             // Preserve CreatedAt and set UpdatedAt
             var prevCreated = existing.GetCreatedAt();
-            existing = new PhysicalResource(existing.GetPhysicalResourceId(), existing.GetDescription(), newCap, type, existing.GetSetupTime()) { Id = existing.Id };
+            existing = new PhysicalResource(existing.GetPhysicalResourceId(), existing.GetDescription(), newCap, type,
+                existing.GetSetupTime()) { Id = existing.Id };
             existing.CreatedAt = prevCreated;
             existing.UpdatedAt = DateTime.UtcNow;
             // Reassign qualifications and assignments if needed
@@ -330,10 +386,25 @@ public class PhysicalResourceService(IPhysicalResourceRepository repo, IQualific
             {
                 // Try to resolve qualification by QualificationId first, then by name as a fallback.
                 Qualification? existingQual = null;
-                try { existingQual = await _qualificationRepo.GetQualificationByQualificationIdAsync(qid); } catch { existingQual = null; }
+                try
+                {
+                    existingQual = await _qualificationRepo.GetQualificationByQualificationIdAsync(qid);
+                }
+                catch
+                {
+                    existingQual = null;
+                }
+
                 if (existingQual == null)
                 {
-                    try { existingQual = await _qualificationRepo.GetQualificationByNameAsync(qid); } catch { existingQual = null; }
+                    try
+                    {
+                        existingQual = await _qualificationRepo.GetQualificationByNameAsync(qid);
+                    }
+                    catch
+                    {
+                        existingQual = null;
+                    }
                 }
 
                 if (existingQual == null)
@@ -355,9 +426,33 @@ public class PhysicalResourceService(IPhysicalResourceRepository repo, IQualific
             existing.AssignQualifications(quals);
         }
 
+        // Assigned Dock: resolve by name if present
+        if (!string.IsNullOrWhiteSpace(dto.AssignedDockName) &&
+            !string.Equals(dto.AssignedDockName, existing.GetAssignedDock()?.GetDockName().Value, StringComparison.OrdinalIgnoreCase))
+        {
+            Dock? dock = null;
+            try
+            {
+                // repository expects a DockName value object
+                dock = await _dockRepository.GetDockByNameAsync(DockName.Create(dto.AssignedDockName));
+            }
+            catch
+            {
+                dock = null;
+            }
+
+            if (dock == null)
+            {
+                errors.Add($"Dock '{dto.AssignedDockName}' does not exist.");
+                return (null, errors);
+            }
+
+            existing.AssignDock(dock);
+        }
+
         var updatedDomain = await _repo.Update(currentCode, existing, errors);
         if (updatedDomain == null) return (null, errors);
-        return (ToDto(updatedDomain), errors);
+        return (_mapper.ToDto(updatedDomain), errors);
     }
 
     /// <summary>
@@ -369,7 +464,7 @@ public class PhysicalResourceService(IPhysicalResourceRepository repo, IQualific
         try
         {
             var domains = await _repo.GetPhysicalResourcesAsync();
-            var dtos = domains.Select(ToDto).ToList();
+            var dtos = domains.Select(_mapper.ToDto).ToList();
             return (dtos, errors);
         }
         catch (Exception ex)
@@ -392,8 +487,13 @@ public class PhysicalResourceService(IPhysicalResourceRepository repo, IQualific
         }
 
         var d = await _repo.GetPhysicalResourceByIdAsync(id);
-        if (d == null) { errors.Add("Not found"); return (null, errors); }
-        return (ToDto(d), errors);
+        if (d == null)
+        {
+            errors.Add("Not found");
+            return (null, errors);
+        }
+
+        return (_mapper.ToDto(d), errors);
     }
 
     /// <summary>
@@ -402,15 +502,27 @@ public class PhysicalResourceService(IPhysicalResourceRepository repo, IQualific
     public async Task<(PhysicalResourceDto? Result, List<string> Errors)> DeactivateAsync(string id)
     {
         var errors = new List<string>();
-        if (string.IsNullOrWhiteSpace(id)) { errors.Add("Invalid id"); return (null, errors); }
+        if (string.IsNullOrWhiteSpace(id))
+        {
+            errors.Add("Invalid id");
+            return (null, errors);
+        }
 
         var existing = await _repo.GetPhysicalResourceByIdAsync(id);
-        if (existing == null) { errors.Add("Not found"); return (null, errors); }
+        if (existing == null)
+        {
+            errors.Add("Not found");
+            return (null, errors);
+        }
 
         var updated = await _repo.Deactivate(existing);
-        if (updated == null) { errors.Add("Failed to deactivate"); return (null, errors); }
+        if (updated == null)
+        {
+            errors.Add("Failed to deactivate");
+            return (null, errors);
+        }
 
-        return (ToDto(updated), errors);
+        return (_mapper.ToDto(updated), errors);
     }
 
     /// <summary>
@@ -419,28 +531,65 @@ public class PhysicalResourceService(IPhysicalResourceRepository repo, IQualific
     public async Task<(PhysicalResourceDto? Result, List<string> Errors)> ActivateAsync(string id)
     {
         var errors = new List<string>();
-        if (string.IsNullOrWhiteSpace(id)) { errors.Add("Invalid id"); return (null, errors); }
+        if (string.IsNullOrWhiteSpace(id))
+        {
+            errors.Add("Invalid id");
+            return (null, errors);
+        }
 
         var existing = await _repo.GetPhysicalResourceByIdAsync(id);
-        if (existing == null) { errors.Add("Not found"); return (null, errors); }
+        if (existing == null)
+        {
+            errors.Add("Not found");
+            return (null, errors);
+        }
 
         var updated = await _repo.Activate(existing);
-        if (updated == null) { errors.Add("Failed to activate"); return (null, errors); }
+        if (updated == null)
+        {
+            errors.Add("Failed to activate");
+            return (null, errors);
+        }
 
-        return (ToDto(updated), errors);
-    }
-    
-    public async Task<(List<PhysicalResourceDto> Results, List<string> Errors)> GetByAssignedDockAsync(long dockId)
-    {
-        var errors = new List<string>();
-        var domains = await _repo.GetPhysicalResourcesByAssignedDockAsync(dockId);
-        return (domains.Select(ToDto).ToList(), errors);
+        return (_mapper.ToDto(updated), errors);
     }
 
-    public async Task<(List<PhysicalResourceDto> Results, List<string> Errors)> GetByAssignedStorageAreaAsync(long storageAreaId)
+    /// <summary>
+    /// Get physical resources assigned to a dock name (string) rather than numeric id.
+    /// </summary>
+    public async Task<(List<PhysicalResourceDto> Results, List<string> Errors)> GetByAssignedDockAsync(string dockName)
     {
         var errors = new List<string>();
-        var domains = await _repo.GetPhysicalResourcesByAssignedStorageAreaAsync(storageAreaId);
-        return (domains.Select(ToDto).ToList(), errors);
+        try
+        {
+            var domains = await _repo.GetPhysicalResourcesByAssignedDockAsync(dockName);
+            var dtos = domains.Select(_mapper.ToDto).ToList();
+            return (dtos, errors);
+        }
+        catch (Exception ex)
+        {
+            errors.Add(ex.Message);
+            return (new List<PhysicalResourceDto>(), errors);
+        }
+    }
+
+    /// <summary>
+    /// Get physical resources assigned to a storage area id.
+    /// </summary>
+    public async Task<(List<PhysicalResourceDto> Results, List<string> Errors)> GetByAssignedStorageAreaAsync(
+        long storageAreaId)
+    {
+        var errors = new List<string>();
+        try
+        {
+            var domains = await _repo.GetPhysicalResourcesByAssignedStorageAreaAsync(storageAreaId);
+            var dtos = domains.Select(_mapper.ToDto).ToList();
+            return (dtos, errors);
+        }
+        catch (Exception ex)
+        {
+            errors.Add(ex.Message);
+            return (new List<PhysicalResourceDto>(), errors);
+        }
     }
 }

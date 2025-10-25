@@ -1,10 +1,80 @@
-﻿using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
+using System.Diagnostics;
+using Domain.Model.PhysicalResource.ValueObjects;
+using Domain.Model.PhysicalResource.Entities;
 
 namespace DataModel.Model;
 
 public class PhysicalResourceModel
 {
+    /// <summary>
+    /// Parameterless constructor for ORM tools and serialization.
+    /// </summary>
+    public PhysicalResourceModel()
+    {
+        Qualifications = Qualifications ?? new List<QualificationDataModel>();
+    }
+
+    /// <summary>
+    /// Convenience constructor to create a persistence model from a domain PhysicalResource.
+    /// This mirrors the pattern used in QualificationDataModel and is defensive about missing/invalid VOs.
+    /// </summary>
+    /// <param name="physicalResource">Domain physical resource to convert.</param>
+    public PhysicalResourceModel(PhysicalResource physicalResource) : this()
+    {
+        if (physicalResource == null) throw new ArgumentNullException(nameof(physicalResource));
+
+        try { Id = physicalResource.Id; } catch (Exception ex) { Debug.WriteLine(ex.Message); }
+
+        try { PhysicalResourceId = physicalResource.GetPhysicalResourceId().Value; } catch (Exception ex) { Debug.WriteLine(ex.Message); }
+        try { Description = physicalResource.GetDescription().Value; } catch (Exception ex) { Debug.WriteLine(ex.Message); }
+        try { ResourceType = (int)physicalResource.GetResourceType(); } catch (Exception ex) { Debug.WriteLine(ex.Message); }
+        try { Status = (int)physicalResource.GetStatus(); } catch (Exception ex) { Debug.WriteLine(ex.Message); }
+        try { SetupSeconds = physicalResource.GetSetupTime().Seconds; } catch (Exception ex) { Debug.WriteLine(ex.Message); }
+
+        try
+        {
+            var oc = physicalResource.GetOperationalCapacity();
+            CapacityKind = (int)oc.Kind;
+            switch (oc.Kind)
+            {
+                case OperationalCapacity.CapacityKind.Crane:
+                    ContainersPerHour = oc.ContainersPerHour;
+                    break;
+                case OperationalCapacity.CapacityKind.Truck:
+                    ContainersPerTrip = oc.ContainersPerTrip;
+                    AverageSpeedKmph = oc.AverageSpeedKmph;
+                    break;
+                default:
+                    GenericValue = oc.GenericValue;
+                    break;
+            }
+        }
+        catch (Exception ex) { Debug.WriteLine(ex.Message); }
+
+        try
+        {
+            var dock = physicalResource.GetAssignedDock();
+            if (dock != null)
+                AssignedDockName = dock.GetDockName().Value;
+        }
+        catch (Exception ex) { Debug.WriteLine(ex.Message); }
+        try { AssignedStorageAreaId = physicalResource.GetAssignedStorageArea()?.Id; } catch (Exception ex) { Debug.WriteLine(ex.Message); }
+
+        try
+        {
+            var qlist = physicalResource.GetQualificationsList();
+            if (qlist != null && qlist.Any())
+            {
+                Qualifications = qlist.Select(q => new QualificationDataModel(q)).ToList();
+            }
+        }
+        catch (Exception ex) { Debug.WriteLine(ex.Message); }
+
+        try { CreatedAt = physicalResource.CreatedAt; } catch (Exception ex) { Debug.WriteLine(ex.Message); }
+        try { UpdatedAt = physicalResource.UpdatedAt; } catch (Exception ex) { Debug.WriteLine(ex.Message); }
+    }
+
     // Add persistence id to align with the domain entity
     public long Id { get; set; }
 
@@ -40,15 +110,16 @@ public class PhysicalResourceModel
     public int? ContainersPerTrip { get; set; }
     public double? AverageSpeedKmph { get; set; }
 
-    // Assigned relationships (foreign keys to other models)
-    public long? AssignedDockId { get; set; }
+    // Assigned relationships (store dock by NAME now, not numeric FK)
+    [MaxLength(100)]
+    public string? AssignedDockName { get; set; }
     public long? AssignedStorageAreaId { get; set; }
 
     // Qualifications: simple collection of qualification data models (join table recommended for real schema)
     public List<QualificationDataModel>? Qualifications { get; set; } = new List<QualificationDataModel>();
 
     // Timestamps (stored in UTC)
-    public System.DateTime? CreatedAt { get; set; }
-    public System.DateTime? UpdatedAt { get; set; }
+    public DateTime? CreatedAt { get; set; }
+    public DateTime? UpdatedAt { get; set; }
 
 }

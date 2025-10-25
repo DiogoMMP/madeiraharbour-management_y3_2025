@@ -1,18 +1,66 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
+﻿using System.Diagnostics;
 using DataModel.Model;
+using DataModel.DTO;
+using System.Linq;
 using Domain.Model.PhysicalResource.Entities;
 using Domain.Model.PhysicalResource.ValueObjects;
 using Domain.Model.Shared;
 using Domain.Model.Qualification.Entities;
 using Domain.Model.Dock.Entities;
+using Domain.Model.Dock.ValueObjects;
 using Domain.Model.StorageArea.Entities;
+using Domain.Factories;
 
 namespace DataModel.Mapper;
 
 public class PhysicalResourceMapper
 {
+    private readonly IDockFactory _dockFactory;
+    private readonly IStorageAreaFactory _storageAreaFactory;
+
+    // Constructor injection so mapper matches DockMapper style and can materialize related domain objects
+    public PhysicalResourceMapper(IDockFactory dockFactory, IStorageAreaFactory storageAreaFactory)
+    {
+        _dockFactory = dockFactory;
+        _storageAreaFactory = storageAreaFactory;
+    }
+
+    // Map domain entity to DTO for API responses
+    public PhysicalResourceDto ToDto(PhysicalResource d)
+    {
+        var oc = d.GetOperationalCapacity();
+        var ocDto = new OperationalCapacityDto
+        {
+            CapacityKind = oc.Kind.ToString(),
+            GenericValue = oc.GenericValue,
+            ContainersPerHour = oc.ContainersPerHour,
+            ContainersPerTrip = oc.ContainersPerTrip,
+            AverageSpeedKmph = oc.AverageSpeedKmph
+        };
+
+        return new PhysicalResourceDto
+        {
+            Id = d.Id,
+            PhysicalResourceId = d.GetPhysicalResourceId().Value,
+            Description = d.GetDescription().Value,
+            PhysicalResourceType = d.GetResourceType().ToString(),
+            PhysicalResourceStatus = d.GetStatus().ToString(),
+            SetupMinutes = d.GetSetupTime().Minutes,
+            OperationalCapacity = ocDto,
+            AssignedDockName = d.GetAssignedDock() != null ? d.GetAssignedDock()?.GetDockName().Value : null,
+            AssignedStorageAreaId = d.GetAssignedStorageArea()?.Id,
+            Qualifications = d.GetQualificationsList().Select(q => q.GetQualificationName()).Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!).ToList(),
+            CreatedAt = d.GetCreatedAt(),
+            UpdatedAt = d.GetUpdatedAt()
+        };
+    }
+
+    public IEnumerable<PhysicalResourceDto> ToDto(IEnumerable<PhysicalResource> domains)
+    {
+        // domains is expected to be non-null; map each element to a DTO
+        return domains.Select(d => ToDto(d)).ToList();
+    }
+
     public PhysicalResource? ToDomain(PhysicalResourceModel? physicalResource)
     {
         if (physicalResource == null) return null;
@@ -31,7 +79,7 @@ public class PhysicalResourceMapper
         {
             prId = new PhysicalResourceId(physicalResource.PhysicalResourceId!);
         }
-        catch
+        catch (Exception)
         {
             // If code is invalid, fall back to minimal domain object
             var minimal = new PhysicalResource();
@@ -47,7 +95,7 @@ public class PhysicalResourceMapper
         PhysicalResourceType resourceType = PhysicalResourceType.Other;
         if (physicalResource.ResourceType.HasValue)
         {
-            try { resourceType = (PhysicalResourceType)physicalResource.ResourceType.Value; } catch { resourceType = PhysicalResourceType.Other; }
+            try { resourceType = (PhysicalResourceType)physicalResource.ResourceType.Value; } catch (Exception) { resourceType = PhysicalResourceType.Other; }
         }
 
         // Setup time
@@ -86,13 +134,13 @@ public class PhysicalResourceMapper
         domain.Id = physicalResource.Id;
 
         // Map timestamps if present
-        try { domain.CreatedAt = physicalResource.CreatedAt; } catch { }
-        try { domain.UpdatedAt = physicalResource.UpdatedAt; } catch { }
+        try { domain.CreatedAt = physicalResource.CreatedAt; } catch (Exception ex) { Debug.WriteLine(ex.Message); }
+        try { domain.UpdatedAt = physicalResource.UpdatedAt; } catch (Exception ex) { Debug.WriteLine(ex.Message); }
 
         // Map status if present
         if (physicalResource.Status.HasValue)
         {
-            try { domain.ChangeStatus((PhysicalResourceStatus)physicalResource.Status.Value); } catch { /* ignore */ }
+            try { domain.ChangeStatus((PhysicalResourceStatus)physicalResource.Status.Value); } catch (Exception) { /* ignore */ }
         }
 
         // Qualifications: map each QualificationDataModel to domain Qualification and assign
@@ -106,7 +154,7 @@ public class PhysicalResourceMapper
                     var qual = new Qualification(q.QualificationId, q.QualificationName);
                     quals.Add(qual);
                 }
-                catch
+                catch (Exception)
                 {
                     // ignore malformed qualification records
                 }
@@ -115,28 +163,32 @@ public class PhysicalResourceMapper
             if (quals.Any()) domain.AssignQualifications(quals);
         }
 
-        // Populate assigned relationships from FK ids if present by creating minimal domain instances
+        // Populate assigned relationships from FK ids or names if present by creating minimal domain instances
         try
         {
-            if (physicalResource.AssignedDockId.HasValue)
+            if (!string.IsNullOrWhiteSpace(physicalResource.AssignedDockName))
             {
-                var dockObj = (Dock)Activator.CreateInstance(typeof(Dock), true)!;
-                dockObj.Id = physicalResource.AssignedDockId.Value;
-                domain.AssignDock(dockObj);
+                try
+                {
+                }
+                catch (Exception ex) { Debug.WriteLine(ex.Message); }
             }
         }
-        catch { /* ignore if Dock cannot be materialized */ }
+        catch (Exception) { /* ignore if Dock cannot be materialized */ }
 
         try
         {
             if (physicalResource.AssignedStorageAreaId.HasValue)
             {
-                var saObj = (StorageArea)Activator.CreateInstance(typeof(StorageArea), true)!;
-                saObj.Id = physicalResource.AssignedStorageAreaId.Value;
-                domain.AssignStorageArea(saObj);
+                try
+                {
+                    var saObj = _storageAreaFactory.NewStorageArea(physicalResource.AssignedStorageAreaId.Value);
+                    domain.AssignStorageArea(saObj);
+                }
+                catch (Exception) { Debug.WriteLine("Failed to materialize StorageArea from AssignedStorageAreaId"); }
             }
         }
-        catch { /* ignore if StorageArea cannot be materialized */ }
+        catch (Exception) { /* ignore if StorageArea cannot be materialized */ }
 
         // Note: AssignedDock and AssignedStorageArea mapping require richer models (IDs only in this model)
         // These relationships can be populated later by repository if necessary.
@@ -165,26 +217,23 @@ public class PhysicalResourceMapper
         try
         {
             var vo = domain.GetPhysicalResourceId();
-            if (vo != null)
-            {
-                model.PhysicalResourceId = vo.Value;
-            }
+            model.PhysicalResourceId = vo.Value;
         }
-        catch
+        catch (Exception)
         {
             // Domain may be a partially filled instance; ignore if VO not present
         }
 
         // Map other simple fields
-        try { model.Description = domain.GetDescription()?.Value; } catch { }
+        try { model.Description = domain.GetDescription().Value; } catch (Exception) { /* ignore */ }
 
-        try { model.ResourceType = (int)domain.GetResourceType(); } catch { }
-        try { model.Status = (int)domain.GetStatus(); } catch { }
-        try { model.SetupSeconds = domain.GetSetupTime().Seconds; } catch { }
+        try { model.ResourceType = (int)domain.GetResourceType(); } catch (Exception) { /* ignore */ }
+        try { model.Status = (int)domain.GetStatus(); } catch (Exception) { /* ignore */ }
+        try { model.SetupSeconds = domain.GetSetupTime().Seconds; } catch (Exception) { /* ignore */ }
 
         // Map timestamps from domain to persistence model (if available)
-        try { model.CreatedAt = domain.GetCreatedAt(); } catch { }
-        try { model.UpdatedAt = domain.GetUpdatedAt(); } catch { }
+        try { model.CreatedAt = domain.GetCreatedAt(); } catch (Exception) { /* ignore */ }
+        try { model.UpdatedAt = domain.GetUpdatedAt(); } catch (Exception) { /* ignore */ }
 
         // Operational capacity mapping
         try
@@ -205,13 +254,13 @@ public class PhysicalResourceMapper
                     break;
             }
         }
-        catch { }
+        catch (Exception) { /* ignore */ }
 
         // Qualifications mapping: create or resolve QualificationDataModel for each domain Qualification
         try
         {
             var qlist = domain.GetQualificationsList();
-            if (qlist != null && qlist.Any())
+            if (qlist.Any())
             {
                 var mapped = new List<QualificationDataModel>();
                 foreach (var q in qlist)
@@ -244,89 +293,30 @@ public class PhysicalResourceMapper
             // Re-throw so callers (repository/service) can handle validation errors explicitly.
             throw;
         }
-        catch
+        catch (Exception ex)
         {
+            Debug.WriteLine(ex.Message);
             // For unexpected exceptions, do not fail mapping catastrophically here; let higher layers surface issues.
         }
 
-        return model;
-    }
+        // Update: store assigned dock by name instead of numeric id
+        var dock = domain.GetAssignedDock();
+        model.AssignedDockName = dock?.GetDockName().Value;
 
-    /// <summary>
-    /// Update an existing data-model instance from a domain object. Does not change the business identifier (PhysicalResourceCode).
-    /// </summary>
-    public bool UpdateModel(PhysicalResourceModel? model, PhysicalResource? domain, Func<string, QualificationDataModel?>? qualificationResolver = null)
-    {
-        if (model == null || domain == null) return false;
-
-        // Do not overwrite PhysicalResourceCode here to prevent accidental identifier changes.
-        // The caller (repository/service) should handle identifier-change rules.
-
-        // Map numeric Id
-        model.Id = domain.Id;
-
-        // Map the simple fields
-        try { model.Description = domain.GetDescription()?.Value; } catch { }
-        try { model.ResourceType = (int)domain.GetResourceType(); } catch { }
-        try { model.Status = (int)domain.GetStatus(); } catch { }
-        try { model.SetupSeconds = domain.GetSetupTime().Seconds; } catch { }
-
-        // Map timestamps
-        try { model.CreatedAt = domain.GetCreatedAt(); } catch { }
-        try { model.UpdatedAt = domain.GetUpdatedAt(); } catch { }
-
-        // Operational capacity mapping
-        try
-        {
-            var oc = domain.GetOperationalCapacity();
-            model.CapacityKind = (int)oc.Kind;
-            model.GenericValue = null;
-            model.ContainersPerHour = null;
-            model.ContainersPerTrip = null;
-            model.AverageSpeedKmph = null;
-
-            switch (oc.Kind)
-            {
-                case OperationalCapacity.CapacityKind.Crane:
-                    model.ContainersPerHour = oc.ContainersPerHour;
-                    break;
-                case OperationalCapacity.CapacityKind.Truck:
-                    model.ContainersPerTrip = oc.ContainersPerTrip;
-                    model.AverageSpeedKmph = oc.AverageSpeedKmph;
-                    break;
-                default:
-                    model.GenericValue = oc.GenericValue;
-                    break;
-            }
-        }
-        catch { }
-
-        // Assigned relationships (we store the FK IDs if domain exposes them via assigned entities)
-        try
-        {
-            var dock = domain.GetAssignedDock();
-            model.AssignedDockId = dock != null ? dock.Id : null;
-        }
-        catch { model.AssignedDockId = null; }
-
-        try
-        {
-            var sa = domain.GetAssignedStorageArea();
-            model.AssignedStorageAreaId = sa != null ? sa.Id : null;
-        }
-        catch { model.AssignedStorageAreaId = null; }
+        var sa = domain.GetAssignedStorageArea();
+        model.AssignedStorageAreaId = sa?.Id;
 
         // Qualifications: override the list from domain, re-using resolved/tracked instances when possible
         try
         {
             var qlist = domain.GetQualificationsList();
-            if (qlist != null)
+            if (qlist.Any())
             {
                 if (model.Qualifications == null) model.Qualifications = new List<QualificationDataModel>();
 
                 var existingById = model.Qualifications
                     .Where(x => !string.IsNullOrWhiteSpace(x.QualificationId))
-                    .ToDictionary(x => x.QualificationId!, StringComparer.OrdinalIgnoreCase);
+                    .ToDictionary(x => x.QualificationId, StringComparer.OrdinalIgnoreCase);
 
                 var newList = new List<QualificationDataModel>();
 
@@ -342,7 +332,7 @@ public class PhysicalResourceMapper
                             existingDm.QualificationName = q.GetQualificationName() ?? existingDm.QualificationName;
                             existingDm.QualificationId = qid;
                         }
-                        catch { }
+                        catch (Exception) { /* ignore */ }
 
                         newList.Add(existingDm);
                     }
@@ -377,11 +367,140 @@ public class PhysicalResourceMapper
         {
             throw;
         }
-        catch
+        catch (Exception ex)
         {
+            Debug.WriteLine(ex.Message);
             // Ignore unexpected mapping exceptions here; higher layers will surface issues.
         }
 
-        return true;
+        return model;
+    }
+
+    // Update an existing persistence model from a domain object without replacing the object instance.
+    // Intentionally does NOT overwrite the business identifier (PhysicalResourceId) to prevent changing the code during updates.
+    public void UpdateModel(PhysicalResourceModel model, PhysicalResource? domain, Func<string, QualificationDataModel?>? qualificationResolver = null)
+    {
+        if (domain == null) return;
+
+        // Map other simple fields
+        try { model.Description = domain.GetDescription().Value; } catch (Exception ex) { Debug.WriteLine(ex.Message); }
+
+        try { model.ResourceType = (int)domain.GetResourceType(); } catch (Exception ex) { Debug.WriteLine(ex.Message); }
+        try { model.Status = (int)domain.GetStatus(); } catch (Exception ex) { Debug.WriteLine(ex.Message); }
+        try { model.SetupSeconds = domain.GetSetupTime().Seconds; } catch (Exception ex) { Debug.WriteLine(ex.Message); }
+
+        // Map timestamps from domain to persistence model (UpdatedAt only; CreatedAt should typically remain unchanged)
+        try { model.UpdatedAt = domain.GetUpdatedAt(); } catch (Exception) { /* ignore */ }
+
+        // Operational capacity mapping
+        try
+        {
+            var oc = domain.GetOperationalCapacity();
+            model.CapacityKind = (int)oc.Kind;
+            switch (oc.Kind)
+            {
+                case OperationalCapacity.CapacityKind.Crane:
+                    model.ContainersPerHour = oc.ContainersPerHour;
+                    model.ContainersPerTrip = null;
+                    model.AverageSpeedKmph = null;
+                    model.GenericValue = null;
+                    break;
+                case OperationalCapacity.CapacityKind.Truck:
+                    model.ContainersPerTrip = oc.ContainersPerTrip;
+                    model.AverageSpeedKmph = oc.AverageSpeedKmph;
+                    model.ContainersPerHour = null;
+                    model.GenericValue = null;
+                    break;
+                default:
+                    model.GenericValue = oc.GenericValue;
+                    model.ContainersPerHour = null;
+                    model.ContainersPerTrip = null;
+                    model.AverageSpeedKmph = null;
+                    break;
+            }
+        }
+        catch (Exception) { /* ignore */ }
+
+        // Assigned relationships
+        try
+        {
+            var dock = domain.GetAssignedDock();
+            if (dock != null) model.AssignedDockName = dock.GetDockName().Value; else model.AssignedDockName = null;
+        }
+        catch (Exception ex) { Debug.WriteLine(ex.Message); }
+
+        try
+        {
+            var sa = domain.GetAssignedStorageArea();
+            if (sa != null) model.AssignedStorageAreaId = sa.Id; else model.AssignedStorageAreaId = null;
+        }
+        catch (Exception ex) { Debug.WriteLine(ex.Message); }
+
+        // Qualifications: update list by resolving or using existing entries; strict behavior for missing qualifications
+        try
+        {
+            var qlist = domain.GetQualificationsList();
+            if (qlist.Any())
+            {
+                if (model.Qualifications == null) model.Qualifications = new List<QualificationDataModel>();
+
+                var existingById = model.Qualifications
+                    .Where(x => !string.IsNullOrWhiteSpace(x.QualificationId))
+                    .ToDictionary(x => x.QualificationId, StringComparer.OrdinalIgnoreCase);
+
+                var newList = new List<QualificationDataModel>();
+
+                foreach (var q in qlist)
+                {
+                    var qid = q.GetQualificationId();
+                    if (string.IsNullOrWhiteSpace(qid)) continue;
+
+                    if (existingById.TryGetValue(qid, out var existingDm))
+                    {
+                        try
+                        {
+                            existingDm.QualificationName = q.GetQualificationName() ?? existingDm.QualificationName;
+                            existingDm.QualificationId = qid;
+                        }
+                        catch (Exception) { /* ignore */ }
+
+                        newList.Add(existingDm);
+                    }
+                    else
+                    {
+                        QualificationDataModel? dm = null;
+                        if (qualificationResolver != null)
+                        {
+                            try { dm = qualificationResolver(qid); } catch (Exception) { dm = null; }
+                        }
+
+                        if (dm != null)
+                        {
+                            newList.Add(dm);
+                        }
+                        else
+                        {
+                            // Strict behavior: throw so callers can return a clear error instead of silently skipping.
+                            throw new InvalidOperationException($"Qualification '{qid}' does not exist");
+                        }
+                    }
+                }
+
+                model.Qualifications = newList;
+            }
+            else
+            {
+                model.Qualifications = new List<QualificationDataModel>();
+            }
+        }
+        catch (InvalidOperationException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine(ex.Message);
+            // Ignore unexpected mapping exceptions here; higher layers will surface issues.
+        }
     }
 }

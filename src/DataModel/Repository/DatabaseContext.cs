@@ -239,7 +239,7 @@ public class DatabaseContext : DbContext
         {
             b.HasKey(e => e.Id);
             b.Property(e => e.Id).ValueGeneratedOnAdd();
-            b.ToTable("physicalResources");
+            b.ToTable("physical_resources");
 
             // Business identifier / code
             b.Property(e => e.PhysicalResourceId).HasMaxLength(20);

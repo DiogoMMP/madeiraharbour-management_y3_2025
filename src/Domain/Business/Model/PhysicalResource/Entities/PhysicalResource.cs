@@ -184,19 +184,6 @@ public class PhysicalResource
         SetupTime = newSetupTime ?? throw new ArgumentNullException(nameof(newSetupTime));
     }
 
-    /// <summary>
-    /// Assigns an operational window.
-    /// </summary>
-    public void AssignOperationalWindow(OperationalWindow window)
-    {
-        OperationalWindow = window ?? throw new ArgumentNullException(nameof(window));
-    }
-
-    /// <summary>
-    /// Unassigns the operational window.
-    /// </summary>
-    public void UnassignOperationalWindow() => OperationalWindow = null;
-
     // Simple getters to mirror style used in Staff entity
     public PhysicalResourceId GetPhysicalResourceId() => PhysicalResourceId;
     public Description GetDescription() => Description;

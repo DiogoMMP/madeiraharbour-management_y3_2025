@@ -22,7 +22,7 @@ public interface IPhysicalResourceRepository : IGenericRepository<PhysicalResour
 
     Task<IEnumerable<PhysicalResource>> GetPhysicalResourcesByStatusAsync(PhysicalResourceStatus status);
 
-    Task<IEnumerable<PhysicalResource>> GetPhysicalResourcesByAssignedDockAsync(long dockId);
+    Task<IEnumerable<PhysicalResource>> GetPhysicalResourcesByAssignedDockAsync(string dockId);
 
     Task<IEnumerable<PhysicalResource>> GetPhysicalResourcesByAssignedStorageAreaAsync(long storageAreaId);
 
