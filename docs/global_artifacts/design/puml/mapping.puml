@@ -1,0 +1,235 @@
+﻿@startuml
+
+skinparam database {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam node {
+    BackgroundColor #7ACFF5
+    BorderColor #000000
+}
+
+skinparam component {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam folder {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+
+node "System APRAM:WEB API" as system_apram_1 {
+
+    component "Web API Process\n(Kestrel HTTP Server)" as webapi_1
+    component "Application Layer\n(Use Cases / Services)" as app_1
+    component "Domain Layer\n(Aggregates, Entities, Value Objects)" as domain_1
+    component "Infrastructure Layer\n(Persistence, Repositories, EF Context)" as infra_1
+    database "SQL Database\n(PostgreSQL)" as db_1
+
+    webapi_1 -down-> app_1
+    app_1 -down-> domain_1
+    app_1 -down-> infra_1
+    infra_1 -down-> db_1
+
+}
+
+
+
+
+' --- Second logical block ---
+
+skinparam component {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam interface {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+interface "Backend API" as BackendAPI_1
+
+component "Backend" as SystemComp_1 <<component>> <<container (C4)>> {
+  port " " as p1_sys_1
+
+  package "Frameworks and Persistence Layer" #43f3f9ff {
+    component "Routing" as Routing_1 <<component>> {
+        
+    }
+
+    component "Persistence" as Persistence_1 <<component>> {
+
+    }
+
+  }
+
+  Interface "Controller API" as ControllerAPI_1
+
+  component "Data Model" as DataModel_1 <<component>> {
+  }
+
+  Interface "Data Model API" as DataModelAPI_1
+
+  Interface "Persistence API" as PersistenceAPI_1
+
+
+  package "Interface Adapters Layer" #67f943ff{
+    component "Controller" as Controller_1 <<component>> {
+    }
+
+    component "Repository" as Repository_1 <<component>> {
+    }
+
+   
+  }
+
+  Interface "App Service API" as AppServiceAPI_1
+
+  Interface "DTO API" as DTOAPI_1
+
+  component "DTO " as DTO_1 <<component>> {
+  }
+
+  Interface "Repo API" as RepoAPI_1
+
+
+
+  package "Application Business Rules Layer" #f94f43ff{
+    component "Application Service" as ApplicationService_1 <<component>> {
+    }
+  }
+
+  Interface "Model API" as ModelAPI_1
+
+  package "Enterprise Business Rules Layer" #f9d143ff{
+    component "Domain Model" as DomainModel_1 <<component>> {
+    }
+  }
+
+  Routing_1 -down-> ControllerAPI_1
+  p1_sys_1 --down-> Routing_1
+  Persistence_1 -down-> PersistenceAPI_1
+  Persistence_1 -down-> DataModelAPI_1
+  DataModel_1 -left- DataModelAPI_1
+  Controller_1 -up- ControllerAPI_1
+  Controller_1 -down-> AppServiceAPI_1
+  Controller_1 -down-> DTOAPI_1
+  Repository_1 -down-> RepoAPI_1
+  Repository_1 -up-> DataModelAPI_1
+  Repository_1 -up-> PersistenceAPI_1
+  Repository_1 -down-> ModelAPI_1
+  DTO_1 -left- DTOAPI_1
+  ApplicationService_1 -up-> AppServiceAPI_1
+  ApplicationService_1 -up-> DTOAPI_1
+  ApplicationService_1 -down-> ModelAPI_1
+  ApplicationService_1 -up-> RepoAPI_1
+  DomainModel_1 -up-> ModelAPI_1
+
+}
+
+' Connect Backend interface to system component port
+BackendAPI_1 -- p1_sys_1
+
+' --- Third deployment block (duplicates preserved but renamed to avoid alias clash) ---
+
+skinparam node {
+    BackgroundColor #7ACFF5
+    BorderColor #000000
+}
+
+skinparam component {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam folder {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+node "localhost:??" as localhost_2 {
+    component "Browser" as browser_2{
+        [UI] as ui_2
+    }
+
+
+}
+
+node "System APRAM:WEB API" as system_apram_2 {
+
+    component "Backend" as BackendComp_2 <<component>>
+
+
+    localhost_2 -down-> system_apram_2 : "http/s"
+}
+
+node "System APRAM:HTTP/S" as system_apram_http_2 {
+
+    component "HTTP/S Server" as http_2 <<component>>
+
+    folder "UI" as UI_2 {
+
+    }
+    localhost_2 -down- system_apram_http_2 : "http/s"
+}
+
+' --- Fourth logical block (original actors and System container) ---
+
+skinparam component {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam interface {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+interface "UI Port Authority Officer" as Officer
+interface "UI Shipping Agent Representative" as Representative
+interface "UI Logistics Operator" as Operator
+
+component "System APRAM" as SystemTop <<component>> <<system (C4)>> {
+    port " " as p_top
+    
+    component "Visualization (UI)" as UIComp_2 <<component>> <<container (C4)>> {
+        port " " as pUI1_top
+        port " " as pUI2_top
+    }
+
+    component "Backend" as BackendInner_2 <<component>> <<container (C4)>> {
+        port " " as pB1_top
+    }
+
+    interface "Backend API" as API_top 
+
+    pUI2_top -- API_top
+    pB1_top -- API_top
+    pUI1_top -- p_top
+}
+
+
+Officer -- p_top
+Representative -- p_top
+Operator -- p_top
+
+BackendComp_2 <-- SystemComp_1
+BackendComp_2 <-- system_apram_1
+BackendComp_2 -- BackendInner_2
+localhost_2 -- UIComp_2
+BackendInner_2 <-- SystemComp_1
+BackendInner_2 <-- system_apram_1
+infra_1 -- Persistence_1
+webapi_1 -- Routing_1
+app_1 -- ApplicationService_1
+domain_1 -- DomainModel_1
+db_1 -- Persistence_1
+DTO_1 -- app_1
+infra_1 -- Repository_1
+Controller_1 -- app_1
+DataModel_1 -- app_1
+@enduml

@@ -75,8 +75,8 @@ public class DockMapper
 
         foreach (var dockDataModel in docksDataModel)
         {
-            Dock dockDomain = ToDomain(dockDataModel);
-            docksDomain.Add(dockDomain);
+            Dock? dockDomain = ToDomain(dockDataModel);
+            if (dockDomain != null) docksDomain.Add(dockDomain);
         }
 
         return docksDomain;
@@ -91,7 +91,7 @@ public class DockMapper
     public DockDataModel ToDataModel(Dock dock)
     {
         List<VesselTypeModel> vesselTypeModels = new List<VesselTypeModel>();
-        foreach (var vesselType in dock.GetVesselTypes())
+        foreach (var vesselType in dock.VesselTypes)
         {
             VesselTypeModel vesselTypeDataModel = _vesselTypeMapper.ToDataModel(vesselType);
             vesselTypeModels.Add(vesselTypeDataModel);

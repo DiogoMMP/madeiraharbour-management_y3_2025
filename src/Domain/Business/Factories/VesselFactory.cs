@@ -9,18 +9,28 @@ namespace Domain.Factories;
 /// </summary>
 public class VesselFactory : IVesselFactory
 {
+    
     /// <summary>
-    /// Creates a new Qualification instance with the provided id and name.
+    /// Creates a new Vessel instance with the provided details.
     /// </summary>
-    /// <param name="id">
-    /// Represents the unique identifier for the Qualification.
-    /// </param> 
+    /// <param name="imo">
+    /// International Maritime Organization number as a string.
+    /// </param>
     /// <param name="name">
-    /// Represents the name of the Qualification.
-    /// </param> 
+    /// Name of the vessel.
+    /// </param>
+    /// <param name="size">
+    /// Size of the vessel.
+    /// </param>
+    /// <param name="vesselType">
+    /// Type of the vessel.
+    /// </param>
+    /// <param name="dockId">
+    /// Dock assigned to the vessel.
+    /// </param>
     /// <returns>
-    /// A new instance of the Qualification class.
-    /// </returns> 
+    /// A new Vessel instance.
+    /// </returns>
     public Vessel NewVessel(string imo, string name, int size, VesselType vesselType, Dock dockId)
     {
         return new Vessel(imo, name, size, vesselType, dockId);

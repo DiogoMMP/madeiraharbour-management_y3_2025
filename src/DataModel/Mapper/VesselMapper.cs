@@ -44,17 +44,29 @@ public class VesselMapper
     /// </summary>
     /// <param name="vesselModel">The data model to convert.</param>
     /// <returns>A Vessel domain entity or null if conversion fails.</returns>
-    public Vessel? ToDomain(VesselModel vesselModel)
+    public Vessel? ToDomain(VesselModel? vesselModel)
     {
         try
         {
-            Vessel vesselDomain = _vesselFactory.NewVessel(vesselModel.IMO, vesselModel.VesselName, vesselModel.Size, _vesselTypeMapper.ToDomain(vesselModel.VesselType)! , _dockMapper.ToDomain(vesselModel.Dock));
-            vesselDomain.Id = vesselModel.Id;
-            return vesselDomain;
+            if (vesselModel != null)
+            {
+                var vesselType =  _vesselTypeMapper.ToDomain(vesselModel.VesselType);
+                var dockModel = _dockMapper.ToDomain(vesselModel.Dock);
+                if (vesselType != null && dockModel != null)
+                {
+                    Vessel vesselDomain = _vesselFactory.NewVessel(vesselModel.IMO, vesselModel.VesselName, vesselModel.Size, vesselType , dockModel);
+                    vesselDomain.Id = vesselModel.Id;
+                    return vesselDomain;
+                }
+            }
+
+            return null;
         }
         catch (ArgumentException ex)
         {
-            Console.WriteLine($"VesselMapper.ToDomain: invalid data for VesselModel (Id={vesselModel.Id}): {ex.Message}");
+            if (vesselModel != null)
+                Console.WriteLine(
+                    $"VesselMapper.ToDomain: invalid data for VesselModel (Id={vesselModel.Id}): {ex.Message}");
             return null;
         }
     }
@@ -66,13 +78,15 @@ public class VesselMapper
     /// <returns>List of Vessel domain entities.</returns>
     public List<Vessel> ToDomainList(IEnumerable<VesselModel?> vesselModels)
     {
-        if (vesselModels == null)
-            throw new ArgumentNullException(nameof(vesselModels));
+        var vessels = new List<Vessel>();
 
-        return vesselModels
-            .Select(vm => ToDomain(vm!))
-            .Where(v => v is not null)
-            .ToList()!;
+        foreach (var vesselModel in vesselModels)
+        {
+            Vessel? vessel = ToDomain(vesselModel);
+            if (vessel != null) vessels.Add(vessel);
+        }
+
+        return vessels;
     }
 
     /// <summary>
@@ -154,8 +168,12 @@ public class VesselMapper
     /// <param name="vesselType">The VesselType to assign.</param>
     /// <param name="dock">The Dock to assign.</param>
     /// <returns>A new Vessel domain entity.</returns>
-    public Vessel dtoToDomain(VesselDto vesselDto, VesselType vesselType, Dock dock)
+    public Vessel dtoToDomain(VesselDto vesselDto, VesselType? vesselType, Dock? dock)
     {
+        if (vesselType == null || dock == null)
+        {
+            throw new ArgumentNullException("VesselType or Dock cannot be null when converting DTO to Domain.");
+        }
         return _vesselFactory.NewVessel(vesselDto.IMO, vesselDto.VesselName, vesselDto.Size, vesselType, dock);
     }
 }

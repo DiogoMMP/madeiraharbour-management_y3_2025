@@ -26,12 +26,13 @@ namespace Api.routes
         /// <summary>
         /// Retrieves all available vessel types.
         /// </summary>
-        /// <returns>A collection of VesselTypeDTO representing all vessel types.</returns>
-        [HttpGet("Get All Vessel Types Available/")]
-        public async Task<ActionResult<IEnumerable<VesselTypeDTO>>> GetAll()
+        /// <returns>A collection of VesselDTO representing all vessel.</returns>
+        [HttpGet]
+        public async Task<ActionResult<IEnumerable<VesselDto>>> GetAll()
         {
-            var vesselTypes = await _vesselService.GetAllVtAsync();
-            return Ok(vesselTypes);
+            var vessels = await _vesselService.GetAllVtAsync();
+            if (vessels == null) return NotFound();
+            return Ok(vessels);
         }
 
         /// <summary>
@@ -40,7 +41,7 @@ namespace Api.routes
         /// <param name="vesselImo">The IMO number of the vessel.</param>
         /// <returns>The VesselDto if found; otherwise NotFound.</returns>
         [HttpGet("Get Vessel By IMO Number/{vesselImo}")]
-        public async Task<ActionResult<VesselDto>> GetVesselByImo([FromBody] string vesselImo)
+        public async Task<ActionResult<VesselDto>> GetVesselByImo([FromRoute] string vesselImo)
         {
             var vessel = await _vesselService.GetVesselByImoAsync(vesselImo);
             if (vessel == null) return NotFound();
@@ -53,7 +54,7 @@ namespace Api.routes
         /// <param name="vesselName">The name of the vessel.</param>
         /// <returns>The VesselDto if found; otherwise NotFound.</returns>
         [HttpGet("Get Vessel By Name/{vesselName}")]
-        public async Task<ActionResult<VesselDto>> GetVesselByName([FromBody] string vesselName)
+        public async Task<ActionResult<VesselDto>> GetVesselByName([FromRoute] string vesselName)
         {
             var vessel = await _vesselService.GetVesselByNameAsync(vesselName);
             if (vessel == null) return NotFound();
@@ -63,12 +64,12 @@ namespace Api.routes
         /// <summary>
         /// Retrieves a vessel by its name.
         /// </summary>
-        /// <param name="vesselType">The name of the vessel.</param>
+        /// <param name="vesselTypeName">The name of the vessel.</param>
         /// <returns>The VesselDto if found; otherwise NotFound.</returns>
-        [HttpGet("Get Vessel By Type/{vesselType}")]
-        public async Task<ActionResult<VesselDto>> GetVesselByType([FromBody] string vesselType)
+        [HttpGet("Get Vessel By Type/{vesselTypeName}")]
+        public async Task<ActionResult<VesselDto>> GetVesselByType([FromRoute] string vesselTypeName)
         {
-            var vessel = await _vesselService.GetVesselByTypeAsync(vesselType);
+            var vessel = await _vesselService.GetVesselByTypeAsync(vesselTypeName);
             return Ok(vessel);
         }
         
@@ -78,7 +79,7 @@ namespace Api.routes
         /// <param name="vesselOperatorName">The operator name of the vessel.</param>
         /// <returns>The VesselDto if found; otherwise NotFound.</returns>
         [HttpGet("Get Vessel By Operator/{vesselOperatorName}")]
-        public async Task<ActionResult<VesselDto>> GetVesselByOp([FromBody] string vesselOperatorName)
+        public async Task<ActionResult<VesselDto>> GetVesselByOp([FromRoute] string vesselOperatorName)
         {
             var vessel = await _vesselService.GetVesselByOpAsync(vesselOperatorName);
             if (vessel == null) return NotFound();

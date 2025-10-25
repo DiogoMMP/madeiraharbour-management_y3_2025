@@ -28,7 +28,7 @@ public class VesselTypeRepository : GenericRepository<VesselType>, IVesselTypeRe
     /// Retrieves all vessel types from the database.
     /// </summary>
     /// <returns>A collection of VesselType domain objects.</returns>
-    public async Task<IEnumerable<VesselType>> GetVesselTypesAsync()
+    public async Task<List<VesselType?>> GetVesselTypesAsync()
     {
         IEnumerable<VesselTypeModel?> vesselTypeModel = await _context.Set<VesselTypeModel>().ToListAsync();
         return _vesselTypeMapper.ToDomainList(vesselTypeModel);
@@ -95,6 +95,12 @@ public class VesselTypeRepository : GenericRepository<VesselType>, IVesselTypeRe
         return _vesselTypeMapper.ToDomain(entityEntry.Entity);
     }
 
+    public async Task<bool> VTExistsId(string id)
+    {
+        return await _context.Set<VesselTypeModel>().AnyAsync(e => e.VesselTypeName == id);
+    }
+
+    
     /// <summary>
     /// Updates an existing vessel type in the database.
     /// </summary>
@@ -104,19 +110,47 @@ public class VesselTypeRepository : GenericRepository<VesselType>, IVesselTypeRe
     /// <returns>The updated VesselType if successful; otherwise null.</returns>
     public async Task<VesselType?> UpdateVesselType(VesselType vesselType, string originalName, List<string> errorMessages)
     {
-        // Map incoming domain to data model
-        VesselTypeModel incomingModel = _vesselTypeMapper.ToDataModel(vesselType);
+        try
+        {
+            
+            if (string.IsNullOrWhiteSpace(originalName))
+            {
+                errorMessages.Add("Invalid currentQualificationId");
+                return null;
+            }
+            // Map incoming domain to data model
+            var  incomingModel = _vesselTypeMapper.ToDataModel(vesselType);
 
-        // Find existing model by the provided original name (so renames are handled)
-        VesselType? existingVt = await QueriesVesselTypeByName(originalName);
-        VesselTypeModel existingVtModel = _vesselTypeMapper.ToDataModel(existingVt!);
+            // Find existing model by the provided original name (so renames are handled)
+             VesselTypeModel? existingVtModel = await _context.Set<VesselTypeModel>()
+                .FirstOrDefaultAsync(c => c.VesselTypeName == originalName);
+            
+            if (existingVtModel == null)
+            {
+                errorMessages.Add("VesselType not found");
+                return null;
+            }
 
-        // Apply updates from incoming model to the tracked existing model
-        _vesselTypeMapper.UpdateDataModel(existingVtModel, incomingModel);
+            // Apply updates from incoming model to the tracked existing model
+            _vesselTypeMapper.UpdateDataModel(existingVtModel, incomingModel);
 
-        _context.Set<VesselTypeModel>().Update(existingVtModel);
-        await _context.SaveChangesAsync();
+            _context.Entry(existingVtModel).State = EntityState.Modified;
+            await _context.SaveChangesAsync();
 
-        return _vesselTypeMapper.ToDomain(existingVtModel);
+            return _vesselTypeMapper.ToDomain(existingVtModel);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            if (!await VTExistsId(originalName))
+            {
+                errorMessages.Add("Not found");
+                return null;
+            }
+            else
+            {
+                throw;
+            }
+        }
     }
+    
 }

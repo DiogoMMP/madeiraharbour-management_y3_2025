@@ -46,17 +46,16 @@ public class Dock
     public MaxDraft MaxDraft { get; private set; } = null!;
 
     /// <summary>
-    /// List of vessel types that can be accommodated at this dock.
+    /// List of Vessel Types that can be accommodated at this dock.
     /// </summary>
-    private readonly List<VesselType.Entities.VesselType> _vesselTypes;
-    public IReadOnlyList<VesselType.Entities.VesselType> VesselTypes => _vesselTypes.AsReadOnly();
-
+    public List<VesselType.Entities.VesselType> VesselTypes { get; private set; }
+    
     /// <summary>
     /// Protected constructor for Entity Framework Core.
     /// </summary>
     protected Dock()
     {
-        _vesselTypes = new List<VesselType.Entities.VesselType>();
+        VesselTypes = new List<VesselType.Entities.VesselType>();
     }
 
     /// <summary>
@@ -78,7 +77,7 @@ public class Dock
         Length = length;
         Depth = depth;
         MaxDraft = maxDraft;
-        _vesselTypes = vesselTypes;
+        VesselTypes = vesselTypes;
     }
 
     /// <summary>
@@ -176,9 +175,8 @@ public class Dock
     {
         if (vesselTypes == null || !vesselTypes.Any())
             throw new ArgumentException("Dock must have at least one allowed vessel type.", nameof(vesselTypes));
-
         
-        _vesselTypes.Clear();
-        _vesselTypes.AddRange(vesselTypes);
+        VesselTypes.Clear();
+        VesselTypes.AddRange(vesselTypes);
     }
 }

@@ -1,14 +1,16 @@
+﻿using Domain.Model.Container.Entities;
+using Domain.Model.Shared;
 using Domain.Model.StorageArea.Entities;
+using Domain.Model.StorageArea.ValueObjects;
 
-namespace Domain.Factories
+namespace Domain.Factories;
+
+public class StorageAreaFactory : IStorageAreaFactory
 {
-    public class StorageAreaFactory : IStorageAreaFactory
+    public StorageArea NewStorageArea(StorageId storageId, Ocuppancy ocuppancy, StorageType storageType,
+        Capacity capacity, Location location, Rows rows, Bays bays, Tiers tiers, List<Container> containers)
     {
-        // Create a minimal StorageArea instance for attachment/assignment purposes.
-        public StorageArea NewStorageArea(long id)
-        {
-            // Name and Capacity are not required for assignment resolution; set sensible defaults.
-            return new StorageArea(id, string.Empty, 0);
-        }
+        return new StorageArea(storageId, ocuppancy, storageType, capacity, location, rows, bays, tiers, containers
+        );
     }
 }

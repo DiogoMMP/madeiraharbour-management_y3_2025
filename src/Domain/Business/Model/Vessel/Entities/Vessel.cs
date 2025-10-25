@@ -1,8 +1,11 @@
-using System.ComponentModel.DataAnnotations;
-using Domain.Model.Vessel.ValueObjects;
-using Domain.Model.Shared;
-
 namespace Domain.Model.Vessel.Entities;
+
+using VesselType.Entities;
+using System.ComponentModel.DataAnnotations;
+using ValueObjects;
+using Shared;
+using Dock.Entities;
+
 
 /// <summary>
 /// Represents a Vessel entity with properties for IMO, VesselName, Size, VesselType, and Dock.
@@ -34,12 +37,12 @@ public class Vessel
     /// <summary>
     /// Type of the vessel.
     /// </summary>
-    public VesselType.Entities.VesselType VesselType{ get; private set; } = null!;
+    public VesselType VesselType{ get; private set; } = null!;
 
     /// <summary>
     /// Dock assigned to the vessel.
     /// </summary>
-    public Dock.Entities.Dock Dock{ get; private set; } = null!;
+    public Dock Dock{ get; private set; } = null!;
 
     /// <summary>
     /// Empty constructor for ORM tools.
@@ -54,13 +57,13 @@ public class Vessel
     /// <param name="size">Size of the vessel.</param>
     /// <param name="vesselType">VesselType object.</param>
     /// <param name="dock">Dock object.</param>
-    public Vessel(string imo, string vesselName, int size, VesselType.Entities.VesselType vesselType, Dock.Entities.Dock dock)
+    public Vessel(string imo, string vesselName, int size, VesselType vesselType, Dock dock)
     {
         IMO = new IMO(imo);
         VesselName = new VesselName(vesselName);
         Size = new Size(size);
-        VesselType = new VesselType.Entities.VesselType(vesselType.VesselTypeName, vesselType.Description, vesselType.Capacity, vesselType.MaxRows, vesselType.MaxBays, vesselType.MaxTiers);
-        Dock = new Dock.Entities.Dock(dock.DockId, dock.DockName, dock.Location, dock.Length, dock.Depth, dock.MaxDraft, (dock.VesselTypes as List<VesselType.Entities.VesselType>)!);
+        VesselType = new VesselType(vesselType.VesselTypeName, vesselType.Description, vesselType.Capacity, vesselType.MaxRows, vesselType.MaxBays, vesselType.MaxTiers);
+        Dock = new Dock(dock.DockId, dock.DockName, dock.Location, dock.Length, dock.Depth, dock.MaxDraft, (dock.VesselTypes as List<VesselType>)!);
     }
 
     /// <summary>
@@ -85,13 +88,13 @@ public class Vessel
     /// Gets the vessel's dock.
     /// </summary>
     /// <returns>The Dock object.</returns>
-    public Dock.Entities.Dock GetVesselDock() => Dock;
+    public Dock GetVesselDock() => Dock;
 
     /// <summary>
     /// Gets the vessel's type.
     /// </summary>
     /// <returns>The VesselType object.</returns>
-    public VesselType.Entities.VesselType GetVesselType() => VesselType;
+    public VesselType GetVesselType() => VesselType;
 
     /// <summary>
     /// Updates the vessel's name.
@@ -115,11 +118,11 @@ public class Vessel
     /// Updates the vessel's type.
     /// </summary>
     /// <param name="vesselType">The new VesselType object.</param>
-    public void UpdateVesselType(VesselType.Entities.VesselType vesselType) => VesselType = vesselType;
+    public void UpdateVesselType(VesselType vesselType) => VesselType = vesselType;
 
     /// <summary>
     /// Updates the vessel's dock.
     /// </summary>
     /// <param name="dock">The new Dock object.</param>
-    public void UpdateVesselDock(Dock.Entities.Dock dock) => Dock = dock;
+    public void UpdateVesselDock(Dock dock) => Dock = dock;
 }

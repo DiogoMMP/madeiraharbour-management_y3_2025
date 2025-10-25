@@ -29,7 +29,7 @@ public class Length : IEquatable<Length>
     /// </exception>
     public static Length Create(decimal value)
     {
-        if (value < 0m) throw new ArgumentOutOfRangeException(nameof(value), "Length must be greater or equal to 0.");
+        if (value <= 0m) throw new ArgumentOutOfRangeException(nameof(value), "Length must be a positive value.");
         var normalized = decimal.Round(value, 3);
         return new Length(normalized);
     }

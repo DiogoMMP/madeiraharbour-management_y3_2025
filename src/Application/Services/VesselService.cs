@@ -1,5 +1,4 @@
 ﻿using DataModel.Mapper;
-using DataModel.Repository;
 using Domain.Model.Dock.Entities;
 using Domain.Model.Dock.ValueObjects;
 using Domain.Model.Vessel.Entities;
@@ -14,26 +13,32 @@ public class VesselService {
 
     private readonly IVesselRepository _vesselRepository;
     private readonly VesselMapper _vesselMapper;
+    private readonly IDockRepository _dockRepository;
+    private readonly IVesselTypeRepository _vesselTypeRepository;
 
     /// <summary>
     /// Initializes a new instance of the VesselService with repository and mapper dependencies.
     /// </summary>
     /// <param name="vesselRepository">Repository used to access vessel data.</param>
     /// <param name="vesselMapper">Mapper used to convert between domain and DTO vessels.</param>
-    public VesselService(IVesselRepository vesselRepository, VesselMapper vesselMapper) {
+    /// <param name="dockRepository"></param>
+    /// <param name="vesselTypeRepository"></param>
+    public VesselService(IVesselRepository vesselRepository, VesselMapper vesselMapper, IDockRepository dockRepository, IVesselTypeRepository vesselTypeRepository) {
         _vesselRepository = vesselRepository;
         _vesselMapper = vesselMapper;
+        _dockRepository = dockRepository;
+        _vesselTypeRepository = vesselTypeRepository;
     }
 
     /// <summary>
     /// Retrieves all vessels including vessel type information.
     /// </summary>
     /// <returns>A collection of VesselDto with vessel type details.</returns>
-    public async Task<IEnumerable<VesselDto?>> GetAllVtAsync()
+    public async Task<IEnumerable<VesselDto?>?> GetAllVtAsync()
     {
-        IEnumerable<Vessel> vessels = await _vesselRepository.GetAllVtList();
-        IEnumerable<VesselDto?> vesselsDto = _vesselMapper.ToDtoList(vessels);
-        return vesselsDto;
+        IEnumerable<Vessel?>? vessels = await _vesselRepository.GetAllVtList();
+        if (vessels == null) return null;
+        return _vesselMapper.ToDtoList(vessels);
     }
 
     /// <summary>
@@ -98,10 +103,14 @@ public class VesselService {
         await ValidateVesselUpd(vesselImo, vesselDto, errorMessages);
         if (errorMessages.Any()) return false;
 
-        Vessel existing = (await _vesselRepository.QueriesVesselByImo(vesselImo))!;
-        Vessel vessel = _vesselMapper.UpdateToDomain(existing ,vesselDto);
-        Vessel? vesselUpd = (await _vesselRepository.UpdateVessel(vessel, existing, errorMessages));
-        return vesselUpd != null;
+        Vessel? existing = await _vesselRepository.QueriesVesselByImo(vesselImo);
+        if (existing != null)
+        {
+            Vessel vessel = _vesselMapper.UpdateToDomain(existing ,vesselDto);
+            Vessel? vesselUpd = (await _vesselRepository.UpdateVessel(vessel, existing, errorMessages));
+            return vesselUpd != null;
+        }
+        return false;
     }
 
     /// <summary>
@@ -112,17 +121,19 @@ public class VesselService {
     public async Task<(bool IsSuccess, VesselDto? VesselDTO, List<string> ErrorMessages)> CreateAsync(VesselDto vesselDto)
     {
         var errorMessages = new List<string>();
-        await ValidateVesselCreate(vesselDto, errorMessages);
-        if (errorMessages.Any()) return (false, null, errorMessages);
-
         try
         {
-            VesselType vesselType = (await _vesselRepository.QueriesVesselTypeByName(vesselDto.VesselTypeName))!;
-            Dock dock = (await _vesselRepository.QueriesDockById(new DockId(vesselDto.DockId)))!;
+            VesselType? vesselType = await _vesselTypeRepository.QueriesVesselTypeByName(vesselDto.VesselTypeName);
+            Dock? dock = await _dockRepository.GetDockByDockIdAsync(new DockId(vesselDto.DockId));
+            
+            await ValidateVesselCreate(vesselDto, vesselType, dock, errorMessages);
+            if (errorMessages.Any()) return (false, null, errorMessages);
+            
             Vessel vessel = _vesselMapper.dtoToDomain(vesselDto, vesselType, dock);
             Vessel? createdVessel = await _vesselRepository.AddVessel(vessel);
             VesselDto? createdVesselDto = createdVessel != null ? _vesselMapper.ToDto(createdVessel) : null;
             return (true, createdVesselDto, errorMessages);
+
         }
         catch (Exception e)
         {
@@ -150,9 +161,36 @@ public class VesselService {
     /// Validates a vessel creation to ensure uniqueness.
     /// </summary>
     /// <param name="vesselDto">DTO containing vessel data.</param>
+    /// <param name="dock"></param>
     /// <param name="errorMessages">List to collect validation errors.</param>
-    public async Task ValidateVesselCreate(VesselDto? vesselDto, List<string> errorMessages)
+    /// <param name="vesselType"></param>
+    public async Task ValidateVesselCreate(VesselDto? vesselDto, VesselType? vesselType, Dock? dock , List<string> errorMessages)
     {
-        if (await _vesselRepository.QueriesVesselByName(vesselDto!.IMO) != null) errorMessages.Add($"A vessel with the name '{vesselDto.IMO}' already exists.");
+        if (vesselDto == null)
+        { errorMessages.Add("There is not a vessel with the IMO."); return;
+        }
+        if (await _vesselRepository.QueriesVesselByName(vesselDto.IMO) != null) errorMessages.Add($"A vessel with the IMO '{vesselDto.IMO}' already exists.");
+        
+        if (dock == null) errorMessages.Add($"There is not a dock with the id '{vesselDto.DockId}' to assign to the vessel.");
+        if (vesselType == null) errorMessages.Add($"There is not a vessel type with the name '{vesselDto.VesselTypeName}' to assign to the vessel.");
+
+
+        if (dock != null)
+        {
+            List<VesselType> docks = dock.VesselTypes.ToList();
+            int check = 0;
+            foreach (var dockVesselType in docks)
+            {
+                if (vesselType != null && dockVesselType.VesselTypeName.Value.Equals(vesselType.VesselTypeName.Value))
+                {   
+                    check++;
+                }
+            }
+
+            if (check == 0)
+            {
+                errorMessages.Add($"The dock with id '{vesselDto.DockId}' does not support vessels of type '{vesselDto.VesselTypeName}'.");
+            }
+        }
     }
 }

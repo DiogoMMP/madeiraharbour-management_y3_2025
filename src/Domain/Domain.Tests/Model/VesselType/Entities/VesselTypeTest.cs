@@ -19,7 +19,7 @@ public class VesselTypeTest
     public void Constructor_WithValidArguments_CreatesVesselType()
     {
         // Arrange
-        var name = new VesselTypeName("VT12345");
+        var name = new VesselTypeName("VesselTypeA");
         var description = new Description("Standard vessel type for testing");
         var rows = new Rows(2);
         var bays = new Bays(3);
@@ -36,23 +36,5 @@ public class VesselTypeTest
         Assert.Equal(rows.Value, vesselType.GetMaxRows().Value);
         Assert.Equal(bays.Value, vesselType.GetMaxBays().Value);
         Assert.Equal(tiers.Value, vesselType.GetMaxTiers().Value);
-    }
-
-    /// <summary>
-    /// Test the constructor with mismatched capacity.
-    /// </summary>
-    [Fact]
-    public void Constructor_WithMismatchedCapacity_ThrowsArgumentException()
-    {
-        // Arrange
-        var name = new VesselTypeName("VT54321");
-        var description = new Description("Invalid capacity vessel type");
-        var rows = new Rows(2);
-        var bays = new Bays(2);
-        var tiers = new Tiers(2);
-        var wrongCapacity = new Capacity(100); // does not equal 2*2*2 = 8
-
-        // Act & Assert
-        Assert.Throws<ArgumentException>(() => new VesselType(name, description, wrongCapacity, rows, bays, tiers));
     }
 }

@@ -15,7 +15,7 @@ public interface IVesselRepository : IGenericRepository<Vessel>
     /// Retrieves all vessels from the repository.
     /// </summary>
     /// <returns>A collection of Vessel domain objects.</returns>
-    Task<IEnumerable<Vessel>> GetAllVtList();
+    Task<List<Vessel>> GetAllVtList();
 
     /// <summary>
     /// Queries a vessel by its IMO number.
@@ -46,14 +46,14 @@ public interface IVesselRepository : IGenericRepository<Vessel>
     /// <param name="id">The DockId of the dock.</param>
     /// <returns>The corresponding Dock if found; otherwise null.</returns>
     Task<Dock?> QueriesDockById(DockId id);
-    
+
     /// <summary>
     /// Queries vessels by their type name.
     /// </summary>
     /// <param name="vesselTypeName">The name of the vessel type.</param>
     /// <returns>A collection of Vessel domain objects matching the type.</returns>
     /// 
-    Task<IEnumerable<Vessel>> QueriesVesselsByType(string vesselTypeName);
+    Task<IEnumerable<Vessel?>> QueriesVesselsByType(string vesselTypeName);
     /// <summary>
     /// Adds a new vessel to the repository.
     /// </summary>
