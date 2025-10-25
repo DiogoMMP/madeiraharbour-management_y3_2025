@@ -1,4 +1,5 @@
 ﻿using Domain.Model.Staff.Entities;
+using System.Linq;
 
 namespace DataModel.Model;
 
@@ -42,11 +43,10 @@ public class StaffModel
     /// </summary>
     public List<QualificationDataModel> Qualifications { get; set; } = new List<QualificationDataModel>();
 
-
     /// <summary>
-    /// The assigned physical resource to the staff member.
+    /// Backing numeric FK stored in the DB (keeps compatibility with existing DB schema where the column may be numeric).
     /// </summary>
-    public PhysicalResourceModel? PhysicalResource { get; set; } 
+    public string? AssignedPhysicalResourceId { get; set; }
     
     /// <summary>
     /// Operational window of the staff member.
@@ -64,24 +64,26 @@ public class StaffModel
     /// <param name="staff">
     /// The Staff entity to convert to StaffModel
     /// </param>
-    public StaffModel(Staff staff)
+    /// <param name="physicalResource">
+    /// The PhysicalResourceModel associated with the staff member.
+    /// </param>
+    /// <param name="qualifications">
+    /// The list of QualificationDataModel associated with the staff member.
+    /// </param>
+    public StaffModel(Staff staff, string? physicalResource, List<QualificationDataModel> qualifications)
     {
         Id = staff.Id;
-        StaffId = staff.GetStaffMemberId().Value;
-        Name = staff.GetName().Value;
-        Email = staff.GetEmail().Value;
-        PhoneNumber = staff.GetPhoneNumber().Value;
-        Status = staff.GetStaffMemberStatus().ToString();
-        Qualifications = staff.GetQualificationsList()
-            .Select(q => new QualificationDataModel(q))
-            .ToList();
-        var assignedPr = staff.GetAssignedPhysicalResource();
-        PhysicalResource = assignedPr != null
-            ? new PhysicalResourceModel { PhysicalResourceId = assignedPr.PhysicalResourceId.Value }
-            : null;
-
+        StaffId = staff.StaffMemberId.Value;
+        Name = staff.Name.Value;
+        Email = staff.Email.Value;
+        PhoneNumber = staff.PhoneNumber.Value;
+        Status = staff.StaffMemberStatus.ToString();
+        AssignedPhysicalResourceId = physicalResource;
+        Qualifications = qualifications;
+        
+        // Convert domain OperationalWindow (if any) into the data-model Dictionary<string,string>
         OperationalWindow = new Dictionary<string, string>();
-        var op = staff.GetOperationalWindow();
+        var op = staff.OperationalWindow;
         if (op != null)
         {
             foreach (var kv in op.Schedule)
@@ -99,5 +101,6 @@ public class StaffModel
                 }
             }
         }
+        
     }
 }

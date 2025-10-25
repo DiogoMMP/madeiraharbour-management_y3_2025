@@ -40,8 +40,11 @@ public class StaffRepository : GenericRepository<Staff>, IStaffRepository
     /// </returns>
     public async Task<IEnumerable<Staff>> GetStaffsAsync()
     {
-        IEnumerable<StaffModel> staffModels = await _context.Set<StaffModel>().ToListAsync();
-        
+        IEnumerable<StaffModel> staffModels = await _context.Set<StaffModel>()
+            .Include(x => x.Qualifications)
+            .ToListAsync();
+
+
         return _staffMapper.ToDomain(staffModels);
     }
 
@@ -58,7 +61,7 @@ public class StaffRepository : GenericRepository<Staff>, IStaffRepository
     public async Task<IEnumerable<Qualification>> GetQualificationsByStaffIdAsync(string staffId)
     {
         StaffModel? staffModel = await _context.Set<StaffModel>()
-            .Include(s => s.Qualifications)
+            .Include(x => x.Qualifications)
             .FirstOrDefaultAsync(s => s.StaffId == staffId);
 
         if (staffModel == null) return Enumerable.Empty<Qualification>();
@@ -101,6 +104,7 @@ public class StaffRepository : GenericRepository<Staff>, IStaffRepository
     public async Task<IEnumerable<Staff>> GetStaffByNameAsync(string name)
     {
         var staffModels = await _context.Set<StaffModel>()
+            .Include(s => s.Qualifications)
             .Where(s => s.Name == name)
             .ToListAsync();
 
@@ -120,10 +124,68 @@ public class StaffRepository : GenericRepository<Staff>, IStaffRepository
     {
         var statusStr = status.ToString();
         var staffModels = await _context.Set<StaffModel>()
+            .Include(s => s.Qualifications)
             .Where(s => s.Status == statusStr)
             .ToListAsync();
 
         return _staffMapper.ToDomain(staffModels);
+    }
+
+    /// <summary>
+    /// Resolves qualifications by checking local cache and database, creating new records as needed.
+    /// </summary>
+    /// <param name="staffModelQualifications">
+    /// The list of qualifications to resolve.
+    /// </param>
+    /// <returns>
+    /// A task that represents the asynchronous operation. The task result contains a list of resolved <see cref="QualificationDataModel"/> entities.
+    /// </returns>
+    private async Task<List<QualificationDataModel>> ResolveQualificationsAsync(List<QualificationDataModel> staffModelQualifications)
+    {
+        var incomingQualificationIds = staffModelQualifications
+            .Select(q => q.QualificationId)
+            .Where(n => !string.IsNullOrEmpty(n))
+            .ToList();
+
+        var pairs = incomingQualificationIds
+            .Select(n => new { Original = n, Lower = n.ToLowerInvariant() })
+            .GroupBy(x => x.Lower)
+            .Select(g => g.First())
+            .ToList();
+
+        var lowers = pairs.Select(p => p.Lower).ToList();
+
+        // Load existing tracked models from DB matching normalized ids
+        var trackedFromDb = new List<QualificationDataModel>();
+        if (lowers.Any())
+        {
+            trackedFromDb = await _context.Set<QualificationDataModel>()
+                .Where(q => lowers.Contains(q.QualificationId.ToLower()))
+                .ToListAsync();
+        }
+
+        var existingLower = trackedFromDb
+            .Select(q => q.QualificationId.Trim().ToLowerInvariant())
+            .ToHashSet();
+
+        // Create any missing QualificationDataModel instances and attach them to context
+        foreach (var p in pairs.Where(p => !existingLower.Contains(p.Lower)))
+        {
+            var newModel = new QualificationDataModel { QualificationId = p.Original };
+            _context.Set<QualificationDataModel>().Add(newModel);
+            trackedFromDb.Add(newModel);
+            existingLower.Add(p.Lower);
+        }
+
+        // Deduplicate by normalized id to be safe
+        var result = trackedFromDb
+            .GroupBy(q => q.QualificationId.Trim().ToLowerInvariant())
+            .Select(g => g.First())
+            .ToList();
+
+        return result;
+            
+            
     }
 
     /// <summary>
@@ -139,16 +201,21 @@ public class StaffRepository : GenericRepository<Staff>, IStaffRepository
     {
         StaffModel staffModel = _staffMapper.ToModel(staff);
         
-        var entry = _context.Set<StaffModel>().Add(staffModel);
+        var trackedQualifications = await ResolveQualificationsAsync(staffModel.Qualifications);
+
+        staffModel.Qualifications = trackedQualifications;
         
+        var entry = _context.Set<StaffModel>().Add(staffModel);
+
         await _context.SaveChangesAsync();
 
         StaffModel staffModelSaved = entry.Entity;
-        
+
         Staff? staffSaved = _staffMapper.ToDomain(staffModelSaved);
-        
+
         return staffSaved;
     }
+
 
     /// <summary>
     /// Updates an existing staff member asynchronously.
@@ -176,6 +243,7 @@ public class StaffRepository : GenericRepository<Staff>, IStaffRepository
             }
 
             StaffModel? staffModel = await _context.Set<StaffModel>()
+                .Include(s => s.Qualifications)
                 .FirstOrDefaultAsync(s => s.StaffId == currentStaffId);
 
             if (staffModel == null)
@@ -186,11 +254,17 @@ public class StaffRepository : GenericRepository<Staff>, IStaffRepository
 
             _staffMapper.UpdateModel(staffModel, staff);
 
+            var trackedQualifications = await ResolveQualificationsAsync(staffModel.Qualifications);
+            staffModel.Qualifications.Clear();
+           
+            foreach (var q in trackedQualifications)
+                staffModel.Qualifications.Add(q);
+            
             _context.Entry(staffModel).State = EntityState.Modified;
 
             await _context.SaveChangesAsync();
 
-            return  _staffMapper.ToDomain(staffModel);       
+            return _staffMapper.ToDomain(staffModel);
         }
         catch (DbUpdateConcurrencyException)
         {
@@ -200,9 +274,10 @@ public class StaffRepository : GenericRepository<Staff>, IStaffRepository
                 return null;
             }
         }
+
         return null;
     }
-    
+
     /// <summary>
     /// Deactivates a staff member asynchronously.
     /// </summary>
@@ -222,9 +297,9 @@ public class StaffRepository : GenericRepository<Staff>, IStaffRepository
         if (staffModel == null) return null;
 
         staffModel.Status = StaffMemberStatus.Unavailable.ToString();
-        
+
         _context.Entry(staffModel).State = EntityState.Modified;
-        
+
         await _context.SaveChangesAsync();
 
         return _staffMapper.ToDomain(staffModel);
@@ -241,7 +316,6 @@ public class StaffRepository : GenericRepository<Staff>, IStaffRepository
     /// </returns>
     public async Task<Staff?> Activate(Staff staff)
     {
-
         var staffId = staff.GetStaffMemberId().Value;
 
         StaffModel? staffModel = await _context.Set<StaffModel>()

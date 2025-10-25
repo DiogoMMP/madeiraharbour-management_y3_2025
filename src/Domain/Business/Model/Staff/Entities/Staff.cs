@@ -42,7 +42,7 @@ public class Staff
     /// <summary>
     /// The assigned physical resource to the staff member.
     /// </summary>
-    public PhysicalResource? AssignedPhysicalResource { get; private set; }
+    public string? AssignedPhysicalResource { get; private set; }
     
     /// <summary>
     /// Email of the staff member.
@@ -102,7 +102,7 @@ public class Staff
     /// <param name="physicalResource">
     /// the physical resource to assign
     /// </param>
-    public void AssignPhysicalResource(PhysicalResource? physicalResource)
+    public void AssignPhysicalResource(string? physicalResource)
     {
         AssignedPhysicalResource = physicalResource;
     }
@@ -266,7 +266,7 @@ public class Staff
     /// <returns>
     /// Returns the assigned physical resource of the staff member, or null if none is assigned.
     /// </returns>
-    public PhysicalResource? GetAssignedPhysicalResource()
+    public string? GetAssignedPhysicalResource()
     {
         return AssignedPhysicalResource;
     }

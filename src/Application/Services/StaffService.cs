@@ -212,29 +212,7 @@ public class StaffService
             throw new ArgumentException("Assigning physical resources during staff creation is not supported.");
         }
 
-        var qualificationNames = (staffDto.QualificationsList ?? Enumerable.Empty<string>())
-            .Where(q => !string.IsNullOrWhiteSpace(q))
-            .Select(q => q.Trim())
-            .ToList();
-
-        List<Qualification> matchedQualifications = new List<Qualification>();
-        if (qualificationNames.Count > 0)
-        {
-            var allQualifications = (await _qualificationRepository.GetQualificationsAsync()).ToList();
-            var availableNames = new HashSet<string>(allQualifications.Select(q => q.GetQualificationName()),
-                StringComparer.OrdinalIgnoreCase);
-            var missing = qualificationNames.Where(q => !availableNames.Contains(q)).ToList();
-            if (missing.Count > 0)
-            {
-                errors.Add($"No qualifications found with the provided names. Missing: {string.Join(", ", missing)}");
-                return (null, errors);
-            }
-
-            matchedQualifications = allQualifications
-                .Where(q => qualificationNames.Any(n =>
-                    string.Equals(q.GetQualificationName(), n, StringComparison.OrdinalIgnoreCase)))
-                .ToList();
-        }
+        var matchedQualifications = await GetMatchedQualificationsAsync(staffDto.QualificationsList, errors);
 
         var staffDomain = _staffMapper.ToDomain(staffDto);
 
@@ -262,14 +240,32 @@ public class StaffService
             return (null, errors);
         }
 
-        var created = await _staffRepository.Add(staffDomain);
-        if (created == null)
+        if (errors.Count > 0)
+        {
+            return (null, errors);
+        }
+
+        try
+        {
+            var created = await _staffRepository.Add(staffDomain);
+            if (created == null)
+            {
+                errors.Add("Failed to create staff");
+                return (null, errors);
+            }
+
+            return (_staffMapper.ToDto(created), errors);
+        }
+        catch (ArgumentException ae)
+        {
+            errors.Add(ae.Message);
+            return (null, errors);
+        }
+        catch (Exception)
         {
             errors.Add("Failed to create staff");
             return (null, errors);
         }
-
-        return (_staffMapper.ToDto(created), errors);
     }
 
     /// <summary>
@@ -312,6 +308,11 @@ public class StaffService
 
         await CheckPhoneNumber(currentStaffId, staffDto, currentStaff, errors);
 
+        if (errors.Count > 0)
+        {
+            return (null, errors);
+        }
+
         var staffDomain = _staffMapper.ToDomain(staffDto);
 
         if (matchedQualifications.Count > 0)
@@ -321,7 +322,7 @@ public class StaffService
 
         if (assignedPhysicalResource != null)
         {
-            staffDomain.AssignPhysicalResource(assignedPhysicalResource);
+            staffDomain.AssignPhysicalResource(assignedPhysicalResource.PhysicalResourceId.Value);
         }
         else
         {

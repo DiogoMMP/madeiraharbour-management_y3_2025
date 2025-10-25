@@ -1,6 +1,5 @@
 ﻿using DataModel.Model;
 using Domain.Factories;
-using Domain.Model.PhysicalResource.Entities;
 using Domain.Model.Qualification.Entities;
 using Domain.Model.Shared;
 using Domain.Model.Staff.Entities;
@@ -23,12 +22,7 @@ public class StaffMapper
     /// Mapper for converting Qualification data models to domain objects.
     /// </summary>
     private readonly QualificationMapper _qualificationMapper;
-
-    /// <summary>
-    /// Mapper for converting PhysicalResource data models to domain objects.
-    /// </summary>
-    private readonly PhysicalResourceMapper _physicalResourceMapper;
-
+    
     /// <summary>
     /// Constructor for StaffMapper.
     /// </summary>
@@ -38,15 +32,10 @@ public class StaffMapper
     /// <param name="qualificationMapper">
     /// Mapper for converting Qualification data models to domain objects.
     /// </param>
-    /// <param name="physicalResourceMapper">
-    /// Mapper for converting PhysicalResource data models to domain objects.
-    /// </param>
-    public StaffMapper(IStaffFactory staffFactory, QualificationMapper qualificationMapper,
-        PhysicalResourceMapper physicalResourceMapper)
+    public StaffMapper(IStaffFactory staffFactory, QualificationMapper qualificationMapper)
     {
         _staffFactory = staffFactory;
         _qualificationMapper = qualificationMapper;
-        _physicalResourceMapper = physicalResourceMapper;
     }
 
     /// <summary>
@@ -68,9 +57,16 @@ public class StaffMapper
             PhoneNumber phoneNumber = new PhoneNumber(staffModel.PhoneNumber);
             List<Qualification> qualifications = QualificationsList(staffModel);
             Staff staffDomain = _staffFactory.NewStaff(staffMemberId, name, email, phoneNumber);
+            if (staffModel.AssignedPhysicalResourceId != null)
+            {
+                staffDomain.AssignPhysicalResource(staffModel.AssignedPhysicalResourceId);
+            }
+            else
+            {
+                staffDomain.UnassignPhysicalResource();
+            }
             staffDomain.ChangeStatus(Status(staffModel.Status));
             staffDomain.AssignQualifications(qualifications);
-            staffDomain.AssignPhysicalResource(_physicalResourceMapper.ToDomain(staffModel.PhysicalResource));
             var opWindow = BuildOperationalWindow(staffModel.OperationalWindow);
             if (opWindow != null)
             {
@@ -127,20 +123,15 @@ public class StaffMapper
     /// </returns>
     public StaffModel ToModel(Staff staff)
     {
-        var staffModel = new StaffModel
+        List<QualificationDataModel> qualifications = new List<QualificationDataModel>();
+        foreach (var qualification in staff.QualificationsList)
         {
-            Id = staff.Id,
-            StaffId = staff.GetStaffMemberId().Value,
-            Name = staff.GetName().Value,
-            Email = staff.GetEmail().Value,
-            PhoneNumber = staff.GetPhoneNumber().Value,
-            Status = staff.GetStaffMemberStatus().ToString(),
-            PhysicalResource = _physicalResourceMapper.ToModel(staff.GetAssignedPhysicalResource()),
-            Qualifications = staff.GetQualificationsList()
-                .Select(q => _qualificationMapper.ToDataModel(q))
-                .ToList(),
-            OperationalWindow = BuildOperationalWindowModel(staff.GetOperationalWindow())
-        };
+            QualificationDataModel qualModel = _qualificationMapper.ToDataModel(qualification);
+            qualifications.Add(qualModel);
+        }
+
+        var staffModel = new StaffModel(staff, staff.AssignedPhysicalResource, qualifications);
+        
 
         return staffModel;
     }
@@ -167,10 +158,25 @@ public class StaffMapper
         staffModel.Email = staff.GetEmail().Value;
         staffModel.PhoneNumber = staff.GetPhoneNumber().Value;
         staffModel.Status = staff.GetStaffMemberStatus().ToString();
-        staffModel.Qualifications = staff.GetQualificationsList()
-            .Select(q => _qualificationMapper.ToDataModel(q))
-            .ToList();
-        staffModel.PhysicalResource = _physicalResourceMapper.ToModel(staff.GetAssignedPhysicalResource());
+        List<Qualification> quals = staff.GetQualificationsList();
+        List<QualificationDataModel> qualModels = new List<QualificationDataModel>();
+        foreach (var q in quals)
+        {
+            QualificationDataModel qualModel = _qualificationMapper.ToDataModel(q);
+            qualModels.Add(qualModel);
+        }
+        staffModel.Qualifications = qualModels;
+        
+        var prDomain = staff.GetAssignedPhysicalResource();
+        if (prDomain == null)
+        {
+            staffModel.AssignedPhysicalResourceId = null;
+        }
+        else
+        {
+            staffModel.AssignedPhysicalResourceId = prDomain;
+        }
+
         staffModel.OperationalWindow = BuildOperationalWindowModel(staff.GetOperationalWindow());
 
         return true;
@@ -210,12 +216,13 @@ public class StaffMapper
 
         string? assignedPhysicalResource = null;
         var pr = staff.GetAssignedPhysicalResource();
-        if (pr != null) 
-            assignedPhysicalResource = pr.Id.ToString();
+        if (pr != null)
+            assignedPhysicalResource = pr;
 
         var opWindowDict = CreateDtoDictionary(staff);
 
-        var dto = new StaffDto(staffId, name, email, phone, qualifications, status, assignedPhysicalResource, opWindowDict);
+        var dto = new StaffDto(staffId, name, email, phone, qualifications, status, assignedPhysicalResource,
+            opWindowDict);
 
         return dto;
     }
@@ -233,7 +240,7 @@ public class StaffMapper
 
         return dtos;
     }
-    
+
     /// <summary>
     /// Converts a StaffDto to a Staff domain entity.
     /// </summary>
@@ -243,7 +250,7 @@ public class StaffMapper
     /// <returns>
     /// The corresponding Staff domain entity.
     /// </returns>
-    public Staff ToDomain (StaffDto staffDto)
+    public Staff ToDomain(StaffDto staffDto)
     {
         StaffMemberId staffMemberId = new StaffMemberId(staffDto.StaffMemberId);
         Name name = new Name(staffDto.StaffMemberName);
@@ -292,19 +299,9 @@ public class StaffMapper
         if (string.IsNullOrWhiteSpace(staffDto.AssignedPhysicalResource))
         {
             staffDomain.UnassignPhysicalResource();
-        }
-        else
+        } else
         {
-            if (long.TryParse(staffDto.AssignedPhysicalResource, out var prId))
-            {
-                var pr = new PhysicalResource();
-                pr.Id = prId;
-                staffDomain.AssignPhysicalResource(pr);
-            }
-            else
-            {
-                Console.WriteLine($"StaffMapper.UpdateToDomain: could not parse AssignedPhysicalResource '{staffDto.AssignedPhysicalResource}' to long.");
-            }
+            staffDomain.AssignPhysicalResource(staffDto.AssignedPhysicalResource);
         }
 
         var opWindow = BuildOperationalWindow(staffDto.OperationalWindow);
@@ -316,10 +313,11 @@ public class StaffMapper
         {
             staffDomain.UnassignOperationalWindow();
         }
-        
+
 
         return staffDomain;
     }
+
     /// <summary>
     /// Creates a dictionary representation of the operational window for a Staff entity.
     /// </summary>

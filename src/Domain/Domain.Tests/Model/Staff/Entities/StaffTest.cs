@@ -57,7 +57,7 @@ public class StaffTest
     public void AssignAndUnassignPhysicalResource_Works()
     {
         var staff = CreateValidStaff();
-        var resource = new PhysicalResource();
+        var resource = "Resource-123";
 
         staff.AssignPhysicalResource(resource);
         Assert.NotNull(staff.GetAssignedPhysicalResource());

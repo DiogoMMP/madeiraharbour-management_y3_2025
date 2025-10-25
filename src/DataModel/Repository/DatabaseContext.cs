@@ -97,13 +97,7 @@ public class DatabaseContext : DbContext
 
         ConfigurePhysicalResourceEntity(modelBuilder);
     }
-
-    /// <summary>
-    /// Configure the Qualification entity
-    /// </summary>
-    /// <param name="modelBuilder">
-    /// The ModelBuilder
-    /// </param>
+    
 
     /// <summary>
     /// Configure the Staff entity mapping
@@ -118,17 +112,12 @@ public class DatabaseContext : DbContext
             b.HasKey(e => e.Id);
             b.Property(e => e.Id).ValueGeneratedOnAdd();
             b.ToTable("staff");
-
-            // Previously this embedded PhysicalResource as an owned value object on Staff which
-            // caused PhysicalResourceModel to be configured as 'owned'. We now persist physical
-            // resources in their own table, so model PhysicalResourceModel is a regular entity.
-            // Map a FK column "PhysicalResourceId" on staff table to reference PhysicalResourceModel.Id
-            b.HasOne<PhysicalResourceModel>()
-                .WithMany()
-                .HasForeignKey("PhysicalResourceId")
-                .IsRequired(false)
-                .OnDelete(DeleteBehavior.SetNull);
-
+            
+            // Map the AssignedPhysicalResourceId as a string column. The DB column must match this type.
+            b.Property(e => e.AssignedPhysicalResourceId)
+                .HasColumnName("assigned_physical_resource_id");
+            
+            
             // Map OperationalWindow (Dictionary<string,string>) to JSON using a ValueConverter
             var opWindowConverter = new Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<Dictionary<string, string>, string>(
                 v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
@@ -149,6 +138,10 @@ public class DatabaseContext : DbContext
             {
                 // Ignore if provider-specific configuration not available at design time
             }
+            
+            b.HasMany(e => e.Qualifications)
+                .WithMany()
+                .UsingEntity(j => j.ToTable("staff_qualifications"));
         });
     }
 
