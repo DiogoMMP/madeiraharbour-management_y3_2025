@@ -67,43 +67,43 @@ namespace IntegrationTests.Tests
             Assert.True(updated.UpdatedAt > createdUpdatedAt, $"UpdatedAt was not updated: before={createdUpdatedAt} after={updated.UpdatedAt}");
             Assert.Equal(createdCreatedAt, updated.CreatedAt);
         }
-
-        /*[Fact]
-        public async Task CreateResource_WithExistingQualification_Succeeds()
+        
+        [Fact]
+        public async Task CreateResource_WithQualificationName_Succeeds()
         {
             var client = _factory.CreateClient();
 
-            // Create a qualification first
-            var qualDto = new QualificationDto("QDRIVER", "Driver");
+            // Create a qualification with a multi-word name that contains 'Driver'
+            var qualDto = new QualificationDto("QDRIVER2", "Truck Driver");
             var qualCreate = await client.PostAsJsonAsync("/api/Qualification", qualDto);
             Assert.Equal(System.Net.HttpStatusCode.Created, qualCreate.StatusCode);
 
-            // Now create a physical resource that references the qualification by id
+            // Now create a physical resource that references the qualification by a single token 'Driver'
             var createDto = new PhysicalResourceCreateDto
             {
-                PhysicalResourceId = "PR-QUAL-001",
-                Description = "Resource with qualification",
+                PhysicalResourceId = "PR-QUAL-002",
+                Description = "Resource with qualification by name token",
                 PhysicalResourceType = "Other",
                 OperationalCapacity = new OperationalCapacityDto { CapacityKind = "Generic", GenericValue = 1 },
-                Qualifications = new List<string> { "QDRIVER" }
+                QualificationsNames = new List<string> { "Driver" }
             };
 
             var createResp = await client.PostAsJsonAsync("/api/PhysicalResource", createDto);
             if (createResp.StatusCode != System.Net.HttpStatusCode.Created)
             {
                 var body = await createResp.Content.ReadAsStringAsync();
-                // Fail with the response body for diagnostics
                 Assert.True(false, $"Expected Created but got {createResp.StatusCode}. Response body: {body}");
             }
             Assert.Equal(HttpStatusCode.Created, createResp.StatusCode);
 
-            // Fetch and assert qualification association
-            var getResp = await client.GetAsync("/api/PhysicalResource/PR-QUAL-001");
+            // Fetch and assert qualification association by id
+            var getResp = await client.GetAsync("/api/PhysicalResource/PR-QUAL-002");
             Assert.Equal(HttpStatusCode.OK, getResp.StatusCode);
 
             var created = await getResp.Content.ReadFromJsonAsync<PhysicalResourceDto>();
             Assert.NotNull(created);
-            Assert.Contains("QDRIVER", created!.Qualifications ?? new List<string>());
-        }*/
+            // Qualifications are returned as NAMES in GET responses
+            Assert.Contains("Truck Driver", created!.Qualifications ?? new List<string>());
+        }
     } 
 }
