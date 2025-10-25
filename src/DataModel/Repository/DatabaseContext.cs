@@ -1,10 +1,6 @@
 using DataModel.Model;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
-using Domain.Model.Dock.ValueObjects;
-using Domain.Model.Shared;
-using Domain.Model.Vessel.ValueObjects;
-using Domain.Model.VesselType.ValueObjects;
 
 namespace DataModel.Repository;
 
@@ -55,6 +51,11 @@ public class DatabaseContext : DbContext
     /// The VesselTypes table
     /// </summary>
     public virtual DbSet<VesselTypeModel> VesselTypes { get; set; } = null!;
+
+    /// <summary>
+    /// The PhysicalResources table
+    /// </summary>
+    public virtual DbSet<PhysicalResourceModel> PhysicalResources { get; set; } = null!;
 
 
     /// <summary>
@@ -253,6 +254,12 @@ public class DatabaseContext : DbContext
 
             b.Property(e => e.AssignedStorageAreaId)
                 .HasColumnName("assigned_storage_area_id");
+
+            // Configure many-to-many between PhysicalResourceModel and QualificationDataModel
+            // so a single Qualification can be associated with multiple PhysicalResources and vice-versa.
+            b.HasMany(e => e.Qualifications)
+                .WithMany()
+                .UsingEntity(j => j.ToTable("physicalresource_qualifications"));
         });
     }
 }
