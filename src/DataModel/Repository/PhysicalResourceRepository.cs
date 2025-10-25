@@ -4,6 +4,9 @@ using Domain.Model.Qualification.Entities;
 using Domain.Repository;
 using Microsoft.EntityFrameworkCore;
 using DataModel.Model;
+using Domain.Model.Dock.ValueObjects;
+using Domain.Model.Dock.Entities;
+using System.Diagnostics;
 
 namespace DataModel.Repository;
 
@@ -16,16 +19,46 @@ namespace DataModel.Repository;
 public class PhysicalResourceRepository : GenericRepository<PhysicalResource>, IPhysicalResourceRepository
 {
     private readonly PhysicalResourceMapper _mapper;
+    private readonly IDockRepository _dockRepository;
 
-    public PhysicalResourceRepository(DbContext context, PhysicalResourceMapper mapper) : base(context)
+    public PhysicalResourceRepository(DbContext context, PhysicalResourceMapper mapper, IDockRepository dockRepository)
+        : base(context)
     {
         _mapper = mapper;
+        _dockRepository = dockRepository;
     }
 
     public async Task<IEnumerable<PhysicalResource>> GetPhysicalResourcesAsync()
     {
-        var models = await _context.Set<PhysicalResourceModel>().ToListAsync();
-        return _mapper.ToDomain(models);
+        var models = await _context.Set<PhysicalResourceModel>().Include(m => m.Qualifications).ToListAsync();
+        var domains = _mapper.ToDomain(models).ToList();
+
+        // Resolve assigned docks by name to domain objects using dock repository
+        foreach (var m in models)
+        {
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(m.AssignedDockName))
+                {
+                    var dock = await _dockRepository.GetDockByNameAsync(DockName.Create(m.AssignedDockName));
+                    if (dock != null)
+                    {
+                        // Find corresponding domain instance by business id or model id
+                        var domain = domains.FirstOrDefault(d => d.Id == m.Id);
+                        if (domain != null)
+                        {
+                            domain.AssignDock(dock);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine(ex.Message);
+            }
+        }
+
+        return domains;
     }
 
     public async Task<PhysicalResource?> GetPhysicalResourceByIdAsync(string physicalResourceId)
@@ -33,8 +66,25 @@ public class PhysicalResourceRepository : GenericRepository<PhysicalResource>, I
         // Treat the string identifier as the business code (PhysicalResourceCode) rather than numeric DB id.
         if (string.IsNullOrWhiteSpace(physicalResourceId)) return null;
 
-        var model = await _context.Set<PhysicalResourceModel>().FirstOrDefaultAsync(m => m.PhysicalResourceId == physicalResourceId);
-        return _mapper.ToDomain(model);
+        var model = await _context.Set<PhysicalResourceModel>().Include(m => m.Qualifications)
+            .FirstOrDefaultAsync(m => m.PhysicalResourceId == physicalResourceId);
+        var domain = _mapper.ToDomain(model);
+
+        // Resolve assigned dock if present
+        if (domain != null && model != null && !string.IsNullOrWhiteSpace(model.AssignedDockName))
+        {
+            try
+            {
+                var dock = await _dockRepository.GetDockByNameAsync(DockName.Create(model.AssignedDockName));
+                if (dock != null) domain.AssignDock(dock);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine(ex.Message);
+            }
+        }
+
+        return domain;
     }
 
     public async Task<IEnumerable<PhysicalResource>> GetPhysicalResourcesByDescriptionAsync(string description)
@@ -43,62 +93,186 @@ public class PhysicalResourceRepository : GenericRepository<PhysicalResource>, I
 
         // Use EF.Functions.Like for SQL wildcard search; fall back to case-insensitive contains
         var models = await _context.Set<PhysicalResourceModel>()
+            .Include(m => m.Qualifications)
             .Where(m => m.Description != null && EF.Functions.Like(m.Description!, $"%{description}%"))
             .ToListAsync();
 
-        return _mapper.ToDomain(models);
+        var domains = _mapper.ToDomain(models).ToList();
+
+        // Resolve assigned docks for returned items
+        foreach (var m in models)
+        {
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(m.AssignedDockName))
+                {
+                    var dock = await _dockRepository.GetDockByNameAsync(DockName.Create(m.AssignedDockName));
+                    if (dock != null)
+                    {
+                        var domain = domains.FirstOrDefault(d => d.Id == m.Id);
+                        if (domain != null) domain.AssignDock(dock);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine(ex.Message);
+            }
+        }
+
+        return domains;
     }
 
-    public async Task<IEnumerable<PhysicalResource>> GetPhysicalResourcesByTypeAsync(Domain.Model.PhysicalResource.ValueObjects.PhysicalResourceType type)
+    public async Task<IEnumerable<PhysicalResource>> GetPhysicalResourcesByTypeAsync(
+        Domain.Model.PhysicalResource.ValueObjects.PhysicalResourceType type)
     {
         var typeInt = (int)type;
         var models = await _context.Set<PhysicalResourceModel>()
+            .Include(m => m.Qualifications)
             .Where(m => m.ResourceType.HasValue && m.ResourceType.Value == typeInt)
             .ToListAsync();
 
-        return _mapper.ToDomain(models);
+        var domains = _mapper.ToDomain(models).ToList();
+
+        // Resolve assigned docks for returned items
+        foreach (var m in models)
+        {
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(m.AssignedDockName))
+                {
+                    var dock = await _dockRepository.GetDockByNameAsync(DockName.Create(m.AssignedDockName));
+                    if (dock != null)
+                    {
+                        var domain = domains.FirstOrDefault(d => d.Id == m.Id);
+                        if (domain != null) domain.AssignDock(dock);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine(ex.Message);
+            }
+        }
+
+        return domains;
     }
 
-    public async Task<IEnumerable<PhysicalResource>> GetPhysicalResourcesByStatusAsync(Domain.Model.PhysicalResource.ValueObjects.PhysicalResourceStatus status)
+    public async Task<IEnumerable<PhysicalResource>> GetPhysicalResourcesByStatusAsync(
+        Domain.Model.PhysicalResource.ValueObjects.PhysicalResourceStatus status)
     {
         var statusInt = (int)status;
         var models = await _context.Set<PhysicalResourceModel>()
+            .Include(m => m.Qualifications)
             .Where(m => m.Status.HasValue && m.Status.Value == statusInt)
             .ToListAsync();
 
-        return _mapper.ToDomain(models);
+        var domains = _mapper.ToDomain(models).ToList();
+
+        // Resolve assigned docks for returned items
+        foreach (var m in models)
+        {
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(m.AssignedDockName))
+                {
+                    var dock = await _dock_repository_GetByNameSafe(m.AssignedDockName);
+                    if (dock != null)
+                    {
+                        var domain = domains.FirstOrDefault(d => d.Id == m.Id);
+                        if (domain != null) domain.AssignDock(dock);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine(ex.Message);
+            }
+        }
+
+        return domains;
     }
 
-    public async Task<IEnumerable<PhysicalResource>> GetPhysicalResourcesByAssignedDockAsync(long dockId)
+    // Accept dock name for lookup instead of numeric id
+    public async Task<IEnumerable<PhysicalResource>> GetPhysicalResourcesByAssignedDockAsync(string dockName)
     {
+        if (string.IsNullOrWhiteSpace(dockName)) return Enumerable.Empty<PhysicalResource>();
+
         var models = await _context.Set<PhysicalResourceModel>()
-            .Where(m => m.AssignedDockId.HasValue && m.AssignedDockId.Value == dockId)
+            .Include(m => m.Qualifications)
+            .Where(m => m.AssignedDockName != null && m.AssignedDockName == dockName)
             .ToListAsync();
 
-        return _mapper.ToDomain(models);
+        var domains = _mapper.ToDomain(models).ToList();
+
+        // Resolve assigned dock for these models (they should all have the same name)
+        try
+        {
+            var dock = await _dockRepository.GetDockByNameAsync(DockName.Create(dockName));
+            if (dock != null)
+            {
+                foreach (var d in domains)
+                {
+                    d.AssignDock(dock);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine(ex.Message);
+        }
+
+        return domains;
     }
 
     public async Task<IEnumerable<PhysicalResource>> GetPhysicalResourcesByAssignedStorageAreaAsync(long storageAreaId)
     {
         var models = await _context.Set<PhysicalResourceModel>()
+            .Include(m => m.Qualifications)
             .Where(m => m.AssignedStorageAreaId.HasValue && m.AssignedStorageAreaId.Value == storageAreaId)
             .ToListAsync();
 
-        return _mapper.ToDomain(models);
+        var domains = _mapper.ToDomain(models).ToList();
+
+        // Resolve assigned docks for returned items
+        foreach (var m in models)
+        {
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(m.AssignedDockName))
+                {
+                    var dock = await _dockRepository.GetDockByNameAsync(DockName.Create(m.AssignedDockName));
+                    if (dock != null)
+                    {
+                        var domain = domains.FirstOrDefault(d => d.Id == m.Id);
+                        if (domain != null) domain.AssignDock(dock);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine(ex.Message);
+            }
+        }
+
+        return domains;
     }
 
-    public async Task<IEnumerable<PhysicalResource>> GetPhysicalResourcesByQualificationAsync(List<Qualification>? qualifications)
+    public async Task<IEnumerable<PhysicalResource>> GetPhysicalResourcesByQualificationAsync(
+        List<Qualification>? qualifications)
     {
         if (qualifications == null || !qualifications.Any()) return Enumerable.Empty<PhysicalResource>();
 
         // Extract qualification ids
-        var qualificationIds = qualifications.Select(q => q.GetQualificationId()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var qualificationIds = qualifications.Select(q => q.GetQualificationId())
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         // If Qualifications nav is configured in EF, we could query in the DB. For safety/flexibility, fetch models and filter in-memory.
         var models = await _context.Set<PhysicalResourceModel>().ToListAsync();
-        var domains = _mapper.ToDomain(models);
+        var domains = _mapper.ToDomain(models).ToList();
 
-        var filtered = domains.Where(d => d.GetQualificationsList() != null && d.GetQualificationsList().Any(q => qualificationIds.Contains(q.GetQualificationId())));
+        var filtered = domains.Where(d =>
+            d.GetQualificationsList().Any(q => qualificationIds.Contains(q.GetQualificationId())));
 
         return filtered;
     }
@@ -108,13 +282,16 @@ public class PhysicalResourceRepository : GenericRepository<PhysicalResource>, I
         // Validate requested qualifications exist before attempting to map/persist.
         try
         {
-            var qlist = physicalResource?.GetQualificationsList();
-            if (qlist != null && qlist.Any())
+            var qlist = physicalResource.GetQualificationsList();
+            if (qlist.Any())
             {
-                var desiredIds = qlist.Select(q => q.GetQualificationId()).Where(s => !string.IsNullOrWhiteSpace(s)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                var desiredIds = qlist.Select(q => q.GetQualificationId()).Where(s => !string.IsNullOrWhiteSpace(s))
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
                 if (desiredIds.Any())
                 {
-                    var found = await _context.Set<QualificationDataModel>().Where(q => desiredIds.Contains(q.QualificationId)).Select(q => q.QualificationId).ToListAsync();
+                    var found = await _context.Set<QualificationDataModel>()
+                        .Where(q => desiredIds.Contains(q.QualificationId)).Select(q => q.QualificationId)
+                        .ToListAsync();
                     var missing = desiredIds.Except(found, StringComparer.OrdinalIgnoreCase).ToList();
                     if (missing.Any())
                     {
@@ -148,14 +325,97 @@ public class PhysicalResourceRepository : GenericRepository<PhysicalResource>, I
             }
         }) ?? new PhysicalResourceModel();
 
+        // If mapper returned a list of QualificationDataModel instances, ensure they are attached to the context as Unchanged
+        if (model.Qualifications != null && model.Qualifications.Any())
+        {
+            foreach (var qdm in model.Qualifications.ToList())
+            {
+                try
+                {
+                    var tracked = _context.Set<QualificationDataModel>().Local
+                        .FirstOrDefault(x => x.QualificationId == qdm.QualificationId);
+                    if (tracked != null)
+                    {
+                        // replace with tracked instance to avoid EF treating it as new
+                        // (note: entry.Entity might already be qdm but ensure state is Unchanged)
+                        _context.Entry(tracked).State = EntityState.Unchanged;
+                    }
+                    else
+                    {
+                        // try to load from DB (attach) - if not found, it will be null and left as-is (mapper throws earlier on missing)
+                        var fromDb = _context.Set<QualificationDataModel>()
+                            .FirstOrDefault(x => x.QualificationId == qdm.QualificationId);
+                        if (fromDb != null)
+                        {
+                            _context.Entry(fromDb).State = EntityState.Unchanged;
+                        }
+                        else
+                        {
+                            // If still not found, attach the instance and mark unchanged to avoid insert attempts if it represents an existing DB row
+                            _context.Attach(qdm).State = EntityState.Unchanged;
+                        }
+                    }
+                }
+                catch
+                {
+                    // best-effort attachment; if this fails, let SaveChanges surface the issue
+                }
+            }
+        }
+
         var entry = _context.Set<PhysicalResourceModel>().Add(model);
         await _context.SaveChangesAsync();
 
         var saved = entry.Entity;
-        return _mapper.ToDomain(saved);
+
+        // Reload the saved entity including qualifications to ensure EF populated navigation properties
+        try
+        {
+            var reloaded = await _context.Set<PhysicalResourceModel>()
+                .Include(m => m.Qualifications)
+                .FirstOrDefaultAsync(m => m.Id == saved.Id);
+            var domain = _mapper.ToDomain(reloaded ?? saved);
+
+            // Resolve assigned dock if present in reloaded/saved
+            try
+            {
+                var assignedName = (reloaded ?? saved).AssignedDockName;
+                if (!string.IsNullOrWhiteSpace(assignedName))
+                {
+                    var dock = await _dockRepository.GetDockByNameAsync(DockName.Create(assignedName));
+                    if (dock != null && domain != null) domain.AssignDock(dock);
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine(ex.Message);
+            }
+
+            return domain;
+        }
+        catch
+        {
+            var domain = _mapper.ToDomain(saved);
+            try
+            {
+                var assignedName = saved.AssignedDockName;
+                if (!string.IsNullOrWhiteSpace(assignedName) && domain != null)
+                {
+                    var dock = await _dockRepository.GetDockByNameAsync(DockName.Create(assignedName));
+                    if (dock != null) domain.AssignDock(dock);
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine(ex.Message);
+            }
+
+            return domain;
+        }
     }
 
-    public async Task<PhysicalResource?> Update(string currentPhysicalResourceId, PhysicalResource physicalResource, List<string> errorMessages)
+    public async Task<PhysicalResource?> Update(string currentPhysicalResourceId, PhysicalResource physicalResource,
+        List<string> errorMessages)
     {
         try
         {
@@ -165,7 +425,8 @@ public class PhysicalResourceRepository : GenericRepository<PhysicalResource>, I
                 return null;
             }
 
-            var model = await _context.Set<PhysicalResourceModel>().FirstOrDefaultAsync(m => m.PhysicalResourceId == currentPhysicalResourceId);
+            var model = await _context.Set<PhysicalResourceModel>()
+                .FirstOrDefaultAsync(m => m.PhysicalResourceId == currentPhysicalResourceId);
 
             if (model == null)
             {
@@ -176,13 +437,16 @@ public class PhysicalResourceRepository : GenericRepository<PhysicalResource>, I
             // Validate requested qualifications exist before mapping. If any are missing, return a clear error.
             try
             {
-                var qlist = physicalResource?.GetQualificationsList();
-                if (qlist != null && qlist.Any())
+                var qlist = physicalResource.GetQualificationsList();
+                if (qlist.Any())
                 {
-                    var desiredIds = qlist.Select(q => q.GetQualificationId()).Where(s => !string.IsNullOrWhiteSpace(s)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    var desiredIds = qlist.Select(q => q.GetQualificationId()).Where(s => !string.IsNullOrWhiteSpace(s))
+                        .ToHashSet(StringComparer.OrdinalIgnoreCase);
                     if (desiredIds.Any())
                     {
-                        var found = await _context.Set<QualificationDataModel>().Where(q => desiredIds.Contains(q.QualificationId)).Select(q => q.QualificationId).ToListAsync();
+                        var found = await _context.Set<QualificationDataModel>()
+                            .Where(q => desiredIds.Contains(q.QualificationId)).Select(q => q.QualificationId)
+                            .ToListAsync();
                         var missing = desiredIds.Except(found, StringComparer.OrdinalIgnoreCase).ToList();
                         if (missing.Any())
                         {
@@ -202,15 +466,13 @@ public class PhysicalResourceRepository : GenericRepository<PhysicalResource>, I
             // with the currentPhysicalResourceId parameter and reject the update if they differ.
             try
             {
-                var incomingVo = physicalResource?.GetPhysicalResourceId();
-                if (incomingVo != null)
+                var incomingVo = physicalResource.GetPhysicalResourceId();
+                var incomingValue = incomingVo.Value;
+                if (!string.IsNullOrWhiteSpace(incomingValue) && !string.Equals(incomingValue,
+                        currentPhysicalResourceId, StringComparison.Ordinal))
                 {
-                    var incomingValue = incomingVo.Value;
-                    if (!string.IsNullOrWhiteSpace(incomingValue) && !string.Equals(incomingValue, currentPhysicalResourceId, StringComparison.Ordinal))
-                    {
-                        errorMessages.Add("PhysicalResourceId cannot be changed.");
-                        return null;
-                    }
+                    errorMessages.Add("PhysicalResourceId cannot be changed.");
+                    return null;
                 }
             }
             catch
@@ -220,11 +482,12 @@ public class PhysicalResourceRepository : GenericRepository<PhysicalResource>, I
 
             // Update model fields from domain object using mapper; mapper intentionally does not overwrite PhysicalResourceCode.
             // Pass a resolver to ensure mapper re-uses tracked QualificationDataModel instances when available.
-            _mapper.UpdateModel(model, physicalResource, qid =>
+            Func<string, QualificationDataModel?> resolver = qid =>
             {
                 try
                 {
-                    var local = _context.Set<QualificationDataModel>().Local.FirstOrDefault(x => x.QualificationId == qid);
+                    var local = _context.Set<QualificationDataModel>().Local
+                        .FirstOrDefault(x => x.QualificationId == qid);
                     if (local != null) return local;
                     return _context.Set<QualificationDataModel>().FirstOrDefault(x => x.QualificationId == qid);
                 }
@@ -232,15 +495,95 @@ public class PhysicalResourceRepository : GenericRepository<PhysicalResource>, I
                 {
                     return null;
                 }
-            });
+            };
+
+            try
+            {
+                // Use mapper to construct a model from the domain object then copy fields into the tracked entity.
+                var newModel = _mapper.ToModel(physicalResource, resolver);
+                if (newModel != null)
+                {
+                    // Do not overwrite Id or PhysicalResourceId (business identifier)
+                    model.Description = newModel.Description;
+                    model.ResourceType = newModel.ResourceType;
+                    model.Status = newModel.Status;
+                    model.SetupSeconds = newModel.SetupSeconds;
+
+                    model.CapacityKind = newModel.CapacityKind;
+                    model.ContainersPerHour = newModel.ContainersPerHour;
+                    model.ContainersPerTrip = newModel.ContainersPerTrip;
+                    model.AverageSpeedKmph = newModel.AverageSpeedKmph;
+                    model.GenericValue = newModel.GenericValue;
+
+                    model.AssignedDockName = newModel.AssignedDockName;
+                    model.AssignedStorageAreaId = newModel.AssignedStorageAreaId;
+
+                    // Replace qualifications list (mapper ensures resolved/tracked instances are used when resolver is provided)
+                    model.Qualifications = newModel.Qualifications;
+                }
+            }
+            catch (InvalidOperationException ex)
+            {
+                // Mapper may throw when qualifications are missing; surface clear error messages to the caller
+                errorMessages.Add(ex.Message);
+                return null;
+            }
+            catch
+            {
+                // Let SaveChanges surface unexpected errors
+            }
+
 
             // Ensure UpdatedAt is set for any update operation so DB record reflects the change time.
-            model.UpdatedAt = System.DateTime.UtcNow;
+            model.UpdatedAt = DateTime.UtcNow;
 
             _context.Entry(model).State = EntityState.Modified;
             await _context.SaveChangesAsync();
 
-            return _mapper.ToDomain(model);
+            // Reload including qualifications to ensure mapper has full data
+            try
+            {
+                var reloaded = await _context.Set<PhysicalResourceModel>()
+                    .Include(m => m.Qualifications)
+                    .FirstOrDefaultAsync(m => m.Id == model.Id);
+                var domain = _mapper.ToDomain(reloaded ?? model);
+
+                // Resolve assigned dock if present
+                try
+                {
+                    var assignedName = (reloaded ?? model).AssignedDockName;
+                    if (!string.IsNullOrWhiteSpace(assignedName) && domain != null)
+                    {
+                        var dock = await _dockRepository.GetDockByNameAsync(DockName.Create(assignedName));
+                        if (dock != null) domain.AssignDock(dock);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine(ex.Message);
+                }
+
+                return domain;
+            }
+            catch
+            {
+                var domain = _mapper.ToDomain(model);
+                try
+                {
+                    var assignedName = model.AssignedDockName;
+                    if (!string.IsNullOrWhiteSpace(assignedName) && domain != null)
+                    {
+                        var dock = await _dockRepository.GetDockByNameAsync(DockName.Create(assignedName));
+                        if (dock != null) domain.AssignDock(dock);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine(ex.Message);
+                }
+
+                return domain;
+            }
         }
         catch (DbUpdateConcurrencyException)
         {
@@ -249,10 +592,8 @@ public class PhysicalResourceRepository : GenericRepository<PhysicalResource>, I
                 errorMessages.Add("Not found");
                 return null;
             }
-            else
-            {
-                throw;
-            }
+
+            throw;
         }
     }
 
@@ -270,7 +611,22 @@ public class PhysicalResourceRepository : GenericRepository<PhysicalResource>, I
         _context.Entry(model).State = EntityState.Modified;
         await _context.SaveChangesAsync();
 
-        return _mapper.ToDomain(model);
+        var domain = _mapper.ToDomain(model);
+        try
+        {
+            var assignedName = model.AssignedDockName;
+            if (!string.IsNullOrWhiteSpace(assignedName) && domain != null)
+            {
+                var dock = await _dockRepository.GetDockByNameAsync(DockName.Create(assignedName));
+                if (dock != null) domain.AssignDock(dock);
+            }
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine(ex.Message);
+        }
+
+        return domain;
     }
 
     public async Task<PhysicalResource?> Activate(PhysicalResource physicalResource)
@@ -286,7 +642,22 @@ public class PhysicalResourceRepository : GenericRepository<PhysicalResource>, I
         _context.Entry(model).State = EntityState.Modified;
         await _context.SaveChangesAsync();
 
-        return _mapper.ToDomain(model);
+        var domain = _mapper.ToDomain(model);
+        try
+        {
+            var assignedName = model.AssignedDockName;
+            if (!string.IsNullOrWhiteSpace(assignedName) && domain != null)
+            {
+                var dock = await _dock_repository_GetByNameSafe(assignedName);
+                if (dock != null) domain.AssignDock(dock);
+            }
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine(ex.Message);
+        }
+
+        return domain;
     }
 
     public async Task<bool> PhysicalResourceExistsId(string id)
@@ -300,4 +671,20 @@ public class PhysicalResourceRepository : GenericRepository<PhysicalResource>, I
         if (string.IsNullOrWhiteSpace(code)) return false;
         return await _context.Set<PhysicalResourceModel>().AnyAsync(e => e.PhysicalResourceId == code);
     }
+
+    // Helper to safely get dock by name without throwing on invalid format
+    private async Task<Dock?> _dock_repository_GetByNameSafe(string? maybeName)
+    {
+        if (string.IsNullOrWhiteSpace(maybeName)) return null;
+        try
+        {
+            return await _dockRepository.GetDockByNameAsync(DockName.Create(maybeName));
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine(ex.Message);
+            return null;
+        }
+    }
 }
+

@@ -1,29 +1,27 @@
 using Microsoft.AspNetCore.Mvc;
 using Application.Services;
 using DataModel.DTO;
-using System.Threading.Tasks;
-using System.Collections.Generic;
-using System.Linq;
-using Domain.Repository;
+
 using Domain.Model.PhysicalResource.ValueObjects;
-using Domain.Model.PhysicalResource.Entities;
-using Domain.Model.Shared;
 
 namespace Api.routes
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class PhysicalResourceController(PhysicalResourceService service, IPhysicalResourceRepository repo)
-        : ControllerBase
+    public class PhysicalResourceController : ControllerBase
     {
-        private readonly PhysicalResourceService _service = service;
-        private readonly IPhysicalResourceRepository _repo = repo;
+        private readonly PhysicalResourceService _service;
+
+        public PhysicalResourceController(PhysicalResourceService service)
+        {
+            _service = service;
+        }
 
         /// <summary>
         /// Get all physical resources (minimal DTO: code + description).
         /// </summary>
         [HttpGet]
-        public async Task<IActionResult> GetAll()
+        public async Task<ActionResult<IEnumerable<PhysicalResourceDto>>> GetAll()
         {
             var (results, errors) = await _service.GetAllAsync();
             if (errors != null && errors.Any()) return BadRequest(new { Errors = errors });
@@ -34,7 +32,7 @@ namespace Api.routes
         /// Get a single physical resource by its business code.
         /// </summary>
         [HttpGet("{id}")]
-        public async Task<IActionResult> GetById([FromRoute] string id)
+        public async Task<ActionResult<PhysicalResourceDto>> GetById([FromRoute] string id)
         {
             if (string.IsNullOrWhiteSpace(id)) return BadRequest(new { Errors = new[] { "Invalid id" } });
 
@@ -52,7 +50,7 @@ namespace Api.routes
         /// Create a new physical resource. Minimal creation uses generic capacity and Other type when not provided.
         /// </summary>
         [HttpPost]
-        public async Task<IActionResult> Create([FromBody] PhysicalResourceCreateDto dto)
+        public async Task<ActionResult<PhysicalResourceDto>> Create([FromBody] PhysicalResourceCreateDto dto)
         {
             // Basic validation
             if (dto == null || string.IsNullOrWhiteSpace(dto.PhysicalResourceId))
@@ -77,7 +75,7 @@ namespace Api.routes
         /// The business identifier (PhysicalResourceCode) cannot be changed.
         /// </summary>
         [HttpPut("update/{id}")]
-        public async Task<IActionResult> Update([FromRoute] string id, [FromBody] PhysicalResourceUpdateDto dto)
+        public async Task<ActionResult<PhysicalResourceDto>> Update([FromRoute] string id, [FromBody] PhysicalResourceUpdateDto dto)
         {
             // Model binding will populate dto from the JSON body. If missing/null, return a clear error.
             if (dto == null) return BadRequest(new { Errors = new[] { "Invalid payload" } });
@@ -105,9 +103,12 @@ namespace Api.routes
                         var root = jdoc.RootElement;
                         foreach (var prop in root.EnumerateObject())
                         {
-                            if (string.Equals(prop.Name, "qualifications", StringComparison.OrdinalIgnoreCase) ||
-                                string.Equals(prop.Name, "qualificationids", StringComparison.OrdinalIgnoreCase) ||
-                                string.Equals(prop.Name, "qualificationIds", StringComparison.OrdinalIgnoreCase))
+                            if (string.Equals(prop.Name, "qualifications", StringComparison.OrdinalIgnoreCase)
+                                || string.Equals(prop.Name, "qualificationids", StringComparison.OrdinalIgnoreCase)
+                                || string.Equals(prop.Name, "qualificationIds", StringComparison.OrdinalIgnoreCase)
+                                || string.Equals(prop.Name, "qualificationsnames", StringComparison.OrdinalIgnoreCase)
+                                || string.Equals(prop.Name, "qualificationnames", StringComparison.OrdinalIgnoreCase)
+                                || string.Equals(prop.Name, "qualificationNames", StringComparison.OrdinalIgnoreCase))
                             {
                                 if (prop.Value.ValueKind == System.Text.Json.JsonValueKind.Array)
                                 {
@@ -120,7 +121,7 @@ namespace Api.routes
                                             if (!string.IsNullOrWhiteSpace(s)) list.Add(s);
                                         }
                                     }
-                                    if (list.Any()) dto.Qualifications = list;
+                                    if (list.Any()) dto.Qualifications = list; // Update DTO still expects Qualifications; accept qualificationsNames here
                                 }
                                 break;
                             }
@@ -150,7 +151,7 @@ namespace Api.routes
         /// This endpoint intentionally does not delete the DB record; it only sets the resource status to Inactive.
         /// </summary>
         [HttpPut("deactivate/{id}")]
-        public async Task<IActionResult> Deactivate([FromRoute] string id)
+        public async Task<ActionResult<PhysicalResourceDto>> Deactivate([FromRoute] string id)
         {
             if (string.IsNullOrWhiteSpace(id)) return BadRequest(new { Errors = new[] { "Invalid id" } });
 
@@ -169,7 +170,7 @@ namespace Api.routes
         /// Returns a single DTO or 404 if not found.
         /// </summary>
         [HttpGet("search")]
-        public async Task<IActionResult> Search([FromQuery] string? code, [FromQuery] string? description, [FromQuery] string? type, [FromQuery] string? status)
+        public async Task<ActionResult<IEnumerable<PhysicalResourceDto>>> Search([FromQuery] string? code, [FromQuery] string? description, [FromQuery] string? type, [FromQuery] string? status)
         {
             // Require at least one filter to avoid returning everything accidentally
             if (string.IsNullOrWhiteSpace(code) && string.IsNullOrWhiteSpace(description) && string.IsNullOrWhiteSpace(type) && string.IsNullOrWhiteSpace(status))
@@ -209,10 +210,10 @@ namespace Api.routes
         /// <summary>
         /// Get physical resources assigned to a specific dock id (database pk of dock).
         /// </summary>
-        [HttpGet("assigned/dock/{dockId:long}")]
-        public async Task<IActionResult> GetByAssignedDock([FromRoute] long dockId)
+        [HttpGet("assigned/dock/{dockName}")]
+        public async Task<ActionResult<IEnumerable<PhysicalResourceDto>>> GetByAssignedDock([FromRoute] string dockName)
         {
-            var (results, errors) = await _service.GetByAssignedDockAsync(dockId);
+            var (results, errors) = await _service.GetByAssignedDockAsync(dockName);
             if (errors != null && errors.Any()) return BadRequest(new { Errors = errors });
             return Ok(results);
         }
@@ -221,7 +222,7 @@ namespace Api.routes
         /// Get physical resources assigned to a specific storage area id (database pk of storage area).
         /// </summary>
         [HttpGet("assigned/storage/{storageAreaId:long}")]
-        public async Task<IActionResult> GetByAssignedStorageArea([FromRoute] long storageAreaId)
+        public async Task<ActionResult<IEnumerable<PhysicalResourceDto>>> GetByAssignedStorageArea([FromRoute] long storageAreaId)
         {
             var (results, errors) = await _service.GetByAssignedStorageAreaAsync(storageAreaId);
             if (errors != null && errors.Any()) return BadRequest(new { Errors = errors });
@@ -232,7 +233,7 @@ namespace Api.routes
         /// Activate a previously deactivated resource by its business code.
         /// </summary>
         [HttpPut("activate/{id}")]
-        public async Task<IActionResult> Activate([FromRoute] string id)
+        public async Task<ActionResult<PhysicalResourceDto>> Activate([FromRoute] string id)
         {
             if (string.IsNullOrWhiteSpace(id)) return BadRequest(new { Errors = new[] { "Invalid id" } });
 

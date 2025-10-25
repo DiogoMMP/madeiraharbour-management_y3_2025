@@ -30,7 +30,8 @@ public class PhysicalResourceDto
     public OperationalCapacityDto? OperationalCapacity { get; set; }
 
     // Assignments
-    public long? AssignedDockId { get; set; }
+    // Changed to use dock NAME for association instead of numeric DB id
+    public string? AssignedDockName { get; set; }
     public long? AssignedStorageAreaId { get; set; }
 
     // Qualifications required (ids)
@@ -70,12 +71,12 @@ public class PhysicalResourceCreateDto
     // Allow clients to send a nested operationalCapacity object (swagger UI often does this)
     public OperationalCapacityDto? OperationalCapacity { get; set; }
 
-    // Assignments
-    public long? AssignedDockId { get; set; }
+    // Assignments - accept dock by name now
+    public string? AssignedDockName { get; set; }
     public long? AssignedStorageAreaId { get; set; }
 
-    // Qualifications required (ids)
-    public List<string>? Qualifications { get; set; }
+    // Qualifications required (names) - changed schema per request
+    public List<string>? QualificationsNames { get; set; }
 }
 
 public class PhysicalResourceUpdateDto
@@ -95,7 +96,8 @@ public class PhysicalResourceUpdateDto
     // Accept nested operationalCapacity object on update as well
     public OperationalCapacityDto? OperationalCapacity { get; set; }
 
-    public long? AssignedDockId { get; set; }
+    // Accept dock by name on update
+    public string? AssignedDockName { get; set; }
     public long? AssignedStorageAreaId { get; set; }
     public List<string>? Qualifications { get; set; }
 }

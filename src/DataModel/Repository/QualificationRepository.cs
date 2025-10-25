@@ -82,8 +82,13 @@ public class QualificationRepository : GenericRepository<Qualification>, IQualif
     {
         try
         {
+            if (string.IsNullOrWhiteSpace(name)) return null;
+
+            var search = name.Trim().ToLowerInvariant();
+
+            // Try exact (case-insensitive) match first, then fallback to contains (also case-insensitive).
             QualificationDataModel? qualificationDataModel = await _context.Set<QualificationDataModel>()
-                    .FirstOrDefaultAsync(c => c.QualificationName == name);
+                    .FirstOrDefaultAsync(c => c.QualificationName != null && (c.QualificationName.ToLower() == search || c.QualificationName.ToLower().Contains(search)));
 
             if (qualificationDataModel == null)
                 return null;

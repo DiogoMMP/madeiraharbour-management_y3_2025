@@ -244,6 +244,15 @@ public class DatabaseContext : DbContext
             // Business identifier / code
             b.Property(e => e.PhysicalResourceId).HasMaxLength(20);
             b.HasIndex(e => e.PhysicalResourceId).IsUnique();
+
+            // Map AssignedDockName and AssignedStorageAreaId explicitly to lower-case column names
+            // to match typical PostgreSQL naming and avoid quoted identifier mismatches.
+            b.Property(e => e.AssignedDockName)
+                .HasColumnName("assigned_dock_name")
+                .HasMaxLength(100);
+
+            b.Property(e => e.AssignedStorageAreaId)
+                .HasColumnName("assigned_storage_area_id");
         });
     }
 }
