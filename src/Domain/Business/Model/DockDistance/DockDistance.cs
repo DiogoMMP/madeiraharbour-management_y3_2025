@@ -1,5 +1,4 @@
-﻿/*
-namespace Domain.Model.Shared;
+﻿namespace Domain.Model.Shared;
 
 /// <summary>
 /// Represents distances from a dock to various storage areas.
@@ -114,4 +113,3 @@ public class DockDistance : IEquatable<DockDistance>
     /// </summary>
     public static bool operator !=(DockDistance? left, DockDistance? right) => !Equals(left, right);
 }
-*/

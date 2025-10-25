@@ -48,14 +48,9 @@ public class VesselMapper
     {
         try
         {
-            VesselType? vesselTypeModel =  _vesselTypeMapper.ToDomain(vesselModel.VesselType);
-            Dock? dockModel = _dockMapper.ToDomain(vesselModel.Dock);
-            if (vesselTypeModel == null)
-            {
-                Console.WriteLine($"VesselMapper.ToDomain: unable to convert VesselModel (Id={vesselModel.Id}) due to missing VesselType or Dock.");
-                return null;
-            }
-            Vessel vesselDomain = _vesselFactory.NewVessel(vesselModel.IMO, vesselModel.VesselName, vesselModel.Size, vesselTypeModel , dockModel);
+            VesselType vesselType =  _vesselTypeMapper.ToDomain(vesselModel.VesselType);
+            Dock dockModel = _dockMapper.ToDomain(vesselModel.Dock);
+            Vessel vesselDomain = _vesselFactory.NewVessel(vesselModel.IMO, vesselModel.VesselName, vesselModel.Size, vesselType , dockModel);
             vesselDomain.Id = vesselModel.Id;
             return vesselDomain;
         }
@@ -77,9 +72,9 @@ public class VesselMapper
             throw new ArgumentNullException(nameof(vesselModels));
 
         return vesselModels
-            .Select(vm => ToDomain(vm!))
+            .Select(v => ToDomain(v))
             .Where(v => v is not null)
-            .ToList()!;
+            .ToList();
     }
 
     /// <summary>
