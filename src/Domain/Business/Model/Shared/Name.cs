@@ -1,6 +1,3 @@
-using System;
-using System.Linq;
-
 namespace Domain.Model.Shared;
 
 /// <summary>
@@ -28,7 +25,7 @@ public class Name
         }
         catch (ArgumentException ex)
         {
-            Console.WriteLine($"Invalid Name: {ex.Message}"); ;
+            Console.WriteLine($"Invalid Name: {ex.Message}"); 
         }
     }
 

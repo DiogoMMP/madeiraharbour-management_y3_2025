@@ -13,7 +13,7 @@ public class StorageArea
     /// <summary>
     /// Name of the storage area.
     /// </summary>
-    public string Name { get; set; }
+    public string Name { get; set; } = string.Empty;
 
     /// <summary>
     /// Capacity of the storage area.

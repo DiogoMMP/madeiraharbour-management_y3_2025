@@ -190,14 +190,12 @@ public class QualificationRepository : GenericRepository<Qualification>, IQualif
                 return null;
             }
 
-            // Apply changes from domain object (which may contain updated QualificationId/Name)
             _qualificationMapper.UpdateDataModel(qualificationDataModel, qualification);
 
             _context.Entry(qualificationDataModel).State = EntityState.Modified;
 
             await _context.SaveChangesAsync();
 
-            // Return the persisted entity mapped back to domain
             return _qualificationMapper.ToDomain(qualificationDataModel);
         }
         catch (DbUpdateConcurrencyException)
@@ -207,11 +205,9 @@ public class QualificationRepository : GenericRepository<Qualification>, IQualif
                 errorMessages.Add("Not found");
                 return null;
             }
-            else
-            {
-                throw;
-            }
         }
+
+        return null;
     }
 
 

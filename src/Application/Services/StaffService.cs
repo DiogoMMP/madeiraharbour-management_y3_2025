@@ -1,11 +1,10 @@
 ﻿using DataModel.DTO;
 using DataModel.Mapper;
+using Domain.Model.Qualification.Entities;
 using Domain.Model.Staff.Entities;
 using Domain.Repository;
 using Domain.Model.Staff.ValueObjects;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+using Domain.Model.PhysicalResource.Entities;
 
 namespace Application.Services;
 
@@ -18,12 +17,22 @@ public class StaffService
     /// Repository for accessing staff data
     /// </summary>
     private readonly IStaffRepository _staffRepository;
-    
+
     /// <summary>
     /// Mapper for converting between Staff domain and DTOs
     /// </summary>
     private readonly StaffMapper _staffMapper;
-    
+
+    /// <summary>
+    /// Repository for accessing qualification data
+    /// </summary>
+    private readonly IQualificationRepository _qualificationRepository;
+
+    /// <summary>
+    /// Repository for accessing physical resource data
+    /// </summary>
+    private readonly IPhysicalResourceRepository _physicalResourceRepository;
+
     /// <summary>
     /// Constructor to initialize the service with a staff repository
     /// </summary>
@@ -33,12 +42,21 @@ public class StaffService
     /// <param name="staffMapper">
     /// Mapper for converting between Staff domain and DTOs
     /// </param>
-    public StaffService (IStaffRepository staffRepository, StaffMapper staffMapper)
+    /// <param name="qualificationRepository">
+    /// Repository for accessing qualification data
+    /// </param>
+    /// <param name="physicalResourceRepository">
+    /// Repository for accessing physical resource data
+    /// </param>
+    public StaffService(IStaffRepository staffRepository, StaffMapper staffMapper,
+        IQualificationRepository qualificationRepository, IPhysicalResourceRepository physicalResourceRepository)
     {
         _staffRepository = staffRepository;
         _staffMapper = staffMapper;
+        _qualificationRepository = qualificationRepository;
+        _physicalResourceRepository = physicalResourceRepository;
     }
-    
+
     /// <summary>
     /// Retrieve all staff members
     /// </summary>
@@ -49,7 +67,6 @@ public class StaffService
     {
         var staffMembers = await _staffRepository.GetStaffsAsync();
 
-        // mapper provides collection overload
         return _staffMapper.ToDto(staffMembers);
     }
 
@@ -69,15 +86,15 @@ public class StaffService
         return _staffMapper.ToDto(staff);
     }
 
-   /// <summary>
-   /// Get staff by name (matches any staff with the provided name as a substring, case insensitive)
-   /// </summary>
-   /// <param name="name">
-   /// The name or substring to search for
-   /// </param>
-   /// <returns>
-   /// A collection of StaffDto representing matching staff members
-   /// </returns>
+    /// <summary>
+    /// Get staff by name (matches any staff with the provided name as a substring, case insensitive)
+    /// </summary>
+    /// <param name="name">
+    /// The name or substring to search for
+    /// </param>
+    /// <returns>
+    /// A collection of StaffDto representing matching staff members
+    /// </returns>
     public async Task<IEnumerable<StaffDto>> GetByNameAsync(string name)
     {
         var staffs = await _staffRepository.GetStaffByNameAsync(name);
@@ -110,10 +127,21 @@ public class StaffService
     /// </returns>
     public async Task<IEnumerable<StaffDto>> GetByQualificationAsync(IEnumerable<string> qualificationNames)
     {
+        var allQualifications = (await _qualificationRepository.GetQualificationsAsync()).ToList();
         var qualSet = new HashSet<string>(qualificationNames, StringComparer.OrdinalIgnoreCase);
-         if (qualSet.Count == 0) return Enumerable.Empty<StaffDto>();
+        if (qualSet.Count == 0) return Enumerable.Empty<StaffDto>();
 
-        var filtered = (await _staffRepository.GetStaffsAsync()).Where(s => s.GetQualificationsList().Any(q => qualSet.Contains(q.GetQualificationName())));
+        var availableNames = new HashSet<string>(allQualifications.Select(q => q.GetQualificationName()),
+            StringComparer.OrdinalIgnoreCase);
+        var missing = qualSet.Where(q => !availableNames.Contains(q)).ToList();
+        if (missing.Count > 0)
+        {
+            throw new ArgumentException(
+                $"No qualifications found with the provided names. Missing: {string.Join(", ", missing)}");
+        }
+
+        var filtered = (await _staffRepository.GetStaffsAsync()).Where(s =>
+            s.GetQualificationsList().Any(q => qualSet.Contains(q.GetQualificationName())));
         return _staffMapper.ToDto(filtered);
     }
 
@@ -179,8 +207,42 @@ public class StaffService
     {
         var errors = new List<string>();
 
+        if (!string.IsNullOrWhiteSpace(staffDto.AssignedPhysicalResource))
+        {
+            throw new ArgumentException("Assigning physical resources during staff creation is not supported.");
+        }
+
+        var qualificationNames = (staffDto.QualificationsList ?? Enumerable.Empty<string>())
+            .Where(q => !string.IsNullOrWhiteSpace(q))
+            .Select(q => q.Trim())
+            .ToList();
+
+        List<Qualification> matchedQualifications = new List<Qualification>();
+        if (qualificationNames.Count > 0)
+        {
+            var allQualifications = (await _qualificationRepository.GetQualificationsAsync()).ToList();
+            var availableNames = new HashSet<string>(allQualifications.Select(q => q.GetQualificationName()),
+                StringComparer.OrdinalIgnoreCase);
+            var missing = qualificationNames.Where(q => !availableNames.Contains(q)).ToList();
+            if (missing.Count > 0)
+            {
+                errors.Add($"No qualifications found with the provided names. Missing: {string.Join(", ", missing)}");
+                return (null, errors);
+            }
+
+            matchedQualifications = allQualifications
+                .Where(q => qualificationNames.Any(n =>
+                    string.Equals(q.GetQualificationName(), n, StringComparison.OrdinalIgnoreCase)))
+                .ToList();
+        }
+
         var staffDomain = _staffMapper.ToDomain(staffDto);
- 
+
+        if (matchedQualifications.Count > 0)
+        {
+            staffDomain.AssignQualifications(matchedQualifications);
+        }
+
         if (await _staffRepository.StaffExistsId(staffDto.StaffMemberId))
         {
             errors.Add("Staff with the provided StaffMemberId already exists");
@@ -193,7 +255,8 @@ public class StaffService
             return (null, errors);
         }
 
-        if (!string.IsNullOrWhiteSpace(staffDto.PhoneNumber) && await _staffRepository.StaffExistsPhoneNumber(staffDto.PhoneNumber))
+        if (!string.IsNullOrWhiteSpace(staffDto.PhoneNumber) &&
+            await _staffRepository.StaffExistsPhoneNumber(staffDto.PhoneNumber))
         {
             errors.Add("Staff with the provided phone number already exists");
             return (null, errors);
@@ -230,13 +293,18 @@ public class StaffService
             errors.Add("Invalid currentStaffId");
             return (null, errors);
         }
-        
+
         var currentStaff = await _staffRepository.GetStaffByStaffIdAsync(currentStaffId);
         if (currentStaff == null)
         {
             errors.Add("Current staff not found");
             return (null, errors);
         }
+
+        var matchedQualifications = await GetMatchedQualificationsAsync(staffDto.QualificationsList, errors);
+
+        var assignedPhysicalResource =
+            await GetPhysicalResourceIfExistsAsync(staffDto.AssignedPhysicalResource, errors);
 
         await CheckId(currentStaffId, staffDto, errors);
 
@@ -245,10 +313,19 @@ public class StaffService
         await CheckPhoneNumber(currentStaffId, staffDto, currentStaff, errors);
 
         var staffDomain = _staffMapper.ToDomain(staffDto);
-        if (staffDomain == null)
+
+        if (matchedQualifications.Count > 0)
         {
-            errors.Add("Invalid data in StaffDto - mapping failed");
-            return (null, errors);
+            staffDomain.AssignQualifications(matchedQualifications);
+        }
+
+        if (assignedPhysicalResource != null)
+        {
+            staffDomain.AssignPhysicalResource(assignedPhysicalResource);
+        }
+        else
+        {
+            staffDomain.UnassignPhysicalResource();
         }
 
         var updated = await _staffRepository.Update(currentStaffId, staffDomain, errors);
@@ -272,7 +349,8 @@ public class StaffService
     /// <param name="errors">
     /// A list to collect error messages during the check process
     /// </param>
-    private async Task CheckPhoneNumber(string currentStaffId, StaffDto staffDto, Staff currentStaff, List<string> errors)
+    private async Task CheckPhoneNumber(string currentStaffId, StaffDto staffDto, Staff currentStaff,
+        List<string> errors)
     {
         if (!string.IsNullOrWhiteSpace(staffDto.PhoneNumber))
         {
@@ -286,7 +364,6 @@ public class StaffService
                 if (phoneUsedByOther)
                 {
                     errors.Add("Another staff with the provided phone number already exists");
-                    return;
                 }
             }
         }
@@ -321,7 +398,6 @@ public class StaffService
                 if (emailUsedByOther)
                 {
                     errors.Add("Another staff with the provided email already exists");
-                    return;
                 }
             }
         }
@@ -346,8 +422,51 @@ public class StaffService
             if (await _staffRepository.StaffExistsId(staffDto.StaffMemberId))
             {
                 errors.Add("Another staff with the provided StaffMemberId already exists");
-                return;
             }
         }
+    }
+
+    private async Task<List<Qualification>> GetMatchedQualificationsAsync(IEnumerable<string>? qualificationNames,
+        List<string> errors)
+    {
+        var result = new List<Qualification>();
+
+        if (qualificationNames == null) return result;
+
+        var normalized = qualificationNames
+            .Where(q => !string.IsNullOrWhiteSpace(q))
+            .Select(q => q.Trim())
+            .ToList();
+
+        if (normalized.Count == 0) return result;
+
+        var allQualifications = (await _qualificationRepository.GetQualificationsAsync()).ToList();
+        var availableNames = new HashSet<string>(allQualifications.Select(q => q.GetQualificationName()),
+            StringComparer.OrdinalIgnoreCase);
+        var missing = normalized.Where(q => !availableNames.Contains(q)).ToList();
+        if (missing.Count > 0)
+        {
+            errors.Add($"No qualifications found with the provided names. Missing: {string.Join(", ", missing)}");
+            return result;
+        }
+
+        result = allQualifications
+            .Where(q => normalized.Any(n =>
+                string.Equals(q.GetQualificationName(), n, StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+
+        return result;
+    }
+
+    private async Task<PhysicalResource?> GetPhysicalResourceIfExistsAsync(string? physicalResourceId,
+        List<string> errors)
+    {
+        if (string.IsNullOrWhiteSpace(physicalResourceId)) return null;
+
+        var resource = await _physicalResourceRepository.GetPhysicalResourceByIdAsync(physicalResourceId);
+        if (resource != null) return resource;
+
+        errors.Add("No physical resource found with the provided id or code.");
+        throw new Exception("No physical resource found with the provided id or code.");
     }
 }

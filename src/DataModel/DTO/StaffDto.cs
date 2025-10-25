@@ -1,6 +1,4 @@
-﻿using Domain.Model.Staff.Entities;
-
-namespace DataModel.DTO;
+﻿namespace DataModel.DTO;
 
 /// <summary>
 /// Data Transfer Object (DTO) for Staff entity
@@ -30,7 +28,7 @@ public class StaffDto
     /// <summary>
     /// List of qualifications for the staff member
     /// </summary>
-    public List<string> QualificationsList { get; set; } = new List<string>();
+    public List<string>? QualificationsList { get; set; } 
     
     /// <summary>
     /// Status of the staff member
@@ -82,16 +80,16 @@ public class StaffDto
     /// <param name="operationalWindow">
     /// Operational window for the staff member
     /// </param>
-    public StaffDto (string staffMemberId, string staffMemberName, string email, string phoneNumber, List<string> qualificationsList, string staffMemberStatus, string? assignedPhysicalResource, Dictionary<string, string> operationalWindow)
+    public StaffDto (string staffMemberId, string? staffMemberName, string email, string phoneNumber, List<string> qualificationsList, string staffMemberStatus, string? assignedPhysicalResource, Dictionary<string, string> operationalWindow)
     {
         StaffMemberId = staffMemberId;
-        StaffMemberName = staffMemberName;
+        StaffMemberName = staffMemberName ?? string.Empty;
         Email = email;
         PhoneNumber = phoneNumber;
         QualificationsList = qualificationsList;
         StaffMemberStatus = staffMemberStatus;
         AssignedPhysicalResource = assignedPhysicalResource;
-        OperationalWindow = operationalWindow;
+        OperationalWindow = operationalWindow ;
     }
 
     

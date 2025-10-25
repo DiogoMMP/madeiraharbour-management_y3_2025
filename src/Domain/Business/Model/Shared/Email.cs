@@ -16,23 +16,17 @@ public sealed class Email
     
     /// <summary>
     /// Constructor that initializes the Email object with the provided value after validation.
+    /// Throws ArgumentException when invalid to ensure Value is always set on successful construction.
     /// </summary>
     /// <param name="value">
     /// the string value to set
     /// </param>
     public Email(string value)
     {
-        try
-        {
-            if (!IsValid(value))
-                throw new ArgumentException("Invalid email address.", nameof(value));
-            Value = value.Trim().ToLowerInvariant();
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"Invalid Email: {e.Message}");
-            throw;
-        }
+        if (!IsValid(value))
+            throw new ArgumentException("Invalid email address.", nameof(value));
+
+        Value = value.Trim().ToLowerInvariant();
     }
 
     /// <summary>

@@ -5,9 +5,6 @@ using Domain.Model.Qualification.Entities;
 using Domain.Model.Shared;
 using Domain.Model.Staff.Entities;
 using Domain.Model.Staff.ValueObjects;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using DataModel.DTO;
 
 namespace DataModel.Mapper;
@@ -65,9 +62,8 @@ public class StaffMapper
     {
         try
         {
-            // Initialize Value Objects
             StaffMemberId staffMemberId = new StaffMemberId(staffModel.StaffId);
-            Name name = new Name(staffModel.Name);
+            Name name = new Name(staffModel.Name ?? throw new InvalidOperationException("Staff name is null."));
             Email email = new Email(staffModel.Email);
             PhoneNumber phoneNumber = new PhoneNumber(staffModel.PhoneNumber);
             List<Qualification> qualifications = QualificationsList(staffModel);
@@ -131,7 +127,20 @@ public class StaffMapper
     /// </returns>
     public StaffModel ToModel(Staff staff)
     {
-        StaffModel staffModel = new StaffModel(staff);
+        var staffModel = new StaffModel
+        {
+            Id = staff.Id,
+            StaffId = staff.GetStaffMemberId().Value,
+            Name = staff.GetName().Value,
+            Email = staff.GetEmail().Value,
+            PhoneNumber = staff.GetPhoneNumber().Value,
+            Status = staff.GetStaffMemberStatus().ToString(),
+            PhysicalResource = _physicalResourceMapper.ToModel(staff.GetAssignedPhysicalResource()),
+            Qualifications = staff.GetQualificationsList()
+                .Select(q => _qualificationMapper.ToDataModel(q))
+                .ToList(),
+            OperationalWindow = BuildOperationalWindowModel(staff.GetOperationalWindow())
+        };
 
         return staffModel;
     }
@@ -158,14 +167,9 @@ public class StaffMapper
         staffModel.Email = staff.GetEmail().Value;
         staffModel.PhoneNumber = staff.GetPhoneNumber().Value;
         staffModel.Status = staff.GetStaffMemberStatus().ToString();
-
-        staffModel.Qualifications.Clear();
-        foreach (var qualification in staff.GetQualificationsList())
-        {
-            var qualModel = _qualificationMapper.ToDataModel(qualification);
-            staffModel.Qualifications.Add(qualModel);
-        }
-
+        staffModel.Qualifications = staff.GetQualificationsList()
+            .Select(q => _qualificationMapper.ToDataModel(q))
+            .ToList();
         staffModel.PhysicalResource = _physicalResourceMapper.ToModel(staff.GetAssignedPhysicalResource());
         staffModel.OperationalWindow = BuildOperationalWindowModel(staff.GetOperationalWindow());
 
@@ -197,7 +201,12 @@ public class StaffMapper
         var qualifications = new List<string>();
         var quals = staff.GetQualificationsList();
 
-        foreach (var q in quals) { qualifications.Add(q.GetQualificationId()); }
+        foreach (var q in quals)
+        {
+            var qName = q.GetQualificationName();
+            if (!string.IsNullOrWhiteSpace(qName) && !qualifications.Contains(qName, StringComparer.OrdinalIgnoreCase))
+                qualifications.Add(qName);
+        }
 
         string? assignedPhysicalResource = null;
         var pr = staff.GetAssignedPhysicalResource();
@@ -329,7 +338,7 @@ public class StaffMapper
             foreach (var kv in op.Schedule)
             {
                 var dayName = kv.Key.ToString();
-                var intervals = kv.Value ?? new List<TimeInterval>();
+                var intervals = kv.Value;
                 if (intervals.Count == 0)
                 {
                     opWindowDict[dayName] = "n/a";
@@ -423,7 +432,7 @@ public class StaffMapper
             GetIntervals(intervalTokens, day, dict);
         }
 
-        return OperationalWindow.Create(dict.ToDictionary(kv => kv.Key, kv => (IEnumerable<TimeInterval>?)kv.Value));
+        return OperationalWindow.Create(dict.ToDictionary(kv => kv.Key, kv => (IEnumerable<TimeInterval>)kv.Value));
     }
 
     /// <summary>
@@ -487,7 +496,7 @@ public class StaffMapper
         if (!Enum.TryParse<DayOfWeek>(dayKey, ignoreCase: true, out var day))
         {
             var shortName = dayKey.Length >= 3 ? dayKey.Substring(0, 3) : dayKey;
-            if (!Enum.TryParse<DayOfWeek>(shortName, ignoreCase: true, out day))
+            if (!Enum.TryParse(shortName, ignoreCase: true, out day))
             {
                 if (int.TryParse(dayKey, out var numericDay) && Enum.IsDefined(typeof(DayOfWeek), numericDay))
                 {
@@ -515,7 +524,7 @@ public class StaffMapper
         foreach (var kv in opWindow.Schedule)
         {
             var dayName = kv.Key.ToString();
-            var intervals = kv.Value ?? new List<TimeInterval>();
+            var intervals = kv.Value;
             if (intervals.Count == 0)
             {
                 res[dayName] = "n/a";

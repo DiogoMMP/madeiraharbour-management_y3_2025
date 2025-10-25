@@ -20,7 +20,7 @@ public class StaffModel
     /// <summary>
     /// Name of the Staff member.
     /// </summary>
-    public string Name { get; set; } = string.Empty;
+    public string? Name { get; set; } = string.Empty;
     
     /// <summary>
     /// Email of the staff member.
@@ -46,7 +46,7 @@ public class StaffModel
     /// <summary>
     /// The assigned physical resource to the staff member.
     /// </summary>
-    public PhysicalResourceModel? PhysicalResource { get; set; } = null!;
+    public PhysicalResourceModel? PhysicalResource { get; set; } 
     
     /// <summary>
     /// Operational window of the staff member.
@@ -72,5 +72,32 @@ public class StaffModel
         Email = staff.GetEmail().Value;
         PhoneNumber = staff.GetPhoneNumber().Value;
         Status = staff.GetStaffMemberStatus().ToString();
+        Qualifications = staff.GetQualificationsList()
+            .Select(q => new QualificationDataModel(q))
+            .ToList();
+        var assignedPr = staff.GetAssignedPhysicalResource();
+        PhysicalResource = assignedPr != null
+            ? new PhysicalResourceModel { PhysicalResourceId = assignedPr.PhysicalResourceId.Value }
+            : null;
+
+        OperationalWindow = new Dictionary<string, string>();
+        var op = staff.GetOperationalWindow();
+        if (op != null)
+        {
+            foreach (var kv in op.Schedule)
+            {
+                var dayName = kv.Key.ToString();
+                var intervals = kv.Value;
+                if (intervals.Count == 0)
+                {
+                    OperationalWindow[dayName] = "n/a";
+                }
+                else
+                {
+                    var tokens = intervals.Select(iv => $"{iv.Start:hh\\:mm}-{iv.End:hh\\:mm}");
+                    OperationalWindow[dayName] = string.Join(";", tokens);
+                }
+            }
+        }
     }
 }

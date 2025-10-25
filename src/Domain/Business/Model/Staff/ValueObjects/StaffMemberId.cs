@@ -23,19 +23,13 @@ public class StaffMemberId
     /// </exception>
     public StaffMemberId (string value)
     {
-        try
-        {
-            if (!Nif(value))
-            {
-                throw new ArgumentException("Invalid NIF number.");
-            }
-            Value = value;
-        }
-        catch (ArgumentException ex)
-        {
-            Console.WriteLine($"Invalid StaffMemberId: {ex.Message}");
-            throw;
-        }
+        if (string.IsNullOrWhiteSpace(value))
+            throw new ArgumentException("StaffMemberId cannot be null or empty.", nameof(value));
+
+        if (!Nif(value))
+            throw new ArgumentException("Invalid NIF number.", nameof(value));
+
+        Value = value;
     }
     
     /// <summary>

@@ -2,9 +2,6 @@
 using Application.Services;
 using Microsoft.AspNetCore.Mvc;
 using Domain.Model.Staff.ValueObjects;
-using System.Collections.Generic;
-using System;
-using System.Threading.Tasks;
 
 namespace Api.routes
 {
@@ -124,11 +121,21 @@ namespace Api.routes
         [HttpGet("by-qualification-names")]
         public async Task<ActionResult<IEnumerable<StaffDto>>> GetByQualificationNames([FromQuery(Name = "qualificationNames")] string[]? qualificationNames)
         {
-            if (qualificationNames == null || qualificationNames.Length == 0)
-                return BadRequest(new { Errors = new[] { "No qualification names provided (query parameter 'qualificationNames' is required)" } });
-
-            var staffs = await _staffService.GetByQualificationAsync(qualificationNames);
-            return Ok(staffs);
+            try
+            {
+                if (qualificationNames == null || qualificationNames.Length == 0)
+                    return BadRequest(new { Errors = new[] { "No qualification names provided (query parameter 'qualificationNames' is required)" } });
+                var staffs = await _staffService.GetByQualificationAsync(qualificationNames);
+                return Ok(staffs);
+            }
+            catch (ArgumentException ae)
+            {
+                return BadRequest(new { Errors = new[] { ae.Message } });
+            }
+            catch (Exception e)
+            {
+                return StatusCode(500, new { Errors = new[] { $"Error while getting qualifications by name: {e.Message}" } });
+            }
         }
 
         /// <summary>
@@ -143,15 +150,23 @@ namespace Api.routes
         [HttpPost]
         public async Task<ActionResult<StaffDto>> Create([FromBody] StaffDto staffDto)
         {
-            var (created, errors) = await _staffService.CreateAsync(staffDto);
+            try
+            {
+                var (created, errors) = await _staffService.CreateAsync(staffDto);
 
-            if (errors != null && errors.Count > 0)
-                return BadRequest(new { Errors = errors });
+                if (errors.Count > 0)
+                    return BadRequest(new { Errors = errors });
 
-            if (created == null)
-                return StatusCode(500, new { Errors = new List<string> { "Failed to create staff." } });
+                if (created == null)
+                    return StatusCode(500, new { Errors = new List<string> { "Failed to create staff." } });
 
-            return CreatedAtAction(nameof(GetByStaffId), new { staffId = created.StaffMemberId }, created);
+                return CreatedAtAction(nameof(GetByStaffId), new { staffId = created.StaffMemberId }, created);
+            }
+            catch (Exception e)
+            {
+                return StatusCode(500, new { Errors = new[] { $"Error while creating staff: {e.Message}" } });
+            }
+           
         }
 
         /// <summary>
@@ -169,21 +184,28 @@ namespace Api.routes
         [HttpPut("update/{currentStaffId}")]
         public async Task<ActionResult<StaffDto>> Update([FromRoute] string currentStaffId, [FromBody] StaffDto staffDto)
         {
-            var (updated, errors) = await _staffService.UpdateAsync(currentStaffId, staffDto);
-
-            if (errors != null && errors.Count > 0)
+            try
             {
-                if (errors.Contains("Not found") || errors.Contains("Current staff not found"))
-                    return NotFound(new { Errors = errors });
-                return BadRequest(new { Errors = errors });
+                var (updated, errors) = await _staffService.UpdateAsync(currentStaffId, staffDto);
+
+                if (errors.Count > 0)
+                {
+                    if (errors.Contains("Not found") || errors.Contains("Current staff not found"))
+                        return NotFound(new { Errors = errors });
+                    return BadRequest(new { Errors = errors });
+                }
+
+                if (updated == null)
+                    return StatusCode(500, new { Errors = new List<string> { "Failed to update staff." } });
+
+                var idToFetch = !string.IsNullOrWhiteSpace(staffDto.StaffMemberId) ? staffDto.StaffMemberId : currentStaffId;
+                var refreshed = await _staffService.GetByStaffIdAsync(idToFetch);
+                return Ok(refreshed);
             }
-
-            if (updated == null)
-                return StatusCode(500, new { Errors = new List<string> { "Failed to update staff." } });
-
-            var idToFetch = !string.IsNullOrWhiteSpace(staffDto.StaffMemberId) ? staffDto.StaffMemberId : currentStaffId;
-            var refreshed = await _staffService.GetByStaffIdAsync(idToFetch);
-            return Ok(refreshed);
+            catch (Exception e)
+            {
+                return StatusCode(500, new { Errors = new[] { $"Error while updating staff: {e.Message}" } });
+            }
         }
 
         /// <summary>

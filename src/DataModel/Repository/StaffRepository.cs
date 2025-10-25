@@ -127,28 +127,6 @@ public class StaffRepository : GenericRepository<Staff>, IStaffRepository
     }
 
     /// <summary>
-    /// Gets staff members by their qualifications asynchronously.
-    /// </summary>
-    /// <param name="qualifications">
-    /// The list of qualifications.
-    /// </param>
-    /// <returns>
-    /// A task that represents the asynchronous operation. The task result contains an enumerable of <see cref="Staff"/> entities.
-    /// </returns>
-    public async Task<IEnumerable<Staff>> GetStaffByQualificationAsync(List<Qualification> qualifications)
-    {
-        if (qualifications.Count == 0) return Enumerable.Empty<Staff>();
-
-        var qualIds = qualifications.Select(q => q.GetQualificationId()).ToList();
-
-        var staffModels = await _context.Set<StaffModel>()
-            .Where(s => s.Qualifications.Any(q => qualIds.Contains(q.QualificationId)))
-            .ToListAsync();
-
-        return _staffMapper.ToDomain(staffModels);
-    }
-
-    /// <summary>
     /// Adds a new staff member asynchronously.
     /// </summary>
     /// <param name="staff">
@@ -160,14 +138,16 @@ public class StaffRepository : GenericRepository<Staff>, IStaffRepository
     public new async Task<Staff?> Add(Staff staff)
     {
         StaffModel staffModel = _staffMapper.ToModel(staff);
-
+        
         var entry = _context.Set<StaffModel>().Add(staffModel);
         
         await _context.SaveChangesAsync();
 
-        StaffModel saved = entry.Entity;
+        StaffModel staffModelSaved = entry.Entity;
         
-        return _staffMapper.ToDomain(saved);
+        Staff? staffSaved = _staffMapper.ToDomain(staffModelSaved);
+        
+        return staffSaved;
     }
 
     /// <summary>
@@ -210,23 +190,19 @@ public class StaffRepository : GenericRepository<Staff>, IStaffRepository
 
             await _context.SaveChangesAsync();
 
-            return _staffMapper.ToDomain(staffModel);
+            return  _staffMapper.ToDomain(staffModel);       
         }
         catch (DbUpdateConcurrencyException)
         {
             if (!await StaffExistsId(currentStaffId))
             {
-                errorMessages.Add("Not found");
+                errorMessages.Add("Staff not found");
                 return null;
             }
-            else
-            {
-                throw;
-            }
         }
+        return null;
     }
-
-   
+    
     /// <summary>
     /// Deactivates a staff member asynchronously.
     /// </summary>

@@ -16,8 +16,6 @@ public interface IStaffRepository : IGenericRepository<Staff>
     
     Task<IEnumerable<Staff>> GetStaffByStatusAsync(StaffMemberStatus status);
     
-    Task<IEnumerable<Staff>> GetStaffByQualificationAsync(List<Qualification> qualifications);
-    
     new Task<Staff?> Add(Staff staff);
     
     Task<Staff?> Update(string currentStaffId, Staff staff, List<string> errorMessages);

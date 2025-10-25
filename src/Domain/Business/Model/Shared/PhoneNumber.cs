@@ -15,22 +15,15 @@ public class PhoneNumber
 
     /// <summary>
     /// Constructor that initializes the PhoneNumber object with validation.
+    /// Throws ArgumentException when invalid, ensuring Value is always set when constructed.
     /// </summary>
     /// <param name="value">
     /// the string value to set
     /// </param>
     public PhoneNumber(string value)
     {
-        try
-        {
-            string national = GetNationalDigits(value);
-            Value = national;
-        }
-        catch (ArgumentException ex)
-        {
-            Console.WriteLine($"Invalid PhoneNumber: {ex.Message}");
-            throw;
-        }
+        var national = GetNationalDigits(value);
+        Value = national;
     }
 
     /// <summary>
@@ -41,7 +34,7 @@ public class PhoneNumber
     /// <summary>
     /// Validates a candidate string for the PhoneNumber object.
     /// Accepts formats like: +351912345678, 00351912345678, 912345678, 91 234 5678, 2-123-45678.
-    /// Throws ArgumentException if invalid.
+    /// Returns true if valid, false otherwise (does not throw).
     /// </summary>
     /// <param name="candidate">
     /// the string to validate
@@ -49,13 +42,18 @@ public class PhoneNumber
     /// <returns>
     /// true if valid
     /// </returns>
-    /// <exception cref="ArgumentException">
-    /// if the candidate is invalid
-    /// </exception>
-    public bool IsValid(string candidate)
+    public bool IsValid(string? candidate)
     {
-        GetNationalDigits(candidate);
-        return true;
+        if (string.IsNullOrWhiteSpace(candidate)) return false;
+        try
+        {
+            GetNationalDigits(candidate);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     /// <summary>
