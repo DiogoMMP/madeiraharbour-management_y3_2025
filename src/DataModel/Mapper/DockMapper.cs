@@ -75,8 +75,8 @@ public class DockMapper
 
         foreach (var dockDataModel in docksDataModel)
         {
-            Dock dockDomain = ToDomain(dockDataModel);
-            docksDomain.Add(dockDomain);
+            Dock? dockDomain = ToDomain(dockDataModel);
+            if (dockDomain != null) docksDomain.Add(dockDomain);
         }
 
         return docksDomain;

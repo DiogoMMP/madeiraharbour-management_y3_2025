@@ -38,10 +38,21 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
     /// Retrieves all vessels from the database.
     /// </summary>
     /// <returns>A collection of Vessel domain objects.</returns>
-    public async Task<IEnumerable<Vessel>> GetAllVtList()
+    public async Task<List<Vessel>> GetAllVtList()
     {
-        IEnumerable<VesselModel?> vesselModel = await _context.Set<VesselModel>().ToListAsync();
-        return _vesselMapper.ToDomainList(vesselModel);
+        try
+        {
+            IEnumerable<VesselModel?> vesselModel = await _context
+                .Set<VesselModel>()
+                .Include(v => v.VesselType)
+                .Include(v => v.Dock)
+                .ToListAsync();
+            return _vesselMapper.ToDomainList(vesselModel);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("ERRO Repository: " + ex.Message);
+            throw;        }
     }
 
     /// <summary>
@@ -129,7 +140,7 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
     /// Retrieves all vessels that have the specified VesselType.
     /// </summary>
     /// <returns>A list of Vessel domain objects.</returns>
-    public async Task<IEnumerable<Vessel>> QueriesVesselsByType(string vesselTypeName)
+    public async Task<IEnumerable<Vessel?>> QueriesVesselsByType(string vesselTypeName)
     {
         // Query the Vessels table including the VesselType navigation property
         var vessels = await _context.Set<VesselModel>()
@@ -159,7 +170,7 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
     /// <param name="vessel">The vessel domain object to add.</param>
     /// <returns>The persisted Vessel domain object.</returns>
     public async Task<Vessel?> AddVessel(Vessel vessel)
-    {
+    {        
         VesselModel vesselModel = _vesselMapper.ToDataModel(vessel);
         
         Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<VesselModel> vesselModelEntityEntry = _context.Set<VesselModel>().Add(vesselModel);
@@ -169,7 +180,6 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
         VesselModel vesselModelSaved = vesselModelEntityEntry.Entity;
 
         Vessel? vesselSaved = _vesselMapper.ToDomain(vesselModelSaved);
-
         return vesselSaved;
     }
 

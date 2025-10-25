@@ -174,7 +174,7 @@ public class DockService
         // VesselType validation: must have at least one valid vessel type
         var allVesselTypes = await _vesselTypeRepository.GetVesselTypesAsync();
         var selectedVesselTypes = allVesselTypes
-            .Where(vt => dockDto.VesselTypes.Contains(vt.GetVesselTypeName().Value))
+            .Where(vt => vt != null && dockDto.VesselTypes.Contains(vt.GetVesselTypeName().Value))
             .ToList();
         if (selectedVesselTypes.Count == 0)
         {

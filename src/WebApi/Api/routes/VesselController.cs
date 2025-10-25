@@ -31,6 +31,7 @@ namespace Api.routes
         public async Task<ActionResult<IEnumerable<VesselDto>>> GetAll()
         {
             var vessels = await _vesselService.GetAllVtAsync();
+            if (vessels == null) return NotFound();
             return Ok(vessels);
         }
 

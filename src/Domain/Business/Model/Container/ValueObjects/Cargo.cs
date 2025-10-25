@@ -19,7 +19,7 @@ public sealed class Cargo : IEquatable<Cargo>
     /// <param name="teu">
     /// Quantity in TEU.
     /// </param>
-    private Cargo(decimal teu)
+    public Cargo(decimal teu)
     {
         Teu = teu;
     }

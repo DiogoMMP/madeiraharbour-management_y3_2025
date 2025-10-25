@@ -11,7 +11,7 @@ namespace Domain.Repository
         /// Retrieves all vessel types.
         /// </summary>
         /// <returns>A collection of VesselType domain entities.</returns>
-        Task<IEnumerable<VesselType>> GetVesselTypesAsync();
+        Task<List<VesselType?>> GetVesselTypesAsync();
 
         /// <summary>
         /// Queries a vessel type by its name.
