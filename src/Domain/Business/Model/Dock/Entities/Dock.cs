@@ -48,7 +48,7 @@ public class Dock
     /// <summary>
     /// List of Vessel Types that can be accommodated at this dock.
     /// </summary>
-    public List<VesselType.Entities.VesselType> VesselTypes { get; private set; } = new List<VesselType.Entities.VesselType>();
+    public List<VesselType.Entities.VesselType> VesselTypes { get; private set; }
     
     /// <summary>
     /// Protected constructor for Entity Framework Core.

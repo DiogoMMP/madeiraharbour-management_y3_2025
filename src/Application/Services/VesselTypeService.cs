@@ -38,7 +38,7 @@ public class VesselTypeService
     /// <returns>A collection of <see cref="VesselTypeDTO"/> representing all vessel types.</returns>
     public async Task<IEnumerable<VesselTypeDTO?>> GetAll()
     {
-        IEnumerable<VesselType> vesselTypes = await _vesselTypeRepository.GetVesselTypesAsync();
+        List<VesselType?> vesselTypes = await _vesselTypeRepository.GetVesselTypesAsync();
         IEnumerable<VesselTypeDTO?> vesselTypesDto = _vesselTypeMapper.ToDtoList(vesselTypes);
         return vesselTypesDto;
     }
@@ -87,7 +87,11 @@ public class VesselTypeService
         if (errorMessages.Any())
             return false;
         VesselType? existingVesselType = await _vesselTypeRepository.QueriesVesselTypeByName(vesselTypeName);
-        VesselType vesselType = _vesselTypeMapper.UpdateToDomain(existingVesselType! ,vesselTypeDto);
+        if (existingVesselType == null)
+        {
+            return false;
+        }
+        VesselType vesselType = _vesselTypeMapper.UpdateToDomain(existingVesselType ,vesselTypeDto);
         VesselType? vesselTypeUpd = await _vesselTypeRepository.UpdateVesselType(vesselType, vesselTypeName, errorMessages);
         return vesselTypeUpd != null;
     }
@@ -145,10 +149,13 @@ public class VesselTypeService
 
         if (vesselTypeDto.VesselTypeName != vesselTypeName)
         {
-            VesselType? idOwner = await _vesselTypeRepository.QueriesVesselTypeByName(vesselTypeDto.VesselTypeName);
+            errorMessages.Add($"Not possible to change the name.");
+        }
+
+        VesselType? idOwner = await _vesselTypeRepository.QueriesVesselTypeByName(vesselTypeDto.VesselTypeName);
             if (idOwner != null && idOwner.Id != existing.Id)
                 errorMessages.Add($"A vessel type with the Name '{vesselTypeDto.VesselTypeName}' already exists.");
-        }
+        
     }
 
     /// <summary>
@@ -158,7 +165,8 @@ public class VesselTypeService
     /// <param name="errorMessages">A list to collect error messages during validation.</param>
     public async Task ValidateVesselTypeCreate(VesselTypeDTO? vesselTypeDto, List<string> errorMessages)
     {
-        if (await _vesselTypeRepository.QueriesVesselTypeByName(vesselTypeDto!.VesselTypeName) != null)
+        if (vesselTypeDto != null && await _vesselTypeRepository.QueriesVesselTypeByName(vesselTypeDto.VesselTypeName) != null)
             errorMessages.Add($"A vessel type with the name '{vesselTypeDto.VesselTypeName}' already exists.");
+        
     }
 }

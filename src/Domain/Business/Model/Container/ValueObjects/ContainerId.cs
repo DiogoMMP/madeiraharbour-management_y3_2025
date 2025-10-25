@@ -18,7 +18,7 @@ public sealed class ContainerId : IEquatable<ContainerId>
     /// </summary>
     public string Value { get; }
 
-    private ContainerId(string value)
+    public ContainerId(string value)
     {
         Value = value;
     }

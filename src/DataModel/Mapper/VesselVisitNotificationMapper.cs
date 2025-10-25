@@ -302,6 +302,7 @@ public class VesselVisitNotificationMapper
     {
         var containerDtos = dto.CargoManifest.Containers;
         var containers = new List<Container>();
+
         foreach (var c in containerDtos)
         {
             try
@@ -314,25 +315,30 @@ public class VesselVisitNotificationMapper
                 }
 
                 var cargo = Cargo.Create(c.CargoTeu);
-                if (!Enum.TryParse<CargoType>(c.CargoType, true, out var cargoType))
-                    cargoType = CargoType.Regualar;
 
-                var description =
-                    new Description(string.IsNullOrWhiteSpace(c.Description) ? "No description" : c.Description);
+                // Cria o CargoType usando o Value Object
+                CargoType cargoType;
+                try
+                {
+                    cargoType = CargoType.FromString(c.CargoType);
+                }
+                catch
+                {
+                    cargoType = CargoType.FromEnum(CargoTypeEnum.Regular);
+                }
 
+                var description = new Description(string.IsNullOrWhiteSpace(c.Description) ? "No description" : c.Description);
                 var row = new Rows(c.Row > 0 ? c.Row : 1);
                 var bay = new Bays(c.Bay > 0 ? c.Bay : 1);
                 var tier = new Tiers(c.Tier > 0 ? c.Tier : 1);
                 var size = new Size(c.SizeTeu > 0 ? c.SizeTeu : 1);
 
-                var container = _containerFactory.NewContainer(containerId!, cargo, cargoType, description, row,
-                    bay, tier, size);
+                var container = _containerFactory.NewContainer(containerId!, cargo, cargoType, description, row, bay, tier, size);
                 containers.Add(container);
             }
             catch (Exception ex)
             {
-                Console.WriteLine(
-                    $"VesselVisitNotificationMapper.ToDomain: skipping invalid container: {ex.Message}");
+                Console.WriteLine($"VesselVisitNotificationMapper.ToDomain: skipping invalid container: {ex.Message}");
             }
         }
 
@@ -585,6 +591,7 @@ public class VesselVisitNotificationMapper
     private List<Container> ContainersDtoUpdateToDomain(VesselVisitNotificationDTO dto)
     {
         var containers = new List<Container>();
+
         foreach (var c in dto.CargoManifest.Containers)
         {
             try
@@ -597,24 +604,30 @@ public class VesselVisitNotificationMapper
                 }
 
                 var cargo = Cargo.Create(c.CargoTeu);
-                if (!Enum.TryParse<CargoType>(c.CargoType, true, out var cargoType))
-                    cargoType = CargoType.Regualar;
 
-                var description =
-                    new Description(string.IsNullOrWhiteSpace(c.Description) ? "No description" : c.Description);
+                // Cria o CargoType usando o Value Object
+                CargoType cargoType;
+                try
+                {
+                    cargoType = CargoType.FromString(c.CargoType);
+                }
+                catch
+                {
+                    cargoType = CargoType.FromEnum(CargoTypeEnum.Regular);
+                }
+
+                var description = new Description(string.IsNullOrWhiteSpace(c.Description) ? "No description" : c.Description);
                 var row = new Rows(c.Row > 0 ? c.Row : 1);
                 var bay = new Bays(c.Bay > 0 ? c.Bay : 1);
                 var tier = new Tiers(c.Tier > 0 ? c.Tier : 1);
                 var size = new Size(c.SizeTeu > 0 ? c.SizeTeu : 1);
 
-                var container = _containerFactory.NewContainer(containerId!, cargo, cargoType, description, row, bay,
-                    tier, size);
+                var container = _containerFactory.NewContainer(containerId!, cargo, cargoType, description, row, bay, tier, size);
                 containers.Add(container);
             }
             catch (Exception ex)
             {
-                Console.WriteLine(
-                    $"VesselVisitNotificationMapper.UpdateToDomain: skipping invalid container: {ex.Message}");
+                Console.WriteLine($"VesselVisitNotificationMapper.UpdateToDomain: skipping invalid container: {ex.Message}");
             }
         }
 

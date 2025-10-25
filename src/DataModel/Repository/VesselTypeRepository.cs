@@ -28,7 +28,7 @@ public class VesselTypeRepository : GenericRepository<VesselType>, IVesselTypeRe
     /// Retrieves all vessel types from the database.
     /// </summary>
     /// <returns>A collection of VesselType domain objects.</returns>
-    public async Task<IEnumerable<VesselType>> GetVesselTypesAsync()
+    public async Task<List<VesselType?>> GetVesselTypesAsync()
     {
         IEnumerable<VesselTypeModel?> vesselTypeModel = await _context.Set<VesselTypeModel>().ToListAsync();
         return _vesselTypeMapper.ToDomainList(vesselTypeModel);
