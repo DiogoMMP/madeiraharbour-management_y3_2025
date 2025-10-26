@@ -4,6 +4,7 @@ using Domain.Model.StorageArea.Entities;
 using Domain.Model.StorageArea.ValueObjects;
 using Domain.Model.Shared;
 using Domain.Repository;
+using Domain.Model.Container.Entities;
 
 namespace Application.Services;
 
@@ -87,8 +88,8 @@ public class StorageAreaService
 
         try
         {
-            // For now we create with empty container list; if container resolution is needed, the mapper/Service should be extended.
-            var domain = _storageAreaMapper.ToDomain(dto, new List<Domain.Model.Container.Entities.Container>());
+            // Create domain object from DTO. Pass empty container list because user may not associate containers during creation.
+            var domain = _storageAreaMapper.ToDomain(dto, new List<Container>());
             var created = await _storageAreaRepository.Register(domain);
             var createdDto = _storageAreaMapper.ToDto(created);
             return (true, createdDto, errorMessages);
@@ -126,9 +127,8 @@ public class StorageAreaService
             return false;
         }
 
-        // Map updated fields into domain
-        var containers = new List<Domain.Model.Container.Entities.Container>();
-        var updatedDomain = _storageAreaMapper.UpdateToDomain(existing, dto, containers);
+        // Map updated fields into domain. Pass empty container list; mapper will only update containers if any are provided.
+        var updatedDomain = _storageAreaMapper.UpdateToDomain(existing, dto, new List<Container>());
 
         var result = await _storageAreaRepository.Update(new StorageId(storageId), updatedDomain, errorMessages);
         return result != null;
@@ -183,6 +183,39 @@ public class StorageAreaService
         var updated = await _storageAreaRepository.Update(new StorageId(storageId), existing, errors);
         if (updated == null)
         {
+            return (false, errors);
+        }
+
+        return (true, errors);
+    }
+
+    /// <summary>
+    /// Add a single container (by container business id) to a storage area.
+    /// </summary>
+    public async Task<(bool IsSuccess, List<string> Errors)> AddContainer(string storageId, string containerId)
+    {
+        var errors = new List<string>();
+
+        try
+        {
+            var _ = StorageId.Create(storageId);
+        }
+        catch (ArgumentException ex)
+        {
+            errors.Add(ex.Message);
+            return (false, errors);
+        }
+
+        if (string.IsNullOrWhiteSpace(containerId))
+        {
+            errors.Add("Container id cannot be empty.");
+            return (false, errors);
+        }
+
+        var updated = await _storageAreaRepository.AddContainer(new StorageId(storageId), containerId, errors);
+        if (updated == null)
+        {
+            if (!errors.Any()) errors.Add("Failed to add container.");
             return (false, errors);
         }
 

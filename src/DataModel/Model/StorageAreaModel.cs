@@ -7,11 +7,11 @@ public class StorageAreaModel
     public long Id { get; set; }
     public string StorageId { get; set; } = null!;
         
-    public int Ocuppancy { get; set; } = 0!;
+    public int Ocuppancy { get; set; } = 0;
         
     public string StorageType { get; set; } = null!;
         
-    public int Capacity { get; set; } = 0!;
+    public int Capacity { get; set; } = 0;
         
     public string Location { get; set; } = null!;
         
@@ -20,6 +20,7 @@ public class StorageAreaModel
     public int Bays { get; set; }
         
     public int Tiers { get; set; }
+
     public List<ContainerModel> Containers { get; set; } = new List<ContainerModel>();
 
     // JSON-serialized distances map: dockName -> meters
@@ -32,11 +33,8 @@ public class StorageAreaModel
         Distances = string.Empty;
     }
 
-    // Removed public constructor that accepted domain objects because EF Core attempted to use it
-    // for materialization and failed to bind non-mapped domain parameters. Provide a factory
-    // method instead which mappers can call to create a model from a domain entity.
-
-    public static StorageAreaModel FromDomain(StorageArea storageArea, List<ContainerModel> containers)
+    // Factory method to create a data model from a domain entity.
+    public static StorageAreaModel FromDomain(StorageArea storageArea, List<ContainerModel>? containers)
     {
         var model = new StorageAreaModel();
 

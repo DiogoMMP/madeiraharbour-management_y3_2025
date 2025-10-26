@@ -14,4 +14,7 @@ public interface IStorageAreaRepository : IGenericRepository<StorageArea>
     Task<StorageArea?> Update(StorageId currentStorageId, StorageArea storageArea, List<string> errorMessages);
 
     Task<bool> StorageAreaExistsStorageId(StorageId id);
+
+    // Add a single container (by container business id) to the storage area. Returns the updated StorageArea or null and populates errors.
+    Task<StorageArea?> AddContainer(StorageId storageId, string containerId, List<string> errorMessages);
 }

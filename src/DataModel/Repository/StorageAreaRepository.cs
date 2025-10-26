@@ -1,4 +1,4 @@
-// ...existing code...
+// filepath: /Users/tiagosampaio/Documents/ISEP/3Ano/LAPR5/LEI-SEM5-PI-2025-26-3DI-01/src/DataModel/Repository/StorageAreaRepository.cs
 using DataModel.Mapper;
 using DataModel.Model;
 using Domain.Model.StorageArea.Entities;
@@ -119,9 +119,54 @@ public class StorageAreaRepository : GenericRepository<StorageArea>, IStorageAre
         return _storageAreaMapper.ToDomain(model);
     }
 
+    public async Task<StorageArea?> AddContainer(StorageId storageId, string containerId, List<string> errorMessages)
+    {
+        if (string.IsNullOrWhiteSpace(storageId.Value))
+        {
+            errorMessages.Add("Invalid storageId");
+            return null;
+        }
+
+        if (string.IsNullOrWhiteSpace(containerId))
+        {
+            errorMessages.Add("Invalid containerId");
+            return null;
+        }
+
+        var model = await _context.Set<StorageAreaModel>()
+            .Include(s => s.Containers)
+            .FirstOrDefaultAsync(s => s.StorageId == storageId.Value);
+
+        if (model == null)
+        {
+            errorMessages.Add("Not found");
+            return null;
+        }
+
+        // Try to find the container model in the DB
+        var containerModel = await _context.Set<ContainerModel>().FirstOrDefaultAsync(c => c.ContainerId == containerId);
+        if (containerModel == null)
+        {
+            errorMessages.Add("Container not found.");
+            return null;
+        }
+
+        // If already attached, no-op
+        if (model.Containers.Any(c => string.Equals(c.ContainerId, containerId, StringComparison.Ordinal)))
+        {
+            // return current mapped domain entity
+            return _storageAreaMapper.ToDomain(model);
+        }
+
+        model.Containers.Add(containerModel);
+        _context.Entry(model).State = EntityState.Modified;
+        await _context.SaveChangesAsync();
+
+        return _storageAreaMapper.ToDomain(model);
+    }
+
     public async Task<bool> StorageAreaExistsStorageId(StorageId id)
     {
         return await _context.Set<StorageAreaModel>().AnyAsync(e => e.StorageId == id.Value);
     }
 }
-

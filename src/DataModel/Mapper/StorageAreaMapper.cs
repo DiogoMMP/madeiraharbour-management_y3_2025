@@ -35,7 +35,7 @@ namespace DataModel.Mapper
             foreach (var containersModel in model.Containers)
             {
                 var container = _containerMapper.ToDomain(containersModel);
-                    containers.Add(container);
+                containers.Add(container);
             }
 
             var storageArea = _storageAreaFactory.NewStorageArea(
@@ -78,8 +78,8 @@ namespace DataModel.Mapper
 
             foreach (var storageAreaModel in storageAreaModels)
             {
-                StorageArea? storageArea = ToDomain(storageAreaModel);
-                if (storageArea != null) storageAreas.Add(storageArea);
+                StorageArea storageArea = ToDomain(storageAreaModel);
+                storageAreas.Add(storageArea);
             }
 
             return storageAreas;
@@ -217,19 +217,12 @@ namespace DataModel.Mapper
             storageArea.UpdateBays(new Bays(storageAreaDto.Bays));
             storageArea.UpdateTiers(new Tiers(storageAreaDto.Tiers));
            
-            var containerList = containers.ToList();
-            
-            storageArea.UpdateContainers(containerList);
+            var containerList = containers?.ToList() ?? new List<Container>();
 
-            // update distances from DTO if present
-            try
+            // Only update containers if the caller provided any; this prevents clearing existing containers when the user doesn't supply them.
+            if (containerList.Count > 0)
             {
-                if (storageAreaDto.Distances != null)
-                    storageArea.SetDistances(storageAreaDto.Distances);
-            }
-            catch
-            {
-                // validation errors will be surfaced later via repository/service when saving/updating
+                storageArea.UpdateContainers(containerList);
             }
 
             return storageArea;
@@ -253,17 +246,6 @@ namespace DataModel.Mapper
                 new Tiers(dto.Tiers),
                 containers 
             );
-
-            // apply distances from DTO if any
-            try
-            {
-                if (dto.Distances != null)
-                    storageArea.SetDistances(dto.Distances);
-            }
-            catch
-            {
-                // ignore here; service layer will validate and report errors
-            }
 
             return storageArea;
         }

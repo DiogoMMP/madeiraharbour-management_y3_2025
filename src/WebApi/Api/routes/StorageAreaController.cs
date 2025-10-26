@@ -39,8 +39,23 @@ public class StorageAreaController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<ActionResult<StorageAreaDto>> Create([FromBody] StorageAreaDto dto)
+    public async Task<ActionResult<StorageAreaDto>> Create([FromBody] StorageAreaCreateDto createDto)
     {
+        if (createDto == null) return BadRequest(new { Errors = new List<string> { "Request body is required." } });
+
+        // Map create DTO to the full DTO expected by the service, with an empty container list.
+        var dto = new StorageAreaDto(
+            createDto.StorageId,
+            createDto.Ocuppancy,
+            createDto.StorageType,
+            createDto.Capacity,
+            createDto.Location,
+            createDto.Rows,
+            createDto.Bays,
+            createDto.Tiers,
+            new List<string>()
+        );
+        
         var (isSuccess, created, errors) = await _service.Create(dto);
         if (!isSuccess) return BadRequest(new { Errors = errors });
         if (created == null) return StatusCode(500, new { Errors = new List<string> { "Failed to create storage area." } });
@@ -48,8 +63,23 @@ public class StorageAreaController : ControllerBase
     }
 
     [HttpPut("update/{storageId}")]
-    public async Task<ActionResult<StorageAreaDto>> Update([FromRoute] string storageId, [FromBody] StorageAreaDto dto)
+    public async Task<ActionResult<StorageAreaDto>> Update([FromRoute] string storageId, [FromBody] StorageAreaUpdateDto updateDto)
     {
+        if (updateDto == null) return BadRequest(new { Errors = new List<string> { "Request body is required." } });
+
+        // Map update DTO to service DTO but deliberately omit distances and containers.
+        var dto = new StorageAreaDto(
+            updateDto.StorageId,
+            updateDto.Ocuppancy,
+            updateDto.StorageType,
+            updateDto.Capacity,
+            updateDto.Location,
+            updateDto.Rows,
+            updateDto.Bays,
+            updateDto.Tiers,
+            new List<string>()
+        );
+
         var errors = new List<string>();
         var ok = await _service.Update(storageId, dto, errors);
         if (!ok)
@@ -76,6 +106,20 @@ public class StorageAreaController : ControllerBase
         }
 
         // Return the updated resource
+        var updated = await _service.GetByStorageId(storageId);
+        return Ok(updated);
+    }
+
+    [HttpPut("container/{storageId}/{containerId}")]
+    public async Task<ActionResult<StorageAreaDto>> AddContainer([FromRoute] string storageId, [FromRoute] string containerId)
+    {
+        var (isSuccess, errors) = await _service.AddContainer(storageId, containerId);
+        if (!isSuccess)
+        {
+            if (errors.Contains("Storage area not found.")) return NotFound(new { Errors = errors });
+            return BadRequest(new { Errors = errors });
+        }
+
         var updated = await _service.GetByStorageId(storageId);
         return Ok(updated);
     }
