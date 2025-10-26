@@ -142,6 +142,24 @@ builder.Services.AddScoped<VesselVisitNotificationMapper>();
 builder.Services.AddScoped<IVesselVisitNotificationRepository, VesselVisitNotificationRepository>();
 builder.Services.AddScoped<VesselVisitNotificationService>();
 
+// Staff services and repository (required by StaffController & integration tests)
+builder.Services.AddScoped<IStaffFactory, StaffFactory>();
+builder.Services.AddScoped<IStaffRepository, StaffRepository>();
+builder.Services.AddScoped<StaffMapper>();
+builder.Services.AddScoped<StaffService>();
+
+// PhysicalResource services and repository (required by PhysicalResourceController & tests)
+builder.Services.AddScoped<IPhysicalResourceFactory, PhysicalResourceFactory>();
+builder.Services.AddScoped<IPhysicalResourceRepository, PhysicalResourceRepository>();
+builder.Services.AddScoped<PhysicalResourceMapper>();
+builder.Services.AddScoped<PhysicalResourceService>();
+
+// StorageArea factory, repository and mapper (used by PhysicalResourceService)
+builder.Services.AddScoped<IStorageAreaFactory, StorageAreaFactory>();
+builder.Services.AddScoped<IStorageAreaRepository, StorageAreaRepository>();
+builder.Services.AddScoped<StorageAreaMapper>();
+builder.Services.AddScoped<StorageAreaService>();
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 

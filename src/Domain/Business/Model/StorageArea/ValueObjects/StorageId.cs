@@ -1,5 +1,4 @@
 ﻿using System.Text.RegularExpressions;
-using Domain.Model.Dock.ValueObjects;
 
 namespace Domain.Model.StorageArea.ValueObjects;
 
@@ -45,8 +44,11 @@ public class StorageId
     public override string ToString() => Value;
 
     /// <summary>
-    /// Checks equality between two DockId instances.
+    /// Checks equality between two StorageId instances.
     /// </summary>
-    public bool Equals(DockId? other) => other != null && Value == other.Value;
+    public bool Equals(StorageId? other) => other != null && Value == other.Value;
+    
+    public override bool Equals(object? obj) => obj is StorageId other && Equals(other);
+    public override int GetHashCode() => Value?.GetHashCode() ?? 0;
     
 }

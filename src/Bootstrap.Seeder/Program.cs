@@ -63,19 +63,135 @@ internal static class Program
 
         SeedDataDocks(ctx);
 
-        SeedDataVessel(ctx);
-
-        //SeedDataStorageAreas(ctx);
-
         SeedDataShippingAgents(ctx);
 
+        SeedDataVessel(ctx);
+
+        SeedDataStorageAreas(ctx);
+        
         SeedDataVesselVisitNotifications(ctx);
-
-        //SeedDataStaffMembers(ctx);
-
-        //SeedDataPhysicalResources(ctx);
-
+        
         SeedDataQualifications(ctx);
+
+        SeedDataPhysicalResources(ctx);
+        
+        SeedDataStaffMembers(ctx);
+        
+    }
+
+    private static void SeedDataPhysicalResources(DatabaseContext ctx)
+    {
+        if (ctx.PhysicalResources.Any())
+        {
+            Console.WriteLine("Physical resources already exist. Skipping physical resources seeding.");
+            return;
+        }
+
+        Console.WriteLine("\nSeeding Physical Resources...\n");
+
+        var docks = ctx.Docks.ToList();
+        var storageAreas = ctx.StorageAreas.ToList();
+        var qualifications = ctx.Qualifications.ToList();
+
+        var pr1 = new PhysicalResourceModel
+        {
+            PhysicalResourceId = "CR-001",
+            Description = "Ship-to-shore crane",
+            ResourceType = 1,
+            Status = 1,
+            SetupSeconds = 300,
+            CapacityKind = 1,
+            ContainersPerHour = 30.0,
+            AssignedDockName = docks.FirstOrDefault()?.DockName,
+            AssignedDockId = docks.FirstOrDefault()?.Id,
+            AssignedStorageAreaId = storageAreas.FirstOrDefault()?.Id,
+            Qualifications = qualifications.Take(1).ToList(),
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+
+        var pr2 = new PhysicalResourceModel
+        {
+            PhysicalResourceId = "TR-001",
+            Description = "Yard truck",
+            ResourceType = 2,
+            Status = 1,
+            SetupSeconds = 60,
+            CapacityKind = 2,
+            ContainersPerTrip = 2,
+            AverageSpeedKmph = 25.0,
+            AssignedDockName = docks.Count > 1 ? docks[1].DockName : docks.FirstOrDefault()?.DockName,
+            AssignedDockId = docks.Count > 1 ? docks[1].Id : docks.FirstOrDefault()?.Id,
+            AssignedStorageAreaId = storageAreas.Count > 1 ? storageAreas[1].Id : storageAreas.FirstOrDefault()?.Id,
+            Qualifications = qualifications.Skip(1).Take(1).ToList(),
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+
+        var pr3 = new PhysicalResourceModel
+        {
+            PhysicalResourceId = "GEN-001",
+            Description = "Generic support equipment",
+            ResourceType = 0,
+            Status = 0,
+            SetupSeconds = 0,
+            CapacityKind = 0,
+            GenericValue = 1,
+            Qualifications = new System.Collections.Generic.List<QualificationDataModel>(qualifications),
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+
+        ctx.PhysicalResources.AddRange(pr1, pr2, pr3);
+        ctx.SaveChanges();
+    }
+
+    private static void SeedDataStorageAreas(DatabaseContext ctx)
+    {
+        if (ctx.StorageAreas.Any())
+        {
+            Console.WriteLine("Storage areas already exist. Skipping storage areas seeding.");
+            return;
+        }
+
+        Console.WriteLine("\nSeeding Storage Areas...\n");
+
+        var storage1 = new StorageAreaModel
+        {
+            StorageId = "SA-001",
+            Ocuppancy = 0,
+            StorageType = "Yard",
+            Capacity = 200,
+            Location = "North Yard",
+            Rows = 10,
+            Bays = 5,
+            Tiers = 2,
+            Distances = System.Text.Json.JsonSerializer.Serialize(new System.Collections.Generic.Dictionary<string, int>
+            {
+                { "Dock 00001", 150 },
+                { "Dock 00002", 300 }
+            })
+        };
+
+        var storage2 = new StorageAreaModel
+        {
+            StorageId = "SA-002",
+            Ocuppancy = 0,
+            StorageType = "Warehouse",
+            Capacity = 100,
+            Location = "South Yard",
+            Rows = 5,
+            Bays = 4,
+            Tiers = 3,
+            Distances = System.Text.Json.JsonSerializer.Serialize(new System.Collections.Generic.Dictionary<string, int>
+            {
+                { "Dock 00001", 200 },
+                { "Dock 00003", 400 }
+            })
+        };
+
+        ctx.StorageAreas.AddRange(storage1, storage2);
+        ctx.SaveChanges();
     }
 
     /// <summary>
@@ -232,13 +348,6 @@ private static void SeedDataVessel(DatabaseContext ctx)
         return digits + check.ToString();
     }
 
-    /*
-    private static void SeedDataStorageAreas(DatabaseContext ctx)
-    {
-
-    }
-    */
-
     private static void SeedDataShippingAgents(DatabaseContext ctx)
     {
         if (!ctx.ShippingAgents.Any())
@@ -271,19 +380,68 @@ private static void SeedDataVessel(DatabaseContext ctx)
         }
     }
 
-    /*
     private static void SeedDataStaffMembers(DatabaseContext ctx)
     {
+        if (ctx.Staff.Any())
+        {
+            Console.WriteLine("Staff entries already exist. Skipping staff seeding.");
+            return;
+        }
 
+        Console.WriteLine("\nSeeding Staff Members...\n");
+
+        // Load available qualifications and physical resources (if any)
+        var qualifications = ctx.Qualifications.ToList();
+        var physicalResources = ctx.PhysicalResources.ToList();
+
+        var staffToAdd = new System.Collections.Generic.List<StaffModel>();
+
+        // Staff 1: has one qualification and assigned physical resource if available
+        var s1 = new StaffModel();
+        s1.StaffId = "238520536";
+        s1.Name = "John Smith";
+        s1.Email = "john.smith@example.com";
+        s1.PhoneNumber = "+351912345678";
+        s1.Status = "Available";
+        if (qualifications.Any())
+            s1.Qualifications.Add(qualifications.First());
+        if (physicalResources.Any())
+            s1.AssignedPhysicalResourceId = physicalResources.First().PhysicalResourceId;
+        staffToAdd.Add(s1);
+        Console.WriteLine("Created Staff STF001 John Smith.");
+
+        // Staff 2: two qualifications
+        var s2 = new StaffModel();
+        s2.StaffId = "233808299";
+        s2.Name = "Maria Garcia";
+        s2.Email = "maria.garcia@example.com";
+        s2.PhoneNumber = "+351934567890";
+        s2.Status = "Available";
+        if (qualifications.Count >= 2)
+        {
+            s2.Qualifications.Add(qualifications[0]);
+            s2.Qualifications.Add(qualifications[1]);
+        }
+        else if (qualifications.Any())
+        {
+            s2.Qualifications.Add(qualifications.First());
+        }
+        staffToAdd.Add(s2);
+        Console.WriteLine("Created Staff STF002 Maria Garcia.");
+
+        // Staff 3: no qualifications, set as Unavailable
+        var s3 = new StaffModel();
+        s3.StaffId = "217733530";
+        s3.Name = "Alex Johnson";
+        s3.Email = "alex.johnson@example.com";
+        s3.PhoneNumber = "+351911223344";
+        s3.Status = "Unavailable";
+        staffToAdd.Add(s3);
+        Console.WriteLine("Created Staff STF003 Alex Johnson.");
+
+        ctx.Staff.AddRange(staffToAdd);
+        ctx.SaveChanges();
     }
-    */
-
-    /*
-    private static void SeedDataPhysicalResources(DatabaseContext ctx)
-    {
-
-    }
-    */
 
     /// <summary>
     /// Seeds initial Qualification data into the database.
@@ -295,13 +453,13 @@ private static void SeedDataVessel(DatabaseContext ctx)
         {
             Console.WriteLine("\nSeeding Qualifications...\n");
 
-            var q1 = new QualificationDataModel { QualificationId = "Q-OP", QualificationName = "Operator" };
+            var q1 = new QualificationDataModel { QualificationId = "QP1", QualificationName = "Operator one" };
             Console.WriteLine("Created Qualification Operator.");
 
-            var q2 = new QualificationDataModel { QualificationId = "Q-ENG", QualificationName = "Engineer" };
+            var q2 = new QualificationDataModel { QualificationId = "QENG1", QualificationName = "Engineer one" };
             Console.WriteLine("Created Qualification Engineer.");
 
-            var q3 = new QualificationDataModel { QualificationId = "Q-MGR", QualificationName = "Manager" };
+            var q3 = new QualificationDataModel { QualificationId = "QMGR1", QualificationName = "Manager one" };
             Console.WriteLine("Created Qualification Manager.");
 
             ctx.Qualifications.AddRange(q1, q2, q3);
@@ -465,7 +623,7 @@ private static void SeedDataVessel(DatabaseContext ctx)
 
         var representative2 = (ShippingAgentRepresentativeModel?)Activator.CreateInstance(typeof(ShippingAgentRepresentativeModel), true);
         representative2!.ShippingAgentRepresentativeId = "REP002";
-        representative2.Name = "Agent Rep 2";
+        representative2.Name = "Agent Repr";
         representative2.ShippingAgent = shippingAgent2;
 
         var vessel2 = vessels.Count > 1 ? vessels[1] : vessel1;

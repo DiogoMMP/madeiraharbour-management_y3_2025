@@ -12,9 +12,9 @@ This user story belongs to **Sprint A** and establishes the foundation for futur
 | Activity | Status |
 |-----------|---------|
 | Analysis | ✅ Done |
-| Design | 🚧 Doing |
-| Implement | 📝 To Do |
-| Test | 📌 Backlog |
+| Design | ✅ Done |
+| Implement | ✅ Done |
+| Test | ✅ Done |
 
 ---
 
@@ -44,6 +44,8 @@ Depends on:
 ---
 
 ## 3. Analysis
+
+![Domain Model Task](../../global_artifacts/analysis/images/1.3_physical_resource.svg "Domain Model - Task")
 
 The **management of physical resources** is a core component of port operations. This user story defines the system’s ability to record, maintain, and monitor the availability and attributes of key equipment used in daily operations, such as **STS cranes**, **yard cranes**, and **trucks**.
 
@@ -76,7 +78,7 @@ If validation succeeds, the system stores or updates the resource record in the 
 
 This process guarantees that all port resources are consistently defined and traceable, improving planning reliability and operational efficiency.
 
-![Level 1 – Process View US2.2.12](images/level1_process_view_us2.2.12.svg)
+![Level 1](../../SPRINT_A/US2.2.12/images/level1_process_view_us2.2.12.svg "Level 1 - System Context Diagram")
 
 ---
 
@@ -92,7 +94,7 @@ This level expands on the previous overview by detailing how the **Logistics Ope
 
 This interaction ensures that the management of physical resources is straightforward and that all data changes flow reliably between UI and backend services.
 
-![Level 2 – Process View US2.2.12](images/level2_process_view_us2.2.12.svg)
+![Level 2](../../SPRINT_A/US2.2.12/images/level2_process_view_us2.2.12.svg "Level 2 - Container Diagram")
 
 ---
 
@@ -112,7 +114,7 @@ This level illustrates how the **backend components** collaborate internally to 
 
 This architecture ensures a clean separation of responsibilities, supporting maintainability and testability of resource-management operations.
 
-![Level 3 – Process View US2.2.12](images/level3_process_view_us2.2.12.svg)
+![Level 3](../../SPRINT_A/US2.2.12/images/level3_process_view_us2.2.12.svg "Level 3 - Component Diagram")
 
 ---
 
@@ -136,36 +138,30 @@ This level dives into the **internal logic and data transformations** that occur
 
 This process ensures that data integrity, validation, and persistence are consistently enforced throughout the physical-resource management cycle, maintaining a clean flow between DTOs, domain entities, data models, and persistence layers.
 
-![Level 4 – Process View US2.2.12](images/level4_process_view_us2.2.12.svg)
+![Level 4](../../SPRINT_A/US2.2.12/images/level4_process_view_us2.2.12.svg "Level 4 - Implementation Diagram")
+
 
 ---
 
 ## 5. Implementation
 
 Implementation should include:
-- `PhysicalResource` entity with value objects such as `ResourceCode`, `Capacity`, and `SetupTime`.  
+- `PhysicalResource` entity with value objects such as `PhysicalResourceId`, `Capacity`, and `SetupTime`.  
 - Repository and service layers enforcing business rules (e.g., no duplicate codes, valid status transitions).  
 - DTOs and REST controllers exposing the required API endpoints.  
 - Unit tests for CRUD operations and filtering capabilities.
-
-**Example commits:**
-- Added `PhysicalResource` domain entity and repository.  
-- Implemented CRUD endpoints for resources.  
-- Added search and filter functionality.  
-- Added logical deactivation logic and audit logging.
 
 ---
 
 ## 6. Integration/Demonstration
 
 **Integration points:**
-- With **Operating Staff Management (US 2.2.13)** to ensure qualification alignment.  
-- With **Scheduling Algorithms** to use resource capacity and availability data.  
-- With **Operational Areas** to map each resource to a valid dock or yard.
+- With **Storage Areas** to map each resource to a valid dock or yard.
+- With **Qualifications** to ensure the resource is can only be used  by someone with specific qualifications.
 
 **Demonstration steps:**
 1. Log in as a Logistics Operator.  
-2. Create a new resource (e.g., Truck #T012).  
+2. Create a new resource (e.g., Truck #TR-012).  
 3. Assign it to Yard B and define its capacity.  
 4. Deactivate it for maintenance, then reactivate it.  
 5. Search resources filtered by type or status.  
@@ -175,9 +171,4 @@ Implementation should include:
 ## 7. Observations
 
 This user story establishes a **foundation for intelligent scheduling** by ensuring all resources are properly registered and available in the system.  
-Data integrity and traceability are guaranteed through **logical deactivation** and **audit trails**, preventing data loss.  
-
-**Possible extensions:**
-- Support for **maintenance history tracking**.  
-- Visualization of resources on a **3D map** of the port.  
-- Integration with **IoT sensors** for automatic status updates (e.g., in use, idle, or maintenance).  
+Data integrity and traceability are guaranteed through **logical deactivation** and **audit trails**, preventing data loss.

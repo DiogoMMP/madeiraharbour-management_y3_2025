@@ -1,0 +1,60 @@
+@startuml
+set separator none
+
+participant "Backend Api" as BackendApi <<component>> <<container (C4)>>
+participant "Controller" as Controller <<component>> <<Routing>> <<controller>>
+participant "Service" as Service <<component>> <<service>>
+participant "Repository" as Repository <<component>> <<repository>>
+database "Database" as DB <<component>> <<persistence>>
+
+
+
+ -> BackendApi: 1. Requests the creation/update of a new VVN
+
+activate BackendApi
+BackendApi -> Controller: 2. Get request to obtain the VVN
+activate Controller 
+Controller -> Controller: 3. Route the request to the appropriate service
+activate Controller
+Controller -> Service: 4. Asks to Get the VVN data
+activate Service
+Service -> Repository: 5. Sends the request to the repository
+activate Repository
+Repository -> DB: 6. Obtains the VVN data
+activate DB
+DB -> Repository: 7. Returns confirmation/data
+deactivate DB
+Repository -> Service: 8. Returns result to service
+deactivate Repository
+Service -> Controller: 9. Returns VVN data
+deactivate Service
+Controller -> BackendApi: 10. Returns VVN
+deactivate Controller
+deactivate Controller
+ <- BackendApi: 11. Returns VVN
+deactivate BackendApi
+
+-> BackendApi: 1. Sends the VVN data
+
+activate BackendApi
+BackendApi -> Controller: 2. Post/Put request with VVN data
+activate Controller 
+Controller -> Controller: 3. Route the request to the appropriate service
+activate Controller
+Controller -> Service: 4. Asks to create/update the VVN
+activate Service
+Service -> Repository: 5. Sends the request to the repository
+activate Repository
+Repository -> DB: 6. Persists/Updates VVN data
+activate DB
+DB -> Repository: 7. Returns confirmation/VVN data
+deactivate DB
+Repository -> Service: 8. Returns result to service
+deactivate Repository
+Service -> Controller: 9. Returns VVN result
+deactivate Service
+Controller -> BackendApi: 10. Sends confirmation of VVN creation/update
+deactivate Controller
+deactivate Controller
+    <- BackendApi: 11. Confirms the VVN creation/update
+@enduml

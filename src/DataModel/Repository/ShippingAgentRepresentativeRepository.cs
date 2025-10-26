@@ -33,7 +33,10 @@ public class ShippingAgentRepresentativeRepository : GenericRepository<ShippingA
     /// <returns>A collection of <see cref="ShippingAgentRepresentative"/> entities.</returns>
     public async Task<IEnumerable<ShippingAgentRepresentative>> GetRepresentativesAsync()
     {
-        var representativesDataModel = await _context.Set<ShippingAgentRepresentativeModel>().ToListAsync();
+        var representativesDataModel = await _context.Set<ShippingAgentRepresentativeModel>()
+            .Include(r => r.ShippingAgent)
+            .ToListAsync();
+
         return _mapper.ToDomain(representativesDataModel);
     }
 
@@ -45,6 +48,7 @@ public class ShippingAgentRepresentativeRepository : GenericRepository<ShippingA
     public async Task<ShippingAgentRepresentative?> GetRepresentativeByIdAsync(string representativeId)
     {
         var representativeDataModel = await _context.Set<ShippingAgentRepresentativeModel>()
+            .Include(r => r.ShippingAgent)
             .FirstOrDefaultAsync(o => o.ShippingAgentRepresentativeId == representativeId);
 
         if (representativeDataModel == null)
