@@ -196,8 +196,7 @@ public class DatabaseContext : DbContext
             b.HasKey(e => e.Id);
             b.Property(e => e.Id).ValueGeneratedOnAdd();
             b.ToTable("Vessel");
-
-
+            
             b.HasOne(v => v.VesselType)
                 .WithMany()
                 .HasForeignKey(v => v.VesselTypeId)
@@ -210,11 +209,13 @@ public class DatabaseContext : DbContext
             
             b.HasOne(v => v.ShippingAgent)
                 .WithMany()
-                .HasForeignKey(v => v.OwnerId
-                
-                
-                )
+                // Explicitly map the FK property and name the constraint to keep SQL stable across providers
+                .HasForeignKey(v => v.OwnerId)
+                .HasConstraintName("FK_Vessel_ShippingAgent_OwnerId")
                 .IsRequired();
+
+            // Map the CLR property to the actual DB column name (use lower-case to match PostgreSQL default)
+            b.Property(v => v.OwnerId).HasColumnName("ownerid");
         });
     }
 
