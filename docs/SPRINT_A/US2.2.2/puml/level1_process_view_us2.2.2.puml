@@ -15,7 +15,7 @@ actor "Port Authority Officer" as Officer
 participant "<<system (C4)>>\nSystem APRAM" as System
 
 activate Officer
-Officer -> System : 1. Requests if it is to regist/update of a vessel type
+Officer -> System : 1. Requests if it is to regist/update of a vessel 
 
 activate System
 System --> Officer : 2. Asks if it is to regist or update a vessel
@@ -24,7 +24,7 @@ deactivate System
 Officer -> System : 3. Selects to regist or to update
 activate System
 
-alt Update Vessel Type
+alt Update Vessel
 
 System --> Officer : 4.Asks for vessel imo
 deactivate System

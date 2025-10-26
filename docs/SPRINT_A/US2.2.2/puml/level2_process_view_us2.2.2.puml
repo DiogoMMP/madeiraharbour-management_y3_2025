@@ -16,7 +16,7 @@ participant "Visualization (UI)" as UI <<component>> <<container (C4)>>
 participant "Backend" as Backend <<component>> <<container (C4)>>
 
 activate Officer
-Officer -> UI: 1. Requests if it is to regist/update of a vessel type
+Officer -> UI: 1. Requests if it is to regist/update of a vessel 
 
 activate UI
 UI --> Officer: 2. Asks if it is to regist or update a vessel
@@ -37,10 +37,7 @@ Backend -> UI: vessel
 deactivate Backend
 
 end
-UI -> Backend: 5.1 Get Áll Vessel Types
-activate Backend
-Backend -> UI: vessel
-deactivate Backend
+
 
 UI --> Officer : 6. Displays the vessel register/update form
 deactivate UI
