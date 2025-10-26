@@ -67,7 +67,7 @@ internal static class Program
 
         //SeedDataStorageAreas(ctx);
 
-        //SeedDataShippingAgent(ctx);
+        SeedDataShippingAgents(ctx);
 
         SeedDataVesselVisitNotifications(ctx);
 
@@ -149,61 +149,67 @@ internal static class Program
         }
     }
 
-    /// <summary>
-    /// Seeds initial Vessel data into the database.
-    /// </summary>
-    /// <param name="ctx">The database context.</param>
-    private static void SeedDataVessel(DatabaseContext ctx)
+/// <summary>
+/// Seeds initial Vessel data into the database, ensuring ShippingAgent is assigned.
+/// </summary>
+/// <param name="ctx">The database context.</param>
+private static void SeedDataVessel(DatabaseContext ctx)
+{
+    if (!ctx.Vessels.Any())
     {
-        if (!ctx.Vessels.Any())
+        Console.WriteLine("\nSeeding Vessels...\n");
+
+        var vesselTypes = ctx.VesselTypes.ToList();
+        var docks = ctx.Docks.ToList();
+        var agents = ctx.ShippingAgents.ToList();
+
+        if (!vesselTypes.Any() || !docks.Any() || !agents.Any())
         {
-            Console.WriteLine("\nSeeding Vessels...\n");
-
-            // ensure we have vessel types and docks
-            var vesselTypes = ctx.VesselTypes.ToList();
-            var docks = ctx.Docks.ToList();
-
-            if (!vesselTypes.Any() || !docks.Any())
-            {
-                Console.WriteLine("Cannot seed vessels: missing VesselTypes or Docks.");
-                return;
-            }
-
-            // create up to 3 sample vessels, associating with existing types/docks
-            var v1 = new VesselModel
-            {
-                IMO = GenerateImo(123456),
-                VesselName = "Alpha Seeder",
-                Size = 1200,
-                VesselTypeId = vesselTypes[0].Id,
-                DockId = docks[0].Id
-            };
-            Console.WriteLine("Created Vessel Alpha Seeder.");
-
-            var v2 = new VesselModel
-            {
-                IMO = GenerateImo(234567),
-                VesselName = "Beta Seeder",
-                Size = 3000,
-                VesselTypeId = vesselTypes.Count > 1 ? vesselTypes[1].Id : vesselTypes[0].Id,
-                DockId = docks[0].Id
-            };
-            Console.WriteLine("Created Vessel Beta Seeder.");
-
-            var v3 = new VesselModel
-            {
-                IMO = GenerateImo(345678),
-                VesselName = "Gamma Seeder",
-                Size = 8000,
-                VesselTypeId = vesselTypes.Count > 2 ? vesselTypes[2].Id : vesselTypes[0].Id,
-                DockId = docks.Count > 1 ? docks[1].Id : docks[0].Id
-            };
-            Console.WriteLine("Created Vessel Gamma Seeder.");
-
-            ctx.Vessels.AddRange(v1, v2, v3);
-            ctx.SaveChanges();
+            Console.WriteLine("Cannot seed vessels: missing VesselTypes, Docks or ShippingAgents.");
+            return;
         }
+
+        var v1 = new VesselModel
+        {
+            IMO = GenerateImo(123456),
+            VesselName = "Alpha Seeder",
+            Size = 1200,
+            VesselTypeId = vesselTypes[0].Id,
+            DockId = docks[0].Id,
+            ShippingAgent = agents[0],
+            OwnerId = agents[0].Id
+        };
+        Console.WriteLine("Created Vessel Alpha Seeder.");
+
+        var v2 = new VesselModel
+        {
+            IMO = GenerateImo(234567),
+            VesselName = "Beta Seeder",
+            Size = 3000,
+            VesselTypeId = vesselTypes.Count > 1 ? vesselTypes[1].Id : vesselTypes[0].Id,
+            DockId = docks[0].Id,
+            ShippingAgent = agents[1],
+            OwnerId = agents[1].Id
+        };
+        Console.WriteLine("Created Vessel Beta Seeder.");
+
+        var v3 = new VesselModel
+        {
+            IMO = GenerateImo(345678),
+            VesselName = "Gamma Seeder",
+            Size = 8000,
+            VesselTypeId = vesselTypes.Count > 2 ? vesselTypes[2].Id : vesselTypes[0].Id,
+            DockId = docks.Count > 1 ? docks[1].Id : docks[0].Id,
+            ShippingAgent = agents[2],
+            OwnerId = agents[2].Id
+        };
+        Console.WriteLine("Created Vessel Gamma Seeder.");
+
+        ctx.Vessels.AddRange(v1, v2, v3);
+        ctx.SaveChanges();
     }
+}
+
 
     /// <summary>
     /// Generates a valid IMO number from a 6-digit input.
@@ -233,12 +239,37 @@ internal static class Program
     }
     */
 
-    /*
-    private static void SeedDataShippingAgent(DatabaseContext ctx)
+    private static void SeedDataShippingAgents(DatabaseContext ctx)
     {
+        if (!ctx.ShippingAgents.Any())
+        {
+            Console.WriteLine("\nSeeding Shipping Agents...\n");
 
+            var agent1 = new ShippingAgentModel
+            {
+                ShippingAgentId = "SA001",
+                Name = "Default Agent"
+            };
+            Console.WriteLine("Created Shipping Agent: Default Agent");
+
+            var agent2 = new ShippingAgentModel
+            {
+                ShippingAgentId = "SA002",
+                Name = "Another Agent"
+            };
+            Console.WriteLine("Created Shipping Agent: Another Agent");
+
+            var agent3 = new ShippingAgentModel
+            {
+                ShippingAgentId = "SA003",
+                Name = "Third Agent"
+            };
+            Console.WriteLine("Created Shipping Agent: Third Agent");
+
+            ctx.ShippingAgents.AddRange(agent1, agent2, agent3);
+            ctx.SaveChanges();
+        }
     }
-    */
 
     /*
     private static void SeedDataStaffMembers(DatabaseContext ctx)

@@ -1,4 +1,6 @@
-﻿namespace DataModel.Model;
+﻿using System.Security.Cryptography;
+
+namespace DataModel.Model;
 
 using Domain.Model.ShippingAgent.Entities;
 
@@ -26,7 +28,7 @@ public class ShippingAgentModel
     /// <summary>
     /// Protected parameterless constructor for ORM.
     /// </summary>
-    protected ShippingAgentModel() { }
+    public ShippingAgentModel() { }
 
     /// <summary>
     /// Constructor to create a ShippingAgentModel from a ShippingAgent domain entity.

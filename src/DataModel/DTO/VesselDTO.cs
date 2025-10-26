@@ -33,6 +33,8 @@ public class VesselDto
     /// Identifier of the dock where the vessel is located.
     /// </summary>
     public string DockId { get; set; }  = null!;
+    
+    public string ShippingAgentId { get; set; } = null!;
 
     /// <summary>
     /// Constructor to initialize all properties of the VesselDto.
@@ -42,12 +44,14 @@ public class VesselDto
     /// <param name="size">The size of the vessel.</param>
     /// <param name="vesselTypeName">The name of the vessel type.</param>
     /// <param name="dockId">The ID of the dock.</param>
-    public VesselDto(string imo, string vesselName, int size, string vesselTypeName, string dockId)
+    /// <param name="shippingAgentId"></param>
+    public VesselDto(string imo, string vesselName, int size, string vesselTypeName, string dockId, string shippingAgentId)
     {
         IMO = imo;
         VesselName = vesselName;
         Size = size;
         VesselTypeName = vesselTypeName;
         DockId = dockId;
+        ShippingAgentId = shippingAgentId;
     }
 }

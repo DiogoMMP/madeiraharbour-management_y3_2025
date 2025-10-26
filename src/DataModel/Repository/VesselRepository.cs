@@ -1,5 +1,6 @@
 ﻿using Domain.Model.Dock.Entities;
 using Domain.Model.Dock.ValueObjects;
+using Domain.Model.ShippingAgent.ValueObjects;
 using Domain.Model.Vessel.ValueObjects;
 using Domain.Model.VesselType.Entities;
 using Domain.Model.VesselType.ValueObjects;
@@ -47,6 +48,7 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
             var vesselModel = await _context.Set<VesselModel>()
                 .Include(v => v.VesselType)
                 .Include(v => v.Dock)
+                .Include(v => v.ShippingAgent)
                 .ToListAsync();
             if (vesselModel.Count == 0)
             {
@@ -70,6 +72,7 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
             VesselModel? vesselModel = await _context.Set<VesselModel>()
                 .Include(v => v.VesselType)
                 .Include(v => v.Dock)
+                .Include(v => v.ShippingAgent)
                 .FirstOrDefaultAsync(c => c.IMO == imo.Value);
             if (vesselModel == null)
                 return null;
@@ -88,6 +91,7 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
             VesselModel? vesselModel = await _context.Set<VesselModel>()
                 .Include(v => v.VesselType)
                 .Include(v => v.Dock)
+                .Include(v => v.ShippingAgent)
                 .FirstOrDefaultAsync(c => c.VesselName == vesselName.Value);
             if (vesselModel == null)
                 return null;
@@ -99,14 +103,15 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
     /// </summary>
     /// <param name="vesselOperator">The operator of the vessel.</param>
     /// <returns>The corresponding Vessel if found; otherwise null.</returns>
-    public async Task<Vessel?> QueriesVesselByOp(string vesselOperator)
+    public async Task<Vessel?> QueriesVesselByOp(ShippingAgentId vesselOperator)
     {
         try
         {
             VesselModel? vesselModel = await _context.Set<VesselModel>()
                 .Include(v => v.VesselType)
                 .Include(v => v.Dock)
-                .FirstOrDefaultAsync(c => c.IMO == vesselOperator);
+                .Include(v => v.ShippingAgent)
+                .FirstOrDefaultAsync(c => c.ShippingAgent.ShippingAgentId == vesselOperator.Value);
             return vesselModel == null ? null : _vesselMapper.ToDomain(vesselModel);
         }
         catch
@@ -130,6 +135,7 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
         // Query the Vessels table including the VesselType navigation property
         var vessels = await _context.Set<VesselModel>()
             .Include(v => v.VesselType)
+            .Include(v => v.ShippingAgent)
             .Include(v => v.Dock)
             .Where(v => v.VesselType.VesselTypeName == vesselTypeName.Value)
             .ToListAsync();  // Execute the query
@@ -167,7 +173,7 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
     /// Updates an existing vessel in the database.
     /// </summary>
     /// <param name="vessel">The vessel domain object with updated data.</param>
-    /// <param name="existing">The existing vessel to update.</param>
+    /// <param name="imo">The existing vessel to update.</param>
     /// <param name="errorMessages">List to collect error messages during update.</param>
     /// <returns>The updated Vessel if successful; otherwise null.</returns>
     public async Task<Vessel?> UpdateVessel(Vessel vessel, IMO imo, List<string> errorMessages)
@@ -175,6 +181,7 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
         VesselModel vesselModel = _vesselMapper.ToDataModel(vessel);
         VesselModel? existingVesselModel = await _context.Set<VesselModel>()
             .Include(v => v.VesselType)
+            .Include(v => v.ShippingAgent)
             .Include(v => v.Dock)
             .FirstOrDefaultAsync(c => c.IMO == imo.Value);
         
@@ -183,11 +190,14 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
         
         _vesselMapper.UpdateDataModel(existingVesselModel, vesselModel);
         
-        var trackedVesselType = await ResolveTrackedVesselTypeAsync(existingVesselModel.VesselType);
+        var trackedVesselType = await ResolveTrackedVesselTypeAsync(vesselModel.VesselType);
         existingVesselModel.VesselType = trackedVesselType;
         
-        var trackedDock = await ResolveTrackedDockAsync(existingVesselModel.Dock);
+        var trackedDock = await ResolveTrackedDockAsync(vesselModel.Dock);
         existingVesselModel.Dock = trackedDock;
+        
+        var trackedShippingAgent = await ResolveTrackedShippingAgentAsync(vesselModel.ShippingAgent);
+        existingVesselModel.ShippingAgent = trackedShippingAgent;
         
         _context.Entry(existingVesselModel).State = EntityState.Modified;
         await _context.SaveChangesAsync();
@@ -243,4 +253,35 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
 
         return newModel;
     }
+    
+    private async Task<ShippingAgentModel> ResolveTrackedShippingAgentAsync(ShippingAgentModel incoming)
+    {
+        if (incoming == null) throw new ArgumentNullException(nameof(incoming));
+
+        // Normalize the ID
+        var idNormalized = incoming.ShippingAgentId.Trim();
+        if (string.IsNullOrEmpty(idNormalized))
+            throw new ArgumentException("ShippingAgentId cannot be null or empty", nameof(incoming));
+
+        var lowerId = idNormalized.ToLowerInvariant();
+
+        // Try to find existing ShippingAgent in the database
+        var existing = await _context.Set<ShippingAgentModel>()
+            .FirstOrDefaultAsync(sa => sa.ShippingAgentId.ToLower() == lowerId);
+
+        if (existing != null)
+            return existing;
+
+        // If not found, create new and attach to context
+        var newModel = new ShippingAgentModel
+        {
+            ShippingAgentId = idNormalized,
+            Name = incoming.Name // keep the provided name
+        };
+
+        _context.Set<ShippingAgentModel>().Add(newModel);
+
+        return newModel;
+    }
+
 }
