@@ -174,7 +174,7 @@ public class DockService
         // VesselType validation: must have at least one valid vessel type
         var allVesselTypes = await _vesselTypeRepository.GetVesselTypesAsync();
         var selectedVesselTypes = allVesselTypes
-            .Where(vt => dockDto.VesselTypes.Contains(vt.GetVesselTypeName().Value))
+            .Where(vt => vt != null && dockDto.VesselTypes.Contains(vt.GetVesselTypeName().Value))
             .ToList();
         if (selectedVesselTypes.Count == 0)
         {
@@ -257,11 +257,11 @@ public class DockService
             errorMessages.Add($"At least one valid Vessel Type must be selected for the dock.");
             return false;
         }
-        
+
         Dock updatedDomain = _dockMapper.UpdateToDomain(existing, dockDto, selectedVesselTypes);
-        
+
         await _dockRepository.Update(DockId.Create(dockId), updatedDomain, errorMessages);
-        
+
         return true;
     }
 

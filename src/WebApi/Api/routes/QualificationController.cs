@@ -96,7 +96,6 @@ namespace Api.routes
 
             if (createdQualification == null)
                 return StatusCode(500, new { Errors = new List<string> { "Failed to create qualification." } });
-            // DTO doesn't expose internal DB Id. Use business QualificationId to build the location.
             return CreatedAtAction(nameof(GetByQualificationId), new { qualificationId = createdQualification.QualificationId }, createdQualification);
         }
 
@@ -115,9 +114,6 @@ namespace Api.routes
         [HttpPut("update/{qualificationId}")]
         public async Task<ActionResult<QualificationDto>> Update([FromRoute] string qualificationId, [FromBody] QualificationDto qualificationDTO)
         {
-            // The URL qualificationId is the current identifier for the resource to update.
-            // The body (qualificationDTO) should contain the new values (QualificationName and/or QualificationId).
-
             var errorMessages = new List<string>();
             bool isSuccess = await _qualificationService.Update(qualificationId, qualificationDTO, errorMessages);
 
@@ -127,9 +123,6 @@ namespace Api.routes
                     return NotFound(new { Errors = errorMessages });
                 return BadRequest(new { Errors = errorMessages });
             }
-
-            // Determine which id to use to fetch the updated resource: if the client changed the business id
-            // return the resource using the new id in the body; otherwise use the original id.
             var idToFetch = !string.IsNullOrWhiteSpace(qualificationDTO.QualificationId) ? qualificationDTO.QualificationId : qualificationId;
 
             var updatedQualification = await _qualificationService.GetByQualificationId(idToFetch);

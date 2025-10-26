@@ -31,6 +31,7 @@ namespace Api.routes
         public async Task<ActionResult<IEnumerable<VesselDto>>> GetAll()
         {
             var vessels = await _vesselService.GetAllVtAsync();
+            if (vessels == null) return NotFound();
             return Ok(vessels);
         }
 
@@ -39,7 +40,7 @@ namespace Api.routes
         /// </summary>
         /// <param name="vesselImo">The IMO number of the vessel.</param>
         /// <returns>The VesselDto if found; otherwise NotFound.</returns>
-        [HttpGet("Get Vessel By IMO Number/{vesselImo}")]
+        [HttpGet("{vesselImo}")]
         public async Task<ActionResult<VesselDto>> GetVesselByImo([FromRoute] string vesselImo)
         {
             var vessel = await _vesselService.GetVesselByImoAsync(vesselImo);

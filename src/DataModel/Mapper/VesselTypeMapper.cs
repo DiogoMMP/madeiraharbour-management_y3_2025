@@ -31,8 +31,9 @@ namespace DataModel.Mapper
         /// </summary>
         /// <param name="vesselTypeModel">The VesselTypeModel to convert.</param>
         /// <returns>The corresponding VesselType domain entity, or null if the data is invalid.</returns>
-        public VesselType ToDomain(VesselTypeModel vesselTypeModel)
+        public VesselType? ToDomain(VesselTypeModel? vesselTypeModel)
         {
+            if (vesselTypeModel == null) return null;
                 VesselTypeName vesselTypeName = new VesselTypeName(vesselTypeModel.VesselTypeName);
                 Description description = new Description(vesselTypeModel.Description);
                 Capacity capacity = new Capacity(vesselTypeModel.Capacity);
@@ -87,15 +88,15 @@ namespace DataModel.Mapper
         /// </summary>
         /// <param name="vesselTypeModels">The collection of VesselTypeModels.</param>
         /// <returns>A list of VesselType domain entities.</returns>
-        public List<VesselType> ToDomainList(IEnumerable<VesselTypeModel?> vesselTypeModels)
+        public List<VesselType?> ToDomainList(IEnumerable<VesselTypeModel?> vesselTypeModels)
         {
             if (vesselTypeModels == null)
                 throw new ArgumentNullException(nameof(vesselTypeModels));
 
             return vesselTypeModels
-                .Select(vm => ToDomain(vm!))
+                .Select(vm => ToDomain(vm))
                 .Where(v => v is not null)
-                .ToList()!;
+                .ToList();
         }
 
         /// <summary>
@@ -139,7 +140,7 @@ namespace DataModel.Mapper
         /// </summary>
         /// <param name="vesselType">The domain entity.</param>
         /// <returns>The corresponding VesselTypeDTO.</returns>
-        public VesselTypeDTO ToDto(VesselType vesselType)
+        public VesselTypeDTO ToDto(VesselType? vesselType)
         {
             if (vesselType == null) throw new ArgumentNullException(nameof(vesselType));
 
@@ -163,7 +164,7 @@ namespace DataModel.Mapper
             if (vesselTypes == null)
                 throw new ArgumentNullException(nameof(vesselTypes));
 
-            return vesselTypes.Select(v => ToDto(v!)).ToList();
+            return vesselTypes.Select(v => ToDto(v)).ToList();
         }
 
         /// <summary>

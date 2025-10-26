@@ -1,6 +1,3 @@
-using System;
-using System.Linq;
-
 namespace Domain.Model.Shared;
 
 /// <summary>
@@ -28,7 +25,7 @@ public class Name
         }
         catch (ArgumentException ex)
         {
-            Console.WriteLine($"Invalid Name: {ex.Message}"); ;
+            Console.WriteLine($"Invalid Name: {ex.Message}"); 
         }
     }
 
@@ -44,26 +41,6 @@ public class Name
     /// true if contains digits, false otherwise
     /// </returns> 
     public bool ContainsDigits(string s) => !string.IsNullOrEmpty(s) && s.Any(char.IsDigit);
-
-    /// <summary>
-    /// Updates the value of the Name object with validation.
-    /// </summary>
-    /// <param name="newValue">
-    /// the new string value to set
-    /// </param> 
-    public void Update(string newValue)
-    {
-        try
-        {
-            IsValid(newValue);
-            Value = newValue;
-        }
-        catch (ArgumentException ex)
-        {
-            Console.WriteLine($"Invalid Name: {ex.Message}");
-            throw;
-        }
-    }
 
     /// <summary>
     /// Validates a candidate string for the Name object.
@@ -85,6 +62,16 @@ public class Name
             throw new ArgumentException("Name cannot contain digits.", nameof(candidate));
 
         return true;
+    }
+
+    /// <summary>
+    /// Updates the current Name value after validating the provided string.
+    /// </summary>
+    /// <param name="newValue">The new name to set.</param>
+    public void Update(string newValue)
+    {
+        IsValid(newValue);
+        Value = newValue;
     }
 
     /// <summary>

@@ -70,15 +70,33 @@ public class DockRepository : GenericRepository<Dock>, IDockRepository
     }
 
     /// <summary>
+    /// Retrieves a dock by its internal numeric persistence id (DB PK).
+    /// </summary>
+    /// <param name="id">The numeric DB id.</param>
+    public async Task<Dock?> GetDockByInternalIdAsync(long id)
+    {
+        var dockDataModel = await _context.Set<DockDataModel>()
+            .Include(d => d.VesselTypes)
+            .FirstOrDefaultAsync(d => d.Id == id);
+
+        if (dockDataModel == null) return null;
+        return _dockMapper.ToDomain(dockDataModel);
+    }
+
+    /// <summary>
     /// Retrieves a dock by its name.
+    /// Case-insensitive lookup to be robust against client casing differences.
     /// </summary>
     /// <param name="name">The name of the dock.</param>
     /// <returns>The <see cref="Dock"/> entity if found; otherwise, null.</returns>
     public async Task<Dock?> GetDockByNameAsync(DockName name)
     {
+        if (name == null) return null;
+        var lookup = name.Value.Trim().ToLowerInvariant();
+
         var dockDataModel = await _context.Set<DockDataModel>()
             .Include(d => d.VesselTypes)
-            .FirstOrDefaultAsync(d => d.DockName == name.Value);
+            .FirstOrDefaultAsync(d => d.DockName != null && d.DockName.ToLower() == lookup);
 
         if (dockDataModel == null)
             return null;
@@ -137,7 +155,7 @@ public class DockRepository : GenericRepository<Dock>, IDockRepository
             DockDataModel dockDataModelSaved = dockDataModelEntityEntry.Entity;
 
             Dock dockSaved = _dockMapper.ToDomain(dockDataModelSaved);
-
+            
             return dockSaved;
     }
 
@@ -182,13 +200,15 @@ public class DockRepository : GenericRepository<Dock>, IDockRepository
     }
 
     /// <summary>
-    /// Checks if a dock exists by its name.
+    /// Checks if a dock exists by its name (case-insensitive).
     /// </summary>
     /// <param name="name">The name of the dock.</param>
     /// <returns>True if a dock with the specified name exists; otherwise, false.</returns>
     public async Task<bool> DockExistsName(DockName name)
     {
-        return await _context.Set<DockDataModel>().AnyAsync(e => e.DockName == name.Value);
+        if (name == null) return false;
+        var lookup = name.Value.Trim().ToLowerInvariant();
+        return await _context.Set<DockDataModel>().AnyAsync(e => e.DockName != null && e.DockName.ToLower() == lookup);
     }
 
     /// <summary>

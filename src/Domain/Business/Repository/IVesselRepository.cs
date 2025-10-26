@@ -1,7 +1,9 @@
 ﻿using Domain.Model.Dock.Entities;
 using Domain.Model.Dock.ValueObjects;
 using Domain.Model.Vessel.Entities;
+using Domain.Model.Vessel.ValueObjects;
 using Domain.Model.VesselType.Entities;
+using Domain.Model.VesselType.ValueObjects;
 
 namespace Domain.Repository;
 
@@ -15,23 +17,22 @@ public interface IVesselRepository : IGenericRepository<Vessel>
     /// Retrieves all vessels from the repository.
     /// </summary>
     /// <returns>A collection of Vessel domain objects.</returns>
-    Task<IEnumerable<Vessel>> GetAllVtList();
+    Task<List<Vessel>> GetAllVtList();
 
     /// <summary>
     /// Queries a vessel by its IMO number.
     /// </summary>
     /// <param name="imo">The IMO number of the vessel.</param>
     /// <returns>The corresponding Vessel if found; otherwise null.</returns>
-    Task<Vessel?> QueriesVesselByImo(string imo);
+    Task<Vessel?> QueriesVesselByImo(IMO imo);
 
     /// <summary>
     /// Queries a vessel by its name.
     /// </summary>
     /// <param name="vesselName">The name of the vessel.</param>
     /// <returns>The corresponding Vessel if found; otherwise null.</returns>
-    Task<Vessel?> QueriesVesselByName(string vesselName);
+    Task<Vessel?> QueriesVesselByName(VesselName vesselName);
 
-    Task<VesselType?> QueriesVesselTypeByName(string? vesselTypeName);
 
     /// <summary>
     /// Queries a vessel by its operator.
@@ -39,21 +40,15 @@ public interface IVesselRepository : IGenericRepository<Vessel>
     /// <param name="vesselOperator">The operator of the vessel.</param>
     /// <returns>The corresponding Vessel if found; otherwise null.</returns>
     Task<Vessel?> QueriesVesselByOp(string vesselOperator);
-
-    /// <summary>
-    /// Queries a dock by its ID.
-    /// </summary>
-    /// <param name="id">The DockId of the dock.</param>
-    /// <returns>The corresponding Dock if found; otherwise null.</returns>
-    Task<Dock?> QueriesDockById(DockId id);
     
+
     /// <summary>
     /// Queries vessels by their type name.
     /// </summary>
     /// <param name="vesselTypeName">The name of the vessel type.</param>
     /// <returns>A collection of Vessel domain objects matching the type.</returns>
     /// 
-    Task<IEnumerable<Vessel>> QueriesVesselsByType(string vesselTypeName);
+    Task<IEnumerable<Vessel?>> QueriesVesselsByType(VesselTypeName vesselTypeName);
     /// <summary>
     /// Adds a new vessel to the repository.
     /// </summary>
@@ -65,9 +60,9 @@ public interface IVesselRepository : IGenericRepository<Vessel>
     /// Updates an existing vessel in the repository.
     /// </summary>
     /// <param name="vessel">The vessel domain object with updated data.</param>
-    /// <param name="existing">The existing vessel to update.</param>
+    /// <param name="vesselImo">The existing vessel to update.</param>
     /// <param name="errorMessages">List to collect errors during the update process.</param>
     /// <returns>The updated Vessel if successful; otherwise null.</returns>
-    Task<Vessel?> UpdateVessel(Vessel vessel, Vessel existing, List<string> errorMessages);
+    Task<Vessel?> UpdateVessel(Vessel vessel, IMO vesselImo, List<string> errorMessages);
 }
     

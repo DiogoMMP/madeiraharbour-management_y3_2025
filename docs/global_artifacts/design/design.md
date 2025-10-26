@@ -33,3 +33,6 @@
 ### Physical View
 
 ![Level 3 - Physical View](/docs/global_artifacts/design/images/level3_physical_view_Backend.svg)
+
+## Mapping View
+![Mapping View](/docs/global_artifacts/design/images/mapping.svg)

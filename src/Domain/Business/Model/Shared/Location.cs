@@ -14,7 +14,7 @@ public class Location : IEquatable<Location>
     /// <summary>
     /// Constructor is private to enforce the use of the factory method.
     /// </summary>
-    private Location(string value)
+    public Location(string value)
     {
         Value = value;
     }

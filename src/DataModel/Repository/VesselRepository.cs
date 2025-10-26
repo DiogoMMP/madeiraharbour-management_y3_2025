@@ -1,6 +1,8 @@
 ﻿using Domain.Model.Dock.Entities;
 using Domain.Model.Dock.ValueObjects;
+using Domain.Model.Vessel.ValueObjects;
 using Domain.Model.VesselType.Entities;
+using Domain.Model.VesselType.ValueObjects;
 
 namespace DataModel.Repository;
 
@@ -38,10 +40,24 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
     /// Retrieves all vessels from the database.
     /// </summary>
     /// <returns>A collection of Vessel domain objects.</returns>
-    public async Task<IEnumerable<Vessel>> GetAllVtList()
+    public async Task<List<Vessel>> GetAllVtList()
     {
-        IEnumerable<VesselModel?> vesselModel = await _context.Set<VesselModel>().ToListAsync();
-        return _vesselMapper.ToDomainList(vesselModel);
+        try
+        {
+            var vesselModel = await _context.Set<VesselModel>()
+                .Include(v => v.VesselType)
+                .Include(v => v.Dock)
+                .ToListAsync();
+            if (vesselModel.Count == 0)
+            {
+                throw new InvalidOperationException("No vessels found in the database.");
+            }
+            return _vesselMapper.ToDomainList(vesselModel);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("ERRO Repository: " + ex.Message);
+            throw;        }
     }
 
     /// <summary>
@@ -49,18 +65,17 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
     /// </summary>
     /// <param name="imo">The IMO number of the vessel.</param>
     /// <returns>The corresponding Vessel if found; otherwise null.</returns>
-    public async Task<Vessel?> QueriesVesselByImo(string imo)
+    public async Task<Vessel?> QueriesVesselByImo(IMO imo)
     {
-        try
-        {
             VesselModel? vesselModel = await _context.Set<VesselModel>()
-                .FirstOrDefaultAsync(c => c.IMO == imo);
-            return vesselModel == null ? null : _vesselMapper.ToDomain(vesselModel);
-        }
-        catch
-        {
-            return null;
-        }
+                .Include(v => v.VesselType)
+                .Include(v => v.Dock)
+                .FirstOrDefaultAsync(c => c.IMO == imo.Value);
+            if (vesselModel == null)
+                return null;
+
+            return _vesselMapper.ToDomain(vesselModel);
+            
     }
 
     /// <summary>
@@ -68,18 +83,15 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
     /// </summary>
     /// <param name="vesselName">The name of the vessel.</param>
     /// <returns>The corresponding Vessel if found; otherwise null.</returns>
-    public async Task<Vessel?> QueriesVesselByName(string vesselName)
+    public async Task<Vessel?> QueriesVesselByName(VesselName vesselName)
     {
-        try
-        {
             VesselModel? vesselModel = await _context.Set<VesselModel>()
-                .FirstOrDefaultAsync(c => c.VesselName == vesselName);
-            return vesselModel == null ? null : _vesselMapper.ToDomain(vesselModel);
-        }
-        catch
-        {
-            return null;
-        }
+                .Include(v => v.VesselType)
+                .Include(v => v.Dock)
+                .FirstOrDefaultAsync(c => c.VesselName == vesselName.Value);
+            if (vesselModel == null)
+                return null;
+            return _vesselMapper.ToDomain(vesselModel);
     }
 
     /// <summary>
@@ -92,6 +104,8 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
         try
         {
             VesselModel? vesselModel = await _context.Set<VesselModel>()
+                .Include(v => v.VesselType)
+                .Include(v => v.Dock)
                 .FirstOrDefaultAsync(c => c.IMO == vesselOperator);
             return vesselModel == null ? null : _vesselMapper.ToDomain(vesselModel);
         }
@@ -101,24 +115,6 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
         }
     }
 
-    /// <summary>
-    /// Queries a vessel type by name.
-    /// </summary>
-    /// <param name="vesselTypeName">The name of the vessel type.</param>
-    /// <returns>The corresponding VesselType if found; otherwise null.</returns>
-    public async Task<VesselType?> QueriesVesselTypeByName(string? vesselTypeName)
-    {
-        try
-        {
-            VesselTypeModel? vesselTypeModel = await _context.Set<VesselTypeModel>()
-                .FirstOrDefaultAsync(c => c.VesselTypeName == vesselTypeName);
-            return vesselTypeModel == null ? null : _vesselTypeMapper.ToDomain(vesselTypeModel);
-        }
-        catch
-        {
-            return null;
-        }
-    }
 
     /// <summary>
     /// Returns all vessels that have the specified VesselType.
@@ -129,28 +125,17 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
     /// Retrieves all vessels that have the specified VesselType.
     /// </summary>
     /// <returns>A list of Vessel domain objects.</returns>
-    public async Task<IEnumerable<Vessel>> QueriesVesselsByType(string vesselTypeName)
+    public async Task<IEnumerable<Vessel?>> QueriesVesselsByType(VesselTypeName vesselTypeName)
     {
         // Query the Vessels table including the VesselType navigation property
         var vessels = await _context.Set<VesselModel>()
-            .Include(v => v.VesselType) // Include the VesselType relationship
-            .ToListAsync(); // Execute the query
+            .Include(v => v.VesselType)
+            .Include(v => v.Dock)
+            .Where(v => v.VesselType.VesselTypeName == vesselTypeName.Value)
+            .ToListAsync();  // Execute the query
 
         // Map data models to domain objects and return
-        return _vesselMapper.ToDomainList(vessels);
-    }
-
-    /// <summary>
-    /// Queries a dock by its ID.
-    /// </summary>
-    /// <param name="id">The DockId object representing the dock.</param>
-    /// <returns>The corresponding Dock if found; otherwise null.</returns>
-    public async Task<Dock?> QueriesDockById(DockId id)
-    {
-        var dockDataModel = await _context.Set<DockDataModel>()
-            .Include(d => d.VesselTypes)
-            .FirstOrDefaultAsync(d => d.DockId == id.Value);
-        return dockDataModel == null ? null : _dockMapper.ToDomain(dockDataModel);
+        return Task.FromResult(_vesselMapper.ToDomainList(vessels)).Result ;
     }
 
     /// <summary>
@@ -159,8 +144,14 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
     /// <param name="vessel">The vessel domain object to add.</param>
     /// <returns>The persisted Vessel domain object.</returns>
     public async Task<Vessel?> AddVessel(Vessel vessel)
-    {
+    {        
         VesselModel vesselModel = _vesselMapper.ToDataModel(vessel);
+        
+        var trackedVesselType = await ResolveTrackedVesselTypeAsync(vesselModel.VesselType);
+        var trackedDock = await ResolveTrackedDockAsync(vesselModel.Dock);
+        
+        vesselModel.VesselType = trackedVesselType;
+        vesselModel.Dock = trackedDock;
         
         Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<VesselModel> vesselModelEntityEntry = _context.Set<VesselModel>().Add(vesselModel);
 
@@ -169,7 +160,6 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
         VesselModel vesselModelSaved = vesselModelEntityEntry.Entity;
 
         Vessel? vesselSaved = _vesselMapper.ToDomain(vesselModelSaved);
-
         return vesselSaved;
     }
 
@@ -180,21 +170,77 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
     /// <param name="existing">The existing vessel to update.</param>
     /// <param name="errorMessages">List to collect error messages during update.</param>
     /// <returns>The updated Vessel if successful; otherwise null.</returns>
-    public async Task<Vessel?> UpdateVessel(Vessel vessel, Vessel? existing, List<string> errorMessages)
+    public async Task<Vessel?> UpdateVessel(Vessel vessel, IMO imo, List<string> errorMessages)
     { 
-        if (existing == null)
-        {
-            errorMessages.Add("Not found");
-            return null;
-        }
-
         VesselModel vesselModel = _vesselMapper.ToDataModel(vessel);
-        VesselModel existingVesselModel = _vesselMapper.ToDataModel(existing);
+        VesselModel? existingVesselModel = await _context.Set<VesselModel>()
+            .Include(v => v.VesselType)
+            .Include(v => v.Dock)
+            .FirstOrDefaultAsync(c => c.IMO == imo.Value);
+        
+        if (existingVesselModel == null)
+            return null;
+        
         _vesselMapper.UpdateDataModel(existingVesselModel, vesselModel);
+        
+        var trackedVesselType = await ResolveTrackedVesselTypeAsync(existingVesselModel.VesselType);
+        existingVesselModel.VesselType = trackedVesselType;
+        
+        var trackedDock = await ResolveTrackedDockAsync(existingVesselModel.Dock);
+        existingVesselModel.Dock = trackedDock;
+        
         _context.Entry(existingVesselModel).State = EntityState.Modified;
         await _context.SaveChangesAsync();
         return _vesselMapper.ToDomain(existingVesselModel);
     }
     
-    
+    private async Task<VesselTypeModel> ResolveTrackedVesselTypeAsync(VesselTypeModel incoming)
+    {
+        if (incoming == null) throw new ArgumentNullException(nameof(incoming));
+
+        // Normalize the name
+        var nameNormalized = incoming.VesselTypeName?.Trim();
+        if (string.IsNullOrEmpty(nameNormalized))
+            throw new ArgumentException("VesselTypeName cannot be null or empty", nameof(incoming));
+
+        var lowerName = nameNormalized.ToLowerInvariant();
+
+        // Try to find existing vessel type in the database
+        var existing = await _context.Set<VesselTypeModel>()
+            .FirstOrDefaultAsync(vt => vt.VesselTypeName.ToLower() == lowerName);
+
+        if (existing != null)
+            return existing;
+
+        // If not found, create new and attach to context
+        var newModel = new VesselTypeModel { VesselTypeName = nameNormalized };
+        _context.Set<VesselTypeModel>().Add(newModel);
+
+        return newModel;
+    }
+
+    private async Task<DockDataModel> ResolveTrackedDockAsync(DockDataModel incoming)
+    {
+        if (incoming == null) throw new ArgumentNullException(nameof(incoming));
+
+        // Normalize the name
+        var nameNormalized = incoming.DockId.Trim();
+        if (string.IsNullOrEmpty(nameNormalized))
+            throw new ArgumentException("DockID cannot be null or empty", nameof(incoming));
+
+        var lowerName = nameNormalized.ToLowerInvariant();
+
+        // Try to find existing vessel type in the database
+        var existing = await _context.Set<DockDataModel>()
+            .FirstOrDefaultAsync(vt => vt.DockId.ToLower() == lowerName);
+
+        if (existing != null)
+            return existing;
+
+        // If not found, create new and attach to context
+        var newModel = new DockDataModel { DockId = nameNormalized };
+        _context.Set<DockDataModel>().Add(newModel);
+
+        return newModel;
+    }
 }

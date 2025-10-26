@@ -75,8 +75,8 @@ public class DockMapper
 
         foreach (var dockDataModel in docksDataModel)
         {
-            Dock dockDomain = ToDomain(dockDataModel);
-            docksDomain.Add(dockDomain);
+            Dock? dockDomain = ToDomain(dockDataModel);
+            if (dockDomain != null) docksDomain.Add(dockDomain);
         }
 
         return docksDomain;
@@ -88,7 +88,8 @@ public class DockMapper
     /// </summary>
     /// <param name="dock"> The Dock domain entity to convert. </param>
     /// <returns> The corresponding DockDataModel. </returns>
-    public DockDataModel ToDataModel(Dock dock)
+    public DockDataModel 
+        ToDataModel(Dock dock)
     {
         List<VesselTypeModel> vesselTypeModels = new List<VesselTypeModel>();
         foreach (var vesselType in dock.VesselTypes)

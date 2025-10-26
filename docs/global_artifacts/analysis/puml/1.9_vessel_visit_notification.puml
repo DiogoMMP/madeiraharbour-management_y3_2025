@@ -27,7 +27,7 @@ package "VesselVisitNotification " <<aggregate>> {
     
     }
 
-    class Timestamp <<Value Object>> {
+    class Decisions <<Value Object>> {
     
     }
 
@@ -53,7 +53,7 @@ package "VesselVisitNotification " <<aggregate>> {
     'VesselVisitNotification -> x
     VesselVisitNotification "1" --> "1" CrewManifest: declares
     VesselVisitNotification "1" --> "1" Date: date
-    VesselVisitNotification "1" --> "1" Timestamp: timestamp
+    VesselVisitNotification "1" --> "1" Decisions: decisions
     VesselVisitNotification "1" --> "1" Reason: reason
     VesselVisitNotification "1" --> "1" VVNStatus: status
     VesselVisitNotification "1" --> "1" VesselVisitNotificationId: vesselVisitNotificationId

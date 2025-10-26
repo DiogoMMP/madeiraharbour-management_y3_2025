@@ -27,7 +27,7 @@ package "VesselVisitNotification " <<aggregate>> {
     
     }
 
-    class Timestamp <<Value Object>> {
+    class Decision <<Value Object>> {
     
     }
 
@@ -53,7 +53,7 @@ package "VesselVisitNotification " <<aggregate>> {
     'VesselVisitNotification -> x
     VesselVisitNotification "1" --> "1" CrewManifest: declares
     VesselVisitNotification "1" --> "1" Date: date
-    VesselVisitNotification "1" --> "1" Timestamp: decisionTimestamp
+    VesselVisitNotification "1" --> "1" Decision: decisions
     VesselVisitNotification "1" --> "1" Reason: reason
     VesselVisitNotification "1" --> "1" VVNStatus: status
     VesselVisitNotification "1" --> "1" VesselVisitNotificationId: vesselVisitNotificationId
@@ -484,10 +484,14 @@ package "VesselType " <<aggregate>> {
     
     '==== Value Objects ====
 
-    
+    class VesselTypeName <<Value Object>> {
+
+    }
     
     ' ==== Connections ====
 
+    'VesselType -> x
+    VesselType "1" --> "1" VesselTypeName: vesselTypeName
 }
 
 package "Shared" <<aggregate>> {
@@ -554,7 +558,6 @@ package "Shared" <<aggregate>> {
     ShippingAgentRepresentative "1" --> "1" Name: name
     ShippingAgent "1" --> "*" Name: names
     Staff "1" --> "1" Name: name
-    VesselType "1" --> "1" Name: name
     Vessel "1" --> "1" Name: name
 
     'x -> Description
