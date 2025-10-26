@@ -42,12 +42,16 @@ public class VesselVisitNotificationRepository : GenericRepository<VesselVisitNo
             var vvnDataModels = await _context.Set<VesselVisitNotificationModel>()
                 .Include(d => d.Vessel).ThenInclude(v => v.VesselType)
                 .Include(d => d.Vessel).ThenInclude(v => v.Dock)
+                .Include(d => d.Vessel).ThenInclude(v => v.ShippingAgent)
                 .Include(d => d.CrewManifest).ThenInclude(cm => cm.CrewMembers)
                 .Include(d => d.CargoManifest).ThenInclude(cm => cm.Containers)
                 .Include(d => d.PortAuthorityOfficer)
                 .Include(d => d.ShippingAgentRepresentative).ThenInclude(r => r.ShippingAgent)
                 .Include(d => d.AssignedDock)
                 .ToListAsync();
+
+            // Ensure ShippingAgent navigation is set even if EF didn't populate it (robustness for mixed schemas)
+            await EnsureShippingAgentsLoaded(vvnDataModels);
 
             return _vvnMapper.ToDomain(vvnDataModels);
         }
@@ -68,6 +72,7 @@ public class VesselVisitNotificationRepository : GenericRepository<VesselVisitNo
         var vvnDataModel = await _context.Set<VesselVisitNotificationModel>()
             .Include(d => d.Vessel).ThenInclude(v => v.VesselType)
             .Include(d => d.Vessel).ThenInclude(v => v.Dock)
+            .Include(d => d.Vessel).ThenInclude(v => v.ShippingAgent)
             .Include(d => d.CrewManifest).ThenInclude(cm => cm.CrewMembers)
             .Include(d => d.CargoManifest).ThenInclude(cm => cm.Containers)
             .Include(d => d.PortAuthorityOfficer)
@@ -77,6 +82,8 @@ public class VesselVisitNotificationRepository : GenericRepository<VesselVisitNo
 
         if (vvnDataModel == null)
             return null;
+
+        await EnsureShippingAgentLoaded(vvnDataModel);
 
         return _vvnMapper.ToDomain(vvnDataModel);
     }
@@ -91,6 +98,7 @@ public class VesselVisitNotificationRepository : GenericRepository<VesselVisitNo
         var vvnDataModels = await _context.Set<VesselVisitNotificationModel>()
             .Include(d => d.Vessel).ThenInclude(v => v.VesselType)
             .Include(d => d.Vessel).ThenInclude(v => v.Dock)
+            .Include(d => d.Vessel).ThenInclude(v => v.ShippingAgent)
             .Include(d => d.CrewManifest).ThenInclude(cm => cm.CrewMembers)
             .Include(d => d.CargoManifest).ThenInclude(cm => cm.Containers)
             .Include(d => d.PortAuthorityOfficer)
@@ -98,6 +106,8 @@ public class VesselVisitNotificationRepository : GenericRepository<VesselVisitNo
             .Include(d => d.AssignedDock)
             .Where(vvn => vvn.Vessel.IMO == vesselImo.Value)
             .ToListAsync();
+
+        await EnsureShippingAgentsLoaded(vvnDataModels);
 
         if (vvnDataModels == null || !vvnDataModels.Any())
             return [];
@@ -116,6 +126,7 @@ public class VesselVisitNotificationRepository : GenericRepository<VesselVisitNo
         var vvnDataModels = await _context.Set<VesselVisitNotificationModel>()
             .Include(d => d.Vessel).ThenInclude(v => v.VesselType)
             .Include(d => d.Vessel).ThenInclude(v => v.Dock)
+            .Include(d => d.Vessel).ThenInclude(v => v.ShippingAgent)
             .Include(d => d.CrewManifest).ThenInclude(cm => cm.CrewMembers)
             .Include(d => d.CargoManifest).ThenInclude(cm => cm.Containers)
             .Include(d => d.PortAuthorityOfficer)
@@ -123,6 +134,8 @@ public class VesselVisitNotificationRepository : GenericRepository<VesselVisitNo
             .Include(d => d.AssignedDock)
             .Where(vvn => vvn.ShippingAgentRepresentative.ShippingAgentRepresentativeId == representativeId.Value)
             .ToListAsync();
+
+        await EnsureShippingAgentsLoaded(vvnDataModels);
 
         if (vvnDataModels == null || !vvnDataModels.Any())
             return [];
@@ -140,6 +153,7 @@ public class VesselVisitNotificationRepository : GenericRepository<VesselVisitNo
         var vvnDataModels = await _context.Set<VesselVisitNotificationModel>()
             .Include(d => d.Vessel).ThenInclude(v => v.VesselType)
             .Include(d => d.Vessel).ThenInclude(v => v.Dock)
+            .Include(d => d.Vessel).ThenInclude(v => v.ShippingAgent)
             .Include(d => d.CrewManifest).ThenInclude(cm => cm.CrewMembers)
             .Include(d => d.CargoManifest).ThenInclude(cm => cm.Containers)
             .Include(d => d.PortAuthorityOfficer)
@@ -147,6 +161,8 @@ public class VesselVisitNotificationRepository : GenericRepository<VesselVisitNo
             .Include(d => d.AssignedDock)
             .Where(vvn => vvn.VVNStatus == status.ToString())
             .ToListAsync();
+
+        await EnsureShippingAgentsLoaded(vvnDataModels);
 
         if (vvnDataModels == null || !vvnDataModels.Any())
             return [];
@@ -166,12 +182,15 @@ public class VesselVisitNotificationRepository : GenericRepository<VesselVisitNo
         var vvnDataModels = await _context.Set<VesselVisitNotificationModel>()
             .Include(d => d.Vessel).ThenInclude(v => v.VesselType)
             .Include(d => d.Vessel).ThenInclude(v => v.Dock)
+            .Include(d => d.Vessel).ThenInclude(v => v.ShippingAgent)
             .Include(d => d.CrewManifest).ThenInclude(cm => cm.CrewMembers)
             .Include(d => d.CargoManifest).ThenInclude(cm => cm.Containers)
             .Include(d => d.PortAuthorityOfficer)
             .Include(d => d.ShippingAgentRepresentative).ThenInclude(r => r.ShippingAgent)
             .Include(d => d.AssignedDock)
             .ToListAsync();
+
+        await EnsureShippingAgentsLoaded(vvnDataModels);
 
         var filtered = vvnDataModels
             .Where(vvn =>
@@ -276,12 +295,16 @@ public class VesselVisitNotificationRepository : GenericRepository<VesselVisitNo
         var reloaded = await _context.Set<VesselVisitNotificationModel>()
             .Include(d => d.Vessel).ThenInclude(v => v.VesselType)
             .Include(d => d.Vessel).ThenInclude(v => v.Dock)
+            .Include(d => d.Vessel).ThenInclude(v => v.ShippingAgent)
             .Include(d => d.CrewManifest).ThenInclude(cm => cm.CrewMembers)
             .Include(d => d.CargoManifest).ThenInclude(cm => cm.Containers)
             .Include(d => d.PortAuthorityOfficer)
             .Include(d => d.ShippingAgentRepresentative).ThenInclude(r => r.ShippingAgent)
             .Include(d => d.AssignedDock)
             .FirstOrDefaultAsync(v => v.Id == saved.Id);
+
+        if (reloaded != null)
+            await EnsureShippingAgentLoaded(reloaded);
 
         return _vvnMapper.ToDomain(reloaded ?? saved)!;
     }
@@ -305,6 +328,7 @@ public class VesselVisitNotificationRepository : GenericRepository<VesselVisitNo
         VesselVisitNotificationModel? vvnDataModel = await _context.Set<VesselVisitNotificationModel>()
             .Include(d => d.Vessel).ThenInclude(v => v.VesselType)
             .Include(d => d.Vessel).ThenInclude(v => v.Dock)
+            .Include(d => d.Vessel).ThenInclude(v => v.ShippingAgent)
             .Include(d => d.CrewManifest).ThenInclude(cm => cm.CrewMembers)
             .Include(d => d.CargoManifest).ThenInclude(cm => cm.Containers)
             .Include(d => d.PortAuthorityOfficer)
@@ -470,6 +494,7 @@ public class VesselVisitNotificationRepository : GenericRepository<VesselVisitNo
         VesselVisitNotificationModel? vvnDataModel = await _context.Set<VesselVisitNotificationModel>()
             .Include(d => d.Vessel).ThenInclude(v => v.VesselType)
             .Include(d => d.Vessel).ThenInclude(v => v.Dock)
+            .Include(d => d.Vessel).ThenInclude(v => v.ShippingAgent)
             .Include(d => d.CrewManifest).ThenInclude(cm => cm.CrewMembers)
             .Include(d => d.CargoManifest).ThenInclude(cm => cm.Containers)
             .Include(d => d.PortAuthorityOfficer)
@@ -477,6 +502,35 @@ public class VesselVisitNotificationRepository : GenericRepository<VesselVisitNo
             .Include(d => d.AssignedDock)
             .FirstOrDefaultAsync(vvn => vvn.VesselVisitNotificationId == id.Value);
 
+        if (vvnDataModel != null)
+            await EnsureShippingAgentLoaded(vvnDataModel);
+
         return vvnDataModel != null;
+    }
+
+    // Ensure ShippingAgent navigation is present for each VVN's Vessel. This handles cases where FK exists but navigation wasn't populated.
+    private async Task EnsureShippingAgentsLoaded(IEnumerable<VesselVisitNotificationModel> models)
+    {
+        if (models == null) return;
+
+        foreach (var m in models)
+        {
+            if (m?.Vessel == null) continue;
+            if (m.Vessel.ShippingAgent != null) continue;
+            if (m.Vessel.OwnerId == 0) continue;
+
+            var sa = await _context.Set<ShippingAgentModel>().FindAsync(m.Vessel.OwnerId);
+            if (sa != null) m.Vessel.ShippingAgent = sa;
+        }
+    }
+
+    private async Task EnsureShippingAgentLoaded(VesselVisitNotificationModel? model)
+    {
+        if (model == null || model.Vessel == null) return;
+        if (model.Vessel.ShippingAgent != null) return;
+        if (model.Vessel.OwnerId == 0) return;
+
+        var sa = await _context.Set<ShippingAgentModel>().FindAsync(model.Vessel.OwnerId);
+        if (sa != null) model.Vessel.ShippingAgent = sa;
     }
 }

@@ -22,7 +22,6 @@ public class VesselVisitNotificationServiceTest
     /// </summary>
     private readonly Mock<IVesselVisitNotificationRepository> _vvnRepoMock;
     private readonly Mock<IVesselRepository> _vesselRepoMock;
-    private readonly Mock<IDockRepository> _dockRepoMock;
     private readonly Mock<IPortAuthorityOfficerRepository> _paoRepoMock;
     private readonly Mock<IShippingAgentRepresentativeRepository> _repRepoMock;
     private readonly VesselVisitNotificationMapper _vvnMapper;
