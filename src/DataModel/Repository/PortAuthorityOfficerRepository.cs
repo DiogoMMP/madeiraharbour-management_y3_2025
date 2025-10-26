@@ -53,20 +53,42 @@ public class PortAuthorityOfficerRepository : GenericRepository<PortAuthorityOff
     {
         try
         {
+            if (string.IsNullOrWhiteSpace(officerId)) return null;
+
+            // Try to find a locally tracked instance first
+            var tracked = _context.Set<PortAuthorityOfficerModel>().Local
+                .FirstOrDefault(x => string.Equals(x.PortAuthorityOfficerId, officerId, StringComparison.OrdinalIgnoreCase) || x.Id.ToString() == officerId);
+            if (tracked != null)
+                return _mapper.ToDomain(tracked);
+
+            // Normalize for case-insensitive comparison
+            var normalized = officerId.Trim();
+
+            // Try business id (case-insensitive)
             var officerDataModel = await _context.Set<PortAuthorityOfficerModel>()
-                .FirstOrDefaultAsync(o => o.PortAuthorityOfficerId == officerId);
+                .FirstOrDefaultAsync(o => o.PortAuthorityOfficerId != null && o.PortAuthorityOfficerId.ToLower() == normalized.ToLower());
 
-            if (officerDataModel == null)
-                return null;
+            if (officerDataModel != null)
+                return _mapper.ToDomain(officerDataModel);
 
-            return _mapper.ToDomain(officerDataModel);
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine(e);
-            throw;
-        }
-    }
+            // If not found, maybe the caller passed the numeric DB id
+            if (long.TryParse(normalized, out var numericId))
+            {
+                officerDataModel = await _context.Set<PortAuthorityOfficerModel>()
+                    .FirstOrDefaultAsync(o => o.Id == numericId);
+
+                if (officerDataModel != null)
+                    return _mapper.ToDomain(officerDataModel);
+            }
+
+            return null;
+         }
+         catch (Exception e)
+         {
+             Console.WriteLine(e);
+             throw;
+         }
+     }
 
     /// <summary>
     /// Checks if a port authority officer exists by their unique identifier.

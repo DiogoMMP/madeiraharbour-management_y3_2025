@@ -37,7 +37,7 @@ public class VesselVisitNotificationController : ControllerBase
     /// <summary>
     /// Retrieves a Vessel Visit Notification by its ID.
     /// </summary>
-    /// <param name="vvnId">The ID of the Vessel Visit Notification.</param>
+    /// <param name="vesselVisitNotificationId">The ID of the Vessel Visit Notification.</param>
     /// <returns>The Vessel Visit Notification if found; otherwise, NotFound.</returns>
     [HttpGet("{vesselVisitNotificationId}")]
     public async Task<ActionResult<VesselVisitNotificationDTO>> GetByVvnId([FromRoute] string vesselVisitNotificationId)
@@ -200,5 +200,35 @@ public class VesselVisitNotificationController : ControllerBase
         var updatedNotification = await _vesselVisitNotificationService.GetByVvnId(idToFetch);
         return Ok(updatedNotification);
     }
+    
+    /// <summary>
+    /// Updates an existing Vessel Visit Notification.
+    /// </summary>
+    /// <param name="vesselVisitNotificationId">The ID of the Vessel Visit Notification to update.</param>
+    /// <param name="notificationDto">The updated Vessel Visit Notification data transfer object.</param>
+    /// <returns>The updated Vessel Visit Notification.</returns>
+    [HttpPut("update/{vesselVisitNotificationId}")]
+    public async Task<ActionResult<VesselVisitNotificationDTO>> Update([FromRoute] string vesselVisitNotificationId,
+        [FromBody] VesselVisitNotificationDTO notificationDto)
+    {
+        var errorMessages = new List<string>();
+        bool isSuccess = await _vesselVisitNotificationService.Update(vesselVisitNotificationId, notificationDto, errorMessages);
+
+        if (!isSuccess)
+        {
+            if (errorMessages.Contains("Not found"))
+                return NotFound(new { Errors = errorMessages });
+            return BadRequest(new { Errors = errorMessages });
+        }
+
+        var idToFetch = !string.IsNullOrWhiteSpace(notificationDto.VesselVisitNotificationId)
+            ? notificationDto.VesselVisitNotificationId
+            : vesselVisitNotificationId;
+
+        var updatedNotification = await _vesselVisitNotificationService.GetByVvnId(idToFetch);
+        return Ok(updatedNotification);
+    }
+    
+    
 
 }

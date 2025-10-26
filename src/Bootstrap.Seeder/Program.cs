@@ -434,7 +434,7 @@ internal static class Program
 
         var representative2 = (ShippingAgentRepresentativeModel?)Activator.CreateInstance(typeof(ShippingAgentRepresentativeModel), true);
         representative2!.ShippingAgentRepresentativeId = "REP002";
-        representative2.Name = "Agent Rep 2";
+        representative2.Name = "Agent Repr";
         representative2.ShippingAgent = shippingAgent2;
 
         var vessel2 = vessels.Count > 1 ? vessels[1] : vessel1;

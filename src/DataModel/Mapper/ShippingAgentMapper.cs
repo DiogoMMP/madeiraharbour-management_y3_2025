@@ -33,6 +33,9 @@ public class ShippingAgentMapper
     /// <returns>The corresponding ShippingAgent domain entity.</returns>
     public ShippingAgent ToDomain(ShippingAgentModel shippingAgentModel)
     {
+        if (shippingAgentModel == null)
+            throw new ArgumentNullException(nameof(shippingAgentModel), "ShippingAgentModel is null when mapping to domain.");
+
         var agentId = new ShippingAgentId(shippingAgentModel.ShippingAgentId);
         var agentName = new Name(shippingAgentModel.Name);
 
@@ -48,10 +51,12 @@ public class ShippingAgentMapper
     /// <returns>The corresponding collection of ShippingAgent domain entities.</returns>
     public IEnumerable<ShippingAgent> ToDomain(IEnumerable<ShippingAgentModel> agentsModel)
     {
-        var agentsDomain = new List<ShippingAgent>();
+        if (agentsModel == null) throw new ArgumentNullException(nameof(agentsModel));
 
+        var agentsDomain = new List<ShippingAgent>();
         foreach (var agentModel in agentsModel)
         {
+            if (agentModel == null) continue;
             ShippingAgent agentDomain = ToDomain(agentModel);
             agentsDomain.Add(agentDomain);
         }
