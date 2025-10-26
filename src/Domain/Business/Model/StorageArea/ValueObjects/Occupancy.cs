@@ -14,26 +14,17 @@ public class Ocuppancy {
     /// Constructor for Size
     /// </summary>
     /// <param name="nTeu">
-    /// Size in TEU (must be positive)
+    /// Size in TEU (must be non-negative)
     /// </param>
     /// <exception cref="ArgumentException">
-    /// Thrown when nTeu is not positive
+    /// Thrown when nTeu is negative
     /// </exception>
     public Ocuppancy(int nTeu)
     {
-        try
-        {
-            if (nTeu > 0){ 
-                Value = nTeu;
-            }else{
-                throw new ArgumentException("TEU must be a positive integer.");
-            }
-        }
-        catch (ArgumentException ex)
-        {
-            Console.WriteLine($"Invalid IMO: {ex.Message}");
-            throw;
-        }
+        if (nTeu < 0)
+            throw new ArgumentException("TEU must be a non-negative integer.");
+
+        Value = nTeu;
     }
     
     /// <summary>

@@ -1,6 +1,7 @@
 using DataModel.DTO;
 using Application.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 
 namespace Api.routes;
 
@@ -9,10 +10,12 @@ namespace Api.routes;
 public class StorageAreaController : ControllerBase
 {
     private readonly StorageAreaService _service;
+    private readonly ILogger<StorageAreaController> _logger;
 
-    public StorageAreaController(StorageAreaService service)
+    public StorageAreaController(StorageAreaService service, ILogger<StorageAreaController> logger)
     {
         _service = service;
+        _logger = logger;
     }
 
     [HttpGet]
@@ -41,7 +44,25 @@ public class StorageAreaController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<StorageAreaDto>> Create([FromBody] StorageAreaCreateDto createDto)
     {
-        if (createDto == null) return BadRequest(new { Errors = new List<string> { "Request body is required." } });
+        _logger.LogDebug("Create called. ModelState.IsValid={IsValid}", ModelState.IsValid);
+        if (!ModelState.IsValid)
+        {
+            foreach (var kv in ModelState)
+            {
+                foreach (var err in kv.Value.Errors)
+                {
+                    _logger.LogDebug("ModelState error for {Key}: {Error}", kv.Key, err.ErrorMessage);
+                }
+            }
+        }
+
+        if (createDto == null)
+        {
+            _logger.LogDebug("Create: createDto is null");
+            return BadRequest(new { Errors = new List<string> { "Request body is required." } });
+        }
+
+        _logger.LogDebug("Create payload: {@Payload}", createDto);
 
         // Map create DTO to the full DTO expected by the service, with an empty container list.
         var dto = new StorageAreaDto(
@@ -57,7 +78,12 @@ public class StorageAreaController : ControllerBase
         );
         
         var (isSuccess, created, errors) = await _service.Create(dto);
-        if (!isSuccess) return BadRequest(new { Errors = errors });
+        if (!isSuccess)
+        {
+            _logger.LogWarning("Create failed: {Errors}", string.Join("; ", errors));
+            Console.WriteLine("[StorageAreaController.Create] Service errors: " + string.Join("; ", errors));
+            return BadRequest(new { Errors = errors });
+        }
         if (created == null) return StatusCode(500, new { Errors = new List<string> { "Failed to create storage area." } });
         return CreatedAtAction(nameof(GetByStorageId), new { storageId = created.StorageId }, created);
     }

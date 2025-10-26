@@ -120,10 +120,24 @@ namespace DataModel.Mapper
         {
             if (storageArea == null) throw new ArgumentNullException(nameof(storageArea));
             
-            List<string> containers = new List<string>();
-            foreach (var container in storageArea.Containers)
+            // Build container id list if there are any containers; otherwise leave null to represent absence.
+            List<string>? containers = null;
+            try
             {
-                containers.Add(container.ContainerId.Value);
+                var containerEntities = storageArea.Containers?.ToList();
+                if (containerEntities != null && containerEntities.Count > 0)
+                {
+                    containers = new List<string>();
+                    foreach (var container in containerEntities)
+                    {
+                        containers.Add(container.ContainerId.Value);
+                    }
+                }
+            }
+            catch
+            {
+                // If containers cannot be read for any reason, leave as null to indicate absence.
+                containers = null;
             }
 
             var dto = new StorageAreaDto(storageArea.StorageId.Value, storageArea.Ocuppancy.Value,

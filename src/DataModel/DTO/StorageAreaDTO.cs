@@ -18,12 +18,13 @@ public class StorageAreaDto
     
     public int Tiers { get; set; }
 
-    public List<string> ContainerId { get; set; } = new List<string>();
+    // Allow null when there are no containers associated with the storage area.
+    public List<string>? ContainerId { get; set; }
 
     // Distances in meters from this storage area to docks: dockName -> meters
     public Dictionary<string, decimal> Distances { get; set; } = new Dictionary<string, decimal>();
 
-    public StorageAreaDto(string storageId, int ocuppancy, string storageType, int capacity, string location, int rows, int bays, int tiers, List<string> containerId)
+    public StorageAreaDto(string storageId, int ocuppancy, string storageType, int capacity, string location, int rows, int bays, int tiers, List<string>? containerId)
     {
         StorageId = storageId;
         Ocuppancy = ocuppancy;
@@ -33,7 +34,8 @@ public class StorageAreaDto
         Rows = rows;
         Bays = bays;
         Tiers = tiers;
-        ContainerId = containerId ?? new List<string>();
+        // Accept null to represent absence of containers
+        ContainerId = containerId;
         Distances = new Dictionary<string, decimal>();
     }
 

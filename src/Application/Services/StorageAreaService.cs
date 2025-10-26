@@ -61,6 +61,7 @@ public class StorageAreaService
             if (string.IsNullOrWhiteSpace(dto.StorageId))
             {
                 errorMessages.Add("StorageId cannot be empty.");
+                Console.WriteLine("[StorageAreaService.Create] Validation failed: " + string.Join("; ", errorMessages));
                 return (false, null, errorMessages);
             }
 
@@ -70,19 +71,22 @@ public class StorageAreaService
         catch (ArgumentException ex)
         {
             errorMessages.Add(ex.Message);
+            Console.WriteLine("[StorageAreaService.Create] Validation exception: " + ex.Message);
             return (false, null, errorMessages);
         }
 
         // Validate occupancy vs capacity early to provide clear errors
-        if (dto.Ocuppancy > dto.Capacity)
+        if (dto.Ocuppancy >= dto.Capacity)
         {
-            errorMessages.Add("Occupancy cannot exceed capacity.");
+            errorMessages.Add("Occupancy must be less than capacity.");
+            Console.WriteLine("[StorageAreaService.Create] Validation failed: " + string.Join("; ", errorMessages));
             return (false, null, errorMessages);
         }
 
         if (await _storageAreaRepository.StorageAreaExistsStorageId(new StorageId(dto.StorageId)))
         {
             errorMessages.Add($"A storage area with the StorageId '{dto.StorageId}' already exists.");
+            Console.WriteLine("[StorageAreaService.Create] Exists check failed: " + string.Join("; ", errorMessages));
             return (false, null, errorMessages);
         }
 
@@ -97,6 +101,7 @@ public class StorageAreaService
         catch (Exception ex)
         {
             errorMessages.Add($"An error occurred while creating the storage area: {ex.Message}");
+            Console.WriteLine("[StorageAreaService.Create] Exception during register: " + ex);
             return (false, null, errorMessages);
         }
     }
@@ -121,9 +126,9 @@ public class StorageAreaService
         }
 
         // Validate occupancy vs capacity on incoming DTO before mapping
-        if (dto.Ocuppancy > dto.Capacity)
+        if (dto.Ocuppancy >= dto.Capacity)
         {
-            errorMessages.Add("Occupancy cannot exceed capacity.");
+            errorMessages.Add("Occupancy must be less than capacity.");
             return false;
         }
 
