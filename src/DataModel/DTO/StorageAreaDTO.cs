@@ -20,6 +20,9 @@
 
         public List<string> ContainerId { get; set; } = null!;
 
+        // Distances in meters from this storage area to docks: dockName -> meters
+        public Dictionary<string, decimal> Distances { get; set; } = new Dictionary<string, decimal>();
+
         public StorageAreaDto(string storageId, int ocuppancy, string storageType, int capacity, string location, int rows, int bays, int tiers, List<string> containerId)
         {
             StorageId = storageId;
@@ -31,7 +34,7 @@
             Bays = bays;
             Tiers = tiers;
             ContainerId = containerId;
+            Distances = new Dictionary<string, decimal>();
         }
         
     }
-

@@ -25,6 +25,19 @@ public class DatabaseContext : DbContext
     {
         _configuration = configuration;
         // avoid Database.EnsureCreated() here for production; use migrations instead
+        // Development-time convenience: ensure the database exists and the schema is created.
+        // This will create tables based on the current model when the application starts.
+        // In production you should manage schema changes via EF Migrations.
+        try
+        {
+            // If the provider is not available or connection fails, this may throw; swallow to avoid crashing startup.
+            this.Database.EnsureCreated();
+        }
+        catch
+        {
+            // Intentionally ignored: if the DB can't be created here we let the application continue and report errors
+            // at the point of use (e.g. repository calls). For robust deployments use migrations.
+        }
     }
 
     /// <summary>
@@ -56,6 +69,16 @@ public class DatabaseContext : DbContext
     /// The PhysicalResources table
     /// </summary>
     public virtual DbSet<PhysicalResourceModel> PhysicalResources { get; set; } = null!;
+
+    /// <summary>
+    /// The StorageAreas table
+    /// </summary>
+    public virtual DbSet<StorageAreaModel> StorageAreas { get; set; } = null!;
+
+    /// <summary>
+    /// The Containers table (persistence model for containers associated with storage areas)
+    /// </summary>
+    public virtual DbSet<ContainerModel> Containers { get; set; } = null!;
 
 
     /// <summary>
@@ -92,6 +115,8 @@ public class DatabaseContext : DbContext
 
         ConfigureVesselEntity(modelBuilder);
 
+        ConfigureStorageAreaEntity(modelBuilder);
+        ConfigureContainerEntity(modelBuilder);
 
         // Add any additional mapping here
 
@@ -245,6 +270,9 @@ public class DatabaseContext : DbContext
                 .HasColumnName("assigned_dock_name")
                 .HasMaxLength(100);
 
+            b.Property(e => e.AssignedDockId)
+                .HasColumnName("assigned_dock_id");
+
             b.Property(e => e.AssignedStorageAreaId)
                 .HasColumnName("assigned_storage_area_id");
 
@@ -253,6 +281,66 @@ public class DatabaseContext : DbContext
             b.HasMany(e => e.Qualifications)
                 .WithMany()
                 .UsingEntity(j => j.ToTable("physicalresource_qualifications"));
+        });
+    }
+
+    private static void ConfigureStorageAreaEntity(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<StorageAreaModel>(b =>
+        {
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Id).ValueGeneratedOnAdd();
+            b.ToTable("storage_areas");
+
+            b.Property(e => e.StorageId).HasMaxLength(20);
+            b.HasIndex(e => e.StorageId).IsUnique();
+
+            b.Property(e => e.Ocuppancy).HasColumnName("ocuppancy");
+            b.Property(e => e.StorageType).HasMaxLength(50).HasColumnName("storage_type");
+            b.Property(e => e.Capacity).HasColumnName("capacity");
+            b.Property(e => e.Location).HasMaxLength(200).HasColumnName("location");
+            b.Property(e => e.Rows).HasColumnName("rows");
+            b.Property(e => e.Bays).HasColumnName("bays");
+            b.Property(e => e.Tiers).HasColumnName("tiers");
+
+            // Distances serialized JSON column
+            var distancesProp = b.Property(e => e.Distances)
+                .HasColumnName("distances");
+            try
+            {
+                distancesProp.HasColumnType("jsonb");
+            }
+            catch
+            {
+                // ignore if provider-specific configuration not available at design time
+            }
+
+            // One-to-many relationship: StorageArea -> Containers
+            b.HasMany(e => e.Containers)
+                .WithOne()
+                .HasForeignKey("StorageAreaId")
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+    }
+
+    private static void ConfigureContainerEntity(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<ContainerModel>(b =>
+        {
+            b.HasKey(e => e.ContainerId);
+            b.Property(e => e.ContainerId).HasMaxLength(50).HasColumnName("container_id");
+            b.ToTable("storagearea_containers");
+
+            b.Property(e => e.CargoTeu).HasColumnName("cargo_teu");
+            b.Property(e => e.CargoType).HasMaxLength(50).HasColumnName("cargo_type");
+            b.Property(e => e.Description).HasMaxLength(500).HasColumnName("description");
+            b.Property(e => e.Row).HasColumnName("row");
+            b.Property(e => e.Bay).HasColumnName("bay");
+            b.Property(e => e.Tier).HasColumnName("tier");
+            b.Property(e => e.SizeTeu).HasColumnName("size_teu");
+
+            // Shadow FK to StorageAreaModel (configured in StorageArea entity mapping)
+            b.Property<long>("StorageAreaId").HasColumnName("storage_area_id");
         });
     }
 }

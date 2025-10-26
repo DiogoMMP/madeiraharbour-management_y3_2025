@@ -133,6 +133,14 @@ builder.Services.AddScoped<VesselService>();
 
 // Add StorageAreaFactory registration (required by PhysicalResourceMapper)
 builder.Services.AddScoped<IStorageAreaFactory, StorageAreaFactory>();
+// Container mapper and factory are required by StorageAreaMapper and other mappers
+builder.Services.AddScoped<IContainerFactory, ContainerFactory>();
+builder.Services.AddScoped<ContainerMapper>();
+
+// StorageArea mapper, repository and service registrations
+builder.Services.AddScoped<StorageAreaMapper>();
+builder.Services.AddScoped<IStorageAreaRepository, StorageAreaRepository>();
+builder.Services.AddScoped<StorageAreaService>();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();

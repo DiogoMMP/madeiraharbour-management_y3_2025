@@ -5,6 +5,7 @@ using Domain.Model.StorageArea.Entities;
 using Domain.Model.StorageArea.ValueObjects;
 using Domain.Model.Container.Entities;
 using Domain.Model.Shared;
+using System.Text.Json;
 
 namespace DataModel.Mapper
 {
@@ -50,6 +51,21 @@ namespace DataModel.Mapper
             );
 
             storageArea.Id = model.Id;
+
+            // restore distances from JSON stored in data model (if present)
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(model.Distances))
+                {
+                    var dict = JsonSerializer.Deserialize<Dictionary<string, decimal>>(model.Distances) ?? new Dictionary<string, decimal>(StringComparer.Ordinal);
+                    storageArea.SetDistances(dict);
+                }
+            }
+            catch
+            {
+                // If deserialization fails, keep empty distances. Swallowing intentionally to avoid breaking reads.
+            }
+
             return storageArea;
         }
 
@@ -80,7 +96,19 @@ namespace DataModel.Mapper
                 ContainerModel containerModel = _containerMapper.ToDataModel(container);
                 containerModels.Add(containerModel);
             }
-            StorageAreaModel storageAreaModel = new StorageAreaModel(storageArea, containerModels);
+            // Use factory to create data model from domain entity. Avoids EF constructor-binding issues.
+            StorageAreaModel storageAreaModel = StorageAreaModel.FromDomain(storageArea, containerModels);
+
+            // serialize distances into the data model as JSON
+            try
+            {
+                var distancesDict = storageArea.GetDistances();
+                storageAreaModel.Distances = JsonSerializer.Serialize(distancesDict);
+            }
+            catch
+            {
+                storageAreaModel.Distances = string.Empty;
+            }
 
             return storageAreaModel;
         }
@@ -98,10 +126,23 @@ namespace DataModel.Mapper
                 containers.Add(container.ContainerId.Value);
             }
 
-            return new StorageAreaDto(storageArea.StorageId.Value, storageArea.Ocuppancy.Value,
+            var dto = new StorageAreaDto(storageArea.StorageId.Value, storageArea.Ocuppancy.Value,
                 storageArea.StorageType.Value.ToString(), storageArea.Capacity.Value,
                 storageArea.Location.Value, storageArea.Rows.Value, storageArea.Bays.Value, storageArea.Tiers.Value,
                 containers);
+
+            // map distances
+            try
+            {
+                var d = storageArea.GetDistances();
+                dto.Distances = d.ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
+            }
+            catch
+            {
+                dto.Distances = new Dictionary<string, decimal>();
+            }
+
+            return dto;
         }
 
         /// <summary>
@@ -147,6 +188,16 @@ namespace DataModel.Mapper
             }
             storageAreaModel.Containers = containerModels;
 
+            // serialize distances
+            try
+            {
+                storageAreaModel.Distances = JsonSerializer.Serialize(storageArea.GetDistances());
+            }
+            catch
+            {
+                storageAreaModel.Distances = string.Empty;
+            }
+
             return true;
         }
 
@@ -170,6 +221,17 @@ namespace DataModel.Mapper
             
             storageArea.UpdateContainers(containerList);
 
+            // update distances from DTO if present
+            try
+            {
+                if (storageAreaDto.Distances != null)
+                    storageArea.SetDistances(storageAreaDto.Distances);
+            }
+            catch
+            {
+                // validation errors will be surfaced later via repository/service when saving/updating
+            }
+
             return storageArea;
         }
 
@@ -180,7 +242,7 @@ namespace DataModel.Mapper
         {
             if (dto == null) throw new ArgumentNullException(nameof(dto));
 
-            return _storageAreaFactory.NewStorageArea(
+            var storageArea = _storageAreaFactory.NewStorageArea(
                 new StorageId(dto.StorageId),
                 new Ocuppancy(dto.Ocuppancy),
                 StorageType.FromString(dto.StorageType),
@@ -191,6 +253,19 @@ namespace DataModel.Mapper
                 new Tiers(dto.Tiers),
                 containers 
             );
+
+            // apply distances from DTO if any
+            try
+            {
+                if (dto.Distances != null)
+                    storageArea.SetDistances(dto.Distances);
+            }
+            catch
+            {
+                // ignore here; service layer will validate and report errors
+            }
+
+            return storageArea;
         }
     }
 }

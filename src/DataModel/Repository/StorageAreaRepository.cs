@@ -1,0 +1,127 @@
+// ...existing code...
+using DataModel.Mapper;
+using DataModel.Model;
+using Domain.Model.StorageArea.Entities;
+using Domain.Model.StorageArea.ValueObjects;
+using Domain.Model.Shared;
+using Domain.Repository;
+using Microsoft.EntityFrameworkCore;
+
+namespace DataModel.Repository;
+
+public class StorageAreaRepository : GenericRepository<StorageArea>, IStorageAreaRepository
+{
+    private readonly StorageAreaMapper _storageAreaMapper;
+
+    public StorageAreaRepository(DbContext context, StorageAreaMapper mapper) : base(context)
+    {
+        _storageAreaMapper = mapper;
+    }
+
+    public async Task<IEnumerable<StorageArea>> GetStorageAreasAsync()
+    {
+        try
+        {
+            var storageAreasDataModel = await _context.Set<StorageAreaModel>()
+                .Include(s => s.Containers)
+                .ToListAsync();
+
+            return _storageAreaMapper.ToDomain(storageAreasDataModel);
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            throw;
+        }
+    }
+
+    public async Task<StorageArea?> GetStorageAreaByStorageIdAsync(StorageId id)
+    {
+        var model = await _context.Set<StorageAreaModel>()
+            .Include(s => s.Containers)
+            .FirstOrDefaultAsync(s => s.StorageId == id.Value);
+
+        if (model == null) return null;
+        return _storageAreaMapper.ToDomain(model);
+    }
+
+    public Task<StorageArea?> GetStorageAreaByLocationAsync(Location location)
+    {
+        var model = _context.Set<StorageAreaModel>()
+            .Include(s => s.Containers)
+            .FirstOrDefault(s => s.Location == location.Value);
+
+        if (model == null) return Task.FromResult<StorageArea?>(null);
+        return Task.FromResult(_storageAreaMapper.ToDomain(model));
+    }
+
+    public async Task<StorageArea> Register(StorageArea storageArea)
+    {
+        var dataModel = _storageAreaMapper.ToDataModel(storageArea);
+
+        // Resolve container models (assume containers already tracked/managed by ContainerRepository behavior)
+        var trackedContainers = new List<ContainerModel>();
+        foreach (var c in dataModel.Containers)
+        {
+            // Try to find existing container model by id
+            var existing = await _context.Set<ContainerModel>().FirstOrDefaultAsync(x => x.ContainerId == c.ContainerId);
+            if (existing != null)
+                trackedContainers.Add(existing);
+            else
+            {
+                _context.Set<ContainerModel>().Add(c);
+                trackedContainers.Add(c);
+            }
+        }
+
+        dataModel.Containers = trackedContainers;
+
+        var entry = _context.Set<StorageAreaModel>().Add(dataModel);
+        await _context.SaveChangesAsync();
+
+        return _storageAreaMapper.ToDomain(entry.Entity);
+    }
+
+    public async Task<StorageArea?> Update(StorageId currentStorageId, StorageArea storageArea, List<string> errorMessages)
+    {
+        if (string.IsNullOrWhiteSpace(currentStorageId.Value))
+        {
+            errorMessages.Add("Invalid currentStorageId");
+            return null;
+        }
+
+        var model = await _context.Set<StorageAreaModel>()
+            .Include(s => s.Containers)
+            .FirstOrDefaultAsync(s => s.StorageId == currentStorageId.Value);
+
+        if (model == null)
+        {
+            errorMessages.Add("Not found");
+            return null;
+        }
+
+        _storageAreaMapper.UpdateDataModel(model, storageArea);
+
+        // Resolve containers to tracked instances (deduplicate by ContainerId)
+        var incoming = model.Containers;
+        var incomingIds = incoming.Select(c => c.ContainerId).ToList();
+
+        var tracked = await _context.Set<ContainerModel>()
+            .Where(c => incomingIds.Contains(c.ContainerId))
+            .ToListAsync();
+
+        model.Containers.Clear();
+        foreach (var t in tracked) model.Containers.Add(t);
+
+        _context.Entry(model).State = EntityState.Modified;
+        await _context.SaveChangesAsync();
+
+        return _storageAreaMapper.ToDomain(model);
+    }
+
+    public async Task<bool> StorageAreaExistsStorageId(StorageId id)
+    {
+        return await _context.Set<StorageAreaModel>().AnyAsync(e => e.StorageId == id.Value);
+    }
+}
+
