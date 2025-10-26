@@ -73,10 +73,10 @@ namespace Domain.Tests.Model.Shared
         [InlineData("")]
         [InlineData("notanumber")]
         [InlineData("812345678")]
-        public void IsValid_Throws_ForInvalid(string? input)
+        public void IsValid_ReturnsFalse_ForInvalid(string? input)
         {
             var p = new PhoneNumber("912345678");
-            Assert.Throws<ArgumentException>(() => p.IsValid(input!));
+            Assert.False(p.IsValid(input));
         }
     }
 }

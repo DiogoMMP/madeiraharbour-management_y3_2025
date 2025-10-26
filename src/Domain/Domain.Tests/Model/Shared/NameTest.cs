@@ -21,7 +21,7 @@ public class NameTest
     }
 
     /// <summary>
-    /// Tests that the constructor throws an ArgumentException when given null or whitespace.
+    /// Tests that the constructor receives null or whitespace and writes to console.
     /// </summary>
     [Theory]
     [InlineData(null)]
@@ -29,16 +29,26 @@ public class NameTest
     [InlineData("   ")]
     public void Constructor_WithNullOrWhitespace_Throws(string v)
     {
-        Assert.Throws<ArgumentException>(() => new Name(v!));
+        var consoleOutput = new System.IO.StringWriter();
+        Console.SetOut(consoleOutput);
+
+        var n = new Name(v);
+
+        Assert.Contains("Invalid Name", consoleOutput.ToString());
     }
 
     /// <summary>
-    /// Tests that the constructor throws an ArgumentException when the name contains digits.
+    /// Tests that the constructor receives a name with digits and writes to console.
     /// </summary>
     [Fact]
     public void Constructor_WithDigits_Throws()
     {
-        Assert.Throws<ArgumentException>(() => new Name("Joao1"));
+        var consoleOutput = new System.IO.StringWriter();
+        Console.SetOut(consoleOutput);
+
+        var n = new Name("John123");
+
+        Assert.Contains("Invalid Name", consoleOutput.ToString());
     }
 
     /// <summary>
