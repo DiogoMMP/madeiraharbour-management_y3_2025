@@ -59,33 +59,6 @@ Controller --> UI: 13. vesselDTO
 deactivate Controller
 end
 
-UI -> Controller: 14. getAllVesselTList()
-activate Controller
-Controller -> Controller: 15. route()
-activate Controller
-Controller --> Controller: service
-deactivate Controller
-Controller -> Service: 16. getAllVTLAsync()
-activate Service
-Service -> Repository: 17. getAllVTList()
-activate Repository
-Repository -> DB: 18. getAllVTList()
-activate DB
-DB --> Repository: 19. vesselTypeModelList[]
-deactivate DB
-Repository -> DTO: 20. toDomainList(vesselTypeModelList[])
-activate DTO
-DTO --> Repository: 21. vesselTypeList[]
-deactivate DTO
-Repository --> Service: 22. vesselTypeList[]
-deactivate Repository
-Service -> DTO : 23. toDTOList(vesselTypeList[])
-activate DTO
-DTO --> Service : 24. vesselTypeDTOList[]
-deactivate DTO
-Service --> Controller: 25. vesselTypeDTOList[]
-deactivate Service
-Controller --> UI: 26. vesselTypeDTOList[]
 deactivate Controller
 <-- UI : Returns the vessel types list and (if Update) vessel data
 deactivate UI
@@ -107,35 +80,17 @@ Service -> VT : 32. toDomain(vesselDTO)
 activate VT
 VT --> Service : 33. vessel
 deactivate VT
-Service --> Repository : 34. checkVesselExist(vessel)
-activate Repository
-Repository -> VM : 35. toDataModel(vessel)
-activate VM
-VM --> Repository : 36. vesselModel
-deactivate VM
-Repository -> DB : 37. queriesVesselByIMO(vesselModel.imo)
-activate DB
-DB --> Repository : 38. existingVesselModel
-deactivate DB
-Repository -> VT : 39. toDomain(vesselModel)
-activate VT
-VT --> Repository : 40. existingVessel
-deactivate VT
-Repository --> Service : 41. existingVessel
+
 deactivate Repository
-Service -> Repository: 42. createUpdVesselModel(vessel, existingVessel)
+Service -> Repository: 42. createUpdVesselModel(vessel, imo)
 activate Repository
 Repository -> VM : 43. toDataModel(vessel)
 activate VM
 VM --> Repository : 44. vesselModel
 deactivate VM
-Repository -> VM : 45. toDataModel(existingVessel)
-activate VM
-VM --> Repository : 46. existingVesselModel
-deactivate VM
 
 alt (existingVesselModel != null) = Update Vessel
-Repository -> Repository: 47. updateVessel(existingVesselModel, vesselModel)
+Repository -> Repository: 47. updateVessel(vesselModel, imo)
 activate Repository
 Repository -> VM: 48. updateDataModel(vesselModel)
 activate VM
