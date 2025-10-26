@@ -146,29 +146,22 @@ This process ensures that data integrity, validation, and persistence are consis
 ## 5. Implementation
 
 Implementation should include:
-- `PhysicalResource` entity with value objects such as `ResourceCode`, `Capacity`, and `SetupTime`.  
+- `PhysicalResource` entity with value objects such as `PhysicalResourceId`, `Capacity`, and `SetupTime`.  
 - Repository and service layers enforcing business rules (e.g., no duplicate codes, valid status transitions).  
 - DTOs and REST controllers exposing the required API endpoints.  
 - Unit tests for CRUD operations and filtering capabilities.
-
-**Example commits:**
-- Added `PhysicalResource` domain entity and repository.  
-- Implemented CRUD endpoints for resources.  
-- Added search and filter functionality.  
-- Added logical deactivation logic and audit logging.
 
 ---
 
 ## 6. Integration/Demonstration
 
 **Integration points:**
-- With **Operating Staff Management (US 2.2.13)** to ensure qualification alignment.  
-- With **Scheduling Algorithms** to use resource capacity and availability data.  
-- With **Operational Areas** to map each resource to a valid dock or yard.
+- With **Storage Areas** to map each resource to a valid dock or yard.
+- With **Qualifications** to ensure the resource is can only be used  by someone with specific qualifications.
 
 **Demonstration steps:**
 1. Log in as a Logistics Operator.  
-2. Create a new resource (e.g., Truck #T012).  
+2. Create a new resource (e.g., Truck #TR-012).  
 3. Assign it to Yard B and define its capacity.  
 4. Deactivate it for maintenance, then reactivate it.  
 5. Search resources filtered by type or status.  
@@ -178,9 +171,4 @@ Implementation should include:
 ## 7. Observations
 
 This user story establishes a **foundation for intelligent scheduling** by ensuring all resources are properly registered and available in the system.  
-Data integrity and traceability are guaranteed through **logical deactivation** and **audit trails**, preventing data loss.  
-
-**Possible extensions:**
-- Support for **maintenance history tracking**.  
-- Visualization of resources on a **3D map** of the port.  
-- Integration with **IoT sensors** for automatic status updates (e.g., in use, idle, or maintenance).  
+Data integrity and traceability are guaranteed through **logical deactivation** and **audit trails**, preventing data loss.
