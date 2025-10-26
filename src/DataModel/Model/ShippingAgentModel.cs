@@ -1,5 +1,4 @@
-﻿using Domain.Model.Shared;
-using Domain.Model.ShippingAgent.ValueObjects;
+﻿using System.Security.Cryptography;
 
 namespace DataModel.Model;
 
@@ -47,5 +46,4 @@ public class ShippingAgentModel
         ShippingAgentId = domain.GetShippingAgentId().ToString() ?? string.Empty;
         Name = domain.GetName().ToString() ?? string.Empty;
     }
-    
 }
