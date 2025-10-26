@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -31,7 +30,7 @@ namespace Application.Tests.Services
             _containerFactoryMock = new Mock<IContainerFactory>();
 
             // ContainerMapper requires an IContainerFactory; provide the mock's object
-            var containerMapper = new DataModel.Mapper.ContainerMapper(_containerFactoryMock.Object);
+            var containerMapper = new ContainerMapper(_containerFactoryMock.Object);
 
             // StorageAreaMapper needs an IStorageAreaFactory and a ContainerMapper
             _mapper = new StorageAreaMapper(_saFactoryMock.Object, containerMapper);
@@ -184,7 +183,7 @@ namespace Application.Tests.Services
                 Tiers = 1
             };
 
-            _repoMock.Setup(r => r.GetStorageAreaByStorageIdAsync(It.IsAny<StorageId>())).ReturnsAsync((StorageArea?)null);
+            _repoMock.Setup(r => r.GetStorageAreaByStorageIdAsync(It.IsAny<StorageId>())).ReturnsAsync((StorageArea)null);
 
             var errors = new List<string>();
             var result = await _service.Update(storageId, dto, errors);

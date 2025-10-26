@@ -36,7 +36,7 @@ namespace IntegrationTests.Tests
             if (createResp.StatusCode != HttpStatusCode.Created)
             {
                 var body = await createResp.Content.ReadAsStringAsync();
-                Assert.True(false, $"Expected Created but got {createResp.StatusCode}. Response body: {body}");
+                Assert.Fail($"Expected Created but got {createResp.StatusCode}. Response body: {body}");
             }
             Assert.Equal(HttpStatusCode.Created, createResp.StatusCode);
 
@@ -45,7 +45,7 @@ namespace IntegrationTests.Tests
 
             var created = await getResp.Content.ReadFromJsonAsync<StorageAreaDto>();
             Assert.NotNull(created);
-            Assert.Equal(createDto.StorageId, created!.StorageId);
+            Assert.Equal(createDto.StorageId, created.StorageId);
             Assert.Equal(createDto.Location, created.Location);
         }
 
@@ -70,7 +70,7 @@ namespace IntegrationTests.Tests
             if (r1.StatusCode != HttpStatusCode.Created)
             {
                 var body = await r1.Content.ReadAsStringAsync();
-                Assert.True(false, $"Expected Created for first create but got {r1.StatusCode}. Response body: {body}");
+                Assert.Fail($"Expected Created for first create but got {r1.StatusCode}. Response body: {body}");
             }
 
             var r2 = await client.PostAsJsonAsync("/api/StorageArea", createDto);
@@ -98,7 +98,7 @@ namespace IntegrationTests.Tests
             if (c.StatusCode != HttpStatusCode.Created)
             {
                 var body = await c.Content.ReadAsStringAsync();
-                Assert.True(false, $"Expected Created but got {c.StatusCode}. Response body: {body}");
+                Assert.Fail($"Expected Created but got {c.StatusCode}. Response body: {body}");
             }
 
             var resp = await client.GetAsync($"/api/StorageArea/location/{Uri.EscapeDataString(createDto.Location)}");
@@ -106,7 +106,7 @@ namespace IntegrationTests.Tests
 
             var dto = await resp.Content.ReadFromJsonAsync<StorageAreaDto>();
             Assert.NotNull(dto);
-            Assert.Equal(createDto.Location, dto!.Location);
+            Assert.Equal(createDto.Location, dto.Location);
         }
 
         [Fact]
@@ -151,7 +151,7 @@ namespace IntegrationTests.Tests
             if (r.StatusCode != HttpStatusCode.Created)
             {
                 var body = await r.Content.ReadAsStringAsync();
-                Assert.True(false, $"Expected Created but got {r.StatusCode}. Response body: {body}");
+                Assert.Fail($"Expected Created but got {r.StatusCode}. Response body: {body}");
             }
 
             var update = new StorageAreaUpdateDto
@@ -171,7 +171,7 @@ namespace IntegrationTests.Tests
 
             var updated = await resp.Content.ReadFromJsonAsync<StorageAreaDto>();
             Assert.NotNull(updated);
-            Assert.Equal("LocD-New", updated!.Location);
+            Assert.Equal("LocD-New", updated.Location);
             Assert.Equal(10, updated.Ocuppancy);
         }
 
@@ -196,7 +196,7 @@ namespace IntegrationTests.Tests
             if (r.StatusCode != HttpStatusCode.Created)
             {
                 var body = await r.Content.ReadAsStringAsync();
-                Assert.True(false, $"Expected Created but got {r.StatusCode}. Response body: {body}");
+                Assert.Fail($"Expected Created but got {r.StatusCode}. Response body: {body}");
             }
 
             var distanceDto = new DistanceDto(123.45m);
@@ -231,7 +231,7 @@ namespace IntegrationTests.Tests
             if (r.StatusCode != HttpStatusCode.Created)
             {
                 var body = await r.Content.ReadAsStringAsync();
-                Assert.True(false, $"Expected Created but got {r.StatusCode}. Response body: {body}");
+                Assert.Fail($"Expected Created but got {r.StatusCode}. Response body: {body}");
             }
 
             var distanceDto = new DistanceDto(-5m);
