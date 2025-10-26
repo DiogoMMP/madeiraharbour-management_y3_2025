@@ -48,7 +48,8 @@ public class PhysicalResourceMapper
             SetupMinutes = d.GetSetupTime().Minutes,
             OperationalCapacity = ocDto,
             AssignedDockName = d.GetAssignedDock() != null ? d.GetAssignedDock()?.GetDockName().Value : null,
-            AssignedStorageAreaId = d.GetAssignedStorageArea()?.Id,
+            // Return the business storage-area identifier (e.g. "SA12345") in the DTO when available.
+            AssignedStorageAreaId = d.GetAssignedStorageArea()?.StorageId.Value,
             Qualifications = d.GetQualificationsList().Select(q => q.GetQualificationName()).Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!).ToList(),
             CreatedAt = d.GetCreatedAt(),
             UpdatedAt = d.GetUpdatedAt()
@@ -302,6 +303,8 @@ public class PhysicalResourceMapper
         // Update: store assigned dock by name instead of numeric id
         var dock = domain.GetAssignedDock();
         model.AssignedDockName = dock?.GetDockName().Value;
+        // Persist numeric DB id of assigned dock when domain has a resolved dock instance
+        try { model.AssignedDockId = dock != null ? (long?)dock.Id : null; } catch (Exception) { model.AssignedDockId = null; }
 
         var sa = domain.GetAssignedStorageArea();
         model.AssignedStorageAreaId = sa?.Id;
@@ -422,19 +425,28 @@ public class PhysicalResourceMapper
         catch (Exception) { /* ignore */ }
 
         // Assigned relationships
-        try
-        {
-            var dock = domain.GetAssignedDock();
-            if (dock != null) model.AssignedDockName = dock.GetDockName().Value; else model.AssignedDockName = null;
-        }
-        catch (Exception ex) { Debug.WriteLine(ex.Message); }
+         try
+         {
+             var dock = domain.GetAssignedDock();
+             if (dock != null)
+             {
+                 model.AssignedDockName = dock.GetDockName().Value;
+                 model.AssignedDockId = dock.Id;
+             }
+             else
+             {
+                 model.AssignedDockName = null;
+                 model.AssignedDockId = null;
+             }
+         }
+         catch (Exception ex) { Debug.WriteLine(ex.Message); }
 
-        try
-        {
-            var sa = domain.GetAssignedStorageArea();
-            if (sa != null) model.AssignedStorageAreaId = sa.Id; else model.AssignedStorageAreaId = null;
-        }
-        catch (Exception ex) { Debug.WriteLine(ex.Message); }
+         try
+         {
+             var sa = domain.GetAssignedStorageArea();
+             if (sa != null) model.AssignedStorageAreaId = sa.Id; else model.AssignedStorageAreaId = null;
+         }
+         catch (Exception ex) { Debug.WriteLine(ex.Message); }
 
         // Qualifications: update list by resolving or using existing entries; strict behavior for missing qualifications
         try

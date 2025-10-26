@@ -27,6 +27,7 @@ namespace Application.Tests.Services
         private readonly Mock<IPhysicalResourceRepository> _prRepoMock;
         private readonly Mock<IQualificationRepository> _qualificationRepoMock;
         private readonly Mock<IDockRepository> _dockRepoMock;
+        private readonly Mock<IStorageAreaRepository> _storageAreaRepoMock;
         private readonly PhysicalResourceMapper _mapper;
         private readonly PhysicalResourceService _service;
 
@@ -35,6 +36,7 @@ namespace Application.Tests.Services
             _prRepoMock = new Mock<IPhysicalResourceRepository>();
             _qualificationRepoMock = new Mock<IQualificationRepository>();
             _dockRepoMock = new Mock<IDockRepository>();
+            _storageAreaRepoMock = new Mock<IStorageAreaRepository>();
             var dockFactoryMock = new Mock<IDockFactory>();
             var storageAreaFactoryMock = new Mock<IStorageAreaFactory>();
             // Use a real mapper instance (PhysicalResourceMapper methods are not virtual and cannot be mocked by Moq)
@@ -44,7 +46,8 @@ namespace Application.Tests.Services
                 _prRepoMock.Object,
                 _qualificationRepoMock.Object,
                 _mapper,
-                _dockRepoMock.Object
+                _dockRepoMock.Object,
+                _storageAreaRepoMock.Object
             );
         }
 

@@ -16,18 +16,10 @@ public interface IPhysicalResourceRepository : IGenericRepository<PhysicalResour
 
     Task<PhysicalResource?> GetPhysicalResourceByIdAsync(string physicalResourceId);
 
-    Task<IEnumerable<PhysicalResource>> GetPhysicalResourcesByDescriptionAsync(string description);
-
-    Task<IEnumerable<PhysicalResource>> GetPhysicalResourcesByTypeAsync(PhysicalResourceType type);
-
-    Task<IEnumerable<PhysicalResource>> GetPhysicalResourcesByStatusAsync(PhysicalResourceStatus status);
-
     Task<IEnumerable<PhysicalResource>> GetPhysicalResourcesByAssignedDockAsync(string dockId);
 
     Task<IEnumerable<PhysicalResource>> GetPhysicalResourcesByAssignedStorageAreaAsync(long storageAreaId);
-
-    Task<IEnumerable<PhysicalResource>> GetPhysicalResourcesByQualificationAsync(List<Qualification> qualifications);
-
+    
     new Task<PhysicalResource?> Add(PhysicalResource physicalResource);
 
     Task<PhysicalResource?> Update(string currentPhysicalResourceId, PhysicalResource physicalResource, List<string> errorMessages);
@@ -35,8 +27,6 @@ public interface IPhysicalResourceRepository : IGenericRepository<PhysicalResour
     Task<PhysicalResource?> Deactivate(PhysicalResource physicalResource);
 
     Task<PhysicalResource?> Activate(PhysicalResource physicalResource);
-
-    Task<bool> PhysicalResourceExistsId(string id);
-
+    
     Task<bool> PhysicalResourceExistsCode(string code);
 }

@@ -57,6 +57,7 @@ public class PhysicalResourceModel
             var dock = physicalResource.GetAssignedDock();
             if (dock != null)
                 AssignedDockName = dock.GetDockName().Value;
+            try { AssignedDockId = physicalResource.GetAssignedDock()?.Id; } catch (Exception) { AssignedDockId = null; }
         }
         catch (Exception ex) { Debug.WriteLine(ex.Message); }
         try { AssignedStorageAreaId = physicalResource.GetAssignedStorageArea()?.Id; } catch (Exception ex) { Debug.WriteLine(ex.Message); }
@@ -113,6 +114,8 @@ public class PhysicalResourceModel
     // Assigned relationships (store dock by NAME now, not numeric FK)
     [MaxLength(100)]
     public string? AssignedDockName { get; set; }
+    // New: store Assigned Dock numeric DB id similar to AssignedStorageAreaId (mirrors storage-area logic)
+    public long? AssignedDockId { get; set; }
     public long? AssignedStorageAreaId { get; set; }
 
     // Qualifications: simple collection of qualification data models (join table recommended for real schema)

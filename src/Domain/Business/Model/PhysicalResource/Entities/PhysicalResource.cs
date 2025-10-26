@@ -108,8 +108,9 @@ public class PhysicalResource
     /// </summary>
     public void AssignDock(Dock dock)
     {
+        // Assign the provided dock. Do not clear AssignedStorageArea here —
+        // a resource may be associated with both a dock and a storage area simultaneously.
         AssignedDock = dock;
-        AssignedStorageArea = null;
     }
 
     /// <summary>
@@ -122,8 +123,9 @@ public class PhysicalResource
     /// </summary>
     public void AssignStorageArea(StorageArea storageArea)
     {
+        // Assign the provided storage area. Do not clear AssignedDock here —
+        // a resource may be associated with both a dock and a storage area simultaneously.
         AssignedStorageArea = storageArea;
-        AssignedDock = null;
     }
 
     /// <summary>

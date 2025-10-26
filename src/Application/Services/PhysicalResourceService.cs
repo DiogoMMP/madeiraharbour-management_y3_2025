@@ -6,6 +6,8 @@ using Domain.Model.Qualification.Entities;
 using Domain.Model.Shared;
 using Domain.Model.Dock.ValueObjects;
 using Domain.Model.Dock.Entities;
+using Domain.Model.StorageArea.ValueObjects;
+using Domain.Model.StorageArea.Entities;
 
 namespace Application.Services;
 
@@ -15,14 +17,16 @@ public class PhysicalResourceService
     private readonly IQualificationRepository _qualificationRepo;
     private readonly DataModel.Mapper.PhysicalResourceMapper _mapper;
     private readonly IDockRepository _dockRepository;
+    private readonly IStorageAreaRepository _storageAreaRepository;
 
     public PhysicalResourceService(IPhysicalResourceRepository repo, IQualificationRepository qualificationRepo,
-        DataModel.Mapper.PhysicalResourceMapper mapper, IDockRepository dockRepository)
+        DataModel.Mapper.PhysicalResourceMapper mapper, IDockRepository dockRepository, IStorageAreaRepository storageAreaRepository)
     {
         _repo = repo;
         _qualificationRepo = qualificationRepo;
         _mapper = mapper;
         _dockRepository = dockRepository;
+        _storageAreaRepository = storageAreaRepository;
     }
 
     private static OperationalCapacity BuildOperationalCapacityFor(PhysicalResourceType resourceType,
@@ -301,6 +305,13 @@ public class PhysicalResourceService
                 domain.AssignDock(dock);
             }
 
+            // Debug: log assigned dock before calling repository
+            try
+            {
+                Console.WriteLine($"[PhysicalResourceService.CreateAsync] Domain AssignedDock='{domain.GetAssignedDock()?.GetDockName().Value}' for PhysicalResourceId='{domain.GetPhysicalResourceId().Value}'");
+            }
+            catch { }
+
             var added = await _repo.Add(domain);
             if (added == null)
             {
@@ -365,10 +376,34 @@ public class PhysicalResourceService
             var newCap = BuildOperationalCapacityForUpdate(type, dto, existing.GetOperationalCapacity());
             // Preserve CreatedAt and set UpdatedAt
             var prevCreated = existing.GetCreatedAt();
+
+            // Preserve current assignments so update won't clear them if DTO doesn't include assignment fields
+            var prevAssignedDock = existing.GetAssignedDock();
+            var prevAssignedStorageArea = existing.GetAssignedStorageArea();
+
             existing = new PhysicalResource(existing.GetPhysicalResourceId(), existing.GetDescription(), newCap, type,
                 existing.GetSetupTime()) { Id = existing.Id };
             existing.CreatedAt = prevCreated;
             existing.UpdatedAt = DateTime.UtcNow;
+
+            // Reapply previous assignments if DTO did not explicitly change them
+            try
+            {
+                if (string.IsNullOrWhiteSpace(dto.AssignedDockName) && prevAssignedDock != null)
+                {
+                    existing.AssignDock(prevAssignedDock);
+                }
+            }
+            catch { /* ignore assignment failures */ }
+
+            try
+            {
+                if (string.IsNullOrWhiteSpace(dto.AssignedStorageAreaId) && prevAssignedStorageArea != null)
+                {
+                    existing.AssignStorageArea(prevAssignedStorageArea);
+                }
+            }
+            catch { /* ignore assignment failures */ }
             // Reassign qualifications and assignments if needed
         }
         catch (Exception ex)
@@ -450,9 +485,45 @@ public class PhysicalResourceService
             existing.AssignDock(dock);
         }
 
+        // Assigned Storage Area: accept business id/code (string) and resolve to domain StorageArea when changed
+        if (!string.IsNullOrWhiteSpace(dto.AssignedStorageAreaId) &&
+            !string.Equals(dto.AssignedStorageAreaId, existing.GetAssignedStorageArea()?.StorageId.Value, StringComparison.OrdinalIgnoreCase))
+        {
+            StorageArea? sa = null;
+            try
+            {
+                var storageIdVo = new StorageId(dto.AssignedStorageAreaId);
+                sa = await _storageAreaRepository.GetStorageAreaByStorageIdAsync(storageIdVo);
+            }
+            catch (Exception ex)
+            {
+                sa = null;
+                Console.WriteLine(ex.Message);
+            }
+
+            if (sa == null)
+            {
+                errors.Add($"Storage area '{dto.AssignedStorageAreaId}' does not exist.");
+                return (null, errors);
+            }
+
+            existing.AssignStorageArea(sa);
+        }
+
         var updatedDomain = await _repo.Update(currentCode, existing, errors);
+
+        // Debug: log assigned dock after update domain creation and before repository update
+        try
+        {
+            Console.WriteLine($"[PhysicalResourceService.UpdateAsync] Domain AssignedDock='{existing.GetAssignedDock()?.GetDockName().Value}' for PhysicalResourceId='{existing.GetPhysicalResourceId().Value}'");
+        }
+        catch { }
+
         if (updatedDomain == null) return (null, errors);
-        return (_mapper.ToDto(updatedDomain), errors);
+        var updatedDto = _mapper.ToDto(updatedDomain);
+        if (string.IsNullOrWhiteSpace(updatedDto.AssignedDockName) && !string.IsNullOrWhiteSpace(dto.AssignedDockName))
+            updatedDto.AssignedDockName = dto.AssignedDockName;
+        return (updatedDto, errors);
     }
 
     /// <summary>
