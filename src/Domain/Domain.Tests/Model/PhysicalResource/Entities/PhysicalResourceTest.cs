@@ -51,7 +51,7 @@ public class PhysicalResourceTest
 
         var dock = CreateSampleDock();
         var storage = new StorageArea(
-            new StorageId("YA-001"),
+            new StorageId("YA12345"),
             // Occupancy must be a positive integer (Ocuppancy throws if <= 0)
             new Ocuppancy(1),
             // Construct StorageType using the provided factory method
@@ -69,7 +69,8 @@ public class PhysicalResourceTest
 
         pr.AssignDock(dock);
         Assert.Equal(dock, pr.GetAssignedDock());
-        Assert.Null(pr.GetAssignedStorageArea());
+        // New behavior: assigning a dock does not clear the previously assigned storage area
+        Assert.Equal(storage, pr.GetAssignedStorageArea());
     }
 
     /// <summary>
@@ -82,7 +83,7 @@ public class PhysicalResourceTest
 
         var dock = CreateSampleDock();
         var storage = new StorageArea(
-            new StorageId("YA-002"),
+            new StorageId("YA00002"),
             new Ocuppancy(1),
             StorageType.FromEnum(StorageTypeEnum.Warehouse),
             new Capacity(50),
@@ -99,7 +100,8 @@ public class PhysicalResourceTest
 
         pr.AssignStorageArea(storage);
         Assert.Equal(storage, pr.GetAssignedStorageArea());
-        Assert.Null(pr.GetAssignedDock());
+        // New behavior: assigning a storage area does not clear the previously assigned dock
+        Assert.Equal(dock, pr.GetAssignedDock());
     }
 
     /// <summary>
