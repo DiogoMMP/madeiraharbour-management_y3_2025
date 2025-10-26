@@ -8,13 +8,19 @@ This repository serves the purpose of holding the necessary code and documentati
 
 ## 1. Description of the Project
 
-**Put project description here**
+The present project comes at the Request for Proposal (RFP) issued by a company specialized in port
+management and logistics innovation. The company seeks to identify and select a technological (IT)
+partner capable of developing a new-generation information system to support sustainable and
+intelligent port operations.
 
 ---
 
 ## 2. Planning and Technical Documentation
 
-**In case we have to create a kind of user manual**
+Please check the following to find the documentation of the project:
+- [Project Analysis Documentation](docs/global_artifacts/analysis/analyses.md)
+- [Project Design Documentation](docs/global_artifacts/design/design.md)
+- [Project Glossary](docs/global_artifacts/requirements/glossary.md)
 
 ---
 
@@ -24,20 +30,30 @@ This is only if you want to build the project. If you want to run the project, y
 
 If you want to build the project, you need to have the following tools installed:
 - [Node.js](https://nodejs.org)
+- [dotnet SDK 9.0](https://dotnet.microsoft.com/en-us/download/dotnet/9.0)
+- [PostgreSQL](https://www.postgresql.org/download/)
+- [Docker](https://www.docker.com/get-started)
 
-**Build scripts running explanation here**
+Go to the **How to Run** section to see how to build and run the project.
 
 ---
 
 ## 4. How to Execute Tests
 
-**Tests scripts running explanation here**
+**Use the command:**
+- 'dotnet test' for testing
 
 ---
 
 ## 5. How to Run
 
-**Create scripts and then explain how they work**
+To run the project you need to use one of the following scripts:
+* **Linux/Unix/MacOC:** `./run-api.sh`
+* **Windows:** `.\run-api.bat`
+
+If you want to run the bootstrap script to create the database and seed it with initial data, use the following scripts:
+* **Linux/Unix/MacOC:** `./run-bootstrap.sh`
+* **Windows:** `.\run-bootstrap.bat`
 
 ---
 
