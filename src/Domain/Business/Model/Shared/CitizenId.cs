@@ -41,11 +41,10 @@ public sealed class CitizenId
         if (string.IsNullOrWhiteSpace(input))
             return false;
 
-        var normalized = Normalize(input);
 
-        if (IsPortugueseCitizenCard(normalized))
+        if (IsPortugueseCitizenCard(input))
         {
-            result = new CitizenId(normalized);
+            result = new CitizenId(input);
             return true;
         }
 
@@ -63,34 +62,13 @@ public sealed class CitizenId
     /// </returns>
     private static bool IsPortugueseCitizenCard(string s)
     {
-        if (string.IsNullOrEmpty(s)) return false;
-        if (s.Length != 11) return false;
-
-        if (!Regex.IsMatch(s.Substring(0, 9), "^\\d{9}$")) return false;
-
-        if (!Regex.IsMatch(s.Substring(9, 2), "^[A-Z0-9]{2}$")) return false;
-
-        if (!char.IsDigit(s[10])) return false;
-        
-        int[] values = new int[10];
-        for (int i = 0; i < 10; i++)
+        if (s.Length is < 8 or > 8)
+            return false;
+        if (!Regex.IsMatch(s, "^[0-9]{8}$", RegexOptions.CultureInvariant))
         {
-            char c = s[i];
-            if (char.IsDigit(c)) values[i] = c - '0';
-            else if (char.IsLetter(c)) values[i] = (c - 'A') + 10;
-            else return false; 
+            return false;
         }
-        
-        int[] weights = new int[10] { 10,9,8,7,6,5,4,3,2,1 };
-        long sum = 0;
-        for (int i = 0; i < 10; i++) sum += values[i] * weights[i];
-
-        int remainder = (int)(sum % 11);
-        int check = 11 - remainder;
-        if (check >= 10) check = 0;
-
-        int actualCheck = s[10] - '0';
-        return check == actualCheck;
+        return true;
     }
 
     /// <summary>
@@ -111,22 +89,6 @@ public sealed class CitizenId
             return result!;
 
         throw new FormatException($"Invalid citizen identifier: '{input}'");
-    }
-
-    /// <summary>
-    /// Normalize the input string by trimming, uppercasing, and removing common separators.
-    /// </summary>
-    /// <param name="s">
-    /// The input string to normalize.
-    /// </param>
-    /// <returns>
-    /// The normalized string.
-    /// </returns>
-    private static string Normalize(string s)
-    {
-        var t = s.Trim().ToUpperInvariant();
-        t = Regex.Replace(t, "[^A-Z0-9]", string.Empty, RegexOptions.CultureInvariant);
-        return t;
     }
 
     /// <summary>

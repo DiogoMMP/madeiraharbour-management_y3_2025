@@ -1,6 +1,10 @@
 using DataModel.Model;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Domain.Model.Dock.ValueObjects;
+using Domain.Model.Shared;
+using Domain.Model.Vessel.ValueObjects;
+using Domain.Model.VesselType.ValueObjects;
 
 namespace DataModel.Repository;
 
@@ -25,30 +29,12 @@ public class DatabaseContext : DbContext
     {
         _configuration = configuration;
         // avoid Database.EnsureCreated() here for production; use migrations instead
-        // Development-time convenience: ensure the database exists and the schema is created.
-        // This will create tables based on the current model when the application starts.
-        // In production you should manage schema changes via EF Migrations.
-        try
-        {
-            // If the provider is not available or connection fails, this may throw; swallow to avoid crashing startup.
-            this.Database.EnsureCreated();
-        }
-        catch
-        {
-            // Intentionally ignored: if the DB can't be created here we let the application continue and report errors
-            // at the point of use (e.g. repository calls). For robust deployments use migrations.
-        }
     }
 
     /// <summary>
     ///  The Qualifications table
     /// </summary>
     public virtual DbSet<QualificationDataModel> Qualifications { get; set; } = null!;
-
-    /// <summary>
-    ///  The Staff table
-    /// </summary>
-    public virtual DbSet<StaffModel> Staff { get; set; } = null!;
 
     /// <summary>
     /// The Docks table
@@ -65,20 +51,15 @@ public class DatabaseContext : DbContext
     /// </summary>
     public virtual DbSet<VesselTypeModel> VesselTypes { get; set; } = null!;
 
-    /// <summary>
-    /// The PhysicalResources table
-    /// </summary>
-    public virtual DbSet<PhysicalResourceModel> PhysicalResources { get; set; } = null!;
-
-    /// <summary>
-    /// The StorageAreas table
-    /// </summary>
-    public virtual DbSet<StorageAreaModel> StorageAreas { get; set; } = null!;
-
-    /// <summary>
-    /// The Containers table (persistence model for containers associated with storage areas)
-    /// </summary>
+    // Explicit DbSet properties for manifest and related entities to ensure EF maps them to the expected tables
+    public virtual DbSet<VesselVisitNotificationModel> VesselVisitNotifications { get; set; } = null!;
+    public virtual DbSet<CargoManifestModel> CargoManifests { get; set; } = null!;
+    public virtual DbSet<CrewManifestModel> CrewManifests { get; set; } = null!;
     public virtual DbSet<ContainerModel> Containers { get; set; } = null!;
+    public virtual DbSet<CrewMemberModel> CrewMembers { get; set; } = null!;
+    public virtual DbSet<PortAuthorityOfficerModel> PortAuthorityOfficers { get; set; } = null!;
+    public virtual DbSet<ShippingAgentRepresentativeModel> ShippingAgentRepresentatives { get; set; } = null!;
+    public virtual DbSet<ShippingAgentModel> ShippingAgents { get; set; } = null!;
 
 
     /// <summary>
@@ -109,81 +90,28 @@ public class DatabaseContext : DbContext
 
         ConfigureQualificationEntity(modelBuilder);
 
-        ConfigureStaffEntity(modelBuilder);
-        
         ConfigureDockEntity(modelBuilder);
 
         ConfigureVesselEntity(modelBuilder);
 
-        ConfigureStorageAreaEntity(modelBuilder);
-        ConfigureContainerEntity(modelBuilder);
+        ConfigureVesselVisitNotificationEntity(modelBuilder);
 
         // Add any additional mapping here
-
-        ConfigurePhysicalResourceEntity(modelBuilder);
     }
-    
 
     /// <summary>
-    /// Configure the Staff entity mapping
+    /// Configure the Qualification entity
     /// </summary>
     /// <param name="modelBuilder">
     /// The ModelBuilder
     /// </param>
-    private static void ConfigureStaffEntity(ModelBuilder modelBuilder)
-    {
-        modelBuilder.Entity<StaffModel>(b =>
-        {
-            b.HasKey(e => e.Id);
-            b.Property(e => e.Id).ValueGeneratedOnAdd();
-            b.ToTable("staff");
-            
-            // Map the AssignedPhysicalResourceId as a string column. The DB column must match this type.
-            b.Property(e => e.AssignedPhysicalResourceId)
-                .HasColumnName("assigned_physical_resource_id");
-            
-            
-            // Map OperationalWindow (Dictionary<string,string>) to JSON using a ValueConverter
-            var opWindowConverter = new Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<Dictionary<string, string>, string>(
-                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
-                v => System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new Dictionary<string, string>());
-
-            var opProp = b.Property(e => e.OperationalWindow)
-                .HasConversion(opWindowConverter)
-                .HasColumnName("OperationalWindow");
-
-            // Prefer jsonb when using Npgsql
-            try
-            {
-                // Attempt to set provider-specific type; if Npgsql isn't available at design time this may throw and will be ignored
-                var npgsqlType = "jsonb";
-                opProp.HasColumnType(npgsqlType);
-            }
-            catch
-            {
-                // Ignore if provider-specific configuration not available at design time
-            }
-            
-            b.HasMany(e => e.Qualifications)
-                .WithMany()
-                .UsingEntity(j => j.ToTable("staff_qualifications"));
-        });
-    }
-
-    /// <summary>
-    /// Configure the Qualification entity mapping
-    /// </summary>
-    /// <param name="modelBuilder">
-    /// The ModelBuilder
-    /// </param>
-    
     private void ConfigureQualificationEntity(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<QualificationDataModel>(b =>
         {
             b.HasKey(e => e.Id);
             b.Property(e => e.Id).ValueGeneratedOnAdd();
-            b.ToTable("qualifications");
+            b.ToTable("Qualification");
         });
     }
 
@@ -199,7 +127,7 @@ public class DatabaseContext : DbContext
         {
             b.HasKey(e => e.Id);
             b.Property(e => e.Id).ValueGeneratedOnAdd();
-            b.ToTable("docks");
+            b.ToTable("Dock");
 
 
             // Many-to-Many Configuration
@@ -252,95 +180,128 @@ public class DatabaseContext : DbContext
         });
     }
 
-    private static void ConfigurePhysicalResourceEntity(ModelBuilder modelBuilder)
+    /// <summary>
+    /// Configure the VesselVisitNotification entity
+    /// </summary>
+    /// <param name="modelBuilder">
+    /// The ModelBuilder
+    /// </param>
+    private void ConfigureVesselVisitNotificationEntity(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<PhysicalResourceModel>(b =>
+        modelBuilder.Entity<VesselVisitNotificationModel>(v =>
         {
-            b.HasKey(e => e.Id);
-            b.Property(e => e.Id).ValueGeneratedOnAdd();
-            b.ToTable("physical_resources");
+            v.HasKey(e => e.Id);
+            v.Property(e => e.Id).ValueGeneratedOnAdd();
+            v.ToTable("VesselVisitNotification");
 
-            // Business identifier / code
-            b.Property(e => e.PhysicalResourceId).HasMaxLength(20);
-            b.HasIndex(e => e.PhysicalResourceId).IsUnique();
-
-            // Map AssignedDockName and AssignedStorageAreaId explicitly to lower-case column names
-            // to match typical PostgreSQL naming and avoid quoted identifier mismatches.
-            b.Property(e => e.AssignedDockName)
-                .HasColumnName("assigned_dock_name")
-                .HasMaxLength(100);
-
-            b.Property(e => e.AssignedDockId)
-                .HasColumnName("assigned_dock_id");
-
-            b.Property(e => e.AssignedStorageAreaId)
-                .HasColumnName("assigned_storage_area_id");
-
-            // Configure many-to-many between PhysicalResourceModel and QualificationDataModel
-            // so a single Qualification can be associated with multiple PhysicalResources and vice-versa.
-            b.HasMany(e => e.Qualifications)
+            // Relationships with other aggregates (keep simple: let EF infer FKs where possible)
+            v.HasOne(e => e.Vessel)
                 .WithMany()
-                .UsingEntity(j => j.ToTable("physicalresource_qualifications"));
-        });
-    }
+                .OnDelete(DeleteBehavior.Restrict);
 
-    private static void ConfigureStorageAreaEntity(ModelBuilder modelBuilder)
-    {
-        modelBuilder.Entity<StorageAreaModel>(b =>
+            v.HasOne(e => e.PortAuthorityOfficer)
+                .WithMany()
+                .OnDelete(DeleteBehavior.Restrict);
+
+            v.HasOne(e => e.ShippingAgentRepresentative)
+                .WithMany()
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // CargoManifest and CrewManifest are one-to-one dependent entities (they hold the FK)
+            v.HasOne(e => e.CargoManifest)
+                .WithOne(cm => cm.VesselVisitNotification)
+                .HasForeignKey<CargoManifestModel>(cm => cm.VesselVisitNotificationId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            v.HasOne(e => e.CrewManifest)
+                .WithOne(cm => cm.VesselVisitNotification)
+                .HasForeignKey<CrewManifestModel>(cm => cm.VesselVisitNotificationId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            v.HasOne(e => e.AssignedDock)
+                .WithMany()
+                .OnDelete(DeleteBehavior.SetNull);
+
+            // Configure arrival/departure date value objects as owned types so they don't become separate entity types
+            v.OwnsOne(e => e.DateArrival, da =>
+            {
+                da.Property(d => d.Day).HasColumnName("DateArrival_Day");
+                da.Property(d => d.Month).HasColumnName("DateArrival_Month");
+                da.Property(d => d.Year).HasColumnName("DateArrival_Year");
+            });
+
+            v.OwnsOne(e => e.DateDeparture, dd =>
+            {
+                dd.Property(d => d.Day).HasColumnName("DateDeparture_Day");
+                dd.Property(d => d.Month).HasColumnName("DateDeparture_Month");
+                dd.Property(d => d.Year).HasColumnName("DateDeparture_Year");
+            });
+        });
+
+        // Configure CargoManifestModel and its containers (one-to-many)
+        modelBuilder.Entity<CargoManifestModel>(b =>
         {
             b.HasKey(e => e.Id);
             b.Property(e => e.Id).ValueGeneratedOnAdd();
-            b.ToTable("storage_areas");
+            b.ToTable("CargoManifest");
 
-            b.Property(e => e.StorageId).HasMaxLength(20);
-            b.HasIndex(e => e.StorageId).IsUnique();
-
-            b.Property(e => e.Ocuppancy).HasColumnName("ocuppancy");
-            b.Property(e => e.StorageType).HasMaxLength(50).HasColumnName("storage_type");
-            b.Property(e => e.Capacity).HasColumnName("capacity");
-            b.Property(e => e.Location).HasMaxLength(200).HasColumnName("location");
-            b.Property(e => e.Rows).HasColumnName("rows");
-            b.Property(e => e.Bays).HasColumnName("bays");
-            b.Property(e => e.Tiers).HasColumnName("tiers");
-
-            // Distances serialized JSON column
-            var distancesProp = b.Property(e => e.Distances)
-                .HasColumnName("distances");
-            try
-            {
-                distancesProp.HasColumnType("jsonb");
-            }
-            catch
-            {
-                // ignore if provider-specific configuration not available at design time
-            }
-
-            // One-to-many relationship: StorageArea -> Containers
             b.HasMany(e => e.Containers)
-                .WithOne()
-                .HasForeignKey("StorageAreaId")
+                .WithOne(c => c.CargoManifest)
+                .HasForeignKey(c => c.CargoManifestId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
-    }
 
-    private static void ConfigureContainerEntity(ModelBuilder modelBuilder)
-    {
         modelBuilder.Entity<ContainerModel>(b =>
         {
+            // if ContainerId is a natural/string key, keep it; otherwise consider change to numeric PK
             b.HasKey(e => e.ContainerId);
-            b.Property(e => e.ContainerId).HasMaxLength(50).HasColumnName("container_id");
-            b.ToTable("storagearea_containers");
+            b.ToTable("Container");
+        });
 
-            b.Property(e => e.CargoTeu).HasColumnName("cargo_teu");
-            b.Property(e => e.CargoType).HasMaxLength(50).HasColumnName("cargo_type");
-            b.Property(e => e.Description).HasMaxLength(500).HasColumnName("description");
-            b.Property(e => e.Row).HasColumnName("row");
-            b.Property(e => e.Bay).HasColumnName("bay");
-            b.Property(e => e.Tier).HasColumnName("tier");
-            b.Property(e => e.SizeTeu).HasColumnName("size_teu");
+        modelBuilder.Entity<CrewManifestModel>(b =>
+        {
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Id).ValueGeneratedOnAdd();
+            b.ToTable("CrewManifest");
 
-            // Shadow FK to StorageAreaModel (configured in StorageArea entity mapping)
-            b.Property<long>("StorageAreaId").HasColumnName("storage_area_id");
+            b.HasMany(e => e.CrewMembers)
+                .WithMany()
+                .UsingEntity(j => j.ToTable("manifest_crewmembers"));
+
+            // one-to-one back to VesselVisitNotification (dependent side holds FK)
+            b.HasOne(e => e.VesselVisitNotification)
+                .WithOne(v => v.CrewManifest)
+                .HasForeignKey<CrewManifestModel>(cm => cm.VesselVisitNotificationId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<CrewMemberModel>(b =>
+        {
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Id).ValueGeneratedOnAdd();
+            b.ToTable("CrewMember");
+        });
+
+        // Ensure these related entities map to the expected table names (avoid EF using CLR type names)
+        modelBuilder.Entity<PortAuthorityOfficerModel>(b =>
+        {
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Id).ValueGeneratedOnAdd();
+            b.ToTable("PortAuthorityOfficer");
+        });
+
+        modelBuilder.Entity<ShippingAgentRepresentativeModel>(b =>
+        {
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Id).ValueGeneratedOnAdd();
+            b.ToTable("ShippingAgentRepresentative");
+        });
+
+        modelBuilder.Entity<ShippingAgentModel>(b =>
+        {
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Id).ValueGeneratedOnAdd();
+            b.ToTable("ShippingAgent");
         });
     }
 }

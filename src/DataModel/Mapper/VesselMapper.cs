@@ -44,15 +44,47 @@ public class VesselMapper
     /// </summary>
     /// <param name="vesselModel">The data model to convert.</param>
     /// <returns>A Vessel domain entity or null if conversion fails.</returns>
-    public Vessel ToDomain(VesselModel vesselModel)
+    public Vessel? ToDomain(VesselModel? vesselModel)
     {
-     
-                var vesselType =  _vesselTypeMapper.ToDomain(vesselModel.VesselType);
-                var dockModel = _dockMapper.ToDomain(vesselModel.Dock);
-                
-                    Vessel vesselDomain = _vesselFactory.NewVessel(vesselModel.IMO, vesselModel.VesselName, vesselModel.Size, vesselType ?? throw new InvalidOperationException() , dockModel);
-                    vesselDomain.Id = vesselModel.Id;
-                    return vesselDomain;
+        // prepare safe id/info for logging in case vesselModel is null or mapping fails
+        string idInfo;
+        if (vesselModel != null)
+            idInfo = $"Id={vesselModel.Id} IMO={vesselModel.IMO}";
+        else
+            idInfo = "vesselModel=null";
+
+        try
+        {
+            if (vesselModel == null)
+            {
+                Console.WriteLine("VesselMapper.ToDomain: vesselModel is null");
+                return null;
+            }
+
+            if (vesselModel.VesselType == null)
+            {
+                Console.WriteLine($"VesselMapper.ToDomain: VesselType is null for {idInfo}");
+                return null;
+            }
+
+            if (vesselModel.Dock == null)
+            {
+                Console.WriteLine($"VesselMapper.ToDomain: Dock is null for {idInfo}");
+                return null;
+            }
+
+            // Use null-forgiving because we've checked vesselModel.VesselType and vesselModel.Dock above
+            VesselType? vesselType = _vesselTypeMapper.ToDomain(vesselModel.VesselType!);
+            Dock dockModel = _dockMapper.ToDomain(vesselModel.Dock!);
+            Vessel vesselDomain = _vesselFactory.NewVessel(vesselModel.IMO, vesselModel.VesselName, vesselModel.Size, vesselType!, dockModel!);
+            vesselDomain.Id = vesselModel.Id;
+            return vesselDomain;
+        }
+        catch (ArgumentException ex)
+        {
+            Console.WriteLine($"VesselMapper.ToDomain: invalid data for VesselModel ({idInfo}): {ex.Message}");
+            return null;
+        }
     }
 
     /// <summary>
@@ -62,18 +94,15 @@ public class VesselMapper
     /// <returns>List of Vessel domain entities.</returns>
     public List<Vessel> ToDomainList(IEnumerable<VesselModel?> vesselModels)
     {
-        var vessels = new List<Vessel>();
+        if (vesselModels == null)
+            throw new ArgumentNullException(nameof(vesselModels));
 
-        foreach (var vesselModel in vesselModels)
-        {
-            if (vesselModel != null)
-            {
-                Vessel? vessel = ToDomain(vesselModel);
-                if (vessel != null) vessels.Add(vessel);
-            }
-        }
-
-        return vessels;
+        return vesselModels
+            .Where(v => v != null)
+            .Select(v => ToDomain(v))
+            .Where(v => v is not null)
+            .Select(v => v!)
+            .ToList();
     }
 
     /// <summary>
@@ -104,33 +133,30 @@ public class VesselMapper
     /// </summary>
     /// <param name="vessels">Collection of Vessel domain entities.</param>
     /// <returns>List of VesselDto objects.</returns>
-    public IEnumerable<VesselDto> ToDtoList(IEnumerable<Vessel?> vessels)
+    public List<VesselDto> ToDtoList(IEnumerable<Vessel?> vessels)
     {
-        List<VesselDto> vesselDtos = new List<VesselDto>();
+        if (vessels == null) 
+            throw new ArgumentNullException(nameof(vessels));
 
-        foreach (Vessel? vessel in vessels)
-        {
-            VesselDto vesselDto = ToDto(vessel);
-
-            vesselDtos.Add(vesselDto);
-        }
-
-        return vesselDtos;
+        return vessels
+            .Where(v => v != null)
+            .Select(v => ToDto(v!))
+            .ToList();
     }
 
     /// <summary>
     /// Updates the values of a VesselModel data model from another VesselModel.
     /// </summary>
-    /// <param name="existVesselModel">The data model to update.</param>
-    /// <param name="vesselModel">The data model with new values.</param>
+    /// <param name="vesselModel">The data model to update.</param>
+    /// <param name="vesselDomain">The data model with new values.</param>
     /// <returns>True if update is successful.</returns>
-    public bool UpdateDataModel(VesselModel existVesselModel, VesselModel vesselModel)
+    public bool UpdateDataModel(VesselModel vesselModel, VesselModel vesselDomain)
     {
-        existVesselModel.VesselName = vesselModel.VesselName;
-        existVesselModel.IMO = vesselModel.IMO;
-        existVesselModel.Size = vesselModel.Size;
-        existVesselModel.VesselType = vesselModel.VesselType;
-        existVesselModel.Dock = vesselModel.Dock;
+        vesselModel.VesselName = vesselDomain.VesselName;
+        vesselModel.IMO = vesselDomain.IMO;
+        vesselModel.Size = vesselDomain.Size;
+        vesselModel.VesselType = vesselDomain.VesselType;
+        vesselModel.Dock = vesselDomain.Dock;
         return true;
     }
 
@@ -161,12 +187,10 @@ public class VesselMapper
     /// <param name="vesselType">The VesselType to assign.</param>
     /// <param name="dock">The Dock to assign.</param>
     /// <returns>A new Vessel domain entity.</returns>
-    public Vessel dtoToDomain(VesselDto vesselDto, VesselType? vesselType, Dock? dock)
+    public Vessel DtoToDomain(VesselDto vesselDto, VesselType? vesselType, Dock? dock)
     {
-        if (vesselType == null || dock == null)
-        {
-            throw new ArgumentNullException("VesselType or Dock cannot be null when converting DTO to Domain.");
-        }
+        if (vesselType == null) throw new ArgumentNullException(nameof(vesselType));
+        if (dock == null) throw new ArgumentNullException(nameof(dock));
         return _vesselFactory.NewVessel(vesselDto.IMO, vesselDto.VesselName, vesselDto.Size, vesselType, dock);
     }
 }

@@ -46,9 +46,9 @@ public class VesselVisitNotificationModel
     public string? Reason { get; set; }
 
     /// <summary>
-    /// Timestamp information for the VVN.
+    /// Details of the decisions made regarding the VVN.
     /// </summary>
-    public TimestampModel Timestamp { get; set; } = null!;
+    public List<string> Decisions { get; set; } = new List<string>();
 
     /// <summary>
     /// Cargo manifest associated with the VVN.
@@ -61,19 +61,26 @@ public class VesselVisitNotificationModel
     public PortAuthorityOfficerModel PortAuthorityOfficer { get; set; } = null!;
 
     /// <summary>
-    /// Vessel IMO number for the vessel making the visit.
+    /// Vessel for the vessel making the visit.
     /// </summary>
-    public string VesselIMO { get; set; } = string.Empty;
+    public VesselModel Vessel { get; set; } = null!;
 
     /// <summary>
-    /// Shipping agent representative id associated with the VVN.
+    /// Shipping agent representative associated with the VVN.
     /// </summary>
-    public string ShippingAgentRepresentative { get; set; } = null!;
+    public ShippingAgentRepresentativeModel ShippingAgentRepresentative { get; set; } = null!;
+
+    /// <summary>
+    /// Assigned dock for the vessel visit notification, if approved.
+    /// </summary>
+    public DockDataModel? AssignedDock { get; set; }
 
     /// <summary>
     /// Parameterless constructor required by EF Core/ORM tools.
     /// </summary>
-    protected VesselVisitNotificationModel() { }
+    protected VesselVisitNotificationModel()
+    {
+    }
 
     /// <summary>
     /// Constructs a VesselVisitNotificationModel from a VesselVisitNotification domain entity.
@@ -81,18 +88,25 @@ public class VesselVisitNotificationModel
     /// <param name="domain">
     /// The domain entity to convert into the persistence model.
     /// </param>
-    public VesselVisitNotificationModel(VesselVisitNotification domain)
+    public VesselVisitNotificationModel(VesselVisitNotification domain,
+        VesselModel vessel,
+        ShippingAgentRepresentativeModel shippingAgentRepresentative,
+        CrewManifestModel crewManifest,
+        CargoManifestModel cargoManifest,
+        PortAuthorityOfficerModel portAuthorityOfficer,
+        DockDataModel? dock = null)
     {
         VesselVisitNotificationId = domain.GetVesselVisitNotificationId().Value;
         VVNStatus = domain.GetVVNStatus().ToString();
-        CrewManifest = new CrewManifestModel(domain.GetCrewManifest());
+        CrewManifest = crewManifest;
         DateArrival = new DateModel(domain.GetDateArrival());
         DateDeparture = new DateModel(domain.GetDateDeparture());
         Reason = domain.GetReason()?.ToString();
-        Timestamp = new TimestampModel(domain.GetTimestamp());
-        CargoManifest = new CargoManifestModel(domain.GetCargoManifests());
-        PortAuthorityOfficer = new PortAuthorityOfficerModel(domain.GetPortAuthorityOfficer());
-        VesselIMO = domain.GetVessel().GetVesselImo().Value;
-        ShippingAgentRepresentative = domain.GetShippingAgentRepresentative().GetShippingAgentRepresentativeId().ToString() ?? string.Empty;
+        Decisions = domain.GetDecisions().Select(d => d.ToString()).ToList();
+        CargoManifest = cargoManifest;
+        PortAuthorityOfficer = portAuthorityOfficer;
+        Vessel = vessel;
+        ShippingAgentRepresentative = shippingAgentRepresentative;
+        AssignedDock = domain.GetDock() != null ? dock : null;
     }
 }

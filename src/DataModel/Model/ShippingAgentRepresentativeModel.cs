@@ -11,17 +11,24 @@ namespace DataModel.Model;
 public class ShippingAgentRepresentativeModel
 {
     /// <summary>
+    /// EF Core primary key
+    /// </summary>
+    public long Id { get; set; }
+
+    /// <summary>
     /// Shipping Agent Representative ID
     /// </summary>
     public string ShippingAgentRepresentativeId { get; set; } = string.Empty;
+    
     /// <summary>
     /// Name of the Shipping Agent Representative
     /// </summary>
     public string Name { get; set; } = string.Empty;
+    
     /// <summary>
-    /// Shipping Agent ID associated with the Representative
+    /// Associated Shipping Agent
     /// </summary>
-    public string ShippingAgentId { get; set; } = string.Empty;
+    public ShippingAgentModel ShippingAgent { get; set; } = null!;
 
     /// <summary>
     /// Constructor for ShippingAgentRepresentativeModel persistence model
@@ -34,10 +41,13 @@ public class ShippingAgentRepresentativeModel
     /// <param name="domain">
     /// Shipping Agent Representative domain entity
     /// </param>
-    public ShippingAgentRepresentativeModel(ShippingAgentRepresentative domain)
+    /// <param name="shippingAgentModel">
+    /// Associated Shipping Agent model
+    /// </param>
+    public ShippingAgentRepresentativeModel(ShippingAgentRepresentative domain, ShippingAgentModel shippingAgentModel)
     {
         ShippingAgentRepresentativeId = domain.GetShippingAgentRepresentativeId().ToString() ?? string.Empty;
         Name = domain.GetName().ToString() ?? string.Empty;
-        ShippingAgentId = domain.ShippingAgent.ShippingAgentId.ToString() ?? string.Empty;
+        ShippingAgent = shippingAgentModel;
     }
 }

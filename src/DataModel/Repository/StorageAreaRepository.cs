@@ -52,7 +52,7 @@ public class StorageAreaRepository : GenericRepository<StorageArea>, IStorageAre
             .FirstOrDefault(s => s.Location == location.Value);
 
         if (model == null) return Task.FromResult<StorageArea?>(null);
-        return Task.FromResult(_storageAreaMapper.ToDomain(model));
+        return Task.FromResult<StorageArea?>(_storageAreaMapper.ToDomain(model));
     }
 
     public async Task<StorageArea> Register(StorageArea storageArea)

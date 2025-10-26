@@ -8,6 +8,9 @@ using Domain.Model.VesselVisitNotification.Entities;
 /// </summary>
 public class CrewMemberModel
 {
+    
+    public long Id { get; set; }
+    
     /// <summary>
     /// Citizen ID of the crew member.
     /// </summary>

@@ -1,8 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 // Npgsql provider extensions are brought in via package reference; no additional using is required here.
 using DataModel.Repository;
-using Microsoft.Extensions.Configuration;
-using System.Linq;
 using Domain.Factories; // for IQualificationFactory / QualificationFactory
 using DataModel.Mapper;  // for QualificationMapper
 using Domain.Repository; // for IQualificationRepository
@@ -30,16 +28,6 @@ builder.Services.AddControllers(options =>
 // - Try to create a TodoContext using PostgreSQL (if connection string present). Attempt to open a connection and EnsureCreated().
 // - If any of that fails, fall back to an InMemory provider so the app continues working in development.
 // - Remove TodoContext and this logic for production scenarios; use a proper relational database with migrations.
-
-// Add CORS policy for local development (allows Swagger UI to fetch swagger.json across http/https origins)
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("AllowLocalDev", policy =>
-    {
-        policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod();
-    });
-});
-
 builder.Services.AddScoped<DatabaseContext>(sp =>
 {
     var config = sp.GetRequiredService<IConfiguration>();
@@ -94,24 +82,10 @@ builder.Services.AddScoped<DatabaseContext>(sp =>
 builder.Services.AddScoped<DbContext>(sp => sp.GetRequiredService<DatabaseContext>());
 
 // Qualification domain services and repositories
-// Register domain factories, mappers, repositories and services for DI
-// Register Qualification-related DI
 builder.Services.AddScoped<IQualificationFactory, QualificationFactory>();
 builder.Services.AddScoped<QualificationMapper>();
 builder.Services.AddScoped<IQualificationRepository, QualificationRepository>();
 builder.Services.AddScoped<QualificationService>();
-
-// Register Staff-related DI
-builder.Services.AddScoped<IStaffFactory, StaffFactory>();
-builder.Services.AddScoped<StaffMapper>();
-builder.Services.AddScoped<PhysicalResourceMapper>();
-builder.Services.AddScoped<IStaffRepository, StaffRepository>();
-builder.Services.AddScoped<StaffService>();
-
-// Register PhysicalResource-related DI
-builder.Services.AddScoped<IPhysicalResourceRepository, PhysicalResourceRepository>();
-builder.Services.AddScoped<PhysicalResourceMapper>();
-builder.Services.AddScoped<PhysicalResourceService>();
 
 // Dock domain services and repositories
 builder.Services.AddScoped<IDockFactory, DockFactory>();
@@ -131,16 +105,41 @@ builder.Services.AddScoped<VesselMapper>();
 builder.Services.AddScoped<IVesselRepository, VesselRepository>();
 builder.Services.AddScoped<VesselService>();
 
-// Add StorageAreaFactory registration (required by PhysicalResourceMapper)
-builder.Services.AddScoped<IStorageAreaFactory, StorageAreaFactory>();
-// Container mapper and factory are required by StorageAreaMapper and other mappers
+// ShippingAgentRepresentative domain services and repositories
+builder.Services.AddScoped<IShippingAgentRepresentativeFactory, ShippingAgentRepresentativeFactory>();
+builder.Services.AddScoped<ShippingAgentRepresentativeMapper>();
+builder.Services.AddScoped<IShippingAgentRepresentativeRepository, ShippingAgentRepresentativeRepository>();
+
+// ShippingAgent domain services
+builder.Services.AddScoped<IShippingAgentFactory, ShippingAgentFactory>();
+builder.Services.AddScoped<ShippingAgentMapper>();
+
+// PortAuthorityOfficer domain services and repositories
+builder.Services.AddScoped<IPortAuthorityOfficerFactory, PortAuthorityOfficerFactory>();
+builder.Services.AddScoped<PortAuthorityOfficerMapper>();
+builder.Services.AddScoped<IPortAuthorityOfficerRepository, PortAuthorityOfficerRepository>();
+
+// CargoManifest domain services
+builder.Services.AddScoped<ICargoManifestFactory, CargoManifestFactory>();
+builder.Services.AddScoped<CargoManifestMapper>();
+
+// CrewManifest services
+builder.Services.AddScoped<ICrewManifestFactory, CrewManifestFactory>();
+builder.Services.AddScoped<CrewManifestMapper>();
+
+// CrewMember services
+builder.Services.AddScoped<ICrewMemberFactory, CrewMemberFactory>();
+builder.Services.AddScoped<CrewMemberMapper>();
+
+// Container services
 builder.Services.AddScoped<IContainerFactory, ContainerFactory>();
 builder.Services.AddScoped<ContainerMapper>();
 
-// StorageArea mapper, repository and service registrations
-builder.Services.AddScoped<StorageAreaMapper>();
-builder.Services.AddScoped<IStorageAreaRepository, StorageAreaRepository>();
-builder.Services.AddScoped<StorageAreaService>();
+// VesselVisitNotification domain services and repositories
+builder.Services.AddScoped<IVesselVisitNotificationFactory, VesselVisitNotificationFactory>();
+builder.Services.AddScoped<VesselVisitNotificationMapper>();
+builder.Services.AddScoped<IVesselVisitNotificationRepository, VesselVisitNotificationRepository>();
+builder.Services.AddScoped<VesselVisitNotificationService>();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
