@@ -45,6 +45,17 @@ package "VesselType " <<aggregate>> {
     class VesselType <<Entity>> <<root>>{
 
     }
+    
+    '==== Value Objects ====
+    
+    class VesselTypeName <<Value Object>> {
+
+    }
+    
+    ' ==== Connections ====
+    
+    'VesselType -> x
+    VesselType "1" --> "1" VesselTypeName: vesselTypeName
 
 }
 
@@ -84,7 +95,6 @@ package "Shared" <<aggregate>> {
     ' ==== Connections ====
 
     'x -> Name
-    VesselType "1" --> "1" Name: name
     Vessel "1" --> "1" Name: name
 
     'x -> Description
