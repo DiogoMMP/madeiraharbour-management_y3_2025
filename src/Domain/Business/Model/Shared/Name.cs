@@ -18,15 +18,9 @@ public class Name
     /// </param> 
     public Name(string value)
     {
-        try
-        {
-            IsValid(value);
-            Value = value;
-        }
-        catch (ArgumentException ex)
-        {
-            Console.WriteLine($"Invalid Name: {ex.Message}"); 
-        }
+        // Validate input and throw on invalid values so callers get clear errors
+        IsValid(value);
+        Value = value;
     }
 
 

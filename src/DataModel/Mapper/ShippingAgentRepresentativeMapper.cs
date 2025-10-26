@@ -40,8 +40,14 @@ public class ShippingAgentRepresentativeMapper
     /// <returns>The corresponding Shipping Agent Representative domain entity.</returns>
     public ShippingAgentRepresentative ToDomain(ShippingAgentRepresentativeModel model)
     {
+        if (model == null) throw new ArgumentNullException(nameof(model), "ShippingAgentRepresentativeModel is null when mapping to domain.");
+
         var shippingAgentRepresentativeId = new ShippingAgentRepresentativeId(model.ShippingAgentRepresentativeId);
         var name = new Name(model.Name);
+
+        if (model.ShippingAgent == null)
+            throw new ArgumentException("ShippingAgentRepresentativeModel.ShippingAgent is null; cannot map representative without agent.");
+
         var shippingAgent = _shippingAgentMapper.ToDomain(model.ShippingAgent);
         
         var shippingAgentRepresentative = _shippingAgentRepresentativeFactory.NewShippingAgentRepresentative(
@@ -58,10 +64,16 @@ public class ShippingAgentRepresentativeMapper
     /// <returns>The collection of corresponding Shipping Agent Representative domain entities.</returns>
     public IEnumerable<ShippingAgentRepresentative> ToDomain(IEnumerable<ShippingAgentRepresentativeModel> representativeModels)
     {
-        var representativesDomain = new List<ShippingAgentRepresentative>();
+        if (representativeModels == null) throw new ArgumentNullException(nameof(representativeModels));
 
+        var representativesDomain = new List<ShippingAgentRepresentative>();
         foreach (var representativeModel in representativeModels)
         {
+            if (representativeModel == null) continue;
+            // if a model lacks the ShippingAgent navigation, skip or throw depending on desired behaviour
+            if (representativeModel.ShippingAgent == null)
+                continue;
+
             ShippingAgentRepresentative representativeDomain = ToDomain(representativeModel);
             representativesDomain.Add(representativeDomain);
         }

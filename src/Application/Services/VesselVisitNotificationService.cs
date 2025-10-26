@@ -320,7 +320,15 @@ public class VesselVisitNotificationService
         var officer = await _portAuthorityOfficerRepository.GetOfficerByIdAsync(officerId);
         if (officer == null)
         {
-            errorMessages.Add($"Port Authority Officer '{officerId}' not found.");
+            try
+            {
+                var available = (await _portAuthorityOfficerRepository.GetOfficersAsync()).Select(o => o.GetPortAuthorityOfficerId().Value).ToList();
+                errorMessages.Add($"Port Authority Officer '{officerId}' not found. Available officers: {string.Join(", ", available)}");
+            }
+            catch
+            {
+                errorMessages.Add($"Port Authority Officer '{officerId}' not found.");
+            }
             return false;
         }
 
@@ -374,7 +382,15 @@ public class VesselVisitNotificationService
         var officer = await _portAuthorityOfficerRepository.GetOfficerByIdAsync(officerId);
         if (officer == null)
         {
-            errorMessages.Add($"Port Authority Officer '{officerId}' not found.");
+            try
+            {
+                var available = (await _portAuthorityOfficerRepository.GetOfficersAsync()).Select(o => o.GetPortAuthorityOfficerId().Value).ToList();
+                errorMessages.Add($"Port Authority Officer '{officerId}' not found. Available officers: {string.Join(", ", available)}");
+            }
+            catch
+            {
+                errorMessages.Add($"Port Authority Officer '{officerId}' not found.");
+            }
             return false;
         }
 
@@ -402,4 +418,74 @@ public class VesselVisitNotificationService
         var updated = await _vvnRepository.Update(idVo, existing, errorMessages);
         return updated != null;
     }
+    
+    /// <summary>
+    /// Updates an existing Vessel Visit Notification with the provided DTO data.
+    /// </summary>
+    /// <param name="vvnId">The ID of the Vessel Visit Notification to update</param>
+    /// <param name="dto">The DTO containing the updated data</param>
+    /// <param name="errorMessages">A list to populate with error messages, if any</param>
+    /// <returns>True if the update was successful, otherwise false</returns>
+    public async Task<bool> Update(string vvnId, VesselVisitNotificationDTO dto, List<string> errorMessages)
+    {
+        // Validate VVN id
+        VesselVisitNotificationId idVo;
+        try
+        {
+            idVo = VesselVisitNotificationId.Parse(vvnId);
+        }
+        catch (ArgumentException ex)
+        {
+            errorMessages.Add(ex.Message);
+            return false;
+        }
+
+        // Load existing VVN
+        var existing = await _vvnRepository.GetByNotificationIdAsync(idVo);
+        if (existing == null)
+        {
+            errorMessages.Add("Vessel Visit Notification not found.");
+            return false;
+        }
+
+        // Optional: resolve assigned dock if provided in DTO
+        Domain.Model.Dock.Entities.Dock? dock = null;
+        if (!string.IsNullOrWhiteSpace(dto.AssignedDock))
+        {
+            // validate dock id format
+            DockId dockIdVo;
+            try
+            {
+                dockIdVo = DockId.Create(dto.AssignedDock);
+            }
+            catch (ArgumentException ex)
+            {
+                errorMessages.Add(ex.Message);
+                return false;
+            }
+
+            dock = await _dockRepository.GetDockByDockIdAsync(dockIdVo);
+            if (dock == null)
+            {
+                errorMessages.Add($"Dock '{dto.AssignedDock}' not found.");
+                return false;
+            }
+        }
+
+        // Apply updates to domain using mapper (will update dates, reason, decisions, crew/cargo manifests and assign dock if provided)
+        try
+        {
+            _vvnMapper.UpdateToDomain(existing, dto, dock);
+        }
+        catch (Exception ex)
+        {
+            errorMessages.Add($"Failed to map update to domain: {ex.Message}");
+            return false;
+        }
+
+        // Persist changes
+        var updated = await _vvnRepository.Update(idVo, existing, errorMessages);
+        return updated != null;
+    }
+
 }
