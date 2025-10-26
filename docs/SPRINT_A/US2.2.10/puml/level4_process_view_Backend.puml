@@ -1,0 +1,53 @@
+﻿@startuml
+set separator none
+
+participant "Backend Api" as BackendApi <<component>> <<container (C4)>>
+participant "VesselVisitNotificationController" as Controller <<component>> <<Routing>> <<controller>>
+participant "VesselVisitNotificationService" as vvnService <<component>> <<service>>
+participant "VesselVisitNotificationRepository" as vvnRepository <<component>> <<repository>>
+participant "VesselVisitNotification" as vvn <<component>> <<domain>>
+participant "VesselVisitNotificationDTO" as vvnDto <<component>> <<dto>>
+participant "VesselVisitNotificationModel" as vvnModel <<component>> <<model>>
+database "Database" as DB <<component>> <<persistence>>
+
+
+-> BackendApi: 1. Get request to get vesselVisitNotifications by representative ID
+activate BackendApi
+BackendApi -> Controller : 2.1 Get request to get vesselVisitNotifications by representative ID
+activate Controller
+Controller -> vvnService: 2.2 route()
+activate vvnService
+vvnService --> Controller : 2.3 service
+deactivate vvnService
+Controller -> vvnService: 2.4 getVesselVisitNotificationByRepresentativeId(repId)
+activate vvnService
+vvnService -> vvnRepository: 2.5 findVesselVisitNotificationByRepId(repId)
+activate vvnRepository
+vvnRepository -> DB: 2.6 queryVesselVisitNotificationByRepId(repId)
+activate DB
+DB --> vvnRepository: 2.7 VesselVisitNotificationDataModels
+deactivate DB
+vvnRepository -> vvnModel: 2.8 mapToDomainEntities(dataModels)
+activate vvnModel
+vvnModel --> vvnRepository: 2.9 VesselVisitNotificationEntities
+deactivate vvnModel
+
+vvnRepository --> vvnService: 2.10 vesselVisitNotifications
+
+deactivate vvnRepository
+vvnService -> vvnDto : 2.11 mapToDto(VesselVisitNotificationEntities)
+activate vvnDto
+vvnDto --> vvnService : 2.12 vesselVisitNotificationDtos
+deactivate vvnDto
+vvnService --> Controller: 2.13 vesselVisitNotifications
+deactivate vvnService
+Controller --> BackendApi: 2.14 Sends vvn result
+deactivate Controller
+
+
+deactivate Controller
+
+ <-- BackendApi: 3. Return data
+deactivate BackendApi
+
+@enduml

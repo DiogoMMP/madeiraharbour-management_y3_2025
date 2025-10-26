@@ -1,0 +1,110 @@
+﻿@startuml
+set separator none
+
+participant "Backend Api" as BackendApi <<component>> <<container (C4)>>
+participant "VesselVisitNotificationController" as Controller <<component>> <<Routing>> <<controller>>
+participant "VesselVisitNotificationService" as Service <<component>> <<service>>
+participant "VesselVisitNotificationRepository" as Repository <<component>> <<repository>>
+participant "VesselVisitNotification" as vvn <<component>> <<domain>>
+participant "VesselVisitNotificationDTO" as DTO <<component>> <<dto>>
+participant "VesselVisitNotificationModel" as Model <<component>> <<model>>
+database "Database" as DB <<component>> <<persistence>>
+
+
+ -> BackendApi: 1. Post/Put request with vesselVisitNotificationDTO
+
+
+activate BackendApi
+BackendApi -> Controller: 2. Post/Put request with vesselVisitNotification data
+activate Controller
+Controller -> Service: 3. route()
+activate Service 
+Service -> Controller: 4. service
+deactivate Service
+Controller -> Service: 5. Add(vesselVisitNotificationDTO)/Update(vesselVisitNotificationDTO,vesselVisitNotificationId)
+activate Service
+Service -> Service: 6. Validate(vesselVisitNotificationDTO)
+activate Service
+
+Service -> Repository : 7. CheckIfExists(vesselVisitNotificationDTO,vesselVisitNotificationId)
+activate Repository
+Repository -> DB: 8. GetDataModel(vesselVisitNotification,vesselVisitNotificationId)
+activate DB
+DB --> Repository: 9. VesselVisitNotificationModel/null
+deactivate DB
+Repository --> Service: 10. VesselVisitNotification/null
+
+deactivate Repository
+
+Service -> vvn : 11. ToDomain(vesselVisitNotificationDTO)
+activate vvn
+vvn -> Service : 12. vesselVisitNotification
+deactivate vvn
+Service -> Repository: 13. Add(vesselVisitNotification)/Update(vesselVisitNotification, vesselVisitNotificationId)
+activate Repository
+
+alt Add VesselVisitNotification
+ Repository -> Model: 14. ToDataModel(vesselVisitNotification)
+ activate Model
+ Model --> Repository: 15. vesselVisitNotificationModel
+ deactivate Model
+ 
+
+ Repository -> DB: 16. set(vesselVisitNotificationModel)
+ activate DB
+ deactivate DB
+ Repository -> DB: 17. save()
+ activate DB
+ deactivate DB
+
+else Update VesselVisitNotification
+Repository -> DB: 18. GetDataModel(vesselVisitNotification, vesselVisitNotificationId)
+activate DB
+DB --> Repository: 19. vesselVisitNotificationModel
+deactivate DB
+Repository -> Model: 20. UpdateDataModel(vesselVisitNotificationModel, vesselVisitNotification)
+activate Model
+deactivate Model
+Repository -> DB: 21. Change(vesselVisitNotificationModel)
+activate DB
+deactivate DB
+ Repository -> DB: 22. save()
+ activate DB
+ deactivate DB
+end
+
+
+
+Repository --> vvn: 23. ToDomain(model)
+activate vvn
+vvn --> Repository: 24. vesselVisitNotification
+deactivate vvn
+
+
+Repository --> Service: 25. vesselVisitNotification
+deactivate Repository
+
+alt Create VesselVisitNotification
+ Service -> DTO: 26. ToDTO(vesselVisitNotification)
+ activate DTO
+ DTO --> Service: 27. vesselVisitNotificationDTO
+ deactivate DTO
+
+end
+deactivate Repository
+
+Service --> Controller: 28. true and vesselVisitNotificationDTO/ true
+deactivate Service
+deactivate Service
+
+
+Controller --> BackendApi: 29. true and vesselVisitNotificationDTO/ true
+
+deactivate Controller
+
+deactivate Controller
+ <- BackendApi: 30. true/ Response(true,vesselVisitNotificationDTO,Errors)
+
+deactivate BackendApi
+
+@enduml

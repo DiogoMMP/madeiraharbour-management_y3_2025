@@ -1,0 +1,130 @@
+﻿@startuml
+set separator none
+
+participant "Backend Api" as BackendApi <<component>> <<container (C4)>>
+participant "VesselVisitNotificationController" as Controller <<component>> <<Routing>> <<controller>>
+participant "VesselVisitNotificationService" as vvnService <<component>> <<service>>
+participant "VesselVisitNotificationRepository" as vvnRepository <<component>> <<repository>>
+participant "VesselVisitNotification" as vvn <<component>> <<domain>>
+participant "VesselVisitNotificationDTO" as vvnDto <<component>> <<dto>>
+participant "VesselVisitNotificationModel" as vvnModel <<component>> <<model>>
+database "Database" as DB <<component>> <<persistence>>
+
+
+-> BackendApi: 1. Get request to get vesselVisitNotifications by vvn ID
+activate BackendApi
+BackendApi -> Controller : 2.1 Get request to get vesselVisitNotifications by vvn ID
+activate Controller
+Controller -> vvnService: 2.2 route()
+activate vvnService
+vvnService --> Controller : 2.3 service
+deactivate vvnService
+Controller -> vvnService: 2.4 getVesselVisitNotificationByVvnId(vvnId)
+activate vvnService
+vvnService -> vvnRepository: 2.5 findVesselVisitNotificationByVvnId(vvnId)
+activate vvnRepository
+vvnRepository -> DB: 2.6 queryVesselVisitNotificationByVvnId(vvnId)
+activate DB
+DB --> vvnRepository: 2.7 VesselVisitNotificationDataModel
+deactivate DB
+vvnRepository -> vvnModel: 2.8 mapToDomainEntity(dataModel)
+activate vvnModel
+vvnModel --> vvnRepository: 2.9 VesselVisitNotificationEntity
+deactivate vvnModel
+
+vvnRepository --> vvnService: 2.10 vesselVisitNotification
+
+deactivate vvnRepository
+vvnService -> vvnDto : 2.11 mapToDto(VesselVisitNotificationEntity)
+activate vvnDto
+vvnDto --> vvnService : 2.12 vesselVisitNotificationDto
+deactivate vvnDto
+vvnService --> Controller: 2.13 vesselVisitNotification
+deactivate vvnService
+Controller --> BackendApi: 2.14 Sends vvn result
+deactivate Controller
+
+
+deactivate Controller
+
+ <-- BackendApi: 3. Return data
+deactivate BackendApi
+ -> BackendApi: 4. change or complete vvn (accept/reject)
+
+
+activate BackendApi
+
+
+BackendApi -> Controller: 5.1 Put request to update vvn status
+activate Controller
+Controller -> vvnService: 5.2 route()
+activate vvnService
+vvnService --> Controller : 5.3 service
+deactivate vvnService
+Controller -> vvnService: 5.4 changeOrCompleteVvn(vvnDto)
+activate vvnService
+
+vvnService -> vvnService: 5.5 validateVvnDto(vvnDto)
+activate vvnService
+
+vvnService -> vvnRepository : 5.6 checkIfVVnExists(vvnDto)
+activate vvnRepository
+vvnRepository -> DB: 5.7 getVvnById(vvnId)
+activate DB
+DB --> vvnRepository: 5.8 vvnDataModel/null
+deactivate DB
+vvnRepository --> vvnService: 5.9 vvnEntity/null
+deactivate vvnRepository
+vvnService -> vvn : 5.10 mapToDomain(vvnDto)
+activate vvn
+vvn --> vvnService : 5.11 vvnEntity
+deactivate vvn
+vvnService -> vvnRepository: 5.12 changeOrCompleteVvn(vvnEntity)
+activate vvnRepository
+
+
+ vvnRepository -> DB: 5.13 getVvnById(vvnId)
+ activate DB
+ DB --> vvnRepository: 5.14 vvnDataModel
+ deactivate DB
+
+ vvnRepository -> vvnModel: 5.15 updateDataModel(vvnDataModel, vvnEntity)
+ activate vvnModel
+ deactivate vvnModel
+
+ vvnRepository -> DB: 5.16 update(staffDataModel)
+ activate DB
+ deactivate DB
+  vvnRepository -> DB: 5.17 save()
+ activate DB
+ deactivate DB
+
+
+vvnRepository -> vvn : 5.18 mapToDomainEntity(staffDataModel)
+activate vvn
+vvn --> vvnRepository : 5.19 vvnEntity
+deactivate vvn
+
+
+vvnRepository --> vvnService: 5.20 vvnEntity
+
+deactivate vvnRepository
+
+alt Create Staff
+ vvnService -> vvnDto : 5.21 mapToDto(vvnEntity)
+    activate vvnDto
+    vvnDto --> vvnService : 5.22 vvnDto
+    deactivate vvnDto
+end
+
+vvnService --> Controller: 5.23 vvnEntity and true/false
+deactivate vvnService
+deactivate vvnService
+
+Controller --> BackendApi: 5.24 vvnDto and true/false
+deactivate Controller
+deactivate Controller
+ <-- BackendApi: 6. true/ Response(true,vvnDto,Errors)
+
+deactivate BackendApi
+@enduml
