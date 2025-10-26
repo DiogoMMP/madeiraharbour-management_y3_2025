@@ -36,6 +36,9 @@ public class VesselDto
     
     public string ShippingAgentId { get; set; } = null!;
 
+    
+    // Parameterless constructor for model binding
+    public VesselDto() { }
     /// <summary>
     /// Constructor to initialize all properties of the VesselDto.
     /// </summary>
