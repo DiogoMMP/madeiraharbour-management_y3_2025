@@ -23,7 +23,7 @@ public class CrewManifestMapper
     /// <summary>
     /// Convert CrewManifestModel to domain CrewManifest (requires VVN id).
     /// </summary>
-    public CrewManifest ToDomain(CrewManifestModel model, VesselVisitNotificationId vvnId)
+    public CrewManifest ToDomain(CrewManifestModel? model, VesselVisitNotificationId vvnId)
     {
         if (model == null) throw new ArgumentNullException(nameof(model));
         if (vvnId == null) throw new ArgumentNullException(nameof(vvnId));

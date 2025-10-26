@@ -94,7 +94,17 @@ public class CrewMemberMapper
     public List<CrewMember> ToDomainList(IEnumerable<CrewMemberModel?> models)
     {
         if (models == null) throw new ArgumentNullException(nameof(models));
-        return models.Where(m => m != null).Select(m => ToDomain(m!)).ToList();
+        
+        List<CrewMember> crewMembers = new List<CrewMember>();
+        foreach (var model in models)
+        {
+            if (model != null)
+            {
+                CrewMember member = ToDomain(model);
+                crewMembers.Add(member);
+            }
+        }
+        return crewMembers;
     }
 
     /// <summary>

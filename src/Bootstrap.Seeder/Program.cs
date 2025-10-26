@@ -332,7 +332,7 @@ internal static class Program
         crewManifest1!.CrewMembers = new System.Collections.Generic.List<CrewMemberModel>();
 
         var crewMember1 = (CrewMemberModel?)Activator.CreateInstance(typeof(CrewMemberModel), true);
-        crewMember1!.CitizenId = "CIT-0001";
+        crewMember1!.CitizenId = "12345678";
         crewMember1.NationalityCode = "PT";
         crewMember1.NationalityName = "Portugal";
         crewMember1.Name = "John Doe";
@@ -344,7 +344,7 @@ internal static class Program
         cargoManifest1.Containers = new System.Collections.Generic.List<ContainerModel>();
 
         var container1 = (ContainerModel?)Activator.CreateInstance(typeof(ContainerModel), true);
-        container1!.ContainerId = "CONT-0001";
+        container1!.ContainerId = "CSQU3054383";
         container1.CargoTeu = 1m;
         container1.CargoType = "General";
         container1.Description = "Sample container 1";
@@ -355,14 +355,14 @@ internal static class Program
         cargoManifest1.Containers.Add(container1);
 
         var portOfficer1 = (PortAuthorityOfficerModel?)Activator.CreateInstance(typeof(PortAuthorityOfficerModel), true);
-        portOfficer1!.PortAuthorityOfficerId = "PAO-001";
+        portOfficer1!.PortAuthorityOfficerId = "PAO001";
 
         var shippingAgent1 = (ShippingAgentModel?)Activator.CreateInstance(typeof(ShippingAgentModel), true);
-        shippingAgent1!.ShippingAgentId = "SA-001";
+        shippingAgent1!.ShippingAgentId = "SA001";
         shippingAgent1.Name = "Default Agent";
 
         var representative1 = (ShippingAgentRepresentativeModel?)Activator.CreateInstance(typeof(ShippingAgentRepresentativeModel), true);
-        representative1!.ShippingAgentRepresentativeId = "REP-001";
+        representative1!.ShippingAgentRepresentativeId = "REP001";
         representative1.Name = "Agent Rep";
         representative1.ShippingAgent = shippingAgent1;
 
@@ -380,6 +380,8 @@ internal static class Program
         vvn1.Vessel = vessel1;
         vvn1.ShippingAgentRepresentative = representative1;
         vvn1.AssignedDock = docks.FirstOrDefault();
+        
+        Console.WriteLine("Created Vessel Visit Notification 1.");
 
         // --- VVN 2 ---
         string vvnId2 = $"{year}-APRAM-{(existingCount + 2):D6}";
@@ -401,7 +403,7 @@ internal static class Program
         crewManifest2!.CrewMembers = new System.Collections.Generic.List<CrewMemberModel>();
 
         var crewMember2 = (CrewMemberModel?)Activator.CreateInstance(typeof(CrewMemberModel), true);
-        crewMember2!.CitizenId = "CIT-0002";
+        crewMember2!.CitizenId = "25436875";
         crewMember2.NationalityCode = "ES";
         crewMember2.NationalityName = "Spain";
         crewMember2.Name = "Alice Smith";
@@ -413,7 +415,7 @@ internal static class Program
         cargoManifest2.Containers = new System.Collections.Generic.List<ContainerModel>();
 
         var container2 = (ContainerModel?)Activator.CreateInstance(typeof(ContainerModel), true);
-        container2!.ContainerId = "CONT-0002";
+        container2!.ContainerId = "MSKU3881447";
         container2.CargoTeu = 2m;
         container2.CargoType = "Reefer";
         container2.Description = "Sample container 2";
@@ -424,14 +426,14 @@ internal static class Program
         cargoManifest2.Containers.Add(container2);
 
         var portOfficer2 = (PortAuthorityOfficerModel?)Activator.CreateInstance(typeof(PortAuthorityOfficerModel), true);
-        portOfficer2!.PortAuthorityOfficerId = "PAO-002";
+        portOfficer2!.PortAuthorityOfficerId = "PAO002";
 
         var shippingAgent2 = (ShippingAgentModel?)Activator.CreateInstance(typeof(ShippingAgentModel), true);
-        shippingAgent2!.ShippingAgentId = "SA-002";
+        shippingAgent2!.ShippingAgentId = "SA002";
         shippingAgent2.Name = "Another Agent";
 
         var representative2 = (ShippingAgentRepresentativeModel?)Activator.CreateInstance(typeof(ShippingAgentRepresentativeModel), true);
-        representative2!.ShippingAgentRepresentativeId = "REP-002";
+        representative2!.ShippingAgentRepresentativeId = "REP002";
         representative2.Name = "Agent Rep 2";
         representative2.ShippingAgent = shippingAgent2;
 
@@ -449,10 +451,10 @@ internal static class Program
         vvn2.Vessel = vessel2;
         vvn2.ShippingAgentRepresentative = representative2;
         vvn2.AssignedDock = docks.Count > 1 ? docks[1] : docks.FirstOrDefault();
+        
+        Console.WriteLine("Created Vessel Visit Notification 2.");
 
-        set.AddRange(new[] { vvn1, vvn2 });
+        set.AddRange(vvn1, vvn2);
         ctx.SaveChanges();
-
-        Console.WriteLine($"Created Vessel Visit Notifications {vvnId1} and {vvnId2}.");
     }
 }

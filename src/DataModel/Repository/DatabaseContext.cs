@@ -51,6 +51,16 @@ public class DatabaseContext : DbContext
     /// </summary>
     public virtual DbSet<VesselTypeModel> VesselTypes { get; set; } = null!;
 
+    // Explicit DbSet properties for manifest and related entities to ensure EF maps them to the expected tables
+    public virtual DbSet<VesselVisitNotificationModel> VesselVisitNotifications { get; set; } = null!;
+    public virtual DbSet<CargoManifestModel> CargoManifests { get; set; } = null!;
+    public virtual DbSet<CrewManifestModel> CrewManifests { get; set; } = null!;
+    public virtual DbSet<ContainerModel> Containers { get; set; } = null!;
+    public virtual DbSet<CrewMemberModel> CrewMembers { get; set; } = null!;
+    public virtual DbSet<PortAuthorityOfficerModel> PortAuthorityOfficers { get; set; } = null!;
+    public virtual DbSet<ShippingAgentRepresentativeModel> ShippingAgentRepresentatives { get; set; } = null!;
+    public virtual DbSet<ShippingAgentModel> ShippingAgents { get; set; } = null!;
+
 
     /// <summary>
     /// Fallback configuration if not already configured (e.g., design-time tools).
@@ -101,7 +111,7 @@ public class DatabaseContext : DbContext
         {
             b.HasKey(e => e.Id);
             b.Property(e => e.Id).ValueGeneratedOnAdd();
-            b.ToTable("qualifications");
+            b.ToTable("Qualification");
         });
     }
 
@@ -117,7 +127,7 @@ public class DatabaseContext : DbContext
         {
             b.HasKey(e => e.Id);
             b.Property(e => e.Id).ValueGeneratedOnAdd();
-            b.ToTable("docks");
+            b.ToTable("Dock");
 
 
             // Many-to-Many Configuration
@@ -257,6 +267,12 @@ public class DatabaseContext : DbContext
             b.HasMany(e => e.CrewMembers)
                 .WithMany()
                 .UsingEntity(j => j.ToTable("manifest_crewmembers"));
+
+            // one-to-one back to VesselVisitNotification (dependent side holds FK)
+            b.HasOne(e => e.VesselVisitNotification)
+                .WithOne(v => v.CrewManifest)
+                .HasForeignKey<CrewManifestModel>(cm => cm.VesselVisitNotificationId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<CrewMemberModel>(b =>
@@ -265,6 +281,27 @@ public class DatabaseContext : DbContext
             b.Property(e => e.Id).ValueGeneratedOnAdd();
             b.ToTable("CrewMember");
         });
+
+        // Ensure these related entities map to the expected table names (avoid EF using CLR type names)
+        modelBuilder.Entity<PortAuthorityOfficerModel>(b =>
+        {
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Id).ValueGeneratedOnAdd();
+            b.ToTable("PortAuthorityOfficer");
+        });
+
+        modelBuilder.Entity<ShippingAgentRepresentativeModel>(b =>
+        {
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Id).ValueGeneratedOnAdd();
+            b.ToTable("ShippingAgentRepresentative");
+        });
+
+        modelBuilder.Entity<ShippingAgentModel>(b =>
+        {
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Id).ValueGeneratedOnAdd();
+            b.ToTable("ShippingAgent");
+        });
     }
 }
-

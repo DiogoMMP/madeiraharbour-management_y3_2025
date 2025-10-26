@@ -34,17 +34,27 @@ namespace DataModel.Mapper
         public VesselType? ToDomain(VesselTypeModel? vesselTypeModel)
         {
             if (vesselTypeModel == null) return null;
-                VesselTypeName vesselTypeName = new VesselTypeName(vesselTypeModel.VesselTypeName);
-                Description description = new Description(vesselTypeModel.Description);
-                Capacity capacity = new Capacity(vesselTypeModel.Capacity);
-                Rows maxRows = new Rows(vesselTypeModel.MaxRows);
-                Bays maxBays = new Bays(vesselTypeModel.MaxBays);
-                Tiers maxTiers = new Tiers(vesselTypeModel.MaxTiers);
+            if (vesselTypeModel == null)
+                throw new ArgumentNullException(nameof(vesselTypeModel), "VesselTypeModel is null when mapping to domain.");
 
-                VesselType vesselType = _vesselTypeFactory.NewVesselType(vesselTypeName, description, capacity, maxRows, maxBays, maxTiers);
-                vesselType.Id = vesselTypeModel.Id;
+            // Normalize and validate string properties to avoid NullReferenceException inside value objects
+            var name = vesselTypeModel.VesselTypeName ?? string.Empty;
+            var desc = vesselTypeModel.Description ?? string.Empty;
 
-                return vesselType;
+            if (string.IsNullOrWhiteSpace(name))
+                throw new ArgumentException("VesselTypeModel.VesselTypeName is null or empty", nameof(vesselTypeModel));
+
+            VesselTypeName vesselTypeName = new VesselTypeName(name);
+            Description description = new Description(desc);
+            Capacity capacity = new Capacity(vesselTypeModel.Capacity);
+            Rows maxRows = new Rows(vesselTypeModel.MaxRows);
+            Bays maxBays = new Bays(vesselTypeModel.MaxBays);
+            Tiers maxTiers = new Tiers(vesselTypeModel.MaxTiers);
+
+            VesselType vesselType = _vesselTypeFactory.NewVesselType(vesselTypeName, description, capacity, maxRows, maxBays, maxTiers);
+            vesselType.Id = vesselTypeModel.Id;
+
+            return vesselType;
         }
 
         /// <summary>
