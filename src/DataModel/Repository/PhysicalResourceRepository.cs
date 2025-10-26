@@ -595,6 +595,12 @@ public class PhysicalResourceRepository : GenericRepository<PhysicalResource>, I
                     .FirstOrDefaultAsync(m => m.Id == model.Id);
                 var domain = _mapper.ToDomain(reloaded ?? model);
 
+                if (domain == null)
+                {
+                    // If mapping failed, return null to indicate problem
+                    return null;
+                }
+
                 // Resolve assigned dock if present
                 try
                 {
@@ -624,7 +630,7 @@ public class PhysicalResourceRepository : GenericRepository<PhysicalResource>, I
                 try
                 {
                     var assignedSaId = (reloaded ?? model).AssignedStorageAreaId;
-                    if (assignedSaId.HasValue && domain != null)
+                    if (assignedSaId.HasValue)
                     {
                         var saModel = await _context.Set<StorageAreaModel>().Include(s => s.Containers)
                             .FirstOrDefaultAsync(s => s.Id == assignedSaId.Value);

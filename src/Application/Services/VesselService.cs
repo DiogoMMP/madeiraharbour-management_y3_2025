@@ -150,7 +150,7 @@ public class VesselService {
             await ValidateVesselCreate(vesselDto, vesselType, dock, errorMessages);
             if (errorMessages.Any()) return (false, null, errorMessages);
             
-            Vessel vessel = _vesselMapper.dtoToDomain(vesselDto, vesselType, dock);
+            Vessel vessel = _vesselMapper.DtoToDomain(vesselDto, vesselType, dock);
             Vessel? createdVessel = await _vesselRepository.AddVessel(vessel);
             VesselDto? createdVesselDto = createdVessel != null ? _vesselMapper.ToDto(createdVessel) : null;
             return (true, createdVesselDto, errorMessages);

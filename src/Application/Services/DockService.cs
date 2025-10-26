@@ -175,6 +175,7 @@ public class DockService
         var allVesselTypes = await _vesselTypeRepository.GetVesselTypesAsync();
         var selectedVesselTypes = allVesselTypes
             .Where(vt => vt != null && dockDto.VesselTypes.Contains(vt.GetVesselTypeName().Value))
+            .Select(vt => vt!) // cast to non-nullable after filtering
             .ToList();
         if (selectedVesselTypes.Count == 0)
         {
@@ -249,7 +250,8 @@ public class DockService
         
         var allVesselTypes = await _vesselTypeRepository.GetVesselTypesAsync();
         var selectedVesselTypes = allVesselTypes
-            .Where(vt => dockDto.VesselTypes.Contains(vt.GetVesselTypeName().Value))
+            .Where(vt => vt != null && dockDto.VesselTypes.Contains(vt.GetVesselTypeName().Value))
+            .Select(vt => vt!)
             .ToList();
 
         if (selectedVesselTypes.Count == 0)
