@@ -112,6 +112,7 @@ builder.Services.AddScoped<IShippingAgentRepresentativeRepository, ShippingAgent
 
 // ShippingAgent domain services
 builder.Services.AddScoped<IShippingAgentFactory, ShippingAgentFactory>();
+builder.Services.AddScoped<IShippingAgentRepository, ShippingAgentRepository>();
 builder.Services.AddScoped<ShippingAgentMapper>();
 
 // PortAuthorityOfficer domain services and repositories

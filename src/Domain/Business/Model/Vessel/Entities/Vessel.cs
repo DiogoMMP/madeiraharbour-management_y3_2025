@@ -43,6 +43,8 @@ public class Vessel
     /// Dock assigned to the vessel.
     /// </summary>
     public Dock Dock{ get; private set; } = null!;
+    
+    public ShippingAgent.Entities.ShippingAgent ShippingAgent { get; private set; } = null!;
 
     /// <summary>
     /// Empty constructor for ORM tools.
@@ -57,13 +59,15 @@ public class Vessel
     /// <param name="size">Size of the vessel.</param>
     /// <param name="vesselType">VesselType object.</param>
     /// <param name="dock">Dock object.</param>
-    public Vessel(string imo, string vesselName, int size, VesselType vesselType, Dock dock)
+    /// <param name="shippingAgent"></param>
+    public Vessel(string imo, string vesselName, int size, VesselType vesselType, Dock dock, ShippingAgent.Entities.ShippingAgent shippingAgent)
     {
         IMO = new IMO(imo);
         VesselName = new VesselName(vesselName);
         Size = new Size(size);
         VesselType = new VesselType(vesselType.VesselTypeName, vesselType.Description, vesselType.Capacity, vesselType.MaxRows, vesselType.MaxBays, vesselType.MaxTiers);
         Dock = new Dock(dock.DockId, dock.DockName, dock.Location, dock.Length, dock.Depth, dock.MaxDraft, (dock.VesselTypes as List<VesselType>)!);
+        ShippingAgent = shippingAgent;
     }
 
     /// <summary>
@@ -125,4 +129,6 @@ public class Vessel
     /// </summary>
     /// <param name="dock">The new Dock object.</param>
     public void UpdateVesselDock(Dock dock) => Dock = dock;
+    
+    public void UpdateVesselOwner(ShippingAgent.Entities.ShippingAgent vesselShippingAgent) => ShippingAgent = vesselShippingAgent;
 }

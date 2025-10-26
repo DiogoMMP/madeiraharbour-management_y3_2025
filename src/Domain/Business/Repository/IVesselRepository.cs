@@ -1,5 +1,6 @@
 ﻿using Domain.Model.Dock.Entities;
 using Domain.Model.Dock.ValueObjects;
+using Domain.Model.ShippingAgent.ValueObjects;
 using Domain.Model.Vessel.Entities;
 using Domain.Model.Vessel.ValueObjects;
 using Domain.Model.VesselType.Entities;
@@ -39,7 +40,7 @@ public interface IVesselRepository : IGenericRepository<Vessel>
     /// </summary>
     /// <param name="vesselOperator">The operator of the vessel.</param>
     /// <returns>The corresponding Vessel if found; otherwise null.</returns>
-    Task<Vessel?> QueriesVesselByOp(string vesselOperator);
+    Task<Vessel?> QueriesVesselByOp(ShippingAgentId vesselOperator);
     
 
     /// <summary>

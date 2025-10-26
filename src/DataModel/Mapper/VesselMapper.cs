@@ -4,6 +4,7 @@ using Domain.Model.Vessel.Entities;
 using DataModel.DTO;
 using Domain.Model.Dock.Entities;
 using Domain.Model.Shared;
+using Domain.Model.ShippingAgent.Entities;
 using Domain.Model.Vessel.ValueObjects;
 using Domain.Model.VesselType.Entities;
 
@@ -25,6 +26,8 @@ public class VesselMapper
     /// Mapper for converting between Dock domain entities and Dock data models.
     /// </summary>
     private readonly DockMapper _dockMapper;
+    
+    private readonly ShippingAgentMapper _shippingAgentMapper;
 
     /// <summary>
     /// Constructor to initialize the mapper with a vessel factory.
@@ -32,11 +35,13 @@ public class VesselMapper
     /// <param name="vesselFactory">Factory for creating Vessel domain entities.</param>
     /// <param name="vesselTypeMapper"></param>
     /// <param name="dockMapper"></param>
-    public VesselMapper(IVesselFactory vesselFactory, VesselTypeMapper vesselTypeMapper, DockMapper dockMapper)
+    /// <param name="shippingAgentMapper"></param>
+    public VesselMapper(IVesselFactory vesselFactory, VesselTypeMapper vesselTypeMapper, DockMapper dockMapper, ShippingAgentMapper shippingAgentMapper)
     {
         _vesselFactory = vesselFactory;
         _vesselTypeMapper = vesselTypeMapper;
         _dockMapper = dockMapper;
+        _shippingAgentMapper = shippingAgentMapper; 
     }
 
     /// <summary>
@@ -74,9 +79,10 @@ public class VesselMapper
             }
 
             // Use null-forgiving because we've checked vesselModel.VesselType and vesselModel.Dock above
-            VesselType? vesselType = _vesselTypeMapper.ToDomain(vesselModel.VesselType!);
-            Dock dockModel = _dockMapper.ToDomain(vesselModel.Dock!);
-            Vessel vesselDomain = _vesselFactory.NewVessel(vesselModel.IMO, vesselModel.VesselName, vesselModel.Size, vesselType!, dockModel!);
+            VesselType? vesselType = _vesselTypeMapper.ToDomain(vesselModel.VesselType);
+            Dock dock = _dockMapper.ToDomain(vesselModel.Dock);
+            ShippingAgent shippingAgent = _shippingAgentMapper.ToDomain(vesselModel.ShippingAgent);
+            Vessel vesselDomain = _vesselFactory.NewVessel(vesselModel.IMO, vesselModel.VesselName, vesselModel.Size, vesselType ?? throw new InvalidOperationException(), dock, shippingAgent);
             vesselDomain.Id = vesselModel.Id;
             return vesselDomain;
         }
@@ -114,7 +120,8 @@ public class VesselMapper
     {
         VesselTypeModel vesselTypeModel = _vesselTypeMapper.ToDataModel(vessel.VesselType);
         DockDataModel dockModel = _dockMapper.ToDataModel(vessel.Dock);
-        return new VesselModel(vessel, vesselTypeModel, dockModel);
+        ShippingAgentModel shippingAgentModel = _shippingAgentMapper.ToDataModel(vessel.ShippingAgent);
+        return new VesselModel(vessel, vesselTypeModel, dockModel, shippingAgentModel);
     }
 
     /// <summary>
@@ -125,7 +132,7 @@ public class VesselMapper
     public VesselDto ToDto(Vessel? vessel)
     {
         if (vessel == null) throw new ArgumentNullException(nameof(vessel));
-        return new VesselDto(vessel.GetVesselImo().Value, vessel.GetVesselName().Value, vessel.GetVesselSize().teuValue, vessel.GetVesselType().VesselTypeName.Value, vessel.GetVesselDock().DockId.Value);
+        return new VesselDto(vessel.GetVesselImo().Value, vessel.GetVesselName().Value, vessel.GetVesselSize().teuValue, vessel.GetVesselType().VesselTypeName.Value, vessel.GetVesselDock().DockId.Value, vessel.ShippingAgent.ShippingAgentId.Value ?? throw new InvalidOperationException());
     }
 
     /// <summary>
@@ -187,10 +194,11 @@ public class VesselMapper
     /// <param name="vesselType">The VesselType to assign.</param>
     /// <param name="dock">The Dock to assign.</param>
     /// <returns>A new Vessel domain entity.</returns>
-    public Vessel DtoToDomain(VesselDto vesselDto, VesselType? vesselType, Dock? dock)
+    public Vessel DtoToDomain(VesselDto vesselDto, VesselType? vesselType, Dock? dock, ShippingAgent? shippingAgent)
     {
         if (vesselType == null) throw new ArgumentNullException(nameof(vesselType));
         if (dock == null) throw new ArgumentNullException(nameof(dock));
-        return _vesselFactory.NewVessel(vesselDto.IMO, vesselDto.VesselName, vesselDto.Size, vesselType, dock);
+        if (shippingAgent == null) throw new ArgumentNullException(nameof(shippingAgent));
+        return _vesselFactory.NewVessel(vesselDto.IMO, vesselDto.VesselName, vesselDto.Size, vesselType, dock, shippingAgent);
     }
 }

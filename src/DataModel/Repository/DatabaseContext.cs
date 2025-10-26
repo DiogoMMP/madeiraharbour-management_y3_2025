@@ -207,6 +207,14 @@ public class DatabaseContext : DbContext
                 .WithMany()
                 .HasForeignKey(v => v.DockId)
                 .IsRequired();
+            
+            b.HasOne(v => v.ShippingAgent)
+                .WithMany()
+                .HasForeignKey(v => v.OwnerId
+                
+                
+                )
+                .IsRequired();
         });
     }
 
@@ -225,6 +233,17 @@ public class DatabaseContext : DbContext
             b.ToTable("VesselType");
         });
     }
+    
+    private void ConfigureShippingAgentEntity(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<ShippingAgentModel>(b =>
+        {
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Id).ValueGeneratedOnAdd();
+            b.ToTable("ShippingAgent");
+        });
+    }
+
 
     /// <summary>
     /// Configure the VesselVisitNotification entity
