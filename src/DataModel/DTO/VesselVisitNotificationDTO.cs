@@ -39,9 +39,9 @@ public class VesselVisitNotificationDTO
     public string? Reason { get; set; }
 
     /// <summary>
-    /// Timestamp of the events related to the Vessel Visit Notification.
+    /// Details of the events related to the Vessel Visit Notification.
     /// </summary>
-    public TimestampDTO Timestamp { get; set; } = new TimestampDTO();
+    public List<string> Decisions { get; set; } = new List<string>();
 
     /// <summary>
     /// List of cargo manifests associated with the Vessel Visit Notification. Minimum 0 and maximum 2.
@@ -62,6 +62,11 @@ public class VesselVisitNotificationDTO
     /// Shipping Agent Representative associated with the Vessel Visit Notification.
     /// </summary>
     public string ShippingAgentRepresentative { get; set; } = string.Empty;
+    
+    /// <summary>
+    /// Assigned dock for the vessel visit notification, if approved.
+    /// </summary>
+    public string? AssignedDock { get; set; }
     
     /// <summary>
     /// Parameterless constructor for serialization/deserialization
@@ -93,8 +98,8 @@ public class VesselVisitNotificationDTO
     /// <param name="reason">
     /// Reason for approval or rejection of the Vessel Visit Notification.
     /// </param>
-    /// <param name="timestamp">
-    /// Timestamp of the events related to the Vessel Visit Notification.
+    /// <param name="decisions">
+    /// Details of the events related to the Vessel Visit Notification.
     /// </param>
     /// <param name="cargoManifest">
     /// List of cargo manifests associated with the Vessel Visit Notification. Minimum 0 and maximum 2.
@@ -109,8 +114,8 @@ public class VesselVisitNotificationDTO
     /// Shipping Agent Representative associated with the Vessel Visit Notification.
     /// </param>
     public VesselVisitNotificationDTO(string vvnId,string vvnStatus, CrewManifestDTO crewManifest, DateDTO dateArrival,
-        DateDTO dateDeparture, string? reason, TimestampDTO timestamp, CargoManifestDTO cargoManifest,
-        PortAuthorityOfficerDTO portAuthorityOfficer, string vesselIMO, string shippingAgentRepresentative)
+        DateDTO dateDeparture, string? reason, List<string> decisions, CargoManifestDTO cargoManifest,
+        PortAuthorityOfficerDTO portAuthorityOfficer, string vesselIMO, string shippingAgentRepresentative, string? assignedDock)
     {
         VesselVisitNotificationId = vvnId;
         VVNStatus = vvnStatus;
@@ -118,10 +123,14 @@ public class VesselVisitNotificationDTO
         DateArrival = dateArrival;
         DateDeparture = dateDeparture;
         Reason = reason;
-        Timestamp = timestamp;
+        Decisions = decisions;
         CargoManifest = cargoManifest;
         PortAuthorityOfficer = portAuthorityOfficer;
         VesselIMO = vesselIMO;
         ShippingAgentRepresentative = shippingAgentRepresentative;
+        if (assignedDock != null)
+        {
+            AssignedDock = assignedDock;
+        }
     }
 }

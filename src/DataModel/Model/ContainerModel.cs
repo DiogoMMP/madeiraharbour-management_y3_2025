@@ -42,6 +42,16 @@ public class ContainerModel
     public int SizeTeu { get; set; }
 
     /// <summary>
+    /// Foreign key to owning CargoManifestModel.
+    /// </summary>
+    public long CargoManifestId { get; set; }
+
+    /// <summary>
+    /// Navigation back to owning CargoManifest.
+    /// </summary>
+    public CargoManifestModel? CargoManifest { get; set; }
+
+    /// <summary>
     /// Constructor for ContainerModel
     /// </summary>
     protected ContainerModel() { }

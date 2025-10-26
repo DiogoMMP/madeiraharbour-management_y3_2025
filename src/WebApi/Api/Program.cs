@@ -105,6 +105,42 @@ builder.Services.AddScoped<VesselMapper>();
 builder.Services.AddScoped<IVesselRepository, VesselRepository>();
 builder.Services.AddScoped<VesselService>();
 
+// ShippingAgentRepresentative domain services and repositories
+builder.Services.AddScoped<IShippingAgentRepresentativeFactory, ShippingAgentRepresentativeFactory>();
+builder.Services.AddScoped<ShippingAgentRepresentativeMapper>();
+builder.Services.AddScoped<IShippingAgentRepresentativeRepository, ShippingAgentRepresentativeRepository>();
+
+// ShippingAgent domain services
+builder.Services.AddScoped<IShippingAgentFactory, ShippingAgentFactory>();
+builder.Services.AddScoped<ShippingAgentMapper>();
+
+// PortAuthorityOfficer domain services and repositories
+builder.Services.AddScoped<IPortAuthorityOfficerFactory, PortAuthorityOfficerFactory>();
+builder.Services.AddScoped<PortAuthorityOfficerMapper>();
+builder.Services.AddScoped<IPortAuthorityOfficerRepository, PortAuthorityOfficerRepository>();
+
+// CargoManifest domain services
+builder.Services.AddScoped<ICargoManifestFactory, CargoManifestFactory>();
+builder.Services.AddScoped<CargoManifestMapper>();
+
+// CrewManifest services
+builder.Services.AddScoped<ICrewManifestFactory, CrewManifestFactory>();
+builder.Services.AddScoped<CrewManifestMapper>();
+
+// CrewMember services
+builder.Services.AddScoped<ICrewMemberFactory, CrewMemberFactory>();
+builder.Services.AddScoped<CrewMemberMapper>();
+
+// Container services
+builder.Services.AddScoped<IContainerFactory, ContainerFactory>();
+builder.Services.AddScoped<ContainerMapper>();
+
+// VesselVisitNotification domain services and repositories
+builder.Services.AddScoped<IVesselVisitNotificationFactory, VesselVisitNotificationFactory>();
+builder.Services.AddScoped<VesselVisitNotificationMapper>();
+builder.Services.AddScoped<IVesselVisitNotificationRepository, VesselVisitNotificationRepository>();
+builder.Services.AddScoped<VesselVisitNotificationService>();
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 

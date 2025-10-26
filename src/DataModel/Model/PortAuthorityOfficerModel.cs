@@ -10,6 +10,11 @@ using Domain.Model.PortAuthorityOfficer.Entities;
 public class PortAuthorityOfficerModel
 {
     /// <summary>
+    /// Primary key for persistence (database id)
+    /// </summary>
+    public long Id { get; set; }
+
+    /// <summary>
     /// Port Authority Officer ID
     /// </summary>
     public string PortAuthorityOfficerId { get; set; } = string.Empty;

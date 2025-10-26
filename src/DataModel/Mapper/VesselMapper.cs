@@ -72,8 +72,10 @@ public class VesselMapper
             throw new ArgumentNullException(nameof(vesselModels));
 
         return vesselModels
-            .Select(v => ToDomain(v))
+            .Where(v => v != null)
+            .Select(v => ToDomain(v!))
             .Where(v => v is not null)
+            .Select(v => v!)
             .ToList();
     }
 
@@ -110,7 +112,10 @@ public class VesselMapper
         if (vessels == null) 
             throw new ArgumentNullException(nameof(vessels));
 
-        return vessels.Select(v => ToDto(v)).ToList();
+        return vessels
+            .Where(v => v != null)
+            .Select(v => ToDto(v!))
+            .ToList();
     }
 
     /// <summary>

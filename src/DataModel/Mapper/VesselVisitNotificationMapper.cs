@@ -10,12 +10,9 @@ using Domain.Model.VesselVisitNotification.ValueObjects;
 using Domain.Model.Vessel.Entities;
 using Domain.Model.ShippingAgentRepresentative.Entities;
 using Domain.Model.PortAuthorityOfficer.ValueObjects;
-using Domain.Model.Container.ValueObjects;
-using Domain.Model.Container.Entities;
-using Domain.Model.Shared;
-using Domain.Model.CargoManifest.ValueObjects;
-using Domain.Model.CargoManifest.Entities;
 using Model;
+using Domain.Model.Dock.Entities;
+using Domain.Model.PortAuthorityOfficer.Entities;
 
 /// <summary>
 /// Mapper class for converting between VesselVisitNotification domain entities, data models, and DTOs.
@@ -27,72 +24,58 @@ public class VesselVisitNotificationMapper
     /// </summary>
     private readonly IVesselVisitNotificationFactory _vvnFactory;
 
-    /// <summary>
-    /// Factory for creating CrewMember domain entities.
-    /// </summary>
-    private readonly ICrewMemberFactory _crewMemberFactory;
-
-    /// <summary>
-    /// Factory for creating CrewManifest domain entities.
-    /// </summary>
-    private readonly ICrewManifestFactory _crewManifestFactory;
-
-    /// <summary>
-    /// Factory for creating CargoManifest domain entities.
-    /// </summary>
-    private readonly ICargoManifestFactory _cargoManifestFactory;
-
-    /// <summary>
-    /// Factory for creating PortAuthorityOfficer domain entities.
-    /// </summary>
-    private readonly IPortAuthorityOfficerFactory _portAuthorityOfficerFactory;
-
-    /// <summary>
-    /// Factory for creating Container domain entities.
-    /// </summary>
-    private readonly IContainerFactory _containerFactory;
+    // mappers and factories used by this mapper
+    private readonly CrewMemberMapper _crewMemberMapper;
+    private readonly CrewManifestMapper _crewManifestMapper;
+    private readonly CargoManifestMapper _cargoManifestMapper;
+    private readonly PortAuthorityOfficerMapper _portAuthorityOfficerMapper;
+    private readonly VesselMapper _vesselMapper;
+    private readonly DockMapper _dockMapper;
+    private readonly ShippingAgentRepresentativeMapper _shippingAgentRepresentativeMapper;
 
     /// <summary>
     /// Constructor for VesselVisitNotificationMapper.
+    /// Accepts mappers for nested conversions instead of performing them inline.
     /// </summary>
-    /// <param name="vvnFactory">
-    /// Factory for creating VesselVisitNotification domain entities.
-    /// </param>
-    /// <param name="crewMemberFactory">
-    /// Factory for creating CrewMember domain entities.
-    /// </param>
-    /// <param name="crewManifestFactory">
-    /// Factory for creating CrewManifest domain entities.
-    /// </param>
-    /// <param name="cargoManifestFactory">
-    /// Factory for creating CargoManifest domain entities.
-    /// </param>
-    /// <param name="portAuthorityOfficerFactory">
-    /// Factory for creating PortAuthorityOfficer domain entities.
-    /// </param>
-    /// <param name="containerFactory">
-    /// Factory for creating Container domain entities.
-    /// </param>
-    /// <exception cref="ArgumentNullException">
-    /// Thrown if any of the factory parameters are null.
-    /// </exception>
     public VesselVisitNotificationMapper(
         IVesselVisitNotificationFactory vvnFactory,
-        ICrewMemberFactory crewMemberFactory,
-        ICrewManifestFactory crewManifestFactory,
-        ICargoManifestFactory cargoManifestFactory,
-        IPortAuthorityOfficerFactory portAuthorityOfficerFactory,
-        IContainerFactory containerFactory)
+        CrewMemberMapper crewMemberMapper,
+        CrewManifestMapper crewManifestMapper,
+        CargoManifestMapper cargoManifestMapper,
+        PortAuthorityOfficerMapper portAuthorityOfficerMapper,
+        ShippingAgentRepresentativeMapper shippingAgentRepresentativeMapper,
+        VesselMapper vesselMapper,
+        DockMapper dockMapper)
     {
         _vvnFactory = vvnFactory ?? throw new ArgumentNullException(nameof(vvnFactory));
-        _crewMemberFactory = crewMemberFactory ?? throw new ArgumentNullException(nameof(crewMemberFactory));
-        _crewManifestFactory = crewManifestFactory ?? throw new ArgumentNullException(nameof(crewManifestFactory));
-        _cargoManifestFactory = cargoManifestFactory ?? throw new ArgumentNullException(nameof(cargoManifestFactory));
-        _portAuthorityOfficerFactory = portAuthorityOfficerFactory ??
-                                       throw new ArgumentNullException(nameof(portAuthorityOfficerFactory));
-        _containerFactory = containerFactory ?? throw new ArgumentNullException(nameof(containerFactory));
+        _crewMemberMapper = crewMemberMapper ?? throw new ArgumentNullException(nameof(crewMemberMapper));
+        _crewManifestMapper = crewManifestMapper ?? throw new ArgumentNullException(nameof(crewManifestMapper));
+        _cargoManifestMapper = cargoManifestMapper ?? throw new ArgumentNullException(nameof(cargoManifestMapper));
+        _portAuthorityOfficerMapper = portAuthorityOfficerMapper ?? throw new ArgumentNullException(nameof(portAuthorityOfficerMapper));
+        _shippingAgentRepresentativeMapper = shippingAgentRepresentativeMapper ?? throw new ArgumentNullException(nameof(shippingAgentRepresentativeMapper));
+        _vesselMapper = vesselMapper ?? throw new ArgumentNullException(nameof(vesselMapper));
+        _dockMapper = dockMapper ?? throw new ArgumentNullException(nameof(dockMapper));
     }
+    
+    public IEnumerable<VesselVisitNotification> ToDomain(IEnumerable<VesselVisitNotificationModel> vvnDataModels)
+    {
+        var vvnDomainList = new List<VesselVisitNotification>();
+        foreach (var vvnDataModel in vvnDataModels)
+        {
+            try
+            {
+                var vvnDomain = ToDomain(vvnDataModel);
+                if (vvnDomain != null)
+                    vvnDomainList.Add(vvnDomain);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"VesselVisitNotificationMapper.ToDomain: skipping invalid VVN data model: {ex.Message}");
+            }
+        }
 
+        return vvnDomainList;
+    }
 
     /// <summary>
     /// Converts a VesselVisitNotificationDTO to a VesselVisitNotification domain entity.
@@ -103,66 +86,72 @@ public class VesselVisitNotificationMapper
     /// <param name="vessel">
     /// The associated Vessel domain entity.
     /// </param>
-    /// <param name="shippingAgentRepresentative">
-    /// The associated ShippingAgentRepresentative domain entity.
+    /// <param name="officer">
+    /// The associated Port Authority Officer domain entity (may be null).
     /// </param>
-    /// <param name="existingVvnCount">
-    /// The existing count of VesselVisitNotifications for ID generation.
+    /// <param name="representative">
+    /// The associated Shipping Agent Representative domain entity.
+    /// </param>
+    /// <param name="dock">
+    /// The associated Dock domain entity (optional).
     /// </param>
     /// <returns>
     /// The converted VesselVisitNotification domain entity, or null if conversion fails.
     /// </returns>
-    /// <exception cref="ArgumentNullException"></exception>
-    public VesselVisitNotification? ToDomain(VesselVisitNotificationDTO dto, Vessel vessel,
-        ShippingAgentRepresentative shippingAgentRepresentative, int existingVvnCount)
+    public VesselVisitNotification? ToDomain(VesselVisitNotificationDTO dto, Vessel vessel, PortAuthorityOfficer? officer, ShippingAgentRepresentative representative, Dock? dock)
     {
         if (dto == null) throw new ArgumentNullException(nameof(dto));
-        if (vessel == null) throw new ArgumentNullException(nameof(vessel));
-        if (shippingAgentRepresentative == null) throw new ArgumentNullException(nameof(shippingAgentRepresentative));
 
         try
         {
-            // Crew members (use local list to avoid inline null-coalescing warnings)
-            var crewMembers = CrewMembersDtoToDomain(dto);
+            // Crew members via mapper
+            var crewMembers = (dto.CrewManifest.CrewMembers ?? Enumerable.Empty<CrewMemberDTO>())
+                .Select(cm => _crewMemberMapper.ToDomain(cm)).ToList();
 
-            // VVN id + crew manifest
-            var vvnId = VesselVisitNotificationIdDtoToDomain(existingVvnCount, crewMembers, out var crewManifest);
+            // VVN id
+            var vvnId = VesselVisitNotificationId.Parse(dto.VesselVisitNotificationId);
 
             // Dates
             var dateArrival = new Date(dto.DateArrival.Day, dto.DateArrival.Month, dto.DateArrival.Year);
             var dateDeparture = new Date(dto.DateDeparture.Day, dto.DateDeparture.Month, dto.DateDeparture.Year);
 
-            // Containers (use DTO's containers directly — property is non-null with default)
-            var containers = ContainersDtoToDomain(dto);
+            // Cargo manifest via cargo manifest mapper
+            var cargoManifest = _cargoManifestMapper.ToDomain(dto.CargoManifest, vvnId);
 
-            // Cargo manifest via factory using flags
-            var cargoManifest = CargoManifestDtoToDomain(dto, vvnId, containers);
-
-            // Port authority officer
-            var portOfficer =
-                _portAuthorityOfficerFactory.NewPortAuthorityOfficer(
-                    new PortAuthorityOfficerId(dto.PortAuthorityOfficer.PortAuthorityOfficerId));
+            // VVN status
+            if (!Enum.TryParse<VVNStatus>(dto.VVNStatus, true, out var vvnStatus))
+                vvnStatus = default;
 
             // Create domain VVN
-            var vvn = _vvnFactory.NewVesselVisitNotification(
-                crewManifest,
+            var portOfficerResolved = officer ?? _portAuthorityOfficerMapper.ToDomain(dto.PortAuthorityOfficer);
+            var vvn = _vvnFactory.NewVesselVisitNotificationWithId(
+                vvnId,
+                crewMembers,
                 dateArrival,
                 dateDeparture,
                 cargoManifest,
-                portOfficer,
+                portOfficerResolved,
                 vessel,
-                shippingAgentRepresentative,
-                existingVvnCount
-            );
+                representative,
+                new List<Decision>(),
+                vvnStatus,
+                null,
+                null);
 
             // Optional: reason
             ReasonDtoToDomain(dto, vvn);
 
-            // Timestamp: domain only exposes adding "now"; if DTO provided we set a fresh Timestamp (adds now)
-            TimestampDtoToDomain(dto, vvn);
+            // Optional: decisions
+            DecisionsDtoToDomain(dto, vvn);
 
             // Status
             StatusDtoToDomain(dto, vvn);
+
+            // Optional: assigned dock
+            if (dock != null)
+            {
+                vvn.AssignDock(dock);
+            }
 
             return vvn;
         }
@@ -171,30 +160,6 @@ public class VesselVisitNotificationMapper
             Console.WriteLine($"VesselVisitNotificationMapper.ToDomain: {ex.Message}");
             return null;
         }
-    }
-
-    /// <summary>
-    /// Converts VesselVisitNotificationId from DTO to domain, also creates CrewManifest.
-    /// </summary>
-    /// <param name="existingVvnCount">
-    /// The existing count of VesselVisitNotifications for ID generation.
-    /// </param>
-    /// <param name="crewMembers">
-    /// The list of CrewMember domain entities.
-    /// </param>
-    /// <param name="crewManifest">
-    /// Outputs the created CrewManifest domain entity.
-    /// </param>
-    /// <returns>
-    /// The VesselVisitNotificationId domain value object.
-    /// </returns>
-    private VesselVisitNotificationId VesselVisitNotificationIdDtoToDomain(int existingVvnCount,
-        List<CrewMember> crewMembers,
-        out CrewManifest crewManifest)
-    {
-        var vvnId = new VesselVisitNotificationId(existingVvnCount);
-        crewManifest = _crewManifestFactory.NewCrewManifest(vvnId, crewMembers);
-        return vvnId;
     }
 
     /// <summary>
@@ -214,21 +179,80 @@ public class VesselVisitNotificationMapper
     }
 
     /// <summary>
-    /// Converts Timestamp from DTO to domain.
+    /// Converts Decisions from DTO to domain.
     /// </summary>
     /// <param name="dto">
-    /// The DTO containing the timestamp.
+    /// The DTO containing the decisions.
     /// </param>
     /// <param name="vvn">
     /// The VesselVisitNotification domain entity to update.
     /// </param>
-    private static void TimestampDtoToDomain(VesselVisitNotificationDTO dto, VesselVisitNotification vvn)
+    private static void DecisionsDtoToDomain(VesselVisitNotificationDTO dto, VesselVisitNotification vvn)
     {
-        if (dto.Timestamp.Timestamps.Any())
+        if (dto.Decisions.Any())
         {
-            vvn.UpdateTimestamp(new Timestamp());
+            var decisions = new List<Decision>();
+            var regex = new System.Text.RegularExpressions.Regex(@"OfficerId:\s*(?<off>[^,]+),\s*Timestamp:\s*(?<ts>[^,]+),\s*Status:\s*(?<st>[^,]+)(?:,\s*Reason:\s*(?<re>.*))?", System.Text.RegularExpressions.RegexOptions.Compiled);
+            foreach (var d in dto.Decisions)
+            {
+                try
+                {
+                    if (string.IsNullOrWhiteSpace(d)) continue;
+                    var m = regex.Match(d);
+                    if (!m.Success)
+                    {
+                        Console.WriteLine($"VesselVisitNotificationMapper.DecisionsDtoToDomain: could not parse decision string '{d}', skipping.");
+                        continue;
+                    }
+
+                    var offText = m.Groups["off"].Value.Trim();
+                    var tsText = m.Groups["ts"].Value.Trim();
+                    var stText = m.Groups["st"].Value.Trim();
+                    var reText = m.Groups["re"].Success ? m.Groups["re"].Value.Trim() : null;
+
+                    // OfficerId: try to create value object
+                    var officerId = new PortAuthorityOfficerId(offText);
+
+                    // Timestamp: parse ISO 8601 using DateTimeOffset.TryParse
+                    if (!DateTimeOffset.TryParse(tsText, null, System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal, out var timestamp))
+                    {
+                        Console.WriteLine($"VesselVisitNotificationMapper.DecisionsDtoToDomain: invalid timestamp '{tsText}', using UtcNow.");
+                        timestamp = DateTimeOffset.UtcNow;
+                    }
+
+                    // Status: try parse to VVNStatus
+                    if (!Enum.TryParse<VVNStatus>(stText, true, out var status))
+                    {
+                        Console.WriteLine($"VesselVisitNotificationMapper.DecisionsDtoToDomain: invalid status '{stText}', skipping.");
+                        continue;
+                    }
+
+                    Reason? reason = null;
+                    if (!string.IsNullOrWhiteSpace(reText))
+                    {
+                        try
+                        {
+                            reason = new Reason(reText);
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"VesselVisitNotificationMapper.DecisionsDtoToDomain: invalid reason '{reText}': {ex.Message}, ignoring reason.");
+                        }
+                    }
+
+                    decisions.Add(new Decision(officerId, timestamp, status, reason));
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"VesselVisitNotificationMapper.DecisionsDtoToDomain: skipping invalid decision entry: {ex.Message}");
+                }
+            }
+
+            if (decisions.Any())
+                vvn.UpdateDecisions(decisions);
         }
     }
+
 
     /// <summary>
     /// Converts Reason from DTO to domain.
@@ -255,142 +279,6 @@ public class VesselVisitNotificationMapper
     }
 
     /// <summary>
-    /// Converts CargoManifest from DTO to domain.
-    /// </summary>
-    /// <param name="dto">
-    /// The DTO containing the cargo manifest.
-    /// </param>
-    /// <param name="vvnId">
-    /// The VesselVisitNotificationId domain value object.
-    /// </param>
-    /// <param name="containers">
-    /// The list of Container domain entities.
-    /// </param>
-    /// <returns>
-    /// The CargoManifest domain entity.
-    /// </returns>
-    private CargoManifest CargoManifestDtoToDomain(VesselVisitNotificationDTO dto, VesselVisitNotificationId vvnId,
-        List<Container> containers)
-    {
-        CargoManifest cargoManifest;
-        var loadingFlag = dto.CargoManifest.Loading;
-        var unloadingFlag = dto.CargoManifest.Unloading;
-
-        if (loadingFlag && unloadingFlag)
-            cargoManifest =
-                _cargoManifestFactory.NewLoadingAndUnloadingManifest(Loading.Present(), Unloading.Present(), vvnId,
-                    containers);
-        else if (loadingFlag)
-            cargoManifest = _cargoManifestFactory.NewLoadingManifest(Loading.Present(), vvnId, containers);
-        else if (unloadingFlag)
-            cargoManifest = _cargoManifestFactory.NewUnloadingManifest(Unloading.Present(), vvnId, containers);
-        else
-            cargoManifest = _cargoManifestFactory.NewMaintenanceManifest(vvnId, containers);
-        return cargoManifest;
-    }
-
-    /// <summary>
-    /// Converts Containers from DTO to domain.
-    /// </summary>
-    /// <param name="dto">
-    /// The DTO containing the cargo manifest with containers.
-    /// </param>
-    /// <returns>
-    /// The list of Container domain entities.
-    /// </returns>
-    private List<Container> ContainersDtoToDomain(VesselVisitNotificationDTO dto)
-    {
-        var containerDtos = dto.CargoManifest.Containers;
-        var containers = new List<Container>();
-        foreach (var c in containerDtos)
-        {
-            try
-            {
-                if (!ContainerId.TryParse(c.ContainerId, out var containerId))
-                {
-                    Console.WriteLine(
-                        $"VesselVisitNotificationMapper.ToDomain: invalid container id '{c.ContainerId}', skipping container");
-                    continue;
-                }
-
-                var cargo = Cargo.Create(c.CargoTeu);
-                if (!Enum.TryParse<CargoType>(c.CargoType, true, out var cargoType))
-                    cargoType = CargoType.Regualar;
-
-                var description =
-                    new Description(string.IsNullOrWhiteSpace(c.Description) ? "No description" : c.Description);
-
-                var row = new Rows(c.Row > 0 ? c.Row : 1);
-                var bay = new Bays(c.Bay > 0 ? c.Bay : 1);
-                var tier = new Tiers(c.Tier > 0 ? c.Tier : 1);
-                var size = new Size(c.SizeTeu > 0 ? c.SizeTeu : 1);
-
-                var container = _containerFactory.NewContainer(containerId!, cargo, cargoType, description, row,
-                    bay, tier, size);
-                containers.Add(container);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine(
-                    $"VesselVisitNotificationMapper.ToDomain: skipping invalid container: {ex.Message}");
-            }
-        }
-
-        return containers;
-    }
-
-    /// <summary>
-    /// Converts CrewMembers from DTO to domain.
-    /// </summary>
-    /// <param name="dto">
-    /// The DTO containing the crew manifest with crew members.
-    /// </param>
-    /// <returns>
-    /// The list of CrewMember domain entities.
-    /// </returns>
-    private List<CrewMember> CrewMembersDtoToDomain(VesselVisitNotificationDTO dto)
-    {
-        var crewDtos = dto.CrewManifest.CrewMembers ?? Enumerable.Empty<CrewMemberDTO>();
-        var crewMembers = new List<CrewMember>();
-        foreach (var cm in crewDtos)
-        {
-            try
-            {
-                if (!CitizenId.TryCreate(cm.CitizenId, out var citizenId))
-                {
-                    Console.WriteLine(
-                        $"VesselVisitNotificationMapper.ToDomain: invalid citizen id '{cm.CitizenId}', skipping crew member");
-                    continue;
-                }
-
-                if (!Nationality.TryCreate(cm.NationalityCode, cm.NationalityName, out var nationality))
-                {
-                    Console.WriteLine(
-                        $"VesselVisitNotificationMapper.ToDomain: invalid nationality '{cm.NationalityCode}', skipping crew member");
-                    continue;
-                }
-
-                var name = new Name(cm.Name);
-                if (name.Value == null)
-                {
-                    Console.WriteLine(
-                        $"VesselVisitNotificationMapper.ToDomain: invalid name '{cm.Name}', skipping crew member");
-                    continue;
-                }
-                var crewMember = _crewMemberFactory.NewCrewMember(citizenId!, nationality!, name);
-                crewMembers.Add(crewMember);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine(
-                    $"VesselVisitNotificationMapper.ToDomain: skipping invalid crew member: {ex.Message}");
-            }
-        }
-
-        return crewMembers;
-    }
-
-    /// <summary>
     /// Converts a VesselVisitNotification domain entity to a data model.
     /// </summary>
     /// <param name="domain">
@@ -405,7 +293,27 @@ public class VesselVisitNotificationMapper
     public VesselVisitNotificationModel ToDataModel(VesselVisitNotification domain)
     {
         if (domain == null) throw new ArgumentNullException(nameof(domain));
-        return new VesselVisitNotificationModel(domain);
+
+        // Vessel
+        var vesselModel = _vesselMapper.ToDataModel(domain.GetVessel());
+
+        // Dock (optional)
+        DockDataModel? dockModel = domain.GetDock() != null ? _dockMapper.ToDataModel(domain.GetDock()!) : null;
+
+        // Crew manifest model
+        var crewManifestModel = _crewManifestMapper.ToDataModel(domain.GetCrewManifest());
+
+        // Cargo manifest model
+        var cargoManifestModel = _cargoManifestMapper.ToDataModel(domain.GetCargoManifests());
+
+        // Port authority officer model
+        var portOfficerModel = _portAuthorityOfficerMapper.ToDataModel(domain.GetPortAuthorityOfficer());
+
+        // Shipping agent representative model
+        var shippingAgentRepresentativeModel = _shippingAgentRepresentativeMapper.ToDataModel(domain.GetShippingAgentRepresentative());
+
+        // Construct VesselVisitNotificationModel using overload that accepts nested models
+        return new VesselVisitNotificationModel(domain, vesselModel, shippingAgentRepresentativeModel, crewManifestModel, cargoManifestModel, portOfficerModel, dockModel);
     }
 
     /// <summary>
@@ -424,13 +332,8 @@ public class VesselVisitNotificationMapper
     {
         if (domain == null) throw new ArgumentNullException(nameof(domain));
 
-        // Crew manifest
-        var crewDto = new CrewManifestDTO(domain.GetCrewManifest().GetAllCrewMembers().Select(m => new CrewMemberDTO(
-            m.GetCitizenId().ToString(),
-            m.GetNationality().Code,
-            m.GetNationality().Name ?? string.Empty,
-            m.GetName().ToString() ?? string.Empty
-        )).ToList());
+        // Crew manifest via mapper
+        var crewDto = _crewManifestMapper.ToDto(domain.GetCrewManifest());
 
         // Dates
         var arrival = new DateDTO(domain.GetDateArrival().Day, domain.GetDateArrival().Month,
@@ -438,32 +341,14 @@ public class VesselVisitNotificationMapper
         var departure = new DateDTO(domain.GetDateDeparture().Day, domain.GetDateDeparture().Month,
             domain.GetDateDeparture().Year);
 
-        // Timestamp
-        var timestampDto = new TimestampDTO(domain.GetTimestamp().Timestamps.ToList());
+        // Decisions
+        var decisionsDto = domain.GetDecisions().Select(d => d.ToString()).ToList();
 
-        // Cargo manifest
-        var cargo = domain.GetCargoManifests();
+        // Cargo manifest via mapper
+        var cargoDto = _cargoManifestMapper.ToDTO(domain.GetCargoManifests());
 
-        // Containers
-        var containersDto = cargo.GetContainers().Select(c => new ContainerDTO(
-            c.GetContainerId().ToString(),
-            (decimal)c.GetCargo(),
-            c.GetCargoType().ToString(),
-            c.GetDescription().ToString(),
-            c.GetRow().Value,
-            c.GetBay().Value,
-            c.GetTier().Value,
-            c.GetSize().teuValue
-        )).ToList();
-
-        // Cargo manifest DTO
-        var cargoDto =
-            new CargoManifestDTO(cargo.GetLoading().IsPresent, cargo.GetUnloading().IsPresent, containersDto);
-
-        // Port authority officer
-        var portOfficerDto =
-            new PortAuthorityOfficerDTO(domain.GetPortAuthorityOfficer().GetPortAuthorityOfficerId().ToString() ??
-                                        string.Empty);
+        // Port authority officer via mapper
+        var portOfficerDto = _portAuthorityOfficerMapper.ToDTO(domain.GetPortAuthorityOfficer());
 
         // Construct and return DTO
         return new VesselVisitNotificationDTO(
@@ -473,11 +358,12 @@ public class VesselVisitNotificationMapper
             arrival,
             departure,
             domain.GetReason()?.ToString(),
-            timestampDto,
+            decisionsDto,
             cargoDto,
             portOfficerDto,
             domain.GetVessel().GetVesselImo().Value,
-            domain.GetShippingAgentRepresentative().GetShippingAgentRepresentativeId().ToString() ?? string.Empty
+            domain.GetShippingAgentRepresentative().GetShippingAgentRepresentativeId().ToString() ?? string.Empty,
+            domain.GetDock()?.GetDockId().ToString()
         );
     }
 
@@ -490,13 +376,16 @@ public class VesselVisitNotificationMapper
     /// <param name="dto">
     /// The DTO containing the updated data.
     /// </param>
+    /// <param name="dock">
+    /// Optional Dock to assign during the update.
+    /// </param>
     /// <returns>
     /// The updated VesselVisitNotification domain entity.
     /// </returns>
     /// <exception cref="ArgumentNullException">
     /// Thrown if either the vvn or dto parameters are null.
     /// </exception>
-    public VesselVisitNotification UpdateToDomain(VesselVisitNotification vvn, VesselVisitNotificationDTO dto)
+    public VesselVisitNotification UpdateToDomain(VesselVisitNotification vvn, VesselVisitNotificationDTO dto, Dock? dock)
     {
         if (vvn == null) throw new ArgumentNullException(nameof(vvn));
         if (dto == null) throw new ArgumentNullException(nameof(dto));
@@ -506,19 +395,22 @@ public class VesselVisitNotificationMapper
 
         // Reason
         ReasonDtoUpdateToDomain(vvn, dto);
-
-        // Timestamp
-        TimestampDtoUpdateToDomain(vvn, dto);
-
-        // Crew manifest
-        CrewManifestDtoUpdateToDomain(vvn, dto);
-
-        // Cargo manifest
-        var containers = ContainersDtoUpdateToDomain(dto);
         
-        // Crew manifest
-        CargoManifestDtoToDomain(vvn, dto, containers);
-        
+        // Dock
+        if (dock != null)
+        {
+            vvn.AssignDock(dock);
+        }
+
+        // Decisions
+        DecisionsDtoUpdateToDomain(vvn, dto);
+
+        // Crew manifest: delegate to crew manifest mapper to replace members
+        _crewManifestMapper.UpdateToDomain(vvn.GetCrewManifest(), dto.CrewManifest, vvn.GetVesselVisitNotificationId());
+
+        // Cargo manifest: delegate to cargo manifest mapper (replaces containers/manifests)
+        _cargoManifestMapper.UpdateToDomain(vvn.GetCargoManifests(), dto.CargoManifest, vvn.GetVesselVisitNotificationId());
+
         // Status
         StatusDtoUpdateToDomain(vvn, dto);
 
@@ -541,150 +433,85 @@ public class VesselVisitNotificationMapper
     }
 
     /// <summary>
-    /// Updates CargoManifest from DTO to domain.
+    /// Updates Decisions from DTO to domain.
     /// </summary>
     /// <param name="vvn">
     /// The VesselVisitNotification domain entity to update.
     /// </param>
     /// <param name="dto">
-    /// The DTO containing the cargo manifest.
+    /// The DTO containing the decisions.
     /// </param>
-    /// <param name="containers">
-    /// The list of Container domain entities.
-    /// </param>
-    private void CargoManifestDtoToDomain(VesselVisitNotification vvn, VesselVisitNotificationDTO dto, List<Container> containers)
+    private static void DecisionsDtoUpdateToDomain(VesselVisitNotification vvn, VesselVisitNotificationDTO dto)
     {
-        var vvnId = vvn.GetVesselVisitNotificationId();
-        CargoManifest cargoManifest;
-        var loadingFlag = dto.CargoManifest.Loading;
-        var unloadingFlag = dto.CargoManifest.Unloading;
-
-        if (loadingFlag && unloadingFlag)
-            cargoManifest =
-                _cargoManifestFactory.NewLoadingAndUnloadingManifest(Loading.Present(), Unloading.Present(), vvnId,
-                    containers);
-        else if (loadingFlag)
-            cargoManifest = _cargoManifestFactory.NewLoadingManifest(Loading.Present(), vvnId, containers);
-        else if (unloadingFlag)
-            cargoManifest = _cargoManifestFactory.NewUnloadingManifest(Unloading.Present(), vvnId, containers);
-        else
-            cargoManifest = _cargoManifestFactory.NewMaintenanceManifest(vvnId, containers);
-
-        vvn.UpdateCargoManifests(cargoManifest);
-    }
-
-    /// <summary>
-    /// Converts Containers from DTO to domain for update.
-    /// </summary>
-    /// <param name="dto">
-    /// The DTO containing the cargo manifest with containers.
-    /// </param>
-    /// <returns>
-    /// The list of Container domain entities.
-    /// </returns>
-    private List<Container> ContainersDtoUpdateToDomain(VesselVisitNotificationDTO dto)
-    {
-        var containers = new List<Container>();
-        foreach (var c in dto.CargoManifest.Containers)
+        if (dto.Decisions.Any())
         {
-            try
-            {
-                if (!ContainerId.TryParse(c.ContainerId, out var containerId))
-                {
-                    Console.WriteLine(
-                        $"VesselVisitNotificationMapper.UpdateToDomain: invalid container id '{c.ContainerId}', skipping");
-                    continue;
-                }
-
-                var cargo = Cargo.Create(c.CargoTeu);
-                if (!Enum.TryParse<CargoType>(c.CargoType, true, out var cargoType))
-                    cargoType = CargoType.Regualar;
-
-                var description =
-                    new Description(string.IsNullOrWhiteSpace(c.Description) ? "No description" : c.Description);
-                var row = new Rows(c.Row > 0 ? c.Row : 1);
-                var bay = new Bays(c.Bay > 0 ? c.Bay : 1);
-                var tier = new Tiers(c.Tier > 0 ? c.Tier : 1);
-                var size = new Size(c.SizeTeu > 0 ? c.SizeTeu : 1);
-
-                var container = _containerFactory.NewContainer(containerId!, cargo, cargoType, description, row, bay,
-                    tier, size);
-                containers.Add(container);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine(
-                    $"VesselVisitNotificationMapper.UpdateToDomain: skipping invalid container: {ex.Message}");
-            }
-        }
-
-        return containers;
-    }
-
-    /// <summary>
-    /// Updates CrewManifest from DTO to domain.
-    /// </summary>
-    /// <param name="vvn">
-    /// The VesselVisitNotification domain entity to update.
-    /// </param>
-    /// <param name="dto">
-    /// The DTO containing the crew manifest.
-    /// </param>
-    private void CrewManifestDtoUpdateToDomain(VesselVisitNotification vvn, VesselVisitNotificationDTO dto)
-    {
-        var crewDtos2 = (dto.CrewManifest.CrewMembers ?? Enumerable.Empty<CrewMemberDTO>()).ToList();
-        if (crewDtos2.Count > 0)
-        {
-            var crewMembers = new List<CrewMember>();
-            foreach (var cm in crewDtos2)
+            var decisions = new List<Decision>();
+            var regex = new System.Text.RegularExpressions.Regex(
+                @"OfficerId:\s*(?<off>[^,]+),\s*Timestamp:\s*(?<ts>[^,]+),\s*Status:\s*(?<st>[^,]+)(?:,\s*Reason:\s*(?<re>.*))?",
+                System.Text.RegularExpressions.RegexOptions.Compiled);
+            foreach (var d in dto.Decisions)
             {
                 try
                 {
-                    if (!CitizenId.TryCreate(cm.CitizenId, out var citizenId))
+                    if (string.IsNullOrWhiteSpace(d)) continue;
+                    var m = regex.Match(d);
+                    if (!m.Success)
                     {
                         Console.WriteLine(
-                            $"VesselVisitNotificationMapper.UpdateToDomain: invalid citizen id '{cm.CitizenId}', skipping");
+                            $"VesselVisitNotificationMapper.UpdateToDomain: could not parse decision string '{d}', skipping.");
                         continue;
                     }
 
-                    if (!Nationality.TryCreate(cm.NationalityCode, cm.NationalityName, out var nationality))
+                    var offText = m.Groups["off"].Value.Trim();
+                    var tsText = m.Groups["ts"].Value.Trim();
+                    var stText = m.Groups["st"].Value.Trim();
+                    var reText = m.Groups["re"].Success ? m.Groups["re"].Value.Trim() : null;
+
+                    // OfficerId: try to create value object
+                    var officerId = new PortAuthorityOfficerId(offText);
+
+                    // Timestamp: parse ISO 8601 using DateTimeOffset.TryParse
+                    if (!DateTimeOffset.TryParse(tsText, null,
+                            System.Globalization.DateTimeStyles.AssumeUniversal |
+                            System.Globalization.DateTimeStyles.AdjustToUniversal, out var timestamp))
                     {
                         Console.WriteLine(
-                            $"VesselVisitNotificationMapper.UpdateToDomain: invalid nationality '{cm.NationalityCode}', skipping");
+                            $"VesselVisitNotificationMapper.UpdateToDomain: invalid timestamp '{tsText}', using UtcNow.");
+                        timestamp = DateTimeOffset.UtcNow;
+                    }
+
+                    // Status: try parse to VVNStatus
+                    if (!Enum.TryParse<VVNStatus>(stText, true, out var status))
+                    {
+                        Console.WriteLine(
+                            $"VesselVisitNotificationMapper.UpdateToDomain: invalid status '{stText}', skipping.");
                         continue;
                     }
 
-                    var name = new Name(cm.Name);
-                    var crewMember = _crewMemberFactory.NewCrewMember(citizenId!, nationality!, name);
-                    crewMembers.Add(crewMember);
+                    Reason? reason = null;
+                    if (!string.IsNullOrWhiteSpace(reText))
+                    {
+                        try
+                        {
+                            reason = new Reason(reText);
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine(
+                                $"VesselVisitNotificationMapper.UpdateToDomain: invalid reason '{reText}': {ex.Message}, ignoring reason.");
+                        }
+                    }
+
+                    decisions.Add(new Decision(officerId, timestamp, status, reason));
                 }
                 catch (Exception ex)
                 {
                     Console.WriteLine(
-                        $"VesselVisitNotificationMapper.UpdateToDomain: skipping invalid crew member: {ex.Message}");
+                        $"VesselVisitNotificationMapper.UpdateToDomain: skipping invalid decision entry: {ex.Message}");
                 }
             }
-
-            var vvnId = vvn.GetVesselVisitNotificationId();
-            var newCrewManifest = _crewManifestFactory.NewCrewManifest(vvnId, crewMembers);
-            vvn.UpdateCrewManifest(newCrewManifest);
-        }
-    }
-
-    /// <summary>
-    /// Updates Timestamp from DTO to domain.
-    /// </summary>
-    /// <param name="vvn">
-    /// The VesselVisitNotification domain entity to update.
-    /// </param>
-    /// <param name="dto">
-    /// The DTO containing the timestamp.
-    /// </param>
-    private static void TimestampDtoUpdateToDomain(VesselVisitNotification vvn, VesselVisitNotificationDTO dto)
-    {
-        if (dto.Timestamp.Timestamps.Any())
-        {
-            vvn.UpdateTimestamp(new Timestamp());
+            if (decisions.Any())
+                vvn.UpdateDecisions(decisions);
         }
     }
 
@@ -771,139 +598,137 @@ public class VesselVisitNotificationMapper
     /// <param name="model">
     /// The model to convert.
     /// </param>
-    /// <param name="vessel">
-    /// The associated Vessel domain entity.
-    /// </param>
-    /// <param name="shippingAgentRepresentative">
-    /// The associated ShippingAgentRepresentative domain entity.
-    /// </param>
-    /// <param name="existingVvnCount">
-    /// The existing count of VesselVisitNotifications for ID generation.
-    /// </param>
     /// <returns>
     /// The converted VesselVisitNotification domain entity, or null if conversion fails.
     /// </returns>
     /// <exception cref="ArgumentNullException">
     /// Thrown if any of the parameters are null.
     /// </exception>
-    public VesselVisitNotification? ToDomain(VesselVisitNotificationModel model, Vessel vessel, ShippingAgentRepresentative shippingAgentRepresentative, int existingVvnCount)
+    public VesselVisitNotification? ToDomain(VesselVisitNotificationModel model)
     {
         if (model == null) throw new ArgumentNullException(nameof(model));
-        if (vessel == null) throw new ArgumentNullException(nameof(vessel));
-        if (shippingAgentRepresentative == null) throw new ArgumentNullException(nameof(shippingAgentRepresentative));
 
         try
         {
-            var crewMembers = (model.CrewManifest.CrewMembers ?? new List<CrewMemberModel>()).Select(cm => new CrewMemberDTO(cm.CitizenId, cm.NationalityCode, cm.NationalityName, cm.Name)).ToList();
-            var crewDto = new CrewManifestDTO(crewMembers);
+            // parse id
+            var vvnId = VesselVisitNotificationId.Parse(model.VesselVisitNotificationId);
 
-            var arrivalDto = new DateDTO(model.DateArrival.Day, model.DateArrival.Month, model.DateArrival.Year);
-            var departureDto = new DateDTO(model.DateDeparture.Day, model.DateDeparture.Month, model.DateDeparture.Year);
-            var timestampDto = new TimestampDTO(model.Timestamp.Timestamps);
+            // crew manifest via mapper
+            var crewManifest = _crewManifestMapper.ToDomain(model.CrewManifest, vvnId);
+            var crewMembers = crewManifest.GetAllCrewMembers();
 
-            var containersDto = (model.CargoManifest.Containers).Select(c => new ContainerDTO(c.ContainerId, c.CargoTeu, c.CargoType, c.Description, c.Row, c.Bay, c.Tier, c.SizeTeu)).ToList();
-            var cargoDto = new CargoManifestDTO(model.CargoManifest.Loading, model.CargoManifest.Unloading, containersDto);
+            // dates
+            var arrivalDate = new Date(model.DateArrival.Day, model.DateArrival.Month, model.DateArrival.Year);
+            var departureDate = new Date(model.DateDeparture.Day, model.DateDeparture.Month, model.DateDeparture.Year);
 
-            var portOfficerDto = new PortAuthorityOfficerDTO(model.PortAuthorityOfficer.PortAuthorityOfficerId);
+            // cargo manifest via mapper
+            var cargoManifest = _cargoManifestMapper.ToDomain(model.CargoManifest, vvnId);
 
-            var dto = new VesselVisitNotificationDTO(model.VesselVisitNotificationId, model.VVNStatus, crewDto, arrivalDto, departureDto, model.Reason, timestampDto, cargoDto, portOfficerDto, model.VesselIMO, model.ShippingAgentRepresentative);
+            // port authority officer via mapper
+            var portOfficer = _portAuthorityOfficerMapper.ToDomain(model.PortAuthorityOfficer);
 
-            return ToDomain(dto, vessel, shippingAgentRepresentative, existingVvnCount);
+            // vessel
+            var vessel = _vesselMapper.ToDomain(model.Vessel);
+
+            // shipping agent representative
+            var shippingAgentRepresentative = _shippingAgentRepresentativeMapper.ToDomain(model.ShippingAgentRepresentative);
+
+            // decisions: parse stored strings
+            var decisions = new List<Decision>();
+            var regex = new System.Text.RegularExpressions.Regex(@"OfficerId:\s*(?<off>[^,]+),\s*Timestamp:\s*(?<ts>[^,]+),\s*Status:\s*(?<st>[^,]+)(?:,\s*Reason:\s*(?<re>.*))?", System.Text.RegularExpressions.RegexOptions.Compiled);
+            foreach (var d in model.Decisions)
+            {
+                try
+                {
+                    if (string.IsNullOrWhiteSpace(d)) continue;
+                    var m = regex.Match(d);
+                    if (!m.Success) continue;
+                    var offText = m.Groups["off"].Value.Trim();
+                    var tsText = m.Groups["ts"].Value.Trim();
+                    var stText = m.Groups["st"].Value.Trim();
+                    var reText = m.Groups["re"].Success ? m.Groups["re"].Value.Trim() : null;
+
+                    var officerId = new PortAuthorityOfficerId(offText);
+                    if (!DateTimeOffset.TryParse(tsText, null, System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal, out var timestamp))
+                        timestamp = DateTimeOffset.UtcNow;
+                    if (!Enum.TryParse<VVNStatus>(stText, true, out var status)) continue;
+                    Reason? reason = null;
+                    if (!string.IsNullOrWhiteSpace(reText)) reason = new Reason(reText);
+                    decisions.Add(new Decision(officerId, timestamp, status, reason));
+                }
+                catch { /* ignore malformed entries */ }
+            }
+
+            // vvn status
+            if (!Enum.TryParse<VVNStatus>(model.VVNStatus, true, out var vvnStatus))
+                vvnStatus = default;
+
+            // create domain entity
+            if (vessel != null)
+            {
+                var vvn = _vvnFactory.NewVesselVisitNotificationWithId(
+                    vvnId,
+                    crewMembers,
+                    arrivalDate,
+                    departureDate,
+                    cargoManifest,
+                    portOfficer,
+                    vessel,
+                    shippingAgentRepresentative,
+                    decisions,
+                    vvnStatus,
+                    model.Reason != null ? new Reason(model.Reason) : null,
+                    model.AssignedDock != null ? _dockMapper.ToDomain(model.AssignedDock) : null
+                );
+
+                return vvn;
+            }
+
+            throw new Exception("Failed to map Vessel from model");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"VesselVisitNotificationMapper.ToDomain(model): {ex.Message}");
-            return null;
+            Console.WriteLine($"VesselVisitNotificationMapper.ToDomain(Model): {ex.Message}");
         }
+
+        return null;
     }
 
     /// <summary>
-    /// Converts a collection of VesselVisitNotificationModels to a list of VesselVisitNotification domain entities.
+    /// Update an existing VesselVisitNotificationModel from a domain VesselVisitNotification.
     /// </summary>
-    /// <param name="models">
-    /// The collection of models to convert.
-    /// </param>
-    /// <param name="vesselResolver">
-    /// The function to resolve Vessel domain entities by IMO number.
-    /// </param>
-    /// <param name="shippingAgentResolver">
-    /// The function to resolve ShippingAgentRepresentative domain entities by ID.
-    /// </param>
-    /// <param name="existingVvnCountStart">
-    /// The starting count of existing VesselVisitNotifications for ID generation.
-    /// </param>
-    /// <returns>
-    /// The converted list of VesselVisitNotification domain entities.
-    /// </returns>
-    /// <exception cref="ArgumentNullException">
-    /// Thrown if any of the parameters are null.
-    /// </exception>
-    public List<VesselVisitNotification> ToDomainList(IEnumerable<VesselVisitNotificationModel> models, Func<string, Vessel?> vesselResolver, Func<string, ShippingAgentRepresentative?> shippingAgentResolver, int existingVvnCountStart = 0)
-    {
-        if (models == null) throw new ArgumentNullException(nameof(models));
-        if (vesselResolver == null) throw new ArgumentNullException(nameof(vesselResolver));
-        if (shippingAgentResolver == null) throw new ArgumentNullException(nameof(shippingAgentResolver));
-
-        var result = new List<VesselVisitNotification>();
-        var count = existingVvnCountStart;
-        foreach (var m in models)
-        {
-            try
-            {
-                var vessel = vesselResolver(m.VesselIMO);
-                var sar = shippingAgentResolver(m.ShippingAgentRepresentative);
-                if (vessel == null || sar == null)
-                {
-                    Console.WriteLine($"VesselVisitNotificationMapper.ToDomainList: missing vessel or shipping agent for model Id={m.Id}, skipping.");
-                    continue;
-                }
-                var domain = ToDomain(m, vessel, sar, count);
-                if (domain != null)
-                {
-                    result.Add(domain);
-                    count++;
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"VesselVisitNotificationMapper.ToDomainList: skipping model Id={m.Id}: {ex.Message}");
-            }
-        }
-
-        return result;
-    }
-
-    /// <summary>
-    /// Updates a VesselVisitNotificationModel with data from a VesselVisitNotification domain entity.
-    /// </summary>
-    /// <param name="model">
-    /// The model to update.
-    /// </param>
-    /// <param name="domain">
-    /// The domain entity to source data from.
-    /// </param>
-    /// <returns>
-    /// True if the update was successful; otherwise, false.
-    /// </returns>
-    /// <exception cref="ArgumentNullException">
-    /// Thrown if either the model or domain parameters are null.
-    /// </exception>
     public bool UpdateDataModel(VesselVisitNotificationModel model, VesselVisitNotification domain)
     {
         if (model == null) throw new ArgumentNullException(nameof(model));
         if (domain == null) throw new ArgumentNullException(nameof(domain));
 
-        model.VesselVisitNotificationId = domain.GetVesselVisitNotificationId().Value;
+        // Simple scalar fields
         model.VVNStatus = domain.GetVVNStatus().ToString();
-        model.CrewManifest = new CrewManifestModel(domain.GetCrewManifest());
+        model.Reason = domain.GetReason()?.ToString();
+        model.Decisions = domain.GetDecisions().Select(d => d.ToString()).ToList();
+
+        // Dates
         model.DateArrival = new DateModel(domain.GetDateArrival());
         model.DateDeparture = new DateModel(domain.GetDateDeparture());
-        model.Reason = domain.GetReason()?.ToString();
-        model.Timestamp = new TimestampModel(domain.GetTimestamp());
-        model.CargoManifest = new CargoManifestModel(domain.GetCargoManifests());
-        model.PortAuthorityOfficer = new PortAuthorityOfficerModel(domain.GetPortAuthorityOfficer());
-        model.VesselIMO = domain.GetVessel().GetVesselImo().Value;
-        model.ShippingAgentRepresentative = domain.GetShippingAgentRepresentative().GetShippingAgentRepresentativeId().ToString() ?? string.Empty;
+
+        // Vessel
+        model.Vessel = _vesselMapper.ToDataModel(domain.GetVessel());
+
+        // Crew manifest
+        model.CrewManifest = _crewManifestMapper.ToDataModel(domain.GetCrewManifest());
+
+        // Cargo manifest
+        model.CargoManifest = _cargoManifestMapper.ToDataModel(domain.GetCargoManifests());
+
+        // Port authority officer
+        model.PortAuthorityOfficer = _portAuthorityOfficerMapper.ToDataModel(domain.GetPortAuthorityOfficer());
+
+        // Shipping agent representative
+        model.ShippingAgentRepresentative = _shippingAgentRepresentativeMapper.ToDataModel(domain.GetShippingAgentRepresentative());
+
+        // Assigned dock (optional)
+        model.AssignedDock = domain.GetDock() != null ? _dockMapper.ToDataModel(domain.GetDock()!) : null;
+
         return true;
     }
 
