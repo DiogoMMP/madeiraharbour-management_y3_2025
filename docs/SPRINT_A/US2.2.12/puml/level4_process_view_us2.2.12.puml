@@ -1,0 +1,86 @@
+@startuml
+set separator none
+
+title Level 4 - Sequence Diagram for US 2.2.12 (Manage Physical Resources) - Detailed success flow (aligned with level3 style)
+
+participant "Backend Api" as BackendApi <<component>> <<container (C4)>>
+participant "PhysicalResourceController" as Controller <<component>> <<controller>>
+participant "PhysicalResourceService" as Service <<component>> <<service>>
+participant "QualificationRepository" as QualificationRepository <<component>> <<repository>>
+participant "DockRepository" as DockRepository <<component>> <<repository>>
+participant "PhysicalResourceRepository" as PhysicalResourceRepository <<component>> <<repository>>
+participant "PhysicalResourceModel" as PhysicalResourceModel <<component>> <<model>>
+participant "PhysicalResource" as PhysicalResource <<component>> <<domain>>
+participant "PhysicalResourceDto" as PhysicalResourceDto <<component>> <<dto>>
+database "Database" as DB <<component>> <<persistence>>
+
+' Detailed, but ordered and numbered like level3
+-> BackendApi: 1. POST /resources (or PUT /resources/{id}) with PhysicalResource DTO
+activate BackendApi
+BackendApi -> Controller: 2. Route to PhysicalResourceController
+activate Controller
+Controller -> Service: 3. Service.CreateAsync(dto) / Service.UpdateAsync(id, dto)
+activate Service
+
+Service -> Service: 4. validate DTO (ids, types, capacity)
+Service -> Service: 5. infer type and build operational capacity
+
+' Construct domain object from DTO
+Service -> PhysicalResource: 6. mapToDomain(dto) / new PhysicalResource(...)
+activate PhysicalResource
+PhysicalResource --> Service: 7. domainObject
+deactivate PhysicalResource
+
+' Resolve qualifications (if provided)
+alt Qualifications provided
+  Service -> QualificationRepository: 8. GetQualificationByNameAsync / GetByQualificationIdAsync
+  activate QualificationRepository
+  QualificationRepository -> DB: 9. SELECT qualification rows
+  activate DB
+  DB --> QualificationRepository: 10. qualificationDataModels
+  deactivate DB
+  QualificationRepository --> Service: 11. qualificationDomainEntities
+  deactivate QualificationRepository
+  Service -> Service: 12. attach qualifications to domainObject
+end
+
+' Resolve assigned dock (if provided)
+alt Assigned dock provided
+  Service -> DockRepository: 13. GetDockByNameAsync(DockName)
+  activate DockRepository
+  DockRepository -> DB: 14. SELECT dock row
+  activate DB
+  DB --> DockRepository: 15. dockDataModel
+  deactivate DB
+  DockRepository --> Service: 16. dockDomainEntity
+  deactivate DockRepository
+  Service -> Service: 17. attach dock to domainObject
+end
+
+' Persist domain via repository (mapToDataModel -> save -> mapToDomain)
+Service -> PhysicalResourceRepository: 18. Add(domainObject) / Update(currentCode, domainObject)
+activate PhysicalResourceRepository
+PhysicalResourceRepository -> PhysicalResourceModel: 19. mapToDataModel(domainObject)
+activate PhysicalResourceModel
+PhysicalResourceModel --> PhysicalResourceRepository: 20. resourceDataModel
+deactivate PhysicalResourceModel
+PhysicalResourceRepository -> DB: 21. INSERT/UPDATE physical_resources and link physicalresource_qualifications
+activate DB
+DB --> PhysicalResourceRepository: 22. persistedResourceDataModel
+deactivate DB
+PhysicalResourceRepository --> Service: 23. mapToDomain(persistedResourceDataModel)
+deactivate PhysicalResourceRepository
+
+' Map persisted domain to DTO and return success
+Service -> PhysicalResourceDto: 24. mapToDto(persistedDomain)
+activate PhysicalResourceDto
+PhysicalResourceDto --> Service: 25. dto
+deactivate PhysicalResourceDto
+Service --> Controller: 26. return success + dto
+deactivate Service
+Controller --> BackendApi: 27. Response(success, dto)
+deactivate Controller
+<-- BackendApi: 28. Client receives success
+deactivate BackendApi
+
+@enduml

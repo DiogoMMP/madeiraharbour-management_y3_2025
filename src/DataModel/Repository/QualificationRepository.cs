@@ -82,8 +82,13 @@ public class QualificationRepository : GenericRepository<Qualification>, IQualif
     {
         try
         {
+            if (string.IsNullOrWhiteSpace(name)) return null;
+
+            var search = name.Trim().ToLowerInvariant();
+
+            // Try exact (case-insensitive) match first, then fallback to contains (also case-insensitive).
             QualificationDataModel? qualificationDataModel = await _context.Set<QualificationDataModel>()
-                    .FirstOrDefaultAsync(c => c.QualificationName == name);
+                    .FirstOrDefaultAsync(c => c.QualificationName != null && (c.QualificationName.ToLower() == search || c.QualificationName.ToLower().Contains(search)));
 
             if (qualificationDataModel == null)
                 return null;
@@ -185,14 +190,12 @@ public class QualificationRepository : GenericRepository<Qualification>, IQualif
                 return null;
             }
 
-            // Apply changes from domain object (which may contain updated QualificationId/Name)
             _qualificationMapper.UpdateDataModel(qualificationDataModel, qualification);
 
             _context.Entry(qualificationDataModel).State = EntityState.Modified;
 
             await _context.SaveChangesAsync();
 
-            // Return the persisted entity mapped back to domain
             return _qualificationMapper.ToDomain(qualificationDataModel);
         }
         catch (DbUpdateConcurrencyException)
@@ -202,11 +205,9 @@ public class QualificationRepository : GenericRepository<Qualification>, IQualif
                 errorMessages.Add("Not found");
                 return null;
             }
-            else
-            {
-                throw;
-            }
         }
+
+        return null;
     }
 
 

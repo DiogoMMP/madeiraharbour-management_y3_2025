@@ -16,6 +16,8 @@ public class QualificationTest
         var qualificationId = "A123";
         var name = "Test Qualification";
         var qualification = new QualificationEntity(qualificationId, name);
+        Assert.NotNull(qualification.QualificationId);
+        Assert.NotNull(qualification.QualificationName);
         Assert.Equal(qualificationId, qualification.QualificationId.ToString());
         Assert.Equal(name, qualification.QualificationName.ToString());
     }
@@ -62,6 +64,7 @@ public class QualificationTest
         var qualification = new QualificationEntity("A123", "Old Name");
         var newName = "New Name";
         qualification.UpdateQualificationName(newName);
+        Assert.NotNull(qualification.QualificationName);
         Assert.Equal(newName, qualification.QualificationName.ToString());
     }
 
@@ -85,6 +88,7 @@ public class QualificationTest
         var qualification = new QualificationEntity("A123", "Valid Name");
         var newId = "B456";
         qualification.UpdateQualificationId(newId);
+        Assert.NotNull(qualification.QualificationId);
         Assert.Equal(newId, qualification.QualificationId.ToString());
     }
 

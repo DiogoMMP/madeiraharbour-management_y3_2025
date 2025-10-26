@@ -1,0 +1,66 @@
+@startuml
+set separator none
+
+title Level 3 - Process View for US 2.2.12 (Manage Physical Resources) - Simplified (match US2.2.11 level3)
+
+participant "Backend Api" as BackendApi <<component>> <<container (C4)>>
+participant "Controller" as Controller <<component>> <<Routing>> <<controller>>
+participant "Service" as Service <<component>> <<service>>
+participant "Repository" as Repository <<component>> <<repository>>
+database "Database" as DB <<component>> <<persistence>>
+
+' Simple, high-level flows: reference-data and create/update (success path)
+
+-> BackendApi: 1. Client requests reference data or submits resource
+activate BackendApi
+BackendApi -> Controller: 2. HTTP request (GET reference data OR POST/PUT resource)
+activate Controller
+Controller -> Service: 3. Route to Service (getReferenceData / CreateAsync / UpdateAsync)
+activate Service
+
+' Use alt with else so both flows are part of the same diagram
+alt Request reference data
+  Service -> Repository: 4. Fetch reference data (qualifications / areas)
+  activate Repository
+  Repository -> DB: 5. SELECT reference rows
+  activate DB
+  DB --> Repository: 6. reference data models
+  deactivate DB
+  Repository --> Service: 7. mapToDomain/mapToDto
+  deactivate Repository
+  Service --> Controller: 8. return reference DTOs
+  deactivate Service
+  Controller --> BackendApi: 9. Response(reference DTOs)
+  deactivate Controller
+  deactivate BackendApi
+else Create or Update resource
+
+  ' Create / Update flow (success-only, condensed)
+  Service -> Repository: 10. Check existence (existsByCode / getById)
+  activate Repository
+  Repository -> DB: 11. SELECT ...
+  activate DB
+  DB --> Repository: 12. existingDataModelOrNull
+  deactivate DB
+  Repository --> Service: 13. existingDomainOrNull
+  deactivate Repository
+
+  Service -> Service: 14. mapToDomain(dto) / set timestamps
+  Service -> Repository: 15. mapToDataModel and Persist (INSERT/UPDATE)
+  activate Repository
+  Repository -> DB: 16. INSERT/UPDATE physical_resources (+ link qualifications table)
+  activate DB
+  DB --> Repository: 17. persistedDataModel
+  deactivate DB
+  Repository --> Service: 18. mapToDomain(persistedDataModel)
+  deactivate Repository
+
+  Service --> Controller: 19. return success + mapped DTO
+  deactivate Service
+  Controller --> BackendApi: 20. Response(success, DTO)
+  deactivate Controller
+  <-- BackendApi: 21. Client receives success
+  deactivate BackendApi
+end
+
+@enduml

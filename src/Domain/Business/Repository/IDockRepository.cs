@@ -11,6 +11,9 @@ public interface IDockRepository : IGenericRepository<Dock>
     Task<Dock?> GetDockByNameAsync(DockName name);
     
     Task<Dock?> GetDockByDockIdAsync(DockId id);
+
+    // Resolve dock by internal numeric persistence id (DB PK). Useful for assigned relationships stored as FK.
+    Task<Dock?> GetDockByInternalIdAsync(long id);
     
     Task<IEnumerable<Dock>> GetDocksByVesselTypeAsync(Name vesselTypeName);
     

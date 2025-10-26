@@ -50,7 +50,7 @@ public class OperationalWindow : IEquatable<OperationalWindow>
     /// Creates an OperationalWindow from a map of DayOfWeek -> intervals. Validates intervals (no overlaps, within-day times).
     /// If null is provided, an empty schedule (all days n/a) is returned.
     /// </summary>
-    public static OperationalWindow Create(IDictionary<DayOfWeek, IEnumerable<TimeInterval>?>? windows)
+    public static OperationalWindow Create(IDictionary<DayOfWeek, IEnumerable<TimeInterval>>? windows)
     {
         var dict = new Dictionary<DayOfWeek, List<TimeInterval>>();
         foreach (var d in WeekOrder) dict[d] = new List<TimeInterval>();
@@ -64,7 +64,7 @@ public class OperationalWindow : IEquatable<OperationalWindow>
                 throw new ArgumentException($"Invalid day key: {day}", nameof(windows));
 
             // Process intervals for the day
-            var intervals = (kv.Value ?? Enumerable.Empty<TimeInterval>())
+            var intervals = kv.Value
                 .Select(i => i ?? throw new ArgumentException("Interval cannot be null", nameof(windows)))
                 .OrderBy(i => i.Start)
                 .ToList();

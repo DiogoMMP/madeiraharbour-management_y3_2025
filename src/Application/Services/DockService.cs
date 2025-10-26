@@ -257,11 +257,11 @@ public class DockService
             errorMessages.Add($"At least one valid Vessel Type must be selected for the dock.");
             return false;
         }
-        
+
         Dock updatedDomain = _dockMapper.UpdateToDomain(existing, dockDto, selectedVesselTypes);
-        
+
         await _dockRepository.Update(DockId.Create(dockId), updatedDomain, errorMessages);
-        
+
         return true;
     }
 
