@@ -12,9 +12,9 @@ This user story belongs to **Sprint A** and establishes the foundation for futur
 | Activity | Status |
 |-----------|---------|
 | Analysis | ✅ Done |
-| Design | 🚧 Doing |
-| Implement | 📝 To Do |
-| Test | 📌 Backlog |
+| Design | ✅ Done |
+| Implement | ✅ Done |
+| Test | ✅ Done |
 
 ---
 
@@ -44,6 +44,8 @@ Depends on:
 ---
 
 ## 3. Analysis
+
+![Domain Model Task](../../global_artifacts/analysis/images/1.3_physical_resource.svg "Domain Model - Task")
 
 The **management of physical resources** is a core component of port operations. This user story defines the system’s ability to record, maintain, and monitor the availability and attributes of key equipment used in daily operations, such as **STS cranes**, **yard cranes**, and **trucks**.
 
@@ -76,7 +78,7 @@ If validation succeeds, the system stores or updates the resource record in the 
 
 This process guarantees that all port resources are consistently defined and traceable, improving planning reliability and operational efficiency.
 
-![Level 1 – Process View US2.2.12](images/level1_process_view_us2.2.12.svg)
+![Level 1](../../SPRINT_A/US2.2.12/images/level1_process_view_us2.2.12.svg "Level 1 - System Context Diagram")
 
 ---
 
@@ -92,7 +94,7 @@ This level expands on the previous overview by detailing how the **Logistics Ope
 
 This interaction ensures that the management of physical resources is straightforward and that all data changes flow reliably between UI and backend services.
 
-![Level 2 – Process View US2.2.12](images/level2_process_view_us2.2.12.svg)
+![Level 2](../../SPRINT_A/US2.2.12/images/level2_process_view_us2.2.12.svg "Level 2 - Container Diagram")
 
 ---
 
@@ -112,7 +114,7 @@ This level illustrates how the **backend components** collaborate internally to 
 
 This architecture ensures a clean separation of responsibilities, supporting maintainability and testability of resource-management operations.
 
-![Level 3 – Process View US2.2.12](images/level3_process_view_us2.2.12.svg)
+![Level 3](../../SPRINT_A/US2.2.12/images/level3_process_view_us2.2.12.svg "Level 3 - Component Diagram")
 
 ---
 
@@ -136,7 +138,8 @@ This level dives into the **internal logic and data transformations** that occur
 
 This process ensures that data integrity, validation, and persistence are consistently enforced throughout the physical-resource management cycle, maintaining a clean flow between DTOs, domain entities, data models, and persistence layers.
 
-![Level 4 – Process View US2.2.12](images/level4_process_view_us2.2.12.svg)
+![Level 4](../../SPRINT_A/US2.2.12/images/level4_process_view_us2.2.12.svg "Level 4 - Implementation Diagram")
+
 
 ---
 
