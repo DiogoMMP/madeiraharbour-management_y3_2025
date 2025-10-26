@@ -82,7 +82,7 @@ namespace Application.Tests.Services
             {
                 DockId = "D00001",
                 DockName = "ExistingDock",
-                VesselTypes = ["TypeA"]
+                VesselTypes = new List<string> { "TypeA" }
             };
 
             // Simulate that the name already exists in the repository
@@ -109,7 +109,7 @@ namespace Application.Tests.Services
             {
                 DockId = "D00002",
                 DockName = "NewDock",
-                VesselTypes = ["UnknownType"]
+                VesselTypes = new List<string> { "UnknownType" }
             };
 
             _dockRepoMock.Setup(r => r.DockExistsName(It.IsAny<DockName>()))
@@ -138,7 +138,7 @@ namespace Application.Tests.Services
             {
                 DockId = dockId,
                 DockName = "SomeDock",
-                VesselTypes = ["TypeA"]
+                VesselTypes = new List<string> { "TypeA" }
             };
             var errors = new List<string>();
 
@@ -170,7 +170,7 @@ namespace Application.Tests.Services
                 Length = 120.0m,
                 Depth = 10.0m,
                 MaxDraft = 10.0m,
-                VesselTypes = ["CargoTypeA"]
+                VesselTypes = new List<string> { "CargoTypeA" }
             };
 
             _dockRepoMock.Setup(r => r.DockExistsName(It.IsAny<DockName>()))

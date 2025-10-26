@@ -16,7 +16,7 @@ public class DockService
     /// Repository for accessing dock data
     /// </summary>
     private readonly IDockRepository _dockRepository;
-    
+
     /// <summary>
     /// Repository for accessing vessel type data
     /// </summary>
@@ -30,13 +30,14 @@ public class DockService
     /// <param name="dockRepository">Repository for dock data</param>
     /// <param name="vesselTypeRepository">Repository for vessel type data</param>
     /// <param name="dockMapper">Mapper para conversão de Dock</param>
-    public DockService(IDockRepository dockRepository, IVesselTypeRepository vesselTypeRepository, DockMapper dockMapper)
+    public DockService(IDockRepository dockRepository, IVesselTypeRepository vesselTypeRepository,
+        DockMapper dockMapper)
     {
         _dockRepository = dockRepository;
         _vesselTypeRepository = vesselTypeRepository;
         _dockMapper = dockMapper;
     }
-    
+
     /// <summary>
     /// Retrieves all docks and converts them to DTOs
     /// </summary>
@@ -49,7 +50,7 @@ public class DockService
 
         return docksDto;
     }
-    
+
     /// <summary>
     /// Retrieves a dock by its DockId and converts it to a DTO
     /// </summary>
@@ -76,7 +77,7 @@ public class DockService
             return null;
         }
     }
-    
+
     /// <summary>
     /// Retrieves a dock by its name and converts it to a DTO
     /// </summary>
@@ -84,7 +85,6 @@ public class DockService
     /// <returns>The DockDTO if found, otherwise null</returns> 
     public async Task<DockDTO?> GetByName(string name)
     {
-
         var nameVo = DockName.Create(name);
         Dock? dock = await _dockRepository.GetDockByNameAsync(nameVo);
 
@@ -95,7 +95,7 @@ public class DockService
 
         return dockDto;
     }
-    
+
     /// <summary>
     /// Retrieves docks that can accommodate a specific vessel type and converts them to DTOs
     /// </summary>
@@ -110,7 +110,7 @@ public class DockService
 
         return docksDto;
     }
-    
+
     /// <summary>
     /// Retrieves docks located in a specific location and converts them to DTOs
     /// </summary>
@@ -125,7 +125,7 @@ public class DockService
 
         return docksDto;
     }
-    
+
     /// <summary>
     /// Creates a new dock from the provided DockDTO, ensuring no duplicates exist
     /// </summary>
@@ -134,6 +134,12 @@ public class DockService
     public async Task<(bool IsSuccess, DockDTO? Dock, List<string> ErrorMessages)> Create(DockDTO dockDto)
     {
         var errorMessages = new List<string>();
+
+        if (dockDto == null)
+        {
+            errorMessages.Add("Dock data is required.");
+            return (false, null, errorMessages);
+        }
 
         // Validate DockId early and return friendly error if invalid
         try
@@ -172,10 +178,11 @@ public class DockService
         }
 
         // VesselType validation: must have at least one valid vessel type
-        var allVesselTypes = await _vesselTypeRepository.GetVesselTypesAsync();
-        var selectedVesselTypes = allVesselTypes
-            .Where(vt => vt != null && dockDto.VesselTypes.Contains(vt.GetVesselTypeName().Value))
-            .Select(vt => vt!) // cast to non-nullable after filtering
+        var allVesselTypes = await _vesselType_repository_GetSafe();
+        var requestedVesselTypes = dockDto.VesselTypes ?? new List<string>();
+        var selectedVesselTypes = (allVesselTypes ?? Enumerable.Empty<Domain.Model.VesselType.Entities.VesselType>())
+            .Where(vt => vt != null && requestedVesselTypes.Contains(vt.GetVesselTypeName().Value))
+            .Select(vt => vt) // cast to non-nullable after filtering
             .ToList();
         if (selectedVesselTypes.Count == 0)
         {
@@ -203,7 +210,7 @@ public class DockService
             return (false, null, errorMessages);
         }
     }
-    
+
     /// <summary>
     /// Updates an existing dock with new data from the provided DockDTO
     /// </summary>
@@ -230,14 +237,14 @@ public class DockService
             errorMessages.Add("Dock not found.");
             return false;
         }
-        
+
         Dock? nameOwner = await _dockRepository.GetDockByNameAsync(DockName.Create(dockDto.DockName));
         if (nameOwner != null && nameOwner.GetDockId().Value != dockId)
         {
             errorMessages.Add($"A dock with the name '{dockDto.DockName}' already exists.");
             return false;
         }
-        
+
         if (dockDto.DockId != dockId)
         {
             Dock? idOwner = await _dock_repository_GetByDockIdSafe(dockDto.DockId);
@@ -247,11 +254,13 @@ public class DockService
                 return false;
             }
         }
-        
+
         var allVesselTypes = await _vesselTypeRepository.GetVesselTypesAsync();
-        var selectedVesselTypes = allVesselTypes
-            .Where(vt => vt != null && dockDto.VesselTypes.Contains(vt.GetVesselTypeName().Value))
-            .Select(vt => vt!)
+        var safeAllVesselTypes = (allVesselTypes ?? Enumerable.Empty<Domain.Model.VesselType.Entities.VesselType>());
+        var requestedVesselTypesForUpdate = dockDto?.VesselTypes ?? new List<string>();
+        var selectedVesselTypes = safeAllVesselTypes
+            .Where(vt => vt != null && requestedVesselTypesForUpdate.Contains(vt.GetVesselTypeName().Value))
+            .Select(vt => vt)
             .ToList();
 
         if (selectedVesselTypes.Count == 0)
@@ -281,5 +290,16 @@ public class DockService
         }
     }
 
-
+    private async Task<IEnumerable<Domain.Model.VesselType.Entities.VesselType>?> _vesselType_repository_GetSafe()
+    {
+        try
+        {
+            var vt = await _vesselTypeRepository.GetVesselTypesAsync();
+            return vt ?? Enumerable.Empty<Domain.Model.VesselType.Entities.VesselType>();
+        }
+        catch
+        {
+            return Enumerable.Empty<Domain.Model.VesselType.Entities.VesselType>();
+        }
+    }
 }
