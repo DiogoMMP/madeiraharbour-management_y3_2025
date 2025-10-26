@@ -201,4 +201,21 @@ public class PhysicalResource
     // Timestamp accessors
     public DateTime? GetCreatedAt() => CreatedAt;
     public DateTime? GetUpdatedAt() => UpdatedAt;
+
+    /// <summary>
+    /// Assign an operational window to the resource.
+    /// </summary>
+    /// <param name="newOperationalWindow">The new operational window to assign.</param>
+    public void AssignOperationalWindow(OperationalWindow newOperationalWindow)
+    {
+        OperationalWindow = newOperationalWindow;
+    }
+
+    /// <summary>
+    /// Unassign the operational window from the resource.
+    /// </summary>
+    public void UnassignOperationalWindow()
+    {
+        OperationalWindow = null;
+    }
 }

@@ -243,6 +243,21 @@ public class PhysicalResourceService
             domain.CreatedAt = now;
             domain.UpdatedAt = now;
 
+            // Operational window: if client provided a dictionary, parse and assign
+            try
+            {
+                var opWindow = _mapper.BuildOperationalWindow(dto.OperationalWindow);
+                if (opWindow != null)
+                {
+                    domain.AssignOperationalWindow(opWindow);
+                }
+            }
+            catch (Exception ex)
+            {
+                errors.Add($"Invalid OperationalWindow: {ex.Message}");
+                return (null, errors);
+            }
+
             // Qualifications: attach domain Qualification objects if ids present
             if (dto.QualificationsNames != null && dto.QualificationsNames.Any())
             {
@@ -303,6 +318,30 @@ public class PhysicalResourceService
                 }
 
                 domain.AssignDock(dock);
+            }
+
+            // Assigned Storage Area: resolve by storage-area business id (string) if provided
+            if (!string.IsNullOrWhiteSpace(dto.AssignedStorageAreaId))
+            {
+                StorageArea? sa = null;
+                try
+                {
+                    var storageIdVo = new StorageId(dto.AssignedStorageAreaId);
+                    sa = await _storageAreaRepository.GetStorageAreaByStorageIdAsync(storageIdVo);
+                }
+                catch (Exception ex)
+                {
+                    sa = null;
+                    Console.WriteLine(ex.Message);
+                }
+
+                if (sa == null)
+                {
+                    errors.Add($"Storage area '{dto.AssignedStorageAreaId}' does not exist.");
+                    return (null, errors);
+                }
+
+                domain.AssignStorageArea(sa);
             }
 
             // Debug: log assigned dock before calling repository
@@ -380,6 +419,7 @@ public class PhysicalResourceService
             // Preserve current assignments so update won't clear them if DTO doesn't include assignment fields
             var prevAssignedDock = existing.GetAssignedDock();
             var prevAssignedStorageArea = existing.GetAssignedStorageArea();
+            var prevOperationalWindow = existing.GetOperationalWindow();
 
             existing = new PhysicalResource(existing.GetPhysicalResourceId(), existing.GetDescription(), newCap, type,
                 existing.GetSetupTime()) { Id = existing.Id };
@@ -404,7 +444,26 @@ public class PhysicalResourceService
                 }
             }
             catch { /* ignore assignment failures */ }
-            // Reassign qualifications and assignments if needed
+
+            // OperationalWindow: if DTO didn't include OperationalWindow, preserve previous; if included, parse and apply or unassign
+            try
+            {
+                if (dto.OperationalWindow == null)
+                {
+                    if (prevOperationalWindow != null) existing.AssignOperationalWindow(prevOperationalWindow);
+                }
+                else
+                {
+                    var opWindow = _mapper.BuildOperationalWindow(dto.OperationalWindow);
+                    if (opWindow != null) existing.AssignOperationalWindow(opWindow);
+                    else existing.UnassignOperationalWindow();
+                }
+            }
+            catch (Exception ex)
+            {
+                errors.Add($"Invalid OperationalWindow: {ex.Message}");
+                return (null, errors);
+            }
         }
         catch (Exception ex)
         {

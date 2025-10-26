@@ -47,6 +47,7 @@ public class PhysicalResourceMapper
             PhysicalResourceStatus = d.GetStatus().ToString(),
             SetupMinutes = d.GetSetupTime().Minutes,
             OperationalCapacity = ocDto,
+            OperationalWindow = BuildOperationalWindowModel(d.GetOperationalWindow()),
             AssignedDockName = d.GetAssignedDock() != null ? d.GetAssignedDock()?.GetDockName().Value : null,
             // Return the business storage-area identifier (e.g. "SA12345") in the DTO when available.
             AssignedStorageAreaId = d.GetAssignedStorageArea()?.StorageId.Value,
@@ -164,6 +165,21 @@ public class PhysicalResourceMapper
             if (quals.Any()) domain.AssignQualifications(quals);
         }
 
+        // OperationalWindow: parse model dictionary into domain and assign if present
+        try
+        {
+            var opWindow = BuildOperationalWindow(physicalResource.OperationalWindow);
+            if (opWindow != null)
+            {
+                domain.AssignOperationalWindow(opWindow);
+            }
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine(ex.Message);
+            // ignore failures here; higher layers may validate
+        }
+
         // Populate assigned relationships from FK ids or names if present by creating minimal domain instances
         try
         {
@@ -183,7 +199,7 @@ public class PhysicalResourceMapper
             {
                 try
                 {
-//                    var saObj = _storageAreaFactory.NewStorageArea(physicalResource.AssignedStorageAreaId.Val);
+//                    var saObj = _storageAreaFactory.NewStorageArea(physicalresource.AssignedStorageAreaId.Val);
 //                    domain.AssignStorageArea(saObj);
                 }
                 catch (Exception) { Debug.WriteLine("Failed to materialize StorageArea from AssignedStorageAreaId"); }
@@ -376,6 +392,16 @@ public class PhysicalResourceMapper
             // Ignore unexpected mapping exceptions here; higher layers will surface issues.
         }
 
+        // OperationalWindow: convert domain to model dictionary representation
+        try
+        {
+            model.OperationalWindow = BuildOperationalWindowModel(domain.GetOperationalWindow());
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine(ex.Message);
+        }
+
         return model;
     }
 
@@ -514,5 +540,127 @@ public class PhysicalResourceMapper
             Debug.WriteLine(ex.Message);
             // Ignore unexpected mapping exceptions here; higher layers will surface issues.
         }
+
+        // OperationalWindow mapping
+        try
+        {
+            model.OperationalWindow = BuildOperationalWindowModel(domain.GetOperationalWindow());
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine(ex.Message);
+        }
+    }
+
+    // Public helper: parse a data-model dictionary into a domain OperationalWindow (reused by services)
+    public OperationalWindow? BuildOperationalWindow(Dictionary<string, string>? opWindowModel)
+    {
+        if (opWindowModel == null || opWindowModel.Count == 0) return null;
+
+        var dict = new Dictionary<DayOfWeek, List<TimeInterval>>();
+
+        foreach (var kv in opWindowModel)
+        {
+            var dayKey = kv.Key?.Trim();
+            if (string.IsNullOrWhiteSpace(dayKey)) continue;
+
+            var value = kv.Value?.Trim() ?? string.Empty;
+
+            var day = GetDayOfWeek(dayKey);
+
+            if (string.IsNullOrWhiteSpace(value) || string.Equals(value, "n/a", StringComparison.OrdinalIgnoreCase))
+            {
+                dict[day] = new List<TimeInterval>();
+                continue;
+            }
+
+            var intervalTokens = value.Split(new[] { ';', ',' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(t => t.Trim())
+                .Where(t => !string.IsNullOrWhiteSpace(t));
+
+            GetIntervals(intervalTokens, day, dict);
+        }
+
+        return OperationalWindow.Create(dict.ToDictionary(kv => kv.Key, kv => (IEnumerable<TimeInterval>)kv.Value));
+    }
+
+    // Public helper: convert domain OperationalWindow into the data-model dictionary representation
+    public Dictionary<string, string> BuildOperationalWindowModel(OperationalWindow? opWindow)
+    {
+        var res = new Dictionary<string, string>();
+        if (opWindow == null) return res;
+
+        foreach (var kv in opWindow.Schedule)
+        {
+            var dayName = kv.Key.ToString();
+            var intervals = kv.Value;
+            if (intervals.Count == 0)
+            {
+                res[dayName] = "n/a";
+            }
+            else
+            {
+                var tokens = intervals.Select(iv => $"{iv.Start:hh\\:mm}-{iv.End:hh\\:mm}");
+                res[dayName] = string.Join(";", tokens);
+            }
+        }
+
+        return res;
+    }
+
+    /// <summary>
+    /// Parse interval tokens for a specific day and add them to the dictionary.
+    /// </summary>
+    private static void GetIntervals(IEnumerable<string> intervalTokens, DayOfWeek day,
+        Dictionary<DayOfWeek, List<TimeInterval>> dict)
+    {
+        var intervals = new List<TimeInterval>();
+
+        foreach (var token in intervalTokens)
+        {
+            var cleaned = token.Replace("from", "", StringComparison.OrdinalIgnoreCase)
+                .Replace("to", "-", StringComparison.OrdinalIgnoreCase)
+                .Replace("–", "-")
+                .Replace("—", "-")
+                .Trim();
+
+            var parts = cleaned.Split('-', StringSplitOptions.RemoveEmptyEntries)
+                .Select(p => p.Trim()).ToArray();
+
+            if (parts.Length != 2)
+                throw new ArgumentException($"Invalid interval format in OperationalWindow for day {day}: '{token}'");
+
+            var start = TimeInterval.ParseTime(parts[0]);
+            var end = TimeInterval.ParseTime(parts[1]);
+
+            var ti = TimeInterval.Create(start, end);
+            intervals.Add(ti);
+        }
+
+        dict[day] = intervals;
+    }
+
+    /// <summary>
+    /// Parse a day key string into a DayOfWeek enum value.
+    /// </summary>
+    private static DayOfWeek GetDayOfWeek(string dayKey)
+    {
+        if (!Enum.TryParse<DayOfWeek>(dayKey, ignoreCase: true, out var day))
+        {
+            var shortName = dayKey.Length >= 3 ? dayKey.Substring(0, 3) : dayKey;
+            if (!Enum.TryParse(shortName, ignoreCase: true, out day))
+            {
+                if (int.TryParse(dayKey, out var numericDay) && Enum.IsDefined(typeof(DayOfWeek), numericDay))
+                {
+                    day = (DayOfWeek)numericDay;
+                }
+                else
+                {
+                    throw new ArgumentException($"Invalid day key in OperationalWindow: '{dayKey}'");
+                }
+            }
+        }
+
+        return day;
     }
 }

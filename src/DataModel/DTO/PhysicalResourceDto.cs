@@ -58,6 +58,9 @@ public class PhysicalResourceDto
     // Operational capacity object used in both requests and responses.
     public OperationalCapacityDto? OperationalCapacity { get; set; }
 
+    // Operational window representation as a per-day dictionary (e.g. { "Monday": "07:00-12:00;13:00-17:00" })
+    public Dictionary<string, string> OperationalWindow { get; set; } = new Dictionary<string, string>();
+
     // Return the dock name in the API response. On create/update clients should send AssignedDockName (dock business name) in the create/update DTO.
     public string? AssignedDockName { get; set; }
 
@@ -99,6 +102,9 @@ public class PhysicalResourceCreateDto
     // Allow clients to send a nested operationalCapacity object (swagger UI often does this)
     public OperationalCapacityDto? OperationalCapacity { get; set; }
 
+    // Operational window accepted on create as the same per-day dictionary format used in responses
+    public Dictionary<string, string>? OperationalWindow { get; set; }
+
     // Assignments - accept dock by business name
     public string? AssignedDockName { get; set; }
 
@@ -123,6 +129,9 @@ public class PhysicalResourceUpdateDto
 
     // Accept nested operationalCapacity object on update as well
     public OperationalCapacityDto? OperationalCapacity { get; set; }
+
+    // Operational window accepted on update (partial updates supported)
+    public Dictionary<string, string>? OperationalWindow { get; set; }
 
     // Accept dock by name on update
     public string? AssignedDockName { get; set; }

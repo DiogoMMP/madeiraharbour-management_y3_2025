@@ -74,6 +74,30 @@ public class PhysicalResourceModel
 
         try { CreatedAt = physicalResource.CreatedAt; } catch (Exception ex) { Debug.WriteLine(ex.Message); }
         try { UpdatedAt = physicalResource.UpdatedAt; } catch (Exception ex) { Debug.WriteLine(ex.Message); }
+
+        // Operational window mapping: convert domain to dictionary format
+        try
+        {
+            var op = physicalResource.GetOperationalWindow();
+            if (op != null)
+            {
+                foreach (var kv in op.Schedule)
+                {
+                    var dayName = kv.Key.ToString();
+                    var intervals = kv.Value;
+                    if (intervals.Count == 0)
+                    {
+                        OperationalWindow[dayName] = "n/a";
+                    }
+                    else
+                    {
+                        var tokens = intervals.Select(iv => $"{iv.Start:hh\\:mm}-{iv.End:hh\\:mm}");
+                        OperationalWindow[dayName] = string.Join(";", tokens);
+                    }
+                }
+            }
+        }
+        catch (Exception ex) { Debug.WriteLine(ex.Message); }
     }
 
     // Add persistence id to align with the domain entity
@@ -120,6 +144,10 @@ public class PhysicalResourceModel
 
     // Qualifications: simple collection of qualification data models (join table recommended for real schema)
     public List<QualificationDataModel>? Qualifications { get; set; } = new List<QualificationDataModel>();
+
+    // Operational window stored as a dictionary per-day (string->string) using the same format as StaffModel
+    // Example: { "Monday": "07:00-12:00;13:00-17:00" } or "n/a" when there are no intervals for a day
+    public Dictionary<string, string> OperationalWindow { get; set; } = new Dictionary<string, string>();
 
     // Timestamps (stored in UTC)
     public DateTime? CreatedAt { get; set; }

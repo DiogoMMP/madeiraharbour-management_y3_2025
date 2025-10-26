@@ -410,13 +410,13 @@ public class DatabaseContext : DbContext
             {
                 // Ignore if provider-specific configuration not available at design time
             }
-            
+
             b.HasMany(e => e.Qualifications)
                 .WithMany()
                 .UsingEntity(j => j.ToTable("staff_qualifications"));
         });
     }
-    
+
     /// <summary>
     /// Configure the PhysicalResource entity mapping
     /// </summary>
@@ -452,6 +452,24 @@ public class DatabaseContext : DbContext
             b.HasMany(e => e.Qualifications)
                 .WithMany()
                 .UsingEntity(j => j.ToTable("physicalresource_qualifications"));
+
+            // OperationalWindow mapping: store per-day dictionary as JSON/JSONB in the DB
+            var prOpWindowConverter = new Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<Dictionary<string, string>, string>(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new Dictionary<string, string>());
+
+            var prOpProp = b.Property(e => e.OperationalWindow)
+                .HasConversion(prOpWindowConverter)
+                .HasColumnName("OperationalWindow");
+
+            try
+            {
+                prOpProp.HasColumnType("jsonb");
+            }
+            catch
+            {
+                // ignore provider-specific configuration failures at design time
+            }
         });
     }
 
