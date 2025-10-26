@@ -1,10 +1,6 @@
 using DataModel.Model;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
-using Domain.Model.Dock.ValueObjects;
-using Domain.Model.Shared;
-using Domain.Model.Vessel.ValueObjects;
-using Domain.Model.VesselType.ValueObjects;
 
 namespace DataModel.Repository;
 
@@ -51,15 +47,61 @@ public class DatabaseContext : DbContext
     /// </summary>
     public virtual DbSet<VesselTypeModel> VesselTypes { get; set; } = null!;
 
-    // Explicit DbSet properties for manifest and related entities to ensure EF maps them to the expected tables
+    /// <summary>
+    /// The VesselVisitNotifications table
+    /// </summary>
     public virtual DbSet<VesselVisitNotificationModel> VesselVisitNotifications { get; set; } = null!;
+    
+    /// <summary>
+    /// The CargoManifests table
+    /// </summary>
     public virtual DbSet<CargoManifestModel> CargoManifests { get; set; } = null!;
+    
+    /// <summary>
+    /// The CrewManifests table
+    /// </summary>
     public virtual DbSet<CrewManifestModel> CrewManifests { get; set; } = null!;
+    
+    /// <summary>
+    /// The Containers table
+    /// </summary>
     public virtual DbSet<ContainerModel> Containers { get; set; } = null!;
+    
+    /// <summary>
+    /// The CrewMembers table
+    /// </summary>
     public virtual DbSet<CrewMemberModel> CrewMembers { get; set; } = null!;
+    
+    /// <summary>
+    /// The PortAuthorityOfficers table
+    /// </summary>
     public virtual DbSet<PortAuthorityOfficerModel> PortAuthorityOfficers { get; set; } = null!;
+    
+    /// <summary>
+    /// The ShippingAgentRepresentatives table
+    /// </summary>
     public virtual DbSet<ShippingAgentRepresentativeModel> ShippingAgentRepresentatives { get; set; } = null!;
+    
+    /// <summary>
+    /// The ShippingAgents table
+    /// </summary>
     public virtual DbSet<ShippingAgentModel> ShippingAgents { get; set; } = null!;
+    
+    /// <summary>
+    /// The PhysicalResources table
+    /// </summary>
+    public virtual DbSet<PhysicalResourceModel> PhysicalResources { get; set; } = null!;
+
+    /// <summary>
+    /// The StorageAreas table
+    /// </summary>
+    public virtual DbSet<StorageAreaModel> StorageAreas { get; set; } = null!;
+    
+    
+    /// <summary>
+    ///  The Staff table
+    /// </summary>
+    public virtual DbSet<StaffModel> Staff { get; set; } = null!;
 
 
     /// <summary>
@@ -96,7 +138,11 @@ public class DatabaseContext : DbContext
 
         ConfigureVesselVisitNotificationEntity(modelBuilder);
 
-        // Add any additional mapping here
+        ConfigureStaffEntity(modelBuilder);
+        
+        ConfigurePhysicalResourceEntity(modelBuilder);
+        
+        ConfigureStorageAreaEntity(modelBuilder);
     }
 
     /// <summary>
@@ -302,6 +348,135 @@ public class DatabaseContext : DbContext
             b.HasKey(e => e.Id);
             b.Property(e => e.Id).ValueGeneratedOnAdd();
             b.ToTable("ShippingAgent");
+        });
+    }
+    
+    /// <summary>
+    /// Configure the Staff entity mapping
+    /// </summary>
+    /// <param name="modelBuilder">
+    /// The ModelBuilder
+    /// </param>
+    private static void ConfigureStaffEntity(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<StaffModel>(b =>
+        {
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Id).ValueGeneratedOnAdd();
+            b.ToTable("staff");
+            
+            // Map the AssignedPhysicalResourceId as a string column. The DB column must match this type.
+            b.Property(e => e.AssignedPhysicalResourceId)
+                .HasColumnName("assigned_physical_resource_id");
+            
+            
+            // Map OperationalWindow (Dictionary<string,string>) to JSON using a ValueConverter
+            var opWindowConverter = new Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<Dictionary<string, string>, string>(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new Dictionary<string, string>());
+
+            var opProp = b.Property(e => e.OperationalWindow)
+                .HasConversion(opWindowConverter)
+                .HasColumnName("OperationalWindow");
+
+            // Prefer jsonb when using Npgsql
+            try
+            {
+                // Attempt to set provider-specific type; if Npgsql isn't available at design time this may throw and will be ignored
+                var npgsqlType = "jsonb";
+                opProp.HasColumnType(npgsqlType);
+            }
+            catch
+            {
+                // Ignore if provider-specific configuration not available at design time
+            }
+            
+            b.HasMany(e => e.Qualifications)
+                .WithMany()
+                .UsingEntity(j => j.ToTable("staff_qualifications"));
+        });
+    }
+    
+    /// <summary>
+    /// Configure the PhysicalResource entity mapping
+    /// </summary>
+    /// <param name="modelBuilder">
+    /// The ModelBuilder
+    /// </param>
+    private static void ConfigurePhysicalResourceEntity(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<PhysicalResourceModel>(b =>
+        {
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Id).ValueGeneratedOnAdd();
+            b.ToTable("physical_resources");
+
+            // Business identifier / code
+            b.Property(e => e.PhysicalResourceId).HasMaxLength(20);
+            b.HasIndex(e => e.PhysicalResourceId).IsUnique();
+
+            // Map AssignedDockName and AssignedStorageAreaId explicitly to lower-case column names
+            // to match typical PostgreSQL naming and avoid quoted identifier mismatches.
+            b.Property(e => e.AssignedDockName)
+                .HasColumnName("assigned_dock_name")
+                .HasMaxLength(100);
+
+            b.Property(e => e.AssignedDockId)
+                .HasColumnName("assigned_dock_id");
+
+            b.Property(e => e.AssignedStorageAreaId)
+                .HasColumnName("assigned_storage_area_id");
+
+            // Configure many-to-many between PhysicalResourceModel and QualificationDataModel
+            // so a single Qualification can be associated with multiple PhysicalResources and vice-versa.
+            b.HasMany(e => e.Qualifications)
+                .WithMany()
+                .UsingEntity(j => j.ToTable("physicalresource_qualifications"));
+        });
+    }
+
+    /// <summary>
+    /// Configure the StorageArea entity mapping
+    /// </summary>
+    /// <param name="modelBuilder">
+    /// The ModelBuilder
+    /// </param>
+    private static void ConfigureStorageAreaEntity(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<StorageAreaModel>(b =>
+        {
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Id).ValueGeneratedOnAdd();
+            b.ToTable("storage_areas");
+
+            b.Property(e => e.StorageId).HasMaxLength(20);
+            b.HasIndex(e => e.StorageId).IsUnique();
+
+            b.Property(e => e.Ocuppancy).HasColumnName("ocuppancy");
+            b.Property(e => e.StorageType).HasMaxLength(50).HasColumnName("storage_type");
+            b.Property(e => e.Capacity).HasColumnName("capacity");
+            b.Property(e => e.Location).HasMaxLength(200).HasColumnName("location");
+            b.Property(e => e.Rows).HasColumnName("rows");
+            b.Property(e => e.Bays).HasColumnName("bays");
+            b.Property(e => e.Tiers).HasColumnName("tiers");
+
+            // Distances serialized JSON column
+            var distancesProp = b.Property(e => e.Distances)
+                .HasColumnName("distances");
+            try
+            {
+                distancesProp.HasColumnType("jsonb");
+            }
+            catch
+            {
+                // ignore if provider-specific configuration not available at design time
+            }
+
+            // One-to-many relationship: StorageArea -> Containers
+            b.HasMany(e => e.Containers)
+                .WithOne()
+                .HasForeignKey("StorageAreaId")
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }
