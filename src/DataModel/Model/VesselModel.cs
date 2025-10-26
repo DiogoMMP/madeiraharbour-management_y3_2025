@@ -48,6 +48,9 @@ namespace DataModel.Model
         /// Dock associated with this vessel.
         /// </summary>
         public DockDataModel Dock { get; set; } = null!;
+        
+        public long OwnerId { get; set; }
+        public ShippingAgentModel ShippingAgent { get; set; } = null!;
 
         /// <summary>
         /// Default constructor for ORM tools.
@@ -57,7 +60,7 @@ namespace DataModel.Model
         /// <summary>
         /// Copy constructor (rarely used, safe to keep).
         /// </summary>
-        public VesselModel(Vessel vessel, VesselTypeModel vesselTypeModel, DockDataModel dockDataModel)
+        public VesselModel(Vessel vessel, VesselTypeModel vesselTypeModel, DockDataModel dockDataModel, ShippingAgentModel shippingAgent)
         {
             Id = vessel.Id;
             IMO = vessel.IMO.Value;
@@ -67,6 +70,9 @@ namespace DataModel.Model
             VesselType = vesselTypeModel;
             DockId = dockDataModel.Id;
             Dock = dockDataModel;
+            OwnerId = shippingAgent.Id;
+            ShippingAgent = shippingAgent;
+            
         }
     }
 }

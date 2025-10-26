@@ -53,8 +53,8 @@ namespace Api.routes
         /// </summary>
         /// <param name="vesselName">The name of the vessel.</param>
         /// <returns>The VesselDto if found; otherwise NotFound.</returns>
-        [HttpGet("Get Vessel By Name/{vesselName}")]
-        public async Task<ActionResult<VesselDto>> GetVesselByName([FromRoute] string vesselName)
+        [HttpGet("Get Vessel By Name/vesselName")]
+        public async Task<ActionResult<VesselDto>> GetVesselByName(string vesselName)
         {
             var vessel = await _vesselService.GetVesselByNameAsync(vesselName);
             if (vessel == null) return NotFound();
@@ -66,8 +66,8 @@ namespace Api.routes
         /// </summary>
         /// <param name="vesselTypeName">The name of the vessel.</param>
         /// <returns>The VesselDto if found; otherwise NotFound.</returns>
-        [HttpGet("Get Vessel By Type/{vesselTypeName}")]
-        public async Task<ActionResult<VesselDto>> GetVesselByType([FromRoute] string vesselTypeName)
+        [HttpGet("Get Vessel By Type/vesselTypeName")]
+        public async Task<ActionResult<VesselDto>> GetVesselByType(string vesselTypeName)
         {
             var vessel = await _vesselService.GetVesselByTypeAsync(vesselTypeName);
             return Ok(vessel);
@@ -76,12 +76,12 @@ namespace Api.routes
         /// <summary>
         /// Retrieves a vessel by its operator name.
         /// </summary>
-        /// <param name="vesselOperatorName">The operator name of the vessel.</param>
+        /// <param name="vesselOperatorId">The operator name of the vessel.</param>
         /// <returns>The VesselDto if found; otherwise NotFound.</returns>
-        [HttpGet("Get Vessel By Operator/{vesselOperatorName}")]
-        public async Task<ActionResult<VesselDto>> GetVesselByOp([FromRoute] string vesselOperatorName)
+        [HttpGet("Get Vessel By Operator/vesselOperatorName")]
+        public async Task<ActionResult<VesselDto>> GetVesselByOp(string vesselOperatorId)
         {
-            var vessel = await _vesselService.GetVesselByOpAsync(vesselOperatorName);
+            var vessel = await _vesselService.GetVesselByOpAsync(vesselOperatorId);
             if (vessel == null) return NotFound();
             return Ok(vessel);
         }

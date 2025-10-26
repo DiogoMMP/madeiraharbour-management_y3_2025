@@ -1,4 +1,7 @@
-﻿namespace DataModel.Model;
+﻿using Domain.Model.Shared;
+using Domain.Model.ShippingAgent.ValueObjects;
+
+namespace DataModel.Model;
 
 using Domain.Model.ShippingAgent.Entities;
 
@@ -26,7 +29,7 @@ public class ShippingAgentModel
     /// <summary>
     /// Protected parameterless constructor for ORM.
     /// </summary>
-    protected ShippingAgentModel() { }
+    public ShippingAgentModel() { }
 
     /// <summary>
     /// Constructor to create a ShippingAgentModel from a ShippingAgent domain entity.
@@ -44,4 +47,5 @@ public class ShippingAgentModel
         ShippingAgentId = domain.GetShippingAgentId().ToString() ?? string.Empty;
         Name = domain.GetName().ToString() ?? string.Empty;
     }
+    
 }
