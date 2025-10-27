@@ -1,3 +1,3 @@
-﻿SPRINT A
-Start - 15-09-2025
-End - 26-10-2025
+﻿SPRINT B
+Start - 27-10-2025
+End - 23-11-2025
