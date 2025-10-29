@@ -3,6 +3,7 @@ using DataModel.Mapper;
 using Domain.Model.Dock.Entities;
 using Domain.Model.Dock.ValueObjects;
 using Domain.Model.Shared;
+using Domain.Model.VesselType.Entities;
 using Domain.Repository;
 
 namespace Application.Services;
@@ -135,12 +136,6 @@ public class DockService
     {
         var errorMessages = new List<string>();
 
-        if (dockDto == null)
-        {
-            errorMessages.Add("Dock data is required.");
-            return (false, null, errorMessages);
-        }
-
         // Validate DockId early and return friendly error if invalid
         try
         {
@@ -179,9 +174,9 @@ public class DockService
 
         // VesselType validation: must have at least one valid vessel type
         var allVesselTypes = await _vesselType_repository_GetSafe();
-        var requestedVesselTypes = dockDto.VesselTypes ?? new List<string>();
-        var selectedVesselTypes = (allVesselTypes ?? Enumerable.Empty<Domain.Model.VesselType.Entities.VesselType>())
-            .Where(vt => vt != null && requestedVesselTypes.Contains(vt.GetVesselTypeName().Value))
+        var requestedVesselTypes = dockDto.VesselTypes;
+        var selectedVesselTypes = (allVesselTypes ?? [])
+            .Where(vt => requestedVesselTypes.Contains(vt.GetVesselTypeName().Value))
             .Select(vt => vt) // cast to non-nullable after filtering
             .ToList();
         if (selectedVesselTypes.Count == 0)
@@ -255,11 +250,13 @@ public class DockService
             }
         }
 
-        var allVesselTypes = await _vesselTypeRepository.GetVesselTypesAsync();
-        var safeAllVesselTypes = (allVesselTypes ?? Enumerable.Empty<Domain.Model.VesselType.Entities.VesselType>());
-        var requestedVesselTypesForUpdate = dockDto?.VesselTypes ?? new List<string>();
+        List<VesselType?> allVesselTypes = await _vesselTypeRepository.GetVesselTypesAsync();
+        IEnumerable<VesselType> innumerableVt = allVesselTypes.Where(vt => vt != null).Select(vt => vt!);
+
+        var safeAllVesselTypes = innumerableVt;
+        var requestedVesselTypesForUpdate = dockDto.VesselTypes;
         var selectedVesselTypes = safeAllVesselTypes
-            .Where(vt => vt != null && requestedVesselTypesForUpdate.Contains(vt.GetVesselTypeName().Value))
+            .Where(vt => requestedVesselTypesForUpdate.Contains(vt.GetVesselTypeName().Value))
             .Select(vt => vt)
             .ToList();
 
@@ -269,9 +266,11 @@ public class DockService
             return false;
         }
 
+
         Dock updatedDomain = _dockMapper.UpdateToDomain(existing, dockDto, selectedVesselTypes);
 
         await _dockRepository.Update(DockId.Create(dockId), updatedDomain, errorMessages);
+
 
         return true;
     }
@@ -290,16 +289,17 @@ public class DockService
         }
     }
 
-    private async Task<IEnumerable<Domain.Model.VesselType.Entities.VesselType>?> _vesselType_repository_GetSafe()
+    private async Task<IEnumerable<VesselType>?> _vesselType_repository_GetSafe()
     {
         try
         {
-            var vt = await _vesselTypeRepository.GetVesselTypesAsync();
-            return vt ?? Enumerable.Empty<Domain.Model.VesselType.Entities.VesselType>();
+            List<VesselType?> vt = await _vesselTypeRepository.GetVesselTypesAsync();
+            IEnumerable<VesselType> vtNonNull = vt.Where(v => v != null).Select(v => v!);
+            return vtNonNull;
         }
         catch
         {
-            return Enumerable.Empty<Domain.Model.VesselType.Entities.VesselType>();
+            return [];
         }
     }
 }
