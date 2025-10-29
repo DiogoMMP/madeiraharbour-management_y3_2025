@@ -1,0 +1,71 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam database {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+participant "Backend Api" as BackendApi <<component>> <<container (C4)>>
+participant "Controller" as Controller <<component>> <<Routing>> <<controller>>
+participant "Service" as Service <<component>> <<service>>
+participant "Repository" as Repository <<component>> <<repository>>
+database "Database" as DB <<component>> <<persistence>>
+
+
+
+ -> BackendApi: 1. Requests the creation/update of a vessel type
+
+activate BackendApi
+alt Update Vessel
+BackendApi -> Controller: 2. Get request to obtain the vessel type that has the name inserted
+activate Controller
+Controller -> Service: 4. Asks to get the vessel type by name
+activate Service
+Service -> Repository: 5. Sends the request to the repository
+activate Repository
+Repository -> DB: 6. Obtains vessel type by name
+activate DB
+DB --> Repository: 7. Returns the vessel type
+deactivate DB
+Repository --> Service: 8. Returns the result to service
+deactivate Repository
+Service --> Controller: 9. Returns the vessel type
+deactivate Service
+Controller --> BackendApi: 10. Returns the vessel type
+deactivate Controller
+end
+ <-- BackendApi: 11. Returns (if Update) the vessel type data
+deactivate BackendApi
+
+-> BackendApi: 1. Sends the vessel type data
+
+activate BackendApi
+BackendApi -> Controller: 2. Post/Put request with vessel type data
+activate Controller
+Controller -> Service: 4. Asks to create/update a vessel type
+activate Service
+Service -> Repository: 5. Sends the request to the repository after some verifications
+activate Repository
+Repository -> DB: 6. Persists/Updates vessel type data
+activate DB
+DB --> Repository:
+deactivate DB
+Repository --> Service: 8. After verifying the persistence, returns confirmation
+deactivate Repository
+Service --> Controller: 9. Returns confirmation
+deactivate Service
+Controller --> BackendApi: 10. Sends confirmation of vessel creation/update
+deactivate Controller
+    <-- BackendApi: 11. Confirms the vessel creation/update
+   deactivate BackendApi
+@enduml
