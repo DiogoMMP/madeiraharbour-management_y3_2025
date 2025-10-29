@@ -92,7 +92,7 @@ namespace IntegrationTests.Tests
             if (createResp.StatusCode != System.Net.HttpStatusCode.Created)
             {
                 var body = await createResp.Content.ReadAsStringAsync();
-                Assert.True(false, $"Expected Created but got {createResp.StatusCode}. Response body: {body}");
+                Assert.Fail($"Expected Created but got {createResp.StatusCode}. Response body: {body}");
             }
             Assert.Equal(HttpStatusCode.Created, createResp.StatusCode);
 
