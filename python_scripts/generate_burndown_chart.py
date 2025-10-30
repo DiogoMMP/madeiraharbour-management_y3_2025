@@ -56,18 +56,18 @@ def has_recent_activity(issues, hours=24):
                 return True
     return False
 
-def process_burndown(issues):
-    """Returns lists of dates and number of remaining issues"""
+def process_burndown(issues, start_date, end_date):
     total = len(issues)
-
-    # Register created and closing dates
     closed_dates = []
+
     for i in issues:
         if i.get("closed_at"):
-            closed_dates.append(datetime.fromisoformat(i["closed_at"].replace("Z", "+00:00")).date())
+            closed_date = datetime.fromisoformat(i["closed_at"].replace("Z", "+00:00")).date()
+            # Filter only issues closed during the sprint
+            if start_date <= closed_date <= end_date:
+                closed_dates.append(closed_date)
 
     closed_dates.sort()
-
     return closed_dates, total
 
 def generate_workdays(start, end):
@@ -147,5 +147,5 @@ if __name__ == "__main__":
     if not has_recent_activity(issues, hours=24):
         exit(0)
 
-    dates_closed, total = process_burndown(issues)
+    dates_closed, total = process_burndown(issues, start_date, end_date)
     plot_and_save(dates_closed, total, sprint_name, start_date, end_date, OUTPUT_DIR, OUTPUT_FILE)
