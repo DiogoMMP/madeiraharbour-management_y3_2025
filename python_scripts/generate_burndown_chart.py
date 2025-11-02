@@ -57,17 +57,38 @@ def has_recent_activity(issues, hours=24):
     return False
 
 def process_burndown(issues, start_date, end_date):
-    total = len(issues)
+    """
+    Filters issues that belong to the sprint:
+    - excludes pull requests
+    - includes issues with created_at <= end_date
+    - excludes issues that were closed before start_date
+    Only counts closures that occurred within the sprint as closures.
+    """
+    issues_in_sprint = []
     closed_dates = []
 
     for i in issues:
+        # Skip pull requests
+        if "pull_request" in i:
+            continue
+        # (no-op)
+        if not i.get("created_at"):
+            continue
+
+        created_date = datetime.fromisoformat(i["created_at"].replace("Z", "+00:00")).date()
+        closed_date = None
         if i.get("closed_at"):
             closed_date = datetime.fromisoformat(i["closed_at"].replace("Z", "+00:00")).date()
-            # Filter only issues closed during the sprint
-            if start_date <= closed_date <= end_date:
+
+        # Include if created before or during the sprint and not closed before the sprint
+        if created_date <= end_date and (closed_date is None or closed_date >= start_date):
+            issues_in_sprint.append(i)
+            # Only consider closures that happened during the sprint
+            if closed_date and start_date <= closed_date <= end_date:
                 closed_dates.append(closed_date)
 
     closed_dates.sort()
+    total = len(issues_in_sprint)
     return closed_dates, total
 
 def generate_workdays(start, end):
@@ -90,9 +111,9 @@ def plot_and_save(dates_closed, total, sprint_name, start_date, end_date, out_di
     remaining = total
     decrement = total / len(workdays) if workdays else 0
     for day in all_days:
-        if day.weekday() < 5:  # dia útil
+        if day.weekday() < 5:  # working day
             remaining -= decrement
-        ideal_y.append(remaining)
+        ideal_y.append(max(0, remaining))
 
     # --- Actual Line ---
     actual_y = []
@@ -102,7 +123,7 @@ def plot_and_save(dates_closed, total, sprint_name, start_date, end_date, out_di
         while idx < len(dates_closed) and dates_closed[idx] <= day:
             remaining_actual -= 1
             idx += 1
-        actual_y.append(remaining_actual)
+        actual_y.append(max(0, remaining_actual))
 
     # --- Plot ---
     plt.figure(figsize=(12, 8))
@@ -115,8 +136,8 @@ def plot_and_save(dates_closed, total, sprint_name, start_date, end_date, out_di
     plt.grid(True, alpha=0.3)
     plt.legend(fontsize=10)
 
-    # X-axis formatting
-    plt.gca().xaxis.set_major_locator(mdates.DayLocator(interval=2))
+    # X-axis formatting: show day by day
+    plt.gca().xaxis.set_major_locator(mdates.DayLocator(interval=1))
     plt.gca().xaxis.set_major_formatter(mdates.DateFormatter("%d/%m"))
     plt.gcf().autofmt_xdate()
 
