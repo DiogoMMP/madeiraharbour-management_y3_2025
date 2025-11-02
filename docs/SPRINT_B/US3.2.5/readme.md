@@ -1,277 +1,202 @@
-# US 2.2.1
+# US 3.2.5
 
 ## 1. Context
 
-The purpose of this task is to enable Port Authority Officers to consistently classify vessels by defining vessel 
-types with attributes such as name, description, capacity, and operational constraints. This ensures proper 
-management and reference of vessels throughout the system. This task is part of Sprint A and is being implemented 
-for the first time.
+The purpose of this task is to enable **Administrators** to assign or update internal authorization roles for users authenticated via the external IAM provider.  
+This ensures that each user can only access features appropriate to their responsibilities and reinforces the system’s role-based access control (RBAC) model.  
+This task belongs to **Sprint B** and builds upon the authentication features introduced in Sprint B (US 3.2.1 → US 3.2.4).
 
 ### 1.1 List of issues
 
-Analysis: ✅ Done
+Analysis: ✅ Done  
+Design: ✅ Done  
+Implement: ✅ Done  
+Test: ✅ Done  
 
-Design: ✅ Done
-
-Implement: ✅ Done
-
-Test: ✅ Done
+---
 
 ## 2. Requirements
 
-**As** a Port Authority Officer,
-
-**I want** to create and update vessel types,
-
-**So that** vessels can be classified consistently and operational constraints are defined.
+**As** an Administrator,  
+**I want** to assign (or update) the internal role(s) of a given user,  
+**So that** they can access only the features appropriate to their responsibilities.  
 
 ### Acceptance Criteria
 
-* ***AC01***: Vessel types must include attributes such as name, description, capacity, and operational 
-constraints (e.g.: maximum number of rows, bays, and tiers).
-* ***AC02***: Vessel types must be available for reference when registering vessel records.
-* ***AC03***: Vessel types must be searchable and filterable by name and description.
+* ***AC01***  Users are identified by IAM-provided attributes (`userId`, `email`, `name`).  
+* ***AC02***  When authorizing a user for the first time, a unique activation link must be sent to their email.  
+* ***AC03***  By default, new users are set to a *deactivated* status until the Administrator explicitly assigns a role.  
+* ***AC04***  Internal roles determine access level (e.g., Port Authority Officer, Shipping Agent Representative, Logistics Operator, System Administrator).  
+* ***AC05***  Role assignments and updates must be traceable and auditable.  
 
 ### Dependencies
 
-None.
+* **US 3.2.1 – Authenticate using IAM provider** (creates the link between IAM and system user records).  
+* **US 3.2.2 – Load internal authorization role after authentication** (consumes the role defined here).  
+* **US 3.2.4 – Restrict access to actions/features based on role** (depends on assigned roles).  
+* **US 3.2.6 – User first access activation link** (utilizes activation and role data set here).  
+
+---
 
 ## 3. Analysis
 
-In the scope of US2.2.1, this functionality enables the creation and update of vessel types, ensuring that vessels 
-can be consistently classified and their operational constraints properly defined. The validation process guarantees 
-that all attributes comply with the system rules and that vessel types are ready for use when registering vessel records.
+In the scope of US 3.2.5, the system must manage **User → Role** associations stored internally while the authentication remains external.  
+After a user authenticates through the IAM, the back-end retrieves their internal record and determines permissions based on the assigned role.  
 
-The `VesselType` aggregate encapsulates all the relevant information required to define a vessel type within the 
-port system. For this user story, the focus is on the value objects associated with `VesselType`, including 
-`VesselTypeName`, `Description`, `Capacity`, `Rows`, `Bays`, `Tiers`, and `Size`. These value objects ensure that each 
-vessel type carries a complete and consistent set of operational data, reflecting real-world constraints.
+The main entities are:  
 
-The following domain model represents all the relevant entities and value objects involved in vessel type definition 
-and their association with vessels and docks:
+* **UserAccount** (identified by IAM `userId` and `email`)  
+* **Role** (value object or aggregate defining authorization scope)  
+* **UserRoleAssignment** (aggregate root linking user ↔ role ↔ audit metadata)  
 
-![Domain Model - Vessel and VesselType Aggregate](../../global_artifacts/analysis/images/1.8_vessel.svg)
+The `UserRoleAssignment` captures audit information such as the administrator responsible, timestamps, and activation state.  
+
+![Domain Model – User and Role Aggregate](../../global_artifacts/analysis/images/3.2.5_user_role_model.svg)  
+
+---
 
 ## 4. Design
 
 ### Level 1 – Process View
 
-This functionality allows the Port Authority Officer to create or update vessel types, with the system providing a 
-structured interface and ensuring data consistency.
+This functionality allows the Administrator to search users, assign new roles, or update existing ones.  
+The process starts when the Administrator accesses the **User Management** interface and selects a target user.  
+After filling the role assignment form, the UI sends the update request to the API.  
+The back-end validates the user identity, checks role existence, updates the mapping, and records an audit entry.  
+A confirmation message is then displayed on the UI.  
 
-The process begins when the Port Authority Officer initiates a request through the system interface. The UI responds by 
-displaying the vessel type creation/update form, prompting the officer to provide all required attributes: name, 
-description, capacity, and operational constraints (rows, bays, tiers).
+![Level 1 – Process View US 3.2.5](images/level1_process_view_us3.2.5.svg)  
 
-After completing the form, the Officer submits it through the UI, which forwards the information to the system backend. 
-The system validates the input, ensuring completeness and adherence to expected formats. If the data passes validation, 
-the system records the new vessel type or applies the requested updates to the existing record in the database.
-
-Once the operation is successfully completed, the system sends a confirmation back to the UI, which then informs the 
-Port Authority Officer that the vessel type has been created or updated successfully.
-
-This process ensures that vessel type information remains accurate and standardized, supporting subsequent operations 
-such as vessel registration and visit notifications.
-
-![Level 1 - Process View US2.2.1](images/level1_process_view_us2.2.1.svg)
+---
 
 ### Level 2 – Process View
 
-This section gives a concise sequence-level view (UI ↔ Backend) that mirrors the Level 1 process but lists the 
-interaction steps clearly.
+Detailed interaction sequence (UI ↔ Back-end):  
 
-1. Officer opens the Create/Update Vessel Type UI.
-2. UI asks whether to Create or Update.
-   - If Update: UI requests the Vessel Type name and issues GET /api/VesselType/Get_VesselType_to_Update/{name}; 
-if found the form is populated, otherwise a not-found message is shown.
-3. UI displays the creation/update form (blank for Create or populated for Update).
-4. Officer fills the form and submits it.
-   - Create: POST /api/VesselType/Create_VesselType
-   - Update: PUT /api/VesselType/Update_VesselType/{originalName}
-5. Backend validates input (name rules, numeric ranges, uniqueness). On validation failure it returns 400 with 
-error details.
-6. If validation passes, Backend persists the Vessel Type (or updates it) and returns 201 Created (Create) or 
-200 OK (Update).
-7. UI shows success or the returned errors to the Officer.
-
-Postconditions
-
-- On success: Vessel Type is stored and available for use.
-- On failure: no change is applied and the UI displays actionable error messages.
-
-![Level 2 - Process View US2.2.1](images/level2_process_view_us2.2.1.svg)
-
-### Level 3 – Process View
-
-This level describes the internal component interactions and responsibilities that implement the create/update 
-Vessel Type flow (API → Controller → Service → Repository → Database).
-
-1. Client/UI sends HTTP request to Backend API (POST for Create, PUT for Update, or GET to load existing data).
-2. API routing forwards request to the `VesselTypeController`.
-3. Controller is responsible for request model binding and basic validation; it converts incoming `VesselTypeDTO` 
-into domain-friendly objects and calls the `VesselTypeService`.
-4. `VesselTypeService` contains business rules (name validation, uniqueness checks, domain invariants) and 
-orchestrates transactions. It may call value object constructors and domain methods.
-5. Service delegates persistence to `VesselTypeRepository` which uses EF Core to query or save entities. 
-Repository handles mapping between domain models and EF entities and ensures the DbContext is used per-request 
-(no concurrent operations on the same context).
-6. The Repository executes database operations; on success it returns DTOs or confirmation values to the Service.
-7. Service returns the result to the Controller which maps it to an HTTP response:
-   - Success: 201 Created (Create) or 200 OK (Update) with VesselTypeDTO
-   - Validation failure: 400 Bad Request with details
-   - Not found (on GET/Update when original name missing): 404 Not Found
-   - Conflict (uniqueness): 409 Conflict
-   - Unexpected errors: 500 Internal Server Error
-
-Postconditions
-
-- On success: domain entity persisted and a DTO is returned to the client.
-- On failure: no partial changes remain and the API returns the appropriate error code.
-
-![Level 3 - Process View US2.2.1](images/level3_process_view_us2.2.1.svg)
-
-### Level 4 – Process View
-
-This level shows the runtime and deployment boundaries for the create/update Vessel Type flow: where components run, 
-external dependencies, and network/infra considerations.
-
-- Runtime placement:
-  - `WebApi` (ASP.NET Core) hosts the API, controllers and wiring to services and repositories.
-  - `Application` contains service logic and DTO mapping.
-  - `DataModel` contains EF Core entities, DbContext and repositories; the production DB is SQL Server 
-(or other relational DB) while tests use the InMemory provider.
-- Network and hosting:
-  - API exposed over HTTPS (Kestrel/IIS/Container). Swagger is enabled for local exploration at /swagger.
-  - Database is reachable from the API host; ensure connection string and migrations are configured in `appsettings.json`
-and startup.
-- Operational concerns:
-  - DbContext must be registered with scoped lifetime to avoid concurrent usage errors.
-  - Value objects mapped via EF Core should be configured as owned types or explicitly marked to avoid "no primary key" 
-errors.
-  - Use DB migrations for schema changes and consider a health-check endpoint for monitoring DB connectivity.
-
-Postconditions
-
-- The API endpoints run in the chosen hosting environment and persist Vessel Types into the configured database.
-
-![Level 4 - Process View US2.2.1](images/level4_process_view_us2.2.1.svg)
-
-## 5. Implementation
-
-The implementation of **US2.2.1** follows the repository's layered architecture (Domain / Application / DataModel / WebApi) 
-and mirrors the Dock implementation patterns present in the project.
-
-Key implementation details (concrete mapping to project artifacts):
-
-- Application layer
-  - `Application.Services.VesselTypeService` contains the business logic to create, update and query Vessel Types. It 
-performs domain-level validations (e.g. `VesselTypeName` rules) and coordinates repository calls.
-  - The service methods follow the existing pattern used in `DockService`: return shapes include a success flag, an 
-optional DTO on success, and a list of error messages on failure (e.g. `(bool IsSuccess, VesselTypeDTO? VesselType, 
-List<string> ErrorMessages)` for create; update uses an `out`/passed-in list of error messages in current implementations).
-
-- Transport layer (DTO)
-  - `DataModel.DTO.VesselTypeDTO` defines the fields exchanged between API and application (VesselTypeName, Description, 
-Capacity, Rows, Bays, Tiers, etc.). DTO helpers are used to convert between domain and persistence models.
-
-- Presentation layer (API)
-  - `Api.routes.VesselTypeController` exposes the REST endpoints used by the UI or HTTP clients. Implemented endpoints 
-in the project include (names taken from actual routes):
-    - POST `/api/VesselType/Create_VesselType` -> create a new Vessel Type
-    - PUT `/api/VesselType/Update_VesselType/{originalName}` -> update an existing Vessel Type
-    - GET `/api/VesselType/Get_VesselType_to_Update/{vesselTypeName}` -> get Vessel Type by name for updating
-    - GET `/api/VesselType/Get_VesselType_With_Name/{vesselTypeName}` -> get Vessel Type by name (read)
-    - GET `/api/VesselType/VesselType_With_Description/{description}` -> get by description
-    - GET `/api/VesselType` -> get all Vessel Types
-
-- Persistence and repositories
-  - `DataModel.Repository.VesselTypeRepository` implements data access using EF Core and maps between domain models and 
-persistence data models (`VesselTypeDataModel`).
-  - The repository ensures the `DbContext` is used with a scoped lifetime per request; repositories follow the same 
-patterns as `DockRepository` (map domain -> data model -> save -> map back).
-
-- Dependency Injection and Program configuration
-  - Repositories and services are registered in `Program.cs` (e.g. `services.AddScoped<IVesselTypeRepository, 
-VesselTypeRepository>(); services.AddScoped<IVesselTypeService, VesselTypeService>();`).
-  - EF Core `DatabaseContext` is registered with a scoped lifetime; in development the app falls back to InMemory 
-provider when a relational DB can't be created (this is why tests use the InMemory provider).
-
-- Value objects and EF mapping notes
-  - Value objects used by VesselType (for example `Size`/`Depth` or other small types) must be mapped correctly in EF 
-Core. If a type is not an entity and has no key, configure it as an owned type (preferred) or explicitly use `HasNoKey` 
-in `OnModelCreating` for query types. This avoids errors like "The entity type 'Depth' requires a primary key to be 
-defined". The Dock implementation shows how to resolve these mapping choices — follow the same pattern.
-
-- Validation and error handling
-  - Business validation is enforced in the service layer (server-side). Controller-level validation (model binding) is 
-present; service-level checks handle uniqueness and domain invariants. Errors are returned as 4xx responses with 
-structured messages.
-
-- Tests and examples
-  - Unit tests for value objects and service behaviour live under `src/Domain/Domain.Tests` and 
-`src/Application/Domain.Tests` respectively. Integration tests that exercise the full pipeline are in 
-  - `src/WebApi/Integration/Tests` (see `VesselTypeControllerTest.cs`).
-
-## 6. Integration / Demonstration
-
-The Vessel Type create/update functionality is integrated into the backend API and registered in the DI container so 
-the UI or any HTTP client can consume the REST endpoints. The integration pattern mirrors `DockController` wiring and usage.
-
-Integration flow (concrete):
-
-- `VesselTypeController` receives HTTP requests and delegates operations to `VesselTypeService`.
-- `VesselTypeService` performs validations (name format and uniqueness) and uses `VesselTypeRepository` for persistence.
-- `VesselTypeRepository` maps domain -> data model and persists changes via EF Core `DatabaseContext`.
-
-How to run and test locally (quick demo):
-
-1. Start the application in development mode (from project root):
-
-2. Open Swagger UI: https://localhost:{port}/swagger to test endpoints interactively.
-
-3. Create a Vessel Type (POST `/api/VesselType/Create_VesselType`). Example payload (JSON):
+1. Administrator opens **User Management** UI.  
+2. UI loads list of existing users (`GET /api/User`).  
+3. Administrator selects a user → UI retrieves current role (`GET /api/User/{userId}/role`).  
+4. Administrator assigns or updates a role → UI submits  
+    `PUT /api/User/{userId}/role` with payload:  
 
 ```json
 {
-  "VesselTypeName": "Bulk Carrier",
-  "Description": "Bulk cargo vessel",
-  "Capacity": 1000,
-  "Rows": 10,
-  "Bays": 10,
-  "Tiers": 10
+  "role": "PortAuthorityOfficer",
+  "activatedBy": "admin@port.pt"
 }
-```
+```  
 
-- Expected response: `201 Created` with the created `VesselTypeDTO` on success; on validation errors expect `400 Bad 
-Request` with error messages.
+5. Back-end validates: user exists, role exists, administrator is authorized.  
+6. On success, system updates mapping, logs audit event, returns `200 OK`.  
+7. UI displays success; on errors (e.g., invalid role) shows 400/404 messages.  
 
-4. Update a Vessel Type (PUT `/api/VesselType/Update_VesselType/{originalName}`) with a similar payload. Expected 
-response: `200 OK` with the updated DTO.
+**Postconditions**  
 
-5. Use the GET endpoints to verify retrieval and filtering.
+* Role assignment is stored and becomes effective immediately.  
+* Audit record created (timestamp, admin id, old/new roles).  
 
-Notes about common issues and how the project handles them
+![Level 2 – Process View US 3.2.5](images/level2_process_view_us3.2.5.svg)  
 
-- EF Core "no primary key" errors for value types: map value objects as owned types or configure them appropriately in 
-`OnModelCreating` (see DataModel mappers and `DatabaseContext`).
-- "A second operation was started on this context instance" concurrency exceptions: ensure DbContext is registered as 
-scoped and avoid sharing repository instances across threads; repository methods should use async EF calls and not 
-enumerate async sequences while calling other async repository methods on the same context.
-- Tests: run the integration tests to exercise the full path and to validate that DI registration for repositories and 
-services matches the expected lifetimes:
+---
 
-```powershell
-dotnet test "LEI-SEM5-PI-2025-26-3DI-01.sln"
-```
+### Level 3 – Process View
 
-This Implementation and Integration documentation follows the Dock (US2.2.3) structure and maps directly to the 
-concrete classes and patterns implemented in the project. It should help developers and QA exercise and extend the 
-Vessel Type functionality consistently.
+Internal component responsibilities:  
+
+1. UI sends HTTP request → `UserController`.  
+2. `UserController` handles model binding and calls `UserService.AssignRoleAsync(userId, roleName)`.  
+3. `UserService` validates business rules (no duplicate roles, valid transitions, active user).  
+4. If valid, service fetches `Role` via `RoleRepository.GetByName(roleName)` and updates `UserRoleAssignment`.  
+5. Changes persisted via `UserRepository.Update(user)`.  
+6. Audit entry created through `AuditService.LogRoleChange`.  
+7. Response mapped to DTO and returned (200 OK or 400/404).  
+
+**Postconditions**  
+
+* Database reflects the new role assignment.  
+* Audit trail entry exists for each change.  
+
+![Level 3 – Process View US 3.2.5](images/level3_process_view_us3.2.5.svg)  
+
+---
+
+### Level 4 – Process View
+
+Runtime/deployment considerations:  
+
+* **WebAPI** (ASP.NET Core) hosts `UserController`, `RoleController`.  
+* **Application** layer contains `UserService`, `RoleService`, `AuditService`.  
+* **DataModel** uses EF Core with `User`, `Role`, `UserRoleAssignment`, `AuditLog` tables.  
+* Security: HTTPS required; JWT/OAuth2 tokens validated via middleware.  
+* Audit data stored in separate table for traceability; backups included in BC strategy.  
+
+![Level 4 – Process View US 3.2.5](images/level4_process_view_us3.2.5.svg)  
+
+---
+
+## 5. Implementation
+
+Implementation follows the same layered pattern (Domain / Application / DataModel / WebApi):  
+
+* **Application Layer**  
+    * `UserService` → assign/update roles, validate rules.  
+    * `AuditService` → record admin and timestamp of each change.  
+
+* **DTOs**  
+    * `UserRoleDTO` (`userId`, `email`, `roleName`, `activatedBy`, `timestamp`).  
+
+* **API Layer**  
+    * `PUT /api/User/{userId}/role` → assign/update role.  
+    * `GET /api/User/{userId}/role` → retrieve current role.  
+
+* **Repository Layer**  
+    * `UserRepository` handles role assignments via EF Core.  
+    * `RoleRepository` ensures role exists before assignment.  
+
+* **Configuration**  
+    * Registered in `Program.cs`:  
+        ```csharp
+        services.AddScoped<IUserService, UserService>();
+        services.AddScoped<IRoleService, RoleService>();
+        services.AddScoped<IAuditService, AuditService>();
+        ```  
+    * Audit logs enabled through middleware interceptor.  
+
+* **Validation and Errors**  
+    * 400 Bad Request – invalid role or inactive user.  
+    * 404 Not Found – user not registered in system.  
+    * 409 Conflict – role already assigned.  
+    * 500 – unexpected error (logged).  
+
+---
+
+## 6. Integration / Demonstration
+
+1. Authenticate via IAM (login redirect).  
+2. Access Admin Dashboard → **User Management**.  
+3. Search for a user → assign role.  
+4. Submit form → role stored and activation email sent.  
+5. User logs in → system loads role (US 3.2.2) and renders authorized menus (US 3.1.3).  
+
+**Example payload (POST / PUT)**  
+
+```json
+{
+  "userId": "a1b2c3d4",
+  "email": "operator@port.pt",
+  "roleName": "LogisticsOperator",
+  "activatedBy": "admin@port.pt"
+}
+```  
+
+**Expected Response** → `200 OK` and audit entry created.  
+
+---
 
 ## 7. Observations
 
-Implementation notes and sources used:
-
-- Frameworks and libraries: ASP.NET Core (Web API), Entity Framework Core (relational providers + InMemory), and
-  lightweight DDD patterns (entities, value objects, repositories).
-- Architecture: Onion Architecture.
+* Implements the internal authorization foundation for the system.  
+* Follows security best practices (least privilege and auditing).  
+* Relies on IAM integration for identity and JWT/OAuth2 middleware for session validation.  
+* Ensures traceability for all administrative changes – a GDPR and security requirement.  
+* Future extensions: support for multi-role users and attribute-based access control (ABAC).  
