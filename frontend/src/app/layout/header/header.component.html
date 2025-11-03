@@ -1,12 +1,24 @@
 <header class="app-header">
-  <img ngSrc="/logo.png" width="100" height="60" alt="logo" />
-  <div class="title">Sistema / Company</div>
+
+  <a routerLink="/" class="logo-link">
+    <img ngSrc="/logo_branco.png" alt="logo" class="logo" fill />
+  </a>
+
   <div class="spacer"></div>
 
-  <ng-container *ngIf="user() as u; else showLogin">
-    <div class="user">Olá, {{ u.name }}</div>
-  </ng-container>
-  <ng-template #showLogin>
-    <a routerLink="/login">Login</a>
-  </ng-template>
+  <div class="login_flags">
+
+    <app-language-switcher></app-language-switcher>
+
+    <div *ngIf="user() as u; else showLogin" class="user-info">
+      <div class="user">{{ t.translate('HEADER.HELLO') }}, {{ u.name }}</div>
+
+      <div class="logout" (click)="logout()"> {{ t.translate('HEADER.LOGOUT') }}</div>
+    </div>
+
+    <ng-template #showLogin>
+      <a routerLink="/login" class="login-link">{{ t.translate('HEADER.LOGIN') }}</a>
+    </ng-template>
+  </div>
+
 </header>

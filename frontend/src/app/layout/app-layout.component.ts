@@ -10,25 +10,8 @@ import { FooterComponent } from './footer/footer.component';
   selector: 'app-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, RouterModule, HeaderComponent, NavComponent, FooterComponent],
-  template: `
-    <div class="app-shell">
-      <app-header></app-header>
-      <div class="main">
-        <app-nav></app-nav>
-        <main class="content">
-          <router-outlet></router-outlet>
-        </main>
-      </div>
-      <app-footer></app-footer>
-    </div>
-  `,
-  styles: [
-    `
-    .app-shell{display:flex;flex-direction:column;height:100vh}
-    .main{display:flex;flex:1;overflow:hidden}
-    .content{flex:1;overflow:auto;padding:1rem}
-    @media(max-width:800px){ .layout-nav{display:none} }
-  `],
+  templateUrl: "app-layout.component.html",
+  styleUrl: "app-layout.component.css",
   host: { class: 'app-layout' }
 })
 export class AppLayoutComponent implements OnInit {

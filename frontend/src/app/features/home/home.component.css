@@ -1,0 +1,115 @@
+/* === HOME SECTION LAYOUT === */
+.home {
+  position: fixed;
+  top: var(--header-height);
+  bottom: var(--footer-height);
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;          /* Center vertically */
+  justify-content: center;      /* Center horizontally */
+  text-align: center;
+  box-sizing: border-box;
+  overflow: visible;            /* Allow big title without clipping */
+  z-index: 1;
+  --home-title-size: 500px;
+  -ms-overflow-style: none;     /* Hide scrollbars (IE) */
+  scrollbar-width: none;        /* Hide scrollbars (Firefox) */
+}
+.home::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+/* === BACKGROUND IMAGE === */
+.home-bg {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 1;
+}
+
+/* === GRADIENT OVERLAY FOR READABILITY === */
+.home::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.35));
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* === SVG DRAW ANIMATION === */
+.draw-gradient {
+  width: 100%;
+  height: auto;
+  display: block;
+  margin: 0 auto 1rem auto;
+  overflow: visible; /* Prevent text clipping inside SVG */
+  pointer-events: none;
+}
+
+.draw-gradient text {
+  font-family: 'Macondo Swash Caps', cursive;
+  font-size: var(--home-title-size);
+  stroke-width: 1.5px;
+  stroke-dasharray: 1800;
+  stroke-dashoffset: 1800;
+  stroke: url(#grad1);
+  fill: url(#grad1);
+  animation: drawLine 3s ease forwards;
+  fill-opacity: 0;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  overflow: visible;
+}
+
+@keyframes drawLine {
+  0% {
+    stroke-dashoffset: 1800;
+    fill-opacity: 0;
+  }
+  70% {
+    stroke-dashoffset: 0;
+    fill-opacity: 0;
+  }
+  100% {
+    fill-opacity: 1;
+  }
+}
+
+/* === LEAD TEXT (subtitle) === */
+.lead {
+  color: white;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 1);
+  font-size: 1.5rem;
+  margin-top: 0.5rem;
+  font-family: Momo Trust Display, sans-serif;
+}
+
+/* === CONTAINER FOR CENTERED CONTENT === */
+.container {
+  max-width: 90%;
+  margin: 0 1rem;
+}
+
+/* === RESPONSIVE ADJUSTMENTS === */
+@media (max-width: 1200px) {
+  .home {
+    --home-title-size: 150px;
+  }
+}
+@media (max-width: 800px) {
+  .home {
+    --home-title-size: 100px;
+  }
+}
+@media (max-width: 500px) {
+  .home {
+    --home-title-size: 60px;
+  }
+}

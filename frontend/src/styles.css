@@ -1,1 +1,28 @@
 /* You can add global styles to this file, and also import other style files */
+
+/* Global layout baseline to allow full-viewport components */
+:root, html, body, app-root {
+  height: 100%;
+}
+
+:root {
+  --header-height: 64px;
+  --nav-height: 48px;
+  --footer-height: 48px;
+}
+
+body {
+  margin: 0;
+  font-family: 'Macondo', 'Lavishly Yours', Georgia, serif;
+  background-color: #81979E;
+  color: white;
+}
+
+/* Ensure root containers are transparent so the body background shows through */
+app-root, .app-layout, .app-shell {
+  background: transparent;
+}
+
+/* global reset to avoid unexpected scrollbars */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }

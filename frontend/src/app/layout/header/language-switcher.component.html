@@ -1,0 +1,16 @@
+﻿<div class="lang-switcher" role="tablist" aria-label="Idioma">
+  <button
+    *ngFor="let l of langs"
+    type="button"
+    class="lang-btn"
+    (click)="select(l.code)"
+    [attr.aria-pressed]="ts.currentLang() === l.code"
+  >
+    <img
+      [ngSrc]="l.flag"
+      width="20"
+      height="20"
+      [alt]="l.label"
+    />
+  </button>
+</div>
