@@ -98,18 +98,21 @@
 }
 
 /* === RESPONSIVE ADJUSTMENTS === */
-@media (max-width: 1200px) {
-  .home {
-    --home-title-size: 150px;
-  }
-}
 @media (max-width: 800px) {
   .home {
-    --home-title-size: 100px;
+    --home-title-size: 300px;
+  }
+
+  .lead {
+    font-size: 1.2rem;
   }
 }
 @media (max-width: 500px) {
   .home {
-    --home-title-size: 60px;
+    --home-title-size: 250px;
+  }
+
+  .lead {
+    font-size: 1rem;
   }
 }

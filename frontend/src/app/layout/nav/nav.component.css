@@ -3,7 +3,7 @@
   top: 0;
   left: 0;
   height: auto; /* allow content to determine height for side-nav */
-  z-index: 9000; /* keep above content if necessary */
+  z-index: 10002; /* keep above header on small screens (was 9000) */
   width: 100%; /* span full width so nav can be centered */
   flex: 0 0 auto; /* do not act as a fixed-width sidebar */
   margin: 0;
@@ -47,6 +47,7 @@
   transition: background .12s ease, transform .08s ease;
   font-family: inherit;
   cursor: pointer;
+  font-size: 15px;
 }
 
 .nav-link:hover, .nav-link[aria-current="page"] {
@@ -58,17 +59,18 @@
 /* Submenu - hidden by default, shown on hover */
 .submenu {
   position: absolute;
-  top: 100%;
+  top: calc(100% + 6px);
   left: 0;
   display: none;
   list-style: none;
   padding: 0.5rem;
   margin: 0;
-  background: rgba(0,0,0,0.85);
+  background: rgba(0,0,0,0.95);
   border-radius: 6px;
   min-width: 180px;
   box-shadow: 0 8px 20px rgba(0,0,0,0.6);
   pointer-events: auto;
+  z-index: 10001; /* ensure submenu is above header/login elements */
 }
 
 .nav-item:hover > .submenu,
@@ -88,6 +90,7 @@
   padding: 8px 10px;
   border-radius: 4px;
   font-family: inherit;
+  font-size: 15px;
 }
 .submenu-link:hover {
   background: rgba(255,255,255,0.06);
@@ -100,5 +103,72 @@
 }
 
 .side-nav a.active {
-  font-weight: 700
+  font-size: 15px;
+}
+
+/* === RESPONSIVE ADJUSTMENTS === */
+@media (max-width: 800px) {
+  /* keep host sticky under the fixed header so it remains visible and accessible */
+  :host {
+    padding-top: 20px;
+    position: sticky;
+    top: var(--header-height);
+    z-index: 10002; /* ensure nav sits above the fixed header */
+    background: rgba(0,0,0,0.02); /* subtle background to improve contrast on small screens */
+  }
+
+  .nav-list {
+    gap: 0.5rem;
+    justify-content: center;
+  }
+
+  .nav-link {
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+
+  .submenu {
+    position: absolute;
+    left: 0;
+    min-width: 140px;
+    top: calc(100% + 4px);
+  }
+
+  .submenu-link {
+    font-size: 12px;
+    padding: 6px 8px;
+  }
+}
+
+@media (max-width: 500px) {
+  /* keep host sticky under the fixed header so it remains visible and accessible */
+  :host {
+    padding-top: 20px;
+    position: sticky;
+    top: var(--header-height);
+    z-index: 10002; /* ensure nav sits above the fixed header */
+    background: rgba(0,0,0,0.02); /* subtle background to improve contrast on small screens */
+  }
+
+  .nav-list {
+    gap: 0.5rem;
+    justify-content: center;
+  }
+
+  .nav-link {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+
+  .submenu {
+    position: absolute;
+    left: 0;
+    min-width: 140px;
+    top: calc(100% + 4px);
+  }
+
+  .submenu-link {
+    font-size: 11px;
+    padding: 6px 8px;
+  }
 }

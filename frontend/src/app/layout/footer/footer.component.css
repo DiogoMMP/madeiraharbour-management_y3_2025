@@ -16,6 +16,18 @@
 }
 
 small {
-  font-weight: 600;
+  font-size: 15px;
   color: #fff;
+}
+
+/* === RESPONSIVE ADJUSTMENTS === */
+@media (max-width: 800px) {
+  small {
+    font-size: 12px;
+  }
+}
+@media (max-width: 500px) {
+  small {
+    font-size: 10px;
+  }
 }
