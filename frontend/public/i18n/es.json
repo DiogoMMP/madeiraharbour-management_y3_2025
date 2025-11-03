@@ -1,0 +1,54 @@
+{
+  "HEADER": {
+    "LOGIN": "Iniciar sesión",
+    "LOGOUT": "Cerrar sesión",
+    "HELLO": "Hola"
+  },
+
+  "HOME": {
+    "WELCOME": "Bienvenido a su Sistema de Gestión Portuaria"
+  },
+
+  "MENU": {
+    "VESSELS": "Embarcaciones",
+    "VESSELS_LIST": "Lista de Embarcaciones",
+    "ADD_VESSEL": "Añadir Embarcación",
+    "UPDATE_VESSEL": "Actualizar Embarcación",
+
+    "DOCKS": "Dársenas",
+    "DOCKS_LIST": "Lista de Dársenas",
+    "ADD_DOCK": "Añadir Dársena",
+    "UPDATE_DOCK": "Actualizar Dársena",
+
+    "STORAGE_AREAS": "Áreas de Almacenamiento",
+    "STORAGE_AREAS_LIST": "Lista de Áreas",
+    "ADD_STORAGE_AREA": "Añadir Área",
+    "UPDATE_STORAGE_AREA": "Actualizar Área",
+
+    "SHIPPING_AGENTS": "Agencias Marítimas",
+    "SHIPPING_AGENTS_LIST": "Lista de Agencias",
+    "ADD_SHIPPING_AGENT": "Añadir Agencia",
+
+    "SHIPPING_AGENT_REPRESENTATIVES": "Representantes de las Agencias Marítimas",
+    "SHIPPING_AGENT_REPRESENTATIVES_LIST": "Lista de Representantes",
+    "ADD_SHIPPING_AGENT_REPRESENTATIVE": "Añadir Representante",
+    "UPDATE_SHIPPING_AGENT_REPRESENTATIVE": "Actualizar Representante",
+    "DEACTIVATE_SHIPPING_AGENT_REPRESENTATIVE": "Desactivar Representante",
+
+    "VESSEL_VISIT_NOTIFICATIONS": "Visitas de Embarcaciones",
+    "VESSEL_VISIT_NOTIFICATIONS_LIST": "Lista de Visitas",
+    "REVIEW_VESSEL_VISIT_NOTIFICATION": "Revisar Visita",
+    "SUBMIT_VESSEL_VISIT_NOTIFICATION": "Enviar Visita",
+    "UPDATE_VESSEL_VISIT_NOTIFICATION": "Actualizar Visita",
+
+    "PHYSICAL_RESOURCES": "Recursos Físicos",
+    "PHYSICAL_RESOURCES_LIST": "Lista de Recursos",
+    "ADD_PHYSICAL_RESOURCE": "Añadir Recurso",
+    "UPDATE_PHYSICAL_RESOURCE": "Actualizar Recurso",
+    "DEACTIVATE_PHYSICAL_RESOURCE": "Desactivar Recurso"
+  },
+
+  "FOOTER": {
+    "RIGHTS": "Todos los derechos reservados."
+  }
+}

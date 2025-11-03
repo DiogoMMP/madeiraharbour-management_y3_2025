@@ -1,0 +1,54 @@
+﻿{
+  "HEADER": {
+    "LOGIN": "Login",
+    "LOGOUT": "Logout",
+    "HELLO": "Hello"
+  },
+
+  "HOME": {
+    "WELCOME": "Welcome to your Port Management System"
+  },
+
+  "MENU": {
+    "VESSELS": "Vessels",
+    "VESSELS_LIST": "Vessel List",
+    "ADD_VESSEL": "Add Vessel",
+    "UPDATE_VESSEL": "Update Vessel",
+
+    "DOCKS": "Docks",
+    "DOCKS_LIST": "Dock List",
+    "ADD_DOCK": "Add Dock",
+    "UPDATE_DOCK": "Update Dock",
+
+    "STORAGE_AREAS": "Storage Areas",
+    "STORAGE_AREAS_LIST": "Area List",
+    "ADD_STORAGE_AREA": "Add Area",
+    "UPDATE_STORAGE_AREA": "Update Area",
+
+    "SHIPPING_AGENTS": "Shipping Agents",
+    "SHIPPING_AGENTS_LIST": "Agent List",
+    "ADD_SHIPPING_AGENT": "Add Agent",
+
+    "SHIPPING_AGENT_REPRESENTATIVES": "Shipping Agent Representatives",
+    "SHIPPING_AGENT_REPRESENTATIVES_LIST": "Representative List",
+    "ADD_SHIPPING_AGENT_REPRESENTATIVE": "Add Representative",
+    "UPDATE_SHIPPING_AGENT_REPRESENTATIVE": "Update Representative",
+    "DEACTIVATE_SHIPPING_AGENT_REPRESENTATIVE": "Deactivate Representative",
+
+    "VESSEL_VISIT_NOTIFICATIONS": "Vessel Visits",
+    "VESSEL_VISIT_NOTIFICATIONS_LIST": "Visit List",
+    "REVIEW_VESSEL_VISIT_NOTIFICATION": "Review Visit",
+    "SUBMIT_VESSEL_VISIT_NOTIFICATION": "Submit Visit",
+    "UPDATE_VESSEL_VISIT_NOTIFICATION": "Update Visit",
+
+    "PHYSICAL_RESOURCES": "Physical Resources",
+    "PHYSICAL_RESOURCES_LIST": "Resource List",
+    "ADD_PHYSICAL_RESOURCE": "Add Resource",
+    "UPDATE_PHYSICAL_RESOURCE": "Update Resource",
+    "DEACTIVATE_PHYSICAL_RESOURCE": "Deactivate Resource"
+  },
+
+  "FOOTER": {
+    "RIGHTS": "All rights reserved."
+  }
+}

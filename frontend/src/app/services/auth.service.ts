@@ -32,4 +32,8 @@ export class AuthService {
   get role(): Role {
     return this.user()?.role ?? 'guest';
   }
+
+  logout(): void {
+    this.user.set(null);
+  }
 }

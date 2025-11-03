@@ -1,0 +1,17 @@
+<!-- Basic navigation: no background, horizontal list with optional submenu -->
+<nav class="nav" aria-label="Primary">
+  <ul class="nav-list">
+    <li class="nav-item" *ngFor="let item of menu()">
+      <a [routerLink]="item.route || '#'" class="nav-link" routerLinkActive="active">
+        {{ t.translate(item.labelKey) }}
+      </a>
+
+      <!-- submenu (if children exist) -->
+      <ul class="submenu" *ngIf="item.children?.length">
+        <li class="submenu-item" *ngFor="let c of item.children">
+          <a [routerLink]="c.route || '#'" class="submenu-link">{{ t.translate(c.labelKey) }}</a>
+        </li>
+      </ul>
+    </li>
+  </ul>
+</nav>

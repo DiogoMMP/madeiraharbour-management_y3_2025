@@ -1,0 +1,35 @@
+﻿.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding-bottom: var(--footer-height);
+  padding-top: var(--header-height);
+}
+
+.main {
+  display: flex;
+  flex: 1 1 auto;
+  overflow: hidden;
+  /* ensure children start from the left and stretch vertically */
+  justify-content: flex-start;
+  align-items: stretch;
+  /* stack header, nav and content vertically so nav can span full width and center its items */
+  flex-direction: column;
+}
+
+.content {
+  flex: 1 1 auto;
+  overflow: auto;
+  padding: 1rem;
+}
+
+@media(max-width:800px) {
+  /* hide nav on small screens */
+  .layout-nav { display: none; }
+}
+
+/* Defensive rule: if any other rule tries to float or absolutely position the nav, keep it static inside the layout */
+.layout-nav {
+  position: static !important;
+  margin: 0 !important;
+}

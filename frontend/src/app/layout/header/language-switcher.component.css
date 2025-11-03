@@ -1,0 +1,57 @@
+:root{--flag-gap:0.5rem;--flag-radius:6px;--flag-shadow:0 6px 14px rgba(0,0,0,0.28)}
+
+.lang-switcher{
+  display:flex;
+  gap:var(--flag-gap);
+  align-items:center;
+  background:transparent;
+  padding:0;
+}
+
+.lang-btn{
+  background:transparent; /* remove button background */
+  border:none;
+  padding:4px; /* clickable area */
+  border-radius:calc(var(--flag-radius) + 2px);
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  line-height:0;
+  transition:transform .12s ease, box-shadow .12s ease, opacity .12s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lang-btn img{
+  display:block;
+  object-fit:cover;
+  border-radius:var(--flag-radius);
+  box-shadow: var(--flag-shadow);
+}
+
+.lang-btn:hover{
+  transform:translateY(-2px);
+}
+
+.lang-btn:active{ /* pressed visual */
+  transform:translateY(0);
+}
+
+.lang-btn:focus{
+  outline:none; /* keep default outline hidden */
+  box-shadow:0 0 0 3px rgba(255,255,255,0.08);
+  border-radius:calc(var(--flag-radius) + 2px);
+}
+
+/* visually indicate selected language */
+.lang-btn[aria-pressed="true"] img{
+  box-shadow: 0 8px 22px rgba(0,0,0,0.45), 0 0 0 3px rgba(255,255,255,0.06);
+  transform:scale(1.03);
+}
+
+/* reduce visual noise when disabled */
+.lang-btn[disabled]{
+  opacity:0.5;
+  cursor:not-allowed;
+}
+

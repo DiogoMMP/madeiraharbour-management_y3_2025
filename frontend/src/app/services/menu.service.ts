@@ -1,5 +1,6 @@
-import { Injectable, signal, computed } from '@angular/core';
+import {Injectable, signal, computed, inject} from '@angular/core';
 import { Role } from './auth.service';
+import {TranslationService} from './translation.service';
 
 export interface MenuItem {
   id: string;
@@ -13,15 +14,129 @@ export interface MenuItem {
   providedIn: 'root'
 })
 export class MenuService {
+
+  public tService = inject(TranslationService);
+  t = this.tService;
+
   private all = signal<MenuItem[]>([
-    { id: 'home', labelKey: 'menu.home', route: '/home', roles: ['admin', 'user', 'guest'] },
-    { id: 'profile', labelKey: 'menu.profile', route: '/profile', roles: ['admin', 'user'] }
+    // Home
+    { id: 'home', labelKey: 'Home', route: '/home', roles: ['admin', 'user', 'guest'] },
+
+    // Vessels
+    {
+      id: 'vessels',
+      labelKey: 'MENU.VESSELS',
+      roles: ['admin', 'user', "guest"],
+      children: [
+        { id: 'vessels.list', labelKey: 'MENU.VESSELS_LIST', route: '/products', roles: ['admin', 'user', "guest"] },
+        { id: 'vessels.register', labelKey: 'MENU.ADD_VESSEL', route: '/products', roles: ['admin', 'user', "guest"] },
+        { id: 'vessels.update', labelKey: 'MENU.UPDATE_VESSEL', route: '/products', roles: ['admin', "guest"] }
+      ]
+    },
+
+    // Docks
+    {
+      id: 'docks',
+      labelKey: 'MENU.DOCKS',
+      roles: ['admin', 'user', "guest"],
+      children: [
+        { id: 'docks.list', labelKey: 'MENU.DOCKS_LIST', route: '/docks', roles: ['admin', 'user', "guest"] },
+        { id: 'docks.add', labelKey: 'MENU.ADD_DOCK', route: '/docks', roles: ['admin', 'user', "guest"] },
+        { id: 'docks.update', labelKey: 'MENU.UPDATE_DOCK', route: '/docks', roles: ['admin', "guest"] }
+      ]
+    },
+
+    // Storage Areas
+    {
+      id: 'storage-areas',
+      labelKey: 'MENU.STORAGE_AREAS',
+      roles: ['admin', 'user', "guest"],
+      children: [
+        { id: 'storage-areas.list', labelKey: 'MENU.STORAGE_AREAS_LIST', route: '/storage-areas', roles: ['admin', 'user', "guest"] },
+        { id: 'storage-areas.add', labelKey: 'MENU.ADD_STORAGE_AREA', route: '/storage-areas', roles: ['admin', 'user', "guest"] },
+        { id: 'storage-areas.update', labelKey: 'MENU.UPDATE_STORAGE_AREA', route: '/storage-areas', roles: ['admin', "guest"] }
+      ]
+    },
+
+    // Shipping Agent
+    {
+      id: 'shipping-agents',
+      labelKey: 'MENU.SHIPPING_AGENTS',
+      roles: ['admin', 'user', "guest"],
+      children: [
+        { id: 'shipping-agents.list', labelKey: 'MENU.SHIPPING_AGENTS_LIST', route: '/shipping-agents', roles: ['admin', 'user', "guest"] },
+        { id: 'shipping-agents.add', labelKey: 'MENU.ADD_SHIPPING_AGENT', route: '/shipping-agents', roles: ['admin', 'user', "guest"] },
+      ]
+    },
+
+    // Shipping Agent Representative
+    {
+      id: 'shipping-agent-representatives',
+      labelKey: 'MENU.SHIPPING_AGENT_REPRESENTATIVES',
+      roles: ['admin', 'user', "guest"],
+      children: [
+        { id: 'shipping-agent-representatives.list', labelKey: 'MENU.SHIPPING_AGENT_REPRESENTATIVES_LIST', route: '/shipping-agent-representatives', roles: ['admin', 'user', "guest"] },
+        { id: 'shipping-agent-representatives.add', labelKey: 'MENU.ADD_SHIPPING_AGENT_REPRESENTATIVE', route: '/shipping-agent-representatives', roles: ['admin', 'user', "guest"] },
+        { id: 'shipping-agent-representatives.update', labelKey: 'MENU.UPDATE_SHIPPING_AGENT_REPRESENTATIVE', route: '/shipping-agent-representatives', roles: ['admin', "guest"] },
+        { id: 'shipping-agent-representatives.deactivate', labelKey: 'MENU.DEACTIVATE_SHIPPING_AGENT_REPRESENTATIVE', route: '/shipping-agent-representatives', roles: ['admin', "guest"]}
+      ]
+    },
+
+    // Vessel Visits Notifications
+    {
+      id: 'vessel-visit-notifications',
+      labelKey: 'MENU.VESSEL_VISIT_NOTIFICATIONS',
+      roles: ['admin', 'user', "guest"],
+      children: [
+        { id: 'vessel-visit-notifications.list', labelKey: 'MENU.VESSEL_VISIT_NOTIFICATIONS_LIST', route: '/vessel-visit-notifications', roles: ['admin', 'user', "guest"] },
+        { id: 'vessel-visit-notifications.review', labelKey: 'MENU.REVIEW_VESSEL_VISIT_NOTIFICATION', route: '/vessel-visit-notifications', roles: ['admin', 'user', "guest"] },
+        { id: 'vessel-visits-notification.submit', labelKey: 'MENU.SUBMIT_VESSEL_VISIT_NOTIFICATION', route: '/vessel-visits-notifications', roles: ['admin', 'user', "guest"] },
+        { id: 'vessel-visits-notification.update', labelKey: 'MENU.UPDATE_VESSEL_VISIT_NOTIFICATION', route: '/vessel-visits-notifications', roles: ['admin', "guest"] }
+      ]
+    },
+
+    // Physical Resources
+    {
+      id: 'physical-resources',
+      labelKey: 'MENU.PHYSICAL_RESOURCES',
+      roles: ['admin', 'user', "guest"],
+      children: [
+        { id: 'physical-resources.list', labelKey: 'MENU.PHYSICAL_RESOURCES_LIST', route: '/physical-resources', roles: ['admin', 'user', "guest"] },
+        { id: 'physical-resources.add', labelKey: 'MENU.ADD_PHYSICAL_RESOURCE', route: '/physical-resources', roles: ['admin', 'user', "guest"] },
+        { id: 'physical-resources.update', labelKey: 'MENU.UPDATE_PHYSICAL_RESOURCE', route: '/physical-resources', roles: ['admin', "guest"] },
+        { id: 'physical-resources.deactivate', labelKey: 'MENU.DEACTIVATE_PHYSICAL_RESOURCE', route: '/physical-resources', roles: ['admin', "guest"]}
+      ]
+    }
   ]);
 
   // keep getter public and typed (used by other code)
   getAll(): MenuItem[] { return this.all(); }
 
-  filteredForRole(role: Role) {
-    return computed(() => this.all().filter(m => m.roles.includes(role)));
+  /**
+   * Returns a computed menu filtered for `role`.
+   * Accepts either a Role value or a function (signal/computed) returning a Role;
+   * when a function is passed the returned computed will update reactively.
+   */
+  filteredForRole(role: Role | (() => Role)) {
+    return computed(() => {
+      const r: Role = typeof role === 'function' ? (role as () => Role)() : role;
+
+      // recursive filter to support arbitrary submenu depth
+      const filterItem = (item: MenuItem): MenuItem | undefined => {
+        // if item has children, filter them recursively
+        const children = item.children?.map(filterItem).filter((c): c is MenuItem => !!c) ?? [];
+
+        // include item if its roles include r or any child remains
+        if (item.roles.includes(r) || children.length > 0) {
+          // return a shallow copy, only include children when present
+          return children.length > 0 ? { ...item, children } : { ...item, children: undefined };
+        }
+
+        return undefined;
+      };
+
+      // filter items and their children by role
+      return this.all().map(filterItem).filter((it): it is MenuItem => !!it);
+    });
   }
 }
