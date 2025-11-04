@@ -84,6 +84,7 @@
     "SELECT_TO_DEACTIVATE": "Select a resource below to deactivate.",
     "DEACTIVATE_NOTE": "Deactivated resources will be unavailable for operations until reactivated.",
     "REGISTER_TITLE": "Add Resource",
+    "REGISTER_HINT": "Fill the fields below to add a new physical resource. See field placeholders for format examples.",
     "DEACTIVATE_TITLE": "Deactivate Resource",
     "CONFIRM_DEACTIVATE": "Are you sure you want to deactivate this resource?",
     "DESCRIPTION": "Description",

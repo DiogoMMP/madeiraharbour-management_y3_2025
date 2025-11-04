@@ -99,6 +99,7 @@ export class MenuService {
     {
       id: 'physical-resources',
       labelKey: 'MENU.PHYSICAL_RESOURCES',
+      route: '/physical-resources',
       roles: ['admin', 'user', "guest"],
       children: [
         { id: 'physical-resources.list', labelKey: 'MENU.PHYSICAL_RESOURCES_LIST', route: '/physical-resources', roles: ['admin', 'user', "guest"] },

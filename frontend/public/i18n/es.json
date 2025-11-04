@@ -60,6 +60,7 @@
     "ACTIVE": "Activo",
     "EMPTY": "No se encontraron recursos.",
     "REGISTER_TITLE": "Añadir Recurso",
+    "REGISTER_HINT": "Rellene los campos a continuación para añadir un nuevo recurso físico. Use los marcadores de posición para ejemplos de formato.",
     "DEACTIVATE_TITLE": "Desactivar Recurso",
     "CONFIRM_DEACTIVATE": "¿Está seguro que desea desactivar este recurso?",
     "DESCRIPTION": "Descripción",

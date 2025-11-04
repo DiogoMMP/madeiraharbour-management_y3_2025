@@ -2,14 +2,14 @@
 <nav class="nav" aria-label="Primary">
   <ul class="nav-list">
     <li class="nav-item" *ngFor="let item of menu()">
-      <a [routerLink]="item.route || '#'" class="nav-link" routerLinkActive="active">
+      <a [routerLink]="item.route || '#'" class="nav-link" routerLinkActive="active" (click)="navigate(item.route, $event)">
         {{ t.translate(item.labelKey) }}
       </a>
 
       <!-- submenu (if children exist) -->
       <ul class="submenu" *ngIf="item.children?.length">
         <li class="submenu-item" *ngFor="let c of item.children">
-          <a [routerLink]="c.route || '#'" class="submenu-link">{{ t.translate(c.labelKey) }}</a>
+          <a [routerLink]="c.route || '#'" class="submenu-link" (click)="navigate(c.route, $event)">{{ t.translate(c.labelKey) }}</a>
         </li>
       </ul>
     </li>

@@ -5,6 +5,8 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { PhysicalResourcesService } from '../data/physical_resources.service';
 import { PhysicalResourceCreateDTO } from '../data/physical_resources.model';
 import { TranslationService } from '../../../services/translation.service';
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-physical-resources-register',
@@ -19,6 +21,13 @@ export class PhysicalResourcesRegisterComponent {
   private svc = inject(PhysicalResourcesService);
   private router = inject(Router);
   t = inject(TranslationService);
+  private http = inject(HttpClient);
+  constructor() {
+    // subscribe to type changes to adjust operational capacity validators
+    const typeControl = this.form.get('PhysicalResourceType');
+    typeControl?.valueChanges.subscribe((v) => this.onTypeChange(v));
+    void this.ngOnInit();
+  }
 
   // Days used for OperationalWindow keys (use English day names because backend parses DayOfWeek)
   private days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
@@ -49,11 +58,12 @@ export class PhysicalResourcesRegisterComponent {
     // Assignments and qualifications
     AssignedDockName: [''],
     AssignedStorageAreaId: [''],
-    QualificationsCsv: [''] // simple comma-separated input for qualifications names
+    QualificationsSelected: [[] as string[]]
   });
 
   submitting = signal(false);
   error = signal<string | null>(null);
+  qualificationsOptions = signal<string[]>([]);
 
   async submit(): Promise<void> {
     if (this.form.invalid) {
@@ -102,10 +112,8 @@ export class PhysicalResourcesRegisterComponent {
       }
       if (Object.keys(opWindow).length > 0) payload.OperationalWindow = opWindow;
 
-      // Qualifications: accept comma-separated list from a simple input
-      if (values.QualificationsCsv && typeof values.QualificationsCsv === 'string' && values.QualificationsCsv.trim().length > 0) {
-        payload.QualificationsNames = values.QualificationsCsv.split(',').map((s: string) => s.trim()).filter((s: string) => s.length > 0);
-      }
+      // Qualifications: use selected array from multi-select if provided
+      if (Array.isArray(values.QualificationsSelected) && values.QualificationsSelected.length > 0) payload.QualificationsNames = values.QualificationsSelected;
 
       await this.svc.create(payload);
       await this.router.navigate(['/physical-resources']);
@@ -119,5 +127,69 @@ export class PhysicalResourcesRegisterComponent {
     } finally {
       this.submitting.set(false);
     }
+  }
+
+  async ngOnInit(): Promise<void> {
+    // load qualifications options for multi-select
+    try {
+      const api = '/api/Qualification';
+      const raw = await firstValueFrom(this.http.get<any[]>(api));
+      const opts = (raw ?? []).map(r => r.qualificationName ?? r.QualificationName ?? '').filter((s: string) => !!s);
+      this.qualificationsOptions.set(opts);
+    } catch (e) { /* ignore */ }
+  }
+
+  get selectedType(): string | null {
+    return this.form.get('PhysicalResourceType')?.value ?? null;
+  }
+
+  private onTypeChange(v: string | null): void {
+    const gc = (name: string) => this.form.get(name) as any;
+    gc('OperationalCapacity_GenericValue')?.clearValidators();
+    gc('OperationalCapacity_ContainersPerHour')?.clearValidators();
+    gc('OperationalCapacity_ContainersPerTrip')?.clearValidators();
+    gc('OperationalCapacity_AverageSpeedKmph')?.clearValidators();
+
+    switch (v) {
+      case 'FixedCrane':
+        gc('OperationalCapacity_ContainersPerHour')?.setValidators([Validators.required, Validators.min(0.000001)]);
+        this.form.patchValue({ OperationalCapacity_CapacityKind: 'Crane' }, { emitEvent: false });
+        break;
+      case 'MobileCrane':
+        gc('OperationalCapacity_ContainersPerHour')?.setValidators([Validators.required, Validators.min(0.000001)]);
+        gc('OperationalCapacity_AverageSpeedKmph')?.setValidators([Validators.required, Validators.min(0.000001)]);
+        this.form.patchValue({ OperationalCapacity_CapacityKind: 'Crane' }, { emitEvent: false });
+        break;
+      case 'Truck':
+        gc('OperationalCapacity_ContainersPerTrip')?.setValidators([Validators.required, Validators.min(1)]);
+        gc('OperationalCapacity_AverageSpeedKmph')?.setValidators([Validators.required, Validators.min(0.000001)]);
+        this.form.patchValue({ OperationalCapacity_CapacityKind: 'Truck' }, { emitEvent: false });
+        break;
+      default:
+        gc('OperationalCapacity_GenericValue')?.setValidators([Validators.required, Validators.min(1)]);
+        this.form.patchValue({ OperationalCapacity_CapacityKind: 'Generic' }, { emitEvent: false });
+        break;
+    }
+
+    // Clear non relevant values
+    switch (v) {
+      case 'FixedCrane':
+        this.form.patchValue({ OperationalCapacity_GenericValue: null, OperationalCapacity_ContainersPerTrip: null, OperationalCapacity_AverageSpeedKmph: null }, { emitEvent: false });
+        break;
+      case 'MobileCrane':
+        this.form.patchValue({ OperationalCapacity_GenericValue: null, OperationalCapacity_ContainersPerTrip: null }, { emitEvent: false });
+        break;
+      case 'Truck':
+        this.form.patchValue({ OperationalCapacity_GenericValue: null, OperationalCapacity_ContainersPerHour: null }, { emitEvent: false });
+        break;
+      default:
+        this.form.patchValue({ OperationalCapacity_ContainersPerHour: null, OperationalCapacity_ContainersPerTrip: null, OperationalCapacity_AverageSpeedKmph: null }, { emitEvent: false });
+        break;
+    }
+
+    gc('OperationalCapacity_GenericValue')?.updateValueAndValidity({ emitEvent: false });
+    gc('OperationalCapacity_ContainersPerHour')?.updateValueAndValidity({ emitEvent: false });
+    gc('OperationalCapacity_ContainersPerTrip')?.updateValueAndValidity({ emitEvent: false });
+    gc('OperationalCapacity_AverageSpeedKmph')?.updateValueAndValidity({ emitEvent: false });
   }
 }
