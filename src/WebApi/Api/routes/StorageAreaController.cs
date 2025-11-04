@@ -35,8 +35,10 @@ public class StorageAreaController : ControllerBase
     [HttpGet("location/{location}")]
     public async Task<ActionResult<StorageAreaDto>> GetByLocation([FromRoute] string location)
     {
-        var item = await _service.GetByLocation(location);
-        return Ok(item);
+        var items = await _service.GetByLocation(location);
+        var first = items.FirstOrDefault();
+        if (first == null) return NotFound();
+        return Ok(first);
     }
 
     [HttpPost]
