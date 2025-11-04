@@ -18,6 +18,7 @@ namespace Application.Tests.Services
     public class StorageAreaServiceTest
     {
         private readonly Mock<IStorageAreaRepository> _repoMock;
+        private readonly Mock<IDockRepository> _dockRepoMock;
         private readonly Mock<IStorageAreaFactory> _saFactoryMock;
         private readonly Mock<IContainerFactory> _containerFactoryMock;
         private readonly StorageAreaMapper _mapper;
@@ -28,6 +29,7 @@ namespace Application.Tests.Services
             _repoMock = new Mock<IStorageAreaRepository>();
             _saFactoryMock = new Mock<IStorageAreaFactory>();
             _containerFactoryMock = new Mock<IContainerFactory>();
+            _dockRepoMock = new Mock<IDockRepository>();
 
             // ContainerMapper requires an IContainerFactory; provide the mock's object
             var containerMapper = new ContainerMapper(_containerFactoryMock.Object);
@@ -35,7 +37,7 @@ namespace Application.Tests.Services
             // StorageAreaMapper needs an IStorageAreaFactory and a ContainerMapper
             _mapper = new StorageAreaMapper(_saFactoryMock.Object, containerMapper);
 
-            _service = new StorageAreaService(_repoMock.Object, _mapper);
+            _service = new StorageAreaService(_repoMock.Object, _mapper, _dockRepoMock.Object);
         }
 
         [Fact]

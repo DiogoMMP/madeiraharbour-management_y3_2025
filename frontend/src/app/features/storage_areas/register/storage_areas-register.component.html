@@ -1,0 +1,48 @@
+<section class="storage-areas-register">
+  <h2>New Storage Area</h2>
+
+  <div *ngIf="error()" class="error">{{ error() }}</div>
+
+  <form (submit)="onSubmit($event)" novalidate>
+    <label>
+      StorageId
+      <input type="text" [(ngModel)]="storageId" name="storageId" required placeholder="SAXXXXX" />
+    </label>
+    <label>
+      Occupancy
+      <input type="number" [(ngModel)]="ocuppancy" name="ocuppancy" min="0" />
+    </label>
+    <label>
+      Storage Type
+      <select [(ngModel)]="storageType" name="storageType">
+        <option value="Yard">Yard</option>
+        <option value="Warehouse">Warehouse</option>
+      </select>
+    </label>
+    <label>
+      Capacity
+      <input type="number" [value]="capacity" readonly aria-readonly="true" />
+    </label>
+    <label>
+      Location
+      <input type="text" [(ngModel)]="location" name="location" />
+    </label>
+    <label>
+      Rows
+      <input type="number" [value]="rows" (input)="onRowsChange($any($event.target).value)" min="0" />
+    </label>
+    <label>
+      Bays
+      <input type="number" [value]="bays" (input)="onBaysChange($any($event.target).value)" min="0" />
+    </label>
+    <label>
+      Tiers
+      <input type="number" [value]="tiers" (input)="onTiersChange($any($event.target).value)" min="0" />
+    </label>
+
+    <div class="actions">
+      <button type="submit" class="btn btn-primary" [disabled]="!canSubmit()">Create</button>
+      <button type="button" class="btn btn-danger" routerLink="/home">Cancel</button>
+    </div>
+  </form>
+</section>

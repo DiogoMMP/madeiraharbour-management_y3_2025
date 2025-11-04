@@ -45,14 +45,14 @@ public class StorageAreaRepository : GenericRepository<StorageArea>, IStorageAre
         return _storageAreaMapper.ToDomain(model);
     }
 
-    public Task<StorageArea?> GetStorageAreaByLocationAsync(Location location)
+    public Task<IEnumerable<StorageArea?>> GetStorageAreaByLocationAsync(Location location)
     {
         var model = _context.Set<StorageAreaModel>()
             .Include(s => s.Containers)
-            .FirstOrDefault(s => s.Location == location.Value);
-
-        if (model == null) return Task.FromResult<StorageArea?>(null);
-        return Task.FromResult<StorageArea?>(_storageAreaMapper.ToDomain(model));
+            .Where(s => s.Location == location.Value)
+            .ToListAsync();
+   
+        return Task.FromResult(_storageAreaMapper.ToDomain(model.Result).Cast<StorageArea?>());
     }
 
     public async Task<StorageArea> Register(StorageArea storageArea)
@@ -159,6 +159,53 @@ public class StorageAreaRepository : GenericRepository<StorageArea>, IStorageAre
         }
 
         model.Containers.Add(containerModel);
+        _context.Entry(model).State = EntityState.Modified;
+        await _context.SaveChangesAsync();
+
+        return _storageAreaMapper.ToDomain(model);
+    }
+
+
+    public async Task<StorageArea?> RemoveContainer(StorageId storageId, string containerId, List<string> errors)
+    {
+        if (string.IsNullOrWhiteSpace(storageId.Value))
+        {
+            errors.Add("Invalid storageId");
+            return null;
+        }
+
+        if (string.IsNullOrWhiteSpace(containerId))
+        {
+            errors.Add("Invalid containerId");
+            return null;
+        }
+
+        var model = await _context.Set<StorageAreaModel>()
+            .Include(s => s.Containers)
+            .FirstOrDefaultAsync(s => s.StorageId == storageId.Value);
+
+        if (model == null)
+        {
+            errors.Add("Not found");
+            return null;
+        }
+
+        // Try to find the container model in the DB
+        var containerModel = await _context.Set<ContainerModel>().FirstOrDefaultAsync(c => c.ContainerId == containerId);
+        if (containerModel == null)
+        {
+            errors.Add("Container not found.");
+            return null;
+        }
+
+        // If not attached, no-op and return current mapped domain entity
+        if (!model.Containers.Any(c => string.Equals(c.ContainerId, containerId, StringComparison.Ordinal)))
+        {
+            return _storageAreaMapper.ToDomain(model);
+        }
+
+        // Remove the container from the relationship
+        model.Containers.RemoveAll(c => string.Equals(c.ContainerId, containerId, StringComparison.Ordinal));
         _context.Entry(model).State = EntityState.Modified;
         await _context.SaveChangesAsync();
 

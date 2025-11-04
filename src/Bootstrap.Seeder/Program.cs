@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Configuration;
 using DataModel.Repository;
 using DataModel.Model;
+using Domain.Model.Shared;
 
 /// <summary>
 /// Bootstrapper console application to seed initial data into the database.
@@ -158,14 +159,14 @@ internal static class Program
 
         var storage1 = new StorageAreaModel
         {
-            StorageId = "SA-001",
+            StorageId = "SA00001",
             Ocuppancy = 0,
             StorageType = "Yard",
-            Capacity = 200,
             Location = "North Yard",
             Rows = 10,
             Bays = 5,
             Tiers = 2,
+            Capacity = 10 * 5 * 2,
             Distances = System.Text.Json.JsonSerializer.Serialize(new System.Collections.Generic.Dictionary<string, int>
             {
                 { "Dock 00001", 150 },
@@ -175,14 +176,14 @@ internal static class Program
 
         var storage2 = new StorageAreaModel
         {
-            StorageId = "SA-002",
+            StorageId = "SA00002",
             Ocuppancy = 0,
             StorageType = "Warehouse",
-            Capacity = 100,
             Location = "South Yard",
             Rows = 5,
             Bays = 4,
             Tiers = 3,
+            Capacity = 5 * 4 * 3,
             Distances = System.Text.Json.JsonSerializer.Serialize(new System.Collections.Generic.Dictionary<string, int>
             {
                 { "Dock 00001", 200 },
@@ -437,6 +438,7 @@ private static void SeedDataVessel(DatabaseContext ctx)
         s3.PhoneNumber = "+351911223344";
         s3.Status = "Unavailable";
         staffToAdd.Add(s3);
+        Console.WriteLine("Created Staff STF003 Alex Johnson.");
         Console.WriteLine("Created Staff STF003 Alex Johnson.");
 
         ctx.Staff.AddRange(staffToAdd);

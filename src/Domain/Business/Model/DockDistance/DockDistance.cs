@@ -1,4 +1,4 @@
-﻿namespace Domain.Model.Shared;
+﻿namespace Domain.Model.DockDistance;
 
 /// <summary>
 /// Represents distances from a dock to various storage areas.
@@ -42,8 +42,8 @@ public class DockDistance : IEquatable<DockDistance>
                 throw new ArgumentException("Dock key cannot be empty.", nameof(distances));
 
             var key = kv.Key.Trim();
-            if (kv.Value < 0m)
-                throw new ArgumentOutOfRangeException(nameof(distances), "Distance must be greater or equal to 0.");
+            if (kv.Value <= 0m)
+                throw new ArgumentOutOfRangeException(nameof(distances), "Distance must be greater then 0.");
 
             dict[key] = decimal.Round(kv.Value, 3);
         }
