@@ -1,0 +1,138 @@
+<section class="storage-areas-update">
+  <h2>Edit Storage Area</h2>
+
+  <div *ngIf="error()" class="error">{{ error() }}</div>
+
+  <!-- If no storage area selected show a list to pick one for editing -->
+  <div *ngIf="!selectedStorageId" class="selection-list">
+    <h3>Select a storage area to edit</h3>
+    <div *ngIf="loading()">Loading...</div>
+    <ul *ngIf="!loading()" style="list-style:none;padding:0">
+      <li *ngFor="let it of items()" style="margin-bottom:8px">
+        <button type="button" (click)="choose(it.storageId)">{{ it.storageId }} - {{ it.location }} ({{ it.storageType }})</button>
+      </li>
+    </ul>
+    <div *ngIf="!loading() && items().length === 0">No storage areas available.</div>
+  </div>
+
+  <div *ngIf="selectedStorageId" class="edit-section-select" style="display: flex; gap: 16px; align-items: flex-start;">
+    <nav class="section-list" aria-label="Edit sections" style="min-width:160px">
+      <ul style="list-style:none;padding:0;margin:0">
+        <li>
+          <button type="button" (click)="select('main')" [class.active]="selectedSection === 'main'" [attr.aria-pressed]="selectedSection === 'main'">Edit main</button>
+        </li>
+        <li>
+          <button type="button" (click)="select('distance')" [class.active]="selectedSection === 'distance'" [attr.aria-pressed]="selectedSection === 'distance'">Set distance</button>
+        </li>
+        <li>
+          <button type="button" (click)="select('container')" [class.active]="selectedSection === 'container'" [attr.aria-pressed]="selectedSection === 'container'">Add container</button>
+        </li>
+      </ul>
+    </nav>
+    <div class="section-panel" style="flex:1">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div>Editing: <strong>{{ selectedStorageId }}</strong></div>
+        <div><button type="button" class="btn btn-danger" (click)="backToList()">Back to list</button></div>
+      </div>
+      <!-- panel where selected form appears -->
+
+      <!-- Show main edit form only when selected -->
+      <form *ngIf="selectedSection === 'main'" (submit)="onSubmit($event)" novalidate>
+        <label>
+          StorageId
+          <!-- StorageId is the resource identifier; editing it from the update UI is disabled to avoid accidental renames. -->
+          <input type="text" [value]="storageId" disabled aria-readonly="true" placeholder="SAXXXXX" />
+        </label>
+        <label>
+          Occupancy
+          <input type="number" [value]="ocuppancy" (input)="ocuppancy = +$any($event.target).value" min="0" />
+        </label>
+        <label>
+          Storage Type
+          <select name="storageType" [(ngModel)]="storageType">
+            <option value="Yard">Yard</option>
+            <option value="Warehouse">Warehouse</option>
+          </select>
+        </label>
+        <label>
+          Capacity
+          <input type="number" [value]="capacity" readonly aria-readonly="true" />
+        </label>
+        <label>
+          Location
+          <input type="text" [value]="location" (input)="location = $any($event.target).value" />
+        </label>
+        <label>
+          Rows
+          <input type="number" [value]="rows" (input)="(rows = +$any($event.target).value) && refreshCapacity()" min="0" />
+        </label>
+        <label>
+          Bays
+          <input type="number" [value]="bays" (input)="(bays = +$any($event.target).value) && refreshCapacity()" min="0" />
+        </label>
+        <label>
+          Tiers
+          <input type="number" [value]="tiers" (input)="(tiers = +$any($event.target).value) && refreshCapacity()" min="0" />
+        </label>
+
+        <div class="actions">
+          <button type="submit" class="btn btn-primary" [disabled]="!canSave()">Save</button>
+        </div>
+      </form>
+
+      <!-- Show distance section only when selected -->
+      <section *ngIf="selectedSection === 'distance'" class="distance">
+        <h3>Set distance to a dock</h3>
+        <div *ngIf="distances.length>0">
+          <h4>Existing distances</h4>
+          <ul style="list-style:none;padding:0">
+            <li *ngFor="let d of distances" style="display:flex;gap:8px;align-items:center">
+              <span style="flex:1">{{d.dock}}: {{d.meters}} m</span>
+              <button type="button" class="btn small-btn remove-btn" (click)="onRemoveDistance(d.dock)">Remove</button>
+            </li>
+          </ul>
+        </div>
+        <label>
+          Dock name
+          <input type="text" [value]="distanceDock" (input)="distanceDock = $any($event.target).value" />
+        </label>
+        <label>
+          Meters
+          <input type="number" [value]="distanceMeters" (input)="distanceMeters = +$any($event.target).value" />
+        </label>
+        <div class="actions">
+          <button type="button" class="btn btn-primary" (click)="onSetDistance()">Set Distance</button>
+        </div>
+      </section>
+
+      <!-- Show container section only when selected -->
+      <section *ngIf="selectedSection === 'container'" class="container">
+        <h3>Add container</h3>
+        <div *ngIf="containers.length>0">
+          <h4>Existing containers</h4>
+          <ul style="list-style:none;padding:0">
+            <li *ngFor="let c of containers" style="display:flex;gap:8px;align-items:center">
+              <span style="flex:1">{{c}}</span>
+              <button type="button" class="btn small-btn remove-btn" (click)="onRemoveContainer(c)">Remove</button>
+            </li>
+          </ul>
+        </div>
+        <label>
+          Container id
+          <input type="text" [value]="containerToAdd" (input)="containerToAdd = $any($event.target).value" />
+        </label>
+        <div class="actions">
+          <button class="btn btn-primary" (click)="onAddContainer()">Add Container</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <hr />
+
+  <section>
+    <div>
+      <button class="btn btn-danger" routerLink="/home">Cancel</button>
+    </div>
+  </section>
+</section>

@@ -1,10 +1,10 @@
 using DataModel.DTO;
 using DataModel.Mapper;
-using Domain.Model.StorageArea.Entities;
 using Domain.Model.StorageArea.ValueObjects;
 using Domain.Model.Shared;
 using Domain.Repository;
 using Domain.Model.Container.Entities;
+using Domain.Model.Dock.ValueObjects;
 
 namespace Application.Services;
 
@@ -14,12 +14,14 @@ namespace Application.Services;
 public class StorageAreaService
 {
     private readonly IStorageAreaRepository _storageAreaRepository;
+    private readonly IDockRepository _dockRepository;
     private readonly StorageAreaMapper _storageAreaMapper;
 
-    public StorageAreaService(IStorageAreaRepository storageAreaRepository, StorageAreaMapper storageAreaMapper)
+    public StorageAreaService(IStorageAreaRepository storageAreaRepository, StorageAreaMapper storageAreaMapper, IDockRepository dockRepository)
     {
         _storageAreaRepository = storageAreaRepository;
         _storageAreaMapper = storageAreaMapper;
+        _dockRepository = dockRepository;
     }
 
     public async Task<IEnumerable<StorageAreaDto>> GetAll()
@@ -44,12 +46,12 @@ public class StorageAreaService
         }
     }
 
-    public async Task<StorageAreaDto?> GetByLocation(string location)
+    public async Task<IEnumerable<StorageAreaDto?>> GetByLocation(string location)
     {
         var locVo = Location.Create(location);
         var sa = await _storageAreaRepository.GetStorageAreaByLocationAsync(locVo);
-        if (sa == null) return null;
-        return _storageAreaMapper.ToDto(sa);
+        
+        return _storageAreaMapper.ToDto(sa.Where(s => s != null).Cast<Domain.Model.StorageArea.Entities.StorageArea>());
     }
 
     public async Task<(bool IsSuccess, StorageAreaDto? StorageArea, List<string> ErrorMessages)> Create(StorageAreaDto dto)
@@ -161,6 +163,13 @@ public class StorageAreaService
             errors.Add("Dock name cannot be empty.");
             return (false, errors);
         }
+        
+        DockName dockNameVo = DockName.Create(dockName);
+        if (!await _dockRepository.DockExistsName(dockNameVo))
+        {
+            errors.Add("Dock not found.");
+            return (false, errors);
+        }
 
         if (meters < 0m)
         {
@@ -221,6 +230,121 @@ public class StorageAreaService
         if (updated == null)
         {
             if (!errors.Any()) errors.Add("Failed to add container.");
+            return (false, errors);
+        }
+
+        return (true, errors);
+    }
+
+    /// <summary>
+    /// Remove a single container (by container business id) from a storage area.
+    /// </summary>
+    public async Task<(bool IsSuccess, List<string> Errors)> RemoveContainer(string storageId, string containerId)
+    {
+        var errors = new List<string>();
+
+        try
+        {
+            var _ = StorageId.Create(storageId);
+        }
+        catch (ArgumentException ex)
+        {
+            errors.Add(ex.Message);
+            return (false, errors);
+        }
+
+        if (string.IsNullOrWhiteSpace(containerId))
+        {
+            errors.Add("Container id cannot be empty.");
+            return (false, errors);
+        }
+
+        var updated = await _storageAreaRepository.RemoveContainer(new StorageId(storageId), containerId, errors);
+        if (updated == null)
+        {
+            if (!errors.Any()) errors.Add("Failed to remove container.");
+            return (false, errors);
+        }
+
+        return (true, errors);
+    }
+
+    /// <summary>
+    /// Remove a distance (dockName) from a storage area.
+    /// </summary>
+    public async Task<(bool IsSuccess, List<string> Errors)> RemoveDockDistance(string storageId, string dockName)
+    {
+        var errors = new List<string>();
+
+        try
+        {
+            var _ = StorageId.Create(storageId);
+        }
+        catch (ArgumentException ex)
+        {
+            errors.Add(ex.Message);
+            return (false, errors);
+        }
+
+        if (string.IsNullOrWhiteSpace(dockName))
+        {
+            errors.Add("Dock name cannot be empty.");
+            return (false, errors);
+        }
+        
+        DockName dockNameVo = DockName.Create(dockName);
+        if (!await _dockRepository.DockExistsName(dockNameVo))
+        {
+            errors.Add("Dock not found.");
+            return (false, errors);
+        }
+
+        // Fetch existing entity (same pattern as SetDockDistance)
+        var existing = await _storageAreaRepository.GetStorageAreaByStorageIdAsync(new StorageId(storageId));
+        if (existing == null)
+        {
+            errors.Add("Storage area not found.");
+            return (false, errors);
+        }
+
+        try
+        {
+            // Create a mutable copy of the current distances and attempt to remove the requested key.
+            var current = existing.GetDistances(); // IReadOnlyDictionary<string, decimal>
+            var dict = new Dictionary<string, decimal>(current, StringComparer.Ordinal);
+
+            // Try direct key, trimmed key, then case-insensitive match as fallback.
+            var removed = dict.Remove(dockName);
+            if (!removed)
+                removed = dict.Remove(dockName.Trim());
+
+            if (!removed)
+            {
+                var match = dict.Keys.FirstOrDefault(k => string.Equals(k, dockName, StringComparison.OrdinalIgnoreCase)
+                                                           || string.Equals(k, dockName.Trim(), StringComparison.OrdinalIgnoreCase));
+                if (match != null)
+                    removed = dict.Remove(match);
+            }
+
+            if (!removed)
+            {
+                // Nothing to remove — report to caller so they can decide how to handle it (NotFound vs BadRequest)
+                errors.Add("Dock distance not found.");
+                return (false, errors);
+            }
+
+            // Apply updated distances to domain object
+            existing.SetDistances(dict);
+        }
+        catch (Exception ex)
+        {
+            errors.Add(ex.Message);
+            return (false, errors);
+        }
+
+        var updated = await _storageAreaRepository.Update(new StorageId(storageId), existing, errors);
+        if (updated == null)
+        {
             return (false, errors);
         }
 
