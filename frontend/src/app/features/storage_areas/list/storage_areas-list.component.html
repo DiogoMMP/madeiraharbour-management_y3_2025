@@ -1,0 +1,59 @@
+<section class="storage-areas-list">
+
+  <div class="search-controls">
+    <label for="filterType">Filter:</label>
+    <select id="filterType" [(ngModel)]="filterType" [ngModelOptions]="{standalone:true}" name="filterType">
+      <option value="all">All</option>
+      <option value="storageId">Storage ID</option>
+      <option value="location">Location</option>
+    </select>
+
+    <input *ngIf="filterType !== 'all'" type="text" [(ngModel)]="filterValue" [ngModelOptions]="{standalone:true}" name="filterValue" placeholder="Enter search value" />
+
+    <button (click)="search()">Search</button>
+    <a routerLink="/storage-areas/register" class="btn">New</a>
+  </div>
+
+  <div *ngIf="loading()">Loading...</div>
+  <div *ngIf="error()" class="error">{{ error() }}</div>
+
+  <div *ngIf="!loading() && items().length > 0" class="table-container">
+    <table class="list">
+      <thead>
+        <tr>
+          <th>Storage ID</th>
+          <th>Type</th>
+          <th>Occupancy</th>
+          <th>Capacity</th>
+          <th>Location</th>
+          <th>Rows / Bays / Tiers</th>
+          <th class="col-docks">Docks</th>
+          <th class="col-actions"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let it of items()">
+          <td class="mono">{{ it.storageId }}</td>
+          <td><span class="type-pill">{{ it.storageType }}</span></td>
+          <td>{{ it.ocuppancy }}</td>
+          <td>{{ it.capacity }}</td>
+          <td>{{ it.location }}</td>
+          <td>{{ it.rows }} / {{ it.bays }} / {{ it.tiers }}</td>
+          <td class="col-docks">
+            <div class="dock-cell">
+              <ng-container *ngIf="it.distances && (it.distances | keyvalue).length>0; else noDocks">
+                <span class="dock-list">
+                  <span *ngFor="let d of it.distances | keyvalue; let last = last">{{d.key}}: {{d.value}} m<span *ngIf="!last">, </span></span>
+                </span>
+              </ng-container>
+              <ng-template #noDocks>—</ng-template>
+            </div>
+          </td>
+          <td class="col-actions" style="text-align:right"><a class="btn" [routerLink]="['/storage-areas/update']" [queryParams]="{storageId: it.storageId}">Edit</a></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div *ngIf="!loading() && items().length === 0">No storage areas found.</div>
+</section>

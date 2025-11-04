@@ -4,6 +4,7 @@ using System.ComponentModel.DataAnnotations;
 using Shared;
 using ValueObjects;
 using Domain.Model.Container.Entities;
+using DockDistance;
 
 public class StorageArea
 {

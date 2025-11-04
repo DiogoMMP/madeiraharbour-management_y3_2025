@@ -1,0 +1,28 @@
+:host { display:block; padding:16px }
+.selection-list { margin-bottom:12px }
+.edit-section-select { display:flex; gap:16px }
+.section-list { width:220px }
+.section-list ul { list-style:none; padding:0 }
+.section-list button { display:block; width:100%; text-align:left; padding:8px 10px; border-radius:6px; background:transparent; border:none; color:inherit }
+.section-list button.active { background: rgba(255,255,255,0.04); font-weight:600 }
+.section-panel { flex:1; background: #ffffff08; padding:12px; border-radius:8px }
+form { display:grid; grid-template-columns: 1fr 1fr; gap:12px }
+label { display:block }
+input[type="text"], input[type="number"], select { width:100%; padding:8px 10px; border-radius:6px; border:1px solid rgba(255,255,255,0.08); background:transparent }
+.actions { grid-column: 1 / -1; display:flex; gap:8px; justify-content:flex-end; margin-top:8px }
+.actions button { background:#2a9d8f; color:#fff; padding:8px 12px; border-radius:6px; border:none }
+.distance ul, .container ul { margin:8px 0; padding:0 }
+.distance li, .container li { padding:8px; border-radius:6px; background: rgba(255,255,255,0.02); display:flex; gap:8px; align-items:center }
+.distance li button, .container li button { background:transparent; border:1px solid rgba(255,255,255,0.06); color:inherit; padding:6px 10px; border-radius:6px }
+@media (max-width:720px) { form { grid-template-columns:1fr } .section-list { width:140px } }
+
+/* Buttons */
+.btn { padding:8px 12px; border-radius:6px; border:none; cursor:pointer }
+.btn-primary { background:#264653; color:#fff }
+.btn-danger { background:#e63946; color:#fff }
+.small-btn { padding:6px 8px; font-size:0.9rem }
+.remove-btn { border: 1px solid rgba(255,255,255,0.06); background: rgba(230,57,70,0.08); color:#ffdddd }
+
+/* contrast */
+:host { background:#0f2a2f; color:#e7f4f3 }
+.section-panel { background: rgba(255,255,255,0.02) }

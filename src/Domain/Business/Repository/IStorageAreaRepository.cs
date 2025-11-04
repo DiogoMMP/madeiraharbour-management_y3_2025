@@ -7,7 +7,7 @@ public interface IStorageAreaRepository : IGenericRepository<StorageArea>
 {
     Task<IEnumerable<StorageArea>> GetStorageAreasAsync();
     Task<StorageArea?> GetStorageAreaByStorageIdAsync(StorageId id);
-    Task<StorageArea?> GetStorageAreaByLocationAsync(Domain.Model.Shared.Location location);
+    Task<IEnumerable<StorageArea?>> GetStorageAreaByLocationAsync(Domain.Model.Shared.Location location);
 
     Task<StorageArea> Register(StorageArea storageArea);
 
@@ -17,4 +17,5 @@ public interface IStorageAreaRepository : IGenericRepository<StorageArea>
 
     // Add a single container (by container business id) to the storage area. Returns the updated StorageArea or null and populates errors.
     Task<StorageArea?> AddContainer(StorageId storageId, string containerId, List<string> errorMessages);
+    Task<StorageArea?> RemoveContainer(StorageId storageId, string containerId, List<string> errors);
 }

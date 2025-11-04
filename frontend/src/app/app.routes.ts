@@ -8,7 +8,8 @@ export const routes: Routes = [
     children: [
       { path: '', redirectTo: 'home', pathMatch: 'full' },
       { path: 'home', loadChildren: () => import('./features/home/home.component').then(m => m.routes) },
-      { path: 'login', loadChildren: () => import('./features/auth/auth.component').then(m => m.routes) }
+      { path: 'login', loadChildren: () => import('./features/auth/auth.component').then(m => m.routes) },
+      { path: 'storage-areas', loadChildren: () => import('./features/storage_areas/storage_areas.routes').then(m => m.routes) }
     ]
   },
   { path: '**', redirectTo: '' }
