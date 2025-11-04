@@ -50,5 +50,70 @@
 
   "FOOTER": {
     "RIGHTS": "Todos os direitos reservados."
+  },
+
+  "COMMON": {
+    "SAVE": "Guardar",
+    "CANCEL": "Cancelar",
+    "DEACTIVATE": "Desativar",
+    "ADD": "Adicionar",
+    "YES": "Sim",
+    "NO": "Não",
+    "LOADING": "A carregar...",
+    "CONFIRM": "Confirmar",
+    "EDIT": "Editar",
+    "ACTIVATE": "Ativar"
+  },
+
+  "ERRORS": {
+    "FILL_REQUIRED": "Por favor preencha os campos obrigatórios.",
+    "FAILED_CREATE": "Falha ao criar o recurso.",
+    "FAILED_LOAD": "Falha ao carregar os dados.",
+    "FAILED_DEACTIVATE": "Falha ao desativar o recurso.",
+    "FAILED_ACTIVATE": "Falha ao ativar o recurso.",
+    "MISSING_ID": "Id em falta"
+  },
+
+  "PHYSICAL_RESOURCES": {
+    "TITLE": "Recursos",
+    "NAME": "Nome",
+    "TYPE": "Tipo",
+    "LOCATION": "Localização",
+    "ACTIVE": "Ativo",
+    "EMPTY": "Nenhum recurso encontrado.",
+    "SELECT_TO_DEACTIVATE": "Selecione um recurso abaixo para desativar.",
+    "DEACTIVATE_NOTE": "Ao desativar um recurso, ele ficará indisponível para operações futuras até que seja reativado.",
+    "REGISTER_TITLE": "Adicionar Recurso",
+    "DEACTIVATE_TITLE": "Desativar Recurso",
+    "CONFIRM_DEACTIVATE": "Tem a certeza que pretende desativar este recurso?",
+    "DESCRIPTION": "Descrição",
+    "SETUP_MINUTES": "Tempo de preparação (min)",
+
+    "OPERATIONAL_CAPACITY": "Capacidade operacional",
+    "CAPACITY_KIND": "Tipo de capacidade",
+    "GENERIC_VALUE": "Valor genérico",
+    "CONTAINERS_PER_HOUR": "Contentores por hora",
+    "CONTAINERS_PER_TRIP": "Contentores por viagem",
+    "AVERAGE_SPEED": "Velocidade média (km/h)",
+
+    "ASSIGNED_DOCK": "Cais atribuído (por nome)",
+    "ASSIGNED_STORAGE_AREA": "Área de armazenamento atribuída (id de negócio)",
+
+    "QUALIFICATIONS": "Qualificações (separadas por vírgula)",
+
+    "OPERATIONAL_WINDOW": "Janela operacional",
+    "OPERATIONAL_WINDOW_HINT": "Introduza intervalos diários no formato HH:mm-HH:mm separados por ';' (ex.: 07:00-12:00;13:00-17:00)",
+
+    "UPDATE_PHYSICAL_RESOURCE": "Atualizar Recurso"
+  },
+
+  "DAYS": {
+    "MONDAY": "Segunda-feira",
+    "TUESDAY": "Terça-feira",
+    "WEDNESDAY": "Quarta-feira",
+    "THURSDAY": "Quinta-feira",
+    "FRIDAY": "Sexta-feira",
+    "SATURDAY": "Sábado",
+    "SUNDAY": "Domingo"
   }
 }

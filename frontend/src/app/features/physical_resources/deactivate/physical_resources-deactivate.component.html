@@ -1,0 +1,82 @@
+<section class="physical-resources-deactivate">
+  <div class="card">
+    <header class="card-header">
+      <div class="icon-wrap" aria-hidden="true">
+        <!-- warning icon -->
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M1 21h22L12 2 1 21z" fill="#ffc107" />
+          <path d="M12 16a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5z" fill="#000" />
+          <path d="M11 9h2v4h-2z" fill="#000" />
+        </svg>
+      </div>
+      <div class="header-text">
+        <h1 class="title">{{ t.translate('PHYSICAL_RESOURCES.DEACTIVATE_TITLE') }}</h1>
+        <p class="subtitle">{{ t.translate('PHYSICAL_RESOURCES.CONFIRM_DEACTIVATE') }}</p>
+      </div>
+    </header>
+
+    <div class="card-body">
+      <div *ngIf="loading()" class="inline-loading">{{ t.translate('COMMON.LOADING') }}</div>
+      <div *ngIf="error()" class="error">{{ error() }}</div>
+
+      <!-- If no id: show selectable list (kept compact) -->
+      <div *ngIf="!loading() && !id()">
+        <p class="muted">{{ t.translate('PHYSICAL_RESOURCES.SELECT_TO_DEACTIVATE') ?? '' }}</p>
+        <table *ngIf="items().length > 0" class="list-table compact">
+          <thead>
+            <tr>
+              <th>{{ t.translate('PHYSICAL_RESOURCES.NAME') }}</th>
+              <th>{{ t.translate('PHYSICAL_RESOURCES.TYPE') }}</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let it of items()">
+              <td>{{ it.Description ?? it.PhysicalResourceId }}</td>
+              <td>{{ it.PhysicalResourceType ?? '-' }}</td>
+              <td>
+                <button class="secondary-btn" (click)="goToDeactivate(it.PhysicalResourceId)" [disabled]="!(it.PhysicalResourceStatus == null || it.PhysicalResourceStatus.toLowerCase() !== 'inactive')">{{ t.translate('COMMON.DEACTIVATE') }}</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div *ngIf="items().length === 0" class="muted">{{ t.translate('PHYSICAL_RESOURCES.EMPTY') }}</div>
+      </div>
+
+      <!-- If id: show confirmation card -->
+      <div *ngIf="!loading() && id() && item()" class="confirm-area">
+        <div class="details-grid" role="status" aria-live="polite">
+          <div class="detail">
+            <dt>{{ t.translate('PHYSICAL_RESOURCES.NAME') }}</dt>
+            <dd>{{ item()!.Description ?? item()!.PhysicalResourceId }}</dd>
+          </div>
+          <div class="detail">
+            <dt>{{ t.translate('PHYSICAL_RESOURCES.TYPE') }}</dt>
+            <dd>{{ item()!.PhysicalResourceType ?? '-' }}</dd>
+          </div>
+          <div class="detail">
+            <dt>ID</dt>
+            <dd>{{ item()!.PhysicalResourceId }}</dd>
+          </div>
+          <div class="detail">
+            <dt>{{ t.translate('PHYSICAL_RESOURCES.ACTIVE') }}</dt>
+            <dd>
+              {{ (item()?.PhysicalResourceStatus == null || item()?.PhysicalResourceStatus?.toLowerCase() !== 'inactive') ? (t.translate('COMMON.YES')) : (t.translate('COMMON.NO')) }}
+            </dd>
+          </div>
+        </div>
+
+        <div class="description muted">
+          <!-- optional explanatory text -- keep concise -->
+          <p>{{ t.translate('PHYSICAL_RESOURCES.DEACTIVATE_NOTE') ?? '' }}</p>
+        </div>
+
+        <div class="card-actions">
+          <button class="primary-btn" (click)="confirm()" [disabled]="loading()">{{ t.translate('COMMON.CONFIRM') }}</button>
+          <button class="secondary-btn" (click)="cancel()" [disabled]="loading()">{{ t.translate('COMMON.CANCEL') }}</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

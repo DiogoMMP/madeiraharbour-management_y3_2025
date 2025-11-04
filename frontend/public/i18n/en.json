@@ -50,5 +50,70 @@
 
   "FOOTER": {
     "RIGHTS": "All rights reserved."
+  },
+
+  "COMMON": {
+    "SAVE": "Save",
+    "CANCEL": "Cancel",
+    "DEACTIVATE": "Deactivate",
+    "ADD": "Add",
+    "YES": "Yes",
+    "NO": "No",
+    "LOADING": "Loading...",
+    "CONFIRM": "Confirm",
+    "EDIT": "Edit",
+    "ACTIVATE": "Activate"
+  },
+
+  "ERRORS": {
+    "FILL_REQUIRED": "Please fill required fields.",
+    "FAILED_CREATE": "Failed to create resource.",
+    "FAILED_LOAD": "Failed to load data.",
+    "FAILED_DEACTIVATE": "Failed to deactivate resource.",
+    "FAILED_ACTIVATE": "Failed to activate resource.",
+    "MISSING_ID": "Missing id"
+  },
+
+  "PHYSICAL_RESOURCES": {
+    "TITLE": "Physical Resources",
+    "NAME": "Name",
+    "TYPE": "Type",
+    "LOCATION": "Location",
+    "ACTIVE": "Active",
+    "EMPTY": "No resources found.",
+    "SELECT_TO_DEACTIVATE": "Select a resource below to deactivate.",
+    "DEACTIVATE_NOTE": "Deactivated resources will be unavailable for operations until reactivated.",
+    "REGISTER_TITLE": "Add Resource",
+    "DEACTIVATE_TITLE": "Deactivate Resource",
+    "CONFIRM_DEACTIVATE": "Are you sure you want to deactivate this resource?",
+    "DESCRIPTION": "Description",
+    "SETUP_MINUTES": "Setup minutes",
+
+    "OPERATIONAL_CAPACITY": "Operational capacity",
+    "CAPACITY_KIND": "Capacity kind",
+    "GENERIC_VALUE": "Generic value",
+    "CONTAINERS_PER_HOUR": "Containers per hour",
+    "CONTAINERS_PER_TRIP": "Containers per trip",
+    "AVERAGE_SPEED": "Average speed (km/h)",
+
+    "ASSIGNED_DOCK": "Assigned dock (by name)",
+    "ASSIGNED_STORAGE_AREA": "Assigned storage area (business id)",
+
+    "QUALIFICATIONS": "Qualifications (comma-separated)",
+
+    "OPERATIONAL_WINDOW": "Operational window",
+    "OPERATIONAL_WINDOW_HINT": "Enter daily intervals in format HH:mm-HH:mm separated by ';' (e.g., 07:00-12:00;13:00-17:00)",
+
+    "UPDATE_PHYSICAL_RESOURCE": "Update Resource"
+  },
+
+  "DAYS": {
+    "MONDAY": "Monday",
+    "TUESDAY": "Tuesday",
+    "WEDNESDAY": "Wednesday",
+    "THURSDAY": "Thursday",
+    "FRIDAY": "Friday",
+    "SATURDAY": "Saturday",
+    "SUNDAY": "Sunday"
   }
 }

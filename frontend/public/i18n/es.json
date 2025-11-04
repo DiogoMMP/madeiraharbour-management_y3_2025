@@ -50,5 +50,68 @@
 
   "FOOTER": {
     "RIGHTS": "Todos los derechos reservados."
+  },
+
+  "PHYSICAL_RESOURCES": {
+    "TITLE": "Recursos Físicos",
+    "NAME": "Nombre",
+    "TYPE": "Tipo",
+    "LOCATION": "Ubicación",
+    "ACTIVE": "Activo",
+    "EMPTY": "No se encontraron recursos.",
+    "REGISTER_TITLE": "Añadir Recurso",
+    "DEACTIVATE_TITLE": "Desactivar Recurso",
+    "CONFIRM_DEACTIVATE": "¿Está seguro que desea desactivar este recurso?",
+    "DESCRIPTION": "Descripción",
+    "SETUP_MINUTES": "Minutos de preparación",
+
+    "OPERATIONAL_CAPACITY": "Capacidad operativa",
+    "CAPACITY_KIND": "Tipo de capacidad",
+    "GENERIC_VALUE": "Valor genérico",
+    "CONTAINERS_PER_HOUR": "Contenedores por hora",
+    "CONTAINERS_PER_TRIP": "Contenedores por viaje",
+    "AVERAGE_SPEED": "Velocidad media (km/h)",
+
+    "ASSIGNED_DOCK": "Dársena asignada (por nombre)",
+    "ASSIGNED_STORAGE_AREA": "Área de almacenamiento asignada (id de negocio)",
+
+    "QUALIFICATIONS": "Cualificaciones (separadas por coma)",
+
+    "OPERATIONAL_WINDOW": "Ventana operativa",
+    "OPERATIONAL_WINDOW_HINT": "Introduzca intervalos diarios en formato HH:mm-HH:mm separados por ';' (p. ej., 07:00-12:00;13:00-17:00)",
+
+    "UPDATE_PHYSICAL_RESOURCE": "Actualizar Recurso"
+  },
+
+  "DAYS": {
+    "MONDAY": "Lunes",
+    "TUESDAY": "Martes",
+    "WEDNESDAY": "Miércoles",
+    "THURSDAY": "Jueves",
+    "FRIDAY": "Viernes",
+    "SATURDAY": "Sábado",
+    "SUNDAY": "Domingo"
+  },
+
+  "COMMON": {
+    "SAVE": "Guardar",
+    "CANCEL": "Cancelar",
+    "DEACTIVATE": "Desactivar",
+    "ADD": "Añadir",
+    "YES": "Sí",
+    "NO": "No",
+    "LOADING": "Cargando...",
+    "CONFIRM": "Confirmar",
+    "EDIT": "Editar",
+    "ACTIVATE": "Activar"
+  },
+
+  "ERRORS": {
+    "FILL_REQUIRED": "Por favor complete los campos obligatorios.",
+    "FAILED_CREATE": "Error al crear el recurso.",
+    "FAILED_LOAD": "Error al cargar los datos.",
+    "FAILED_DEACTIVATE": "Error al desactivar el recurso.",
+    "FAILED_ACTIVATE": "Error al activar el recurso.",
+    "MISSING_ID": "Falta id"
   }
 }

@@ -102,9 +102,8 @@ export class MenuService {
       roles: ['admin', 'user', "guest"],
       children: [
         { id: 'physical-resources.list', labelKey: 'MENU.PHYSICAL_RESOURCES_LIST', route: '/physical-resources', roles: ['admin', 'user', "guest"] },
-        { id: 'physical-resources.add', labelKey: 'MENU.ADD_PHYSICAL_RESOURCE', route: '/physical-resources', roles: ['admin', 'user', "guest"] },
-        { id: 'physical-resources.update', labelKey: 'MENU.UPDATE_PHYSICAL_RESOURCE', route: '/physical-resources', roles: ['admin', "guest"] },
-        { id: 'physical-resources.deactivate', labelKey: 'MENU.DEACTIVATE_PHYSICAL_RESOURCE', route: '/physical-resources', roles: ['admin', "guest"]}
+        { id: 'physical-resources.add', labelKey: 'MENU.ADD_PHYSICAL_RESOURCE', route: '/physical-resources/register', roles: ['admin', 'user', "guest"] },
+        // Removed intermediate 'update' and 'deactivate' menu entries to avoid extra navigation steps.
       ]
     }
   ]);

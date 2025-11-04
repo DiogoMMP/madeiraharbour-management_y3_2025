@@ -1,0 +1,100 @@
+<section class="physical-resources-register">
+  <div class="card">
+    <header class="card-header">
+      <div class="header-text">
+        <h1 class="title">{{ t.translate('PHYSICAL_RESOURCES.REGISTER_TITLE') }}</h1>
+        <p class="subtitle">{{ t.translate('PHYSICAL_RESOURCES.REGISTER_HINT') ?? '' }}</p>
+      </div>
+    </header>
+
+    <div class="card-body">
+      <form [formGroup]="form" (ngSubmit)="submit()" class="grid-form">
+        <div class="row">
+          <label>{{ t.translate('PHYSICAL_RESOURCES.NAME') }}</label>
+          <input type="text" formControlName="PhysicalResourceId" />
+        </div>
+
+        <div class="row">
+          <label>{{ t.translate('PHYSICAL_RESOURCES.DESCRIPTION') }}</label>
+          <input type="text" formControlName="Description" />
+        </div>
+
+        <div class="row">
+          <label>{{ t.translate('PHYSICAL_RESOURCES.TYPE') }}</label>
+          <input type="text" formControlName="PhysicalResourceType" />
+        </div>
+
+        <div class="row">
+          <label>{{ t.translate('PHYSICAL_RESOURCES.SETUP_MINUTES') }}</label>
+          <input type="number" formControlName="SetupMinutes" />
+        </div>
+
+        <hr />
+        <h3 class="section-title">{{ t.translate('PHYSICAL_RESOURCES.OPERATIONAL_CAPACITY') }}</h3>
+        <div class="table-grid">
+          <div class="cell">
+            <label>{{ t.translate('PHYSICAL_RESOURCES.CAPACITY_KIND') }}</label>
+            <input type="text" formControlName="OperationalCapacity_CapacityKind" placeholder="Generic | Crane | Truck" />
+          </div>
+          <div class="cell">
+            <label>{{ t.translate('PHYSICAL_RESOURCES.GENERIC_VALUE') }}</label>
+            <input type="number" formControlName="OperationalCapacity_GenericValue" />
+          </div>
+          <div class="cell">
+            <label>{{ t.translate('PHYSICAL_RESOURCES.CONTAINERS_PER_HOUR') }}</label>
+            <input type="number" formControlName="OperationalCapacity_ContainersPerHour" />
+          </div>
+          <div class="cell">
+            <label>{{ t.translate('PHYSICAL_RESOURCES.CONTAINERS_PER_TRIP') }}</label>
+            <input type="number" formControlName="OperationalCapacity_ContainersPerTrip" />
+          </div>
+          <div class="cell">
+            <label>{{ t.translate('PHYSICAL_RESOURCES.AVERAGE_SPEED') }}</label>
+            <input type="number" formControlName="OperationalCapacity_AverageSpeedKmph" />
+          </div>
+        </div>
+
+        <hr />
+        <h3 class="section-title">{{ t.translate('PHYSICAL_RESOURCES.OPERATIONAL_WINDOW') }}</h3>
+        <p class="hint">{{ t.translate('PHYSICAL_RESOURCES.OPERATIONAL_WINDOW_HINT') }}</p>
+
+        <div class="table-grid">
+          <div class="cell" *ngFor="let d of ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']">
+            <label>{{ t.translate('DAYS.' + d.toUpperCase()) }}</label>
+            <input type="text" [formControlName]="'OperationalWindow_' + d" placeholder="07:00-12:00;13:00-17:00" />
+          </div>
+        </div>
+
+        <hr />
+        <h3 class="section-title">{{ t.translate('PHYSICAL_RESOURCES.ASSIGNED_DOCK') }}</h3>
+        <div class="row">
+          <label>{{ t.translate('PHYSICAL_RESOURCES.ASSIGNED_DOCK') }}</label>
+          <input type="text" formControlName="AssignedDockName" placeholder="Dock name (e.g. DockA)" />
+        </div>
+
+        <div class="row">
+          <label>{{ t.translate('PHYSICAL_RESOURCES.ASSIGNED_STORAGE_AREA') }}</label>
+          <input type="text" formControlName="AssignedStorageAreaId" placeholder="SA12345" />
+        </div>
+
+        <div class="row">
+          <label>{{ t.translate('PHYSICAL_RESOURCES.QUALIFICATIONS') }}</label>
+          <input type="text" formControlName="QualificationsCsv" placeholder="ex: OperadorGuindaste, CartaEmpilhador" />
+        </div>
+
+        <div class="error" *ngIf="error()">{{ error() }}</div>
+
+        <div class="card-actions">
+          <button type="submit" class="primary-btn resource-save-btn" [disabled]="submitting()">
+            <svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 4h14v2H5V4zm3 6h8v8H8v-8z" fill="currentColor"/></svg>
+            <span>{{ t.translate('COMMON.SAVE') }}</span>
+          </button>
+          <a routerLink="/physical-resources" class="secondary-btn resource-cancel-btn">
+            <svg class="icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>{{ t.translate('COMMON.CANCEL') }}</span>
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
