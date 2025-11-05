@@ -1,64 +1,64 @@
-/* Base styles for the component */
-:host {
-  display: block;
-  padding: 16px;
-}
+/*!* Base styles for the component *!*/
+/*:host {*/
+/*  display: block;*/
+/*  padding: 16px;*/
+/*}*/
 
-.search-controls {
-  display:flex;
-  gap:8px;
-  align-items:center;
-  margin-bottom:12px;
-}
+/*.search-controls {*/
+/*  display:flex;*/
+/*  gap:8px;*/
+/*  align-items:center;*/
+/*  margin-bottom:12px;*/
+/*}*/
 
-.table-container {
-  background: #ffffff11;
-  border-radius: 8px;
-  padding: 12px;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.12);
-  overflow:auto;
-}
+/*.table-container {*/
+/*  background: #ffffff11;*/
+/*  border-radius: 8px;*/
+/*  padding: 12px;*/
+/*  box-shadow: 0 2px 6px rgba(0,0,0,0.12);*/
+/*  overflow:auto;*/
+/*}*/
 
-table.list {
-  width:100%;
-  border-collapse: collapse;
-  color: #fff;
-  table-layout: fixed;
-}
+/*table.list {*/
+/*  width:100%;*/
+/*  border-collapse: collapse;*/
+/*  color: #fff;*/
+/*  table-layout: fixed;*/
+/*}*/
 
-table.list thead th {
-  text-align:left;
-  padding:8px 12px;
-  font-weight:600;
-  border-bottom: 1px solid rgba(255,255,255,0.06);
-  color: #ddd;
-}
+/*table.list thead th {*/
+/*  text-align:left;*/
+/*  padding:8px 12px;*/
+/*  font-weight:600;*/
+/*  border-bottom: 1px solid rgba(255,255,255,0.06);*/
+/*  color: #ddd;*/
+/*}*/
 
-table.list tbody td {
-  padding:10px 12px;
-  border-bottom: 1px solid rgba(255,255,255,0.03);
-}
+/*table.list tbody td {*/
+/*  padding:10px 12px;*/
+/*  border-bottom: 1px solid rgba(255,255,255,0.03);*/
+/*}*/
 
-.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, 'Roboto Mono', monospace; }
-.type-pill { background: rgba(255,255,255,0.06); padding:4px 8px; border-radius:12px; font-size:0.85em }
-.badge { background: #2a9d8f; padding:4px 8px; border-radius:999px; font-weight:600 }
-.dock-list { font-size:0.9rem; color: #cfeaea }
-.dock-list span { margin-right:6px }
+/*.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, 'Roboto Mono', monospace; }*/
+/*.type-pill { background: rgba(255,255,255,0.06); padding:4px 8px; border-radius:12px; font-size:0.85em }*/
+/*.badge { background: #2a9d8f; padding:4px 8px; border-radius:999px; font-weight:600 }*/
+/*.dock-list { font-size:0.9rem; color: #cfeaea }*/
+/*.dock-list span { margin-right:6px }*/
 
-/* Reserve fixed width for docks column so table layout stays stable */
-th.col-docks, td.col-docks { width: 360px; max-width: 360px; }
-/* Reserve actions column */
-th.col-actions, td.col-actions { width: 90px; max-width: 90px; }
+/*!* Reserve fixed width for docks column so table layout stays stable *!*/
+/*th.col-docks, td.col-docks { width: 360px; max-width: 360px; }*/
+/*!* Reserve actions column *!*/
+/*th.col-actions, td.col-actions { width: 90px; max-width: 90px; }*/
 
-.dock-cell { max-height:72px; overflow:auto; padding:6px; font-family: inherit; font-size:0.9rem; color: #cfeaea; background: rgba(255,255,255,0.01); border-radius:6px }
-.dock-list { display:block; white-space:nowrap }
-.dock-list span { display:inline-block; margin-right:8px }
+/*.dock-cell { max-height:72px; overflow:auto; padding:6px; font-family: inherit; font-size:0.9rem; color: #cfeaea; background: rgba(255,255,255,0.01); border-radius:6px }*/
+/*.dock-list { display:block; white-space:nowrap }*/
+/*.dock-list span { display:inline-block; margin-right:8px }*/
 
-/* Ensure table uses fixed layout so column widths are respected */
-table.list { table-layout: fixed }
+/*!* Ensure table uses fixed layout so column widths are respected *!*/
+/*table.list { table-layout: fixed }*/
 
-/* For small screens allow docks area to expand vertically */
-@media (max-width:720px) {
-  th.col-docks, td.col-docks { width: auto; max-width: none }
-  .dock-cell { max-height:120px }
-}
+/*!* For small screens allow docks area to expand vertically *!*/
+/*@media (max-width:720px) {*/
+/*  th.col-docks, td.col-docks { width: auto; max-width: none }*/
+/*  .dock-cell { max-height:120px }*/
+/*}*/

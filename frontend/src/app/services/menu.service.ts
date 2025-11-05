@@ -2,6 +2,9 @@ import {Injectable, signal, computed, inject} from '@angular/core';
 import { Role } from './auth.service';
 import {TranslationService} from './translation.service';
 
+/**
+ * Menu item definition.
+ */
 export interface MenuItem {
   id: string;
   labelKey: string; // i18n key
@@ -10,6 +13,9 @@ export interface MenuItem {
   children?: MenuItem[];
 }
 
+/**
+ * Service providing the application menu structure and filtering by user role.
+ */
 @Injectable({
   providedIn: 'root'
 })
@@ -41,8 +47,7 @@ export class MenuService {
       roles: ['admin', 'user', "guest"],
       children: [
         { id: 'docks.list', labelKey: 'MENU.DOCKS_LIST', route: '/docks', roles: ['admin', 'user', "guest"] },
-        { id: 'docks.add', labelKey: 'MENU.ADD_DOCK', route: '/docks', roles: ['admin', 'user', "guest"] },
-        { id: 'docks.update', labelKey: 'MENU.UPDATE_DOCK', route: '/docks', roles: ['admin', "guest"] }
+        { id: 'docks.add', labelKey: 'MENU.ADD_DOCK', route: '/docks/register', roles: ['admin', 'user', "guest"] }
       ]
     },
 
@@ -99,12 +104,12 @@ export class MenuService {
     {
       id: 'physical-resources',
       labelKey: 'MENU.PHYSICAL_RESOURCES',
+      route: '/physical-resources',
       roles: ['admin', 'user', "guest"],
       children: [
         { id: 'physical-resources.list', labelKey: 'MENU.PHYSICAL_RESOURCES_LIST', route: '/physical-resources', roles: ['admin', 'user', "guest"] },
-        { id: 'physical-resources.add', labelKey: 'MENU.ADD_PHYSICAL_RESOURCE', route: '/physical-resources', roles: ['admin', 'user', "guest"] },
-        { id: 'physical-resources.update', labelKey: 'MENU.UPDATE_PHYSICAL_RESOURCE', route: '/physical-resources', roles: ['admin', "guest"] },
-        { id: 'physical-resources.deactivate', labelKey: 'MENU.DEACTIVATE_PHYSICAL_RESOURCE', route: '/physical-resources', roles: ['admin', "guest"]}
+        { id: 'physical-resources.add', labelKey: 'MENU.ADD_PHYSICAL_RESOURCE', route: '/physical-resources/register', roles: ['admin', 'user', "guest"] },
+        // Removed intermediate 'update' and 'deactivate' menu entries to avoid extra navigation steps.
       ]
     }
   ]);

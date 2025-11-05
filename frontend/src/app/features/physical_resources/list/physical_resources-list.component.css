@@ -1,0 +1,61 @@
+/*!* simple list styles *!*/
+/*.physical-resources-list {*/
+/*  padding: 1rem;*/
+/*}*/
+/*.list-table {*/
+/*  width: 100%;*/
+/*  border-collapse: collapse;*/
+/*  margin-top: 1rem;*/
+/*}*/
+/*.list-table th,*/
+/*.list-table td {*/
+/*  border: 1px solid #ddd;*/
+/*  padding: 0.5rem;*/
+/*  text-align: left;*/
+/*}*/
+/*.actions {*/
+/*  margin-top: 1rem;*/
+/*  display: flex;*/
+/*  justify-content: flex-end;*/
+/*}*/
+/*.error {*/
+/*  color: #b00020;*/
+/*}*/
+
+/*.action-btn {*/
+/*  background-color: #007bff;*/
+/*  color: white;*/
+/*  border: none;*/
+/*  padding: 0.35rem 0.6rem;*/
+/*  margin-right: 0.3rem;*/
+/*  border-radius: 4px;*/
+/*  cursor: pointer;*/
+/*  font-size: 0.9rem;*/
+/*}*/
+
+/*.action-btn[disabled], .action-btn.disabled {*/
+/*  background-color: #cccccc;*/
+/*  color: #666666;*/
+/*  cursor: default;*/
+/*  opacity: 0.8;*/
+/*}*/
+
+/*.action-btn:hover:not([disabled]) {*/
+/*  background-color: #0056b3;*/
+/*}*/
+
+/*.add-btn {*/
+/*  display: inline-flex;*/
+/*  align-items: center;*/
+/*  gap: 0.5rem;*/
+/*  background-color: #28a745;*/
+/*  color: white;*/
+/*  padding: 0.5rem 0.9rem;*/
+/*  border-radius: 4px;*/
+/*  text-decoration: none;*/
+/*  border: none;*/
+/*}*/
+
+/*.add-btn .icon { color: white; }*/
+
+/*.add-btn:hover { background-color: #218838; }*/

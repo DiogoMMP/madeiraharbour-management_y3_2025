@@ -168,10 +168,13 @@ builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
+// Enable CORS so the API returns Access-Control-Allow-Origin for matching requests
+app.UseCors("AllowLocalDev");
+
 if (app.Environment.IsDevelopment())
 {
     // Enable CORS early so Swagger UI can fetch swagger.json even if origin/scheme differs during local testing
-    app.UseCors("AllowLocalDev");
+    //app.UseCors("AllowLocalDev"); Moved it up above to cover all requests to see if the web page works
 
     app.UseSwagger();
     app.UseSwaggerUI(c =>

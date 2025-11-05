@@ -1,54 +1,140 @@
 ﻿{
   "HEADER": {
-    "LOGIN": "Login",
-    "LOGOUT": "Logout",
+    "LOGIN": "Log in",
+    "LOGOUT": "Log out",
     "HELLO": "Hello"
+  },
+
+  "MENU": {
+    "VESSELS": "Vessels",
+    "VESSELS_LIST": "Vessels List",
+    "ADD_VESSEL": "Add Vessel",
+    "UPDATE_VESSEL": "Update Vessel",
+
+    "DOCKS": "Docks",
+    "DOCKS_LIST": "Docks List",
+    "ADD_DOCK": "Add Dock",
+    "UPDATE_DOCK": "Update Dock",
+
+    "STORAGE_AREAS": "Storage Areas",
+    "STORAGE_AREAS_LIST": "Storage Areas List",
+    "ADD_STORAGE_AREA": "Add Storage Area",
+    "UPDATE_STORAGE_AREA": "Update Storage Area",
+
+    "SHIPPING_AGENTS": "Shipping Agents",
+    "SHIPPING_AGENTS_LIST": "Agents List",
+    "ADD_SHIPPING_AGENT": "Add Agent",
+
+    "SHIPPING_AGENT_REPRESENTATIVES": "Shipping Agent Representatives",
+    "SHIPPING_AGENT_REPRESENTATIVES_LIST": "Representatives List",
+    "ADD_SHIPPING_AGENT_REPRESENTATIVE": "Add Representative",
+    "UPDATE_SHIPPING_AGENT_REPRESENTATIVE": "Update Representative",
+    "DEACTIVATE_SHIPPING_AGENT_REPRESENTATIVE": "Deactivate Representative",
+
+    "VESSEL_VISIT_NOTIFICATIONS": "Vessel Visits",
+    "VESSEL_VISIT_NOTIFICATIONS_LIST": "Visits List",
+    "REVIEW_VESSEL_VISIT_NOTIFICATION": "Review Visit",
+    "SUBMIT_VESSEL_VISIT_NOTIFICATION": "Submit Visit",
+    "UPDATE_VESSEL_VISIT_NOTIFICATION": "Update Visit",
+
+    "PHYSICAL_RESOURCES": "Physical Resources",
+    "PHYSICAL_RESOURCES_LIST": "Resources List",
+    "ADD_PHYSICAL_RESOURCE": "Add Resource",
+    "UPDATE_PHYSICAL_RESOURCE": "Update Resource",
+    "DEACTIVATE_PHYSICAL_RESOURCE": "Deactivate Resource"
   },
 
   "HOME": {
     "WELCOME": "Welcome to your Port Management System"
   },
 
-  "MENU": {
-    "VESSELS": "Vessels",
-    "VESSELS_LIST": "Vessel List",
-    "ADD_VESSEL": "Add Vessel",
-    "UPDATE_VESSEL": "Update Vessel",
-
-    "DOCKS": "Docks",
-    "DOCKS_LIST": "Dock List",
-    "ADD_DOCK": "Add Dock",
-    "UPDATE_DOCK": "Update Dock",
-
-    "STORAGE_AREAS": "Storage Areas",
-    "STORAGE_AREAS_LIST": "Area List",
-    "ADD_STORAGE_AREA": "Add Area",
-    "UPDATE_STORAGE_AREA": "Update Area",
-
-    "SHIPPING_AGENTS": "Shipping Agents",
-    "SHIPPING_AGENTS_LIST": "Agent List",
-    "ADD_SHIPPING_AGENT": "Add Agent",
-
-    "SHIPPING_AGENT_REPRESENTATIVES": "Shipping Agent Representatives",
-    "SHIPPING_AGENT_REPRESENTATIVES_LIST": "Representative List",
-    "ADD_SHIPPING_AGENT_REPRESENTATIVE": "Add Representative",
-    "UPDATE_SHIPPING_AGENT_REPRESENTATIVE": "Update Representative",
-    "DEACTIVATE_SHIPPING_AGENT_REPRESENTATIVE": "Deactivate Representative",
-
-    "VESSEL_VISIT_NOTIFICATIONS": "Vessel Visits",
-    "VESSEL_VISIT_NOTIFICATIONS_LIST": "Visit List",
-    "REVIEW_VESSEL_VISIT_NOTIFICATION": "Review Visit",
-    "SUBMIT_VESSEL_VISIT_NOTIFICATION": "Submit Visit",
-    "UPDATE_VESSEL_VISIT_NOTIFICATION": "Update Visit",
-
-    "PHYSICAL_RESOURCES": "Physical Resources",
-    "PHYSICAL_RESOURCES_LIST": "Resource List",
-    "ADD_PHYSICAL_RESOURCE": "Add Resource",
-    "UPDATE_PHYSICAL_RESOURCE": "Update Resource",
-    "DEACTIVATE_PHYSICAL_RESOURCE": "Deactivate Resource"
-  },
-
   "FOOTER": {
     "RIGHTS": "All rights reserved."
+  },
+
+  "COMMON": {
+    "SAVE": "Save",
+    "CANCEL": "Cancel",
+    "DEACTIVATE": "Deactivate",
+    "ADD": "Add",
+    "YES": "Yes",
+    "NO": "No",
+    "LOADING": "Loading...",
+    "CONFIRM": "Confirm",
+    "EDIT": "Edit",
+    "ACTIVATE": "Activate",
+    "CLEAR": "Clear"
+  },
+
+  "ERRORS": {
+    "FILL_REQUIRED": "Please fill the required fields.",
+    "FAILED_CREATE": "Failed to create the resource.",
+    "FAILED_LOAD": "Failed to load data.",
+    "FAILED_DEACTIVATE": "Failed to deactivate the resource.",
+    "FAILED_ACTIVATE": "Failed to activate the resource.",
+    "MISSING_ID": "Missing id",
+    "MISSING_DATA": "Missing data to display this page."
+  },
+
+  "PHYSICAL_RESOURCES": {
+    "TITLE": "Resources",
+    "NAME": "Name",
+    "TYPE": "Type",
+    "LOCATION": "Location",
+    "ACTIVE": "Active",
+    "EMPTY": "No resources found.",
+    "SELECT_TO_DEACTIVATE": "Select a resource below to deactivate.",
+
+    "DEACTIVATE_NOTE": "When deactivating a resource, it will be unavailable for future operations until reactivated.",
+    "REGISTER_TITLE": "Add Resource",
+    "REGISTER_HINT": "Fill the fields below to add a new physical resource. See field placeholders for format examples.",
+    "DEACTIVATE_TITLE": "Deactivate Resource",
+    "CONFIRM_DEACTIVATE": "Are you sure you want to deactivate this resource?",
+    "DESCRIPTION": "Description",
+    "SETUP_MINUTES": "Setup time (minutes)",
+
+    "OPERATIONAL_CAPACITY": "Operational capacity",
+    "CAPACITY_KIND": "Capacity kind",
+    "GENERIC_VALUE": "Generic value",
+    "CONTAINERS_PER_HOUR": "Containers per hour",
+    "CONTAINERS_PER_TRIP": "Containers per trip",
+    "AVERAGE_SPEED": "Average speed (km/h)",
+
+    "ASSIGNED_DOCK": "Assigned dock (by name)",
+    "ASSIGNED_STORAGE_AREA": "Assigned storage area (business id)",
+
+    "QUALIFICATIONS": "Qualifications (comma separated)",
+
+    "OPERATIONAL_WINDOW": "Operational window",
+    "OPERATIONAL_WINDOW_HINT": "Enter daily intervals in HH:mm-HH:mm format separated by ';' (e.g.: 07:00-12:00;13:00-17:00)",
+
+    "UPDATE_PHYSICAL_RESOURCE": "Update Resource"
+  },
+
+  "DAYS": {
+    "MONDAY": "Monday",
+    "TUESDAY": "Tuesday",
+    "WEDNESDAY": "Wednesday",
+    "THURSDAY": "Thursday",
+    "FRIDAY": "Friday",
+    "SATURDAY": "Saturday",
+    "SUNDAY": "Sunday"
+  },
+
+  "DOCKS": {
+    "DOCK_ID": "Dock ID",
+    "DOCK_NAME": "Dock Name",
+    "LOCATION": "Location",
+    "LENGTH": "Length (m)",
+    "DEPTH": "Depth (m)",
+    "MAX_DRAFT": "Max draft (m)",
+    "VESSEL_TYPES": "Vessel types",
+    "EDIT_DOCK": "Edit Dock",
+    "PLACEHOLDER_ID": "Search by ID...",
+    "PLACEHOLDER_NAME": "Search by Name...",
+    "ALL_TYPES": "All Vessel Types",
+    "ALL_LOCATIONS": "All Locations",
+    "LIST_TITLE": "Docks"
   }
 }
+

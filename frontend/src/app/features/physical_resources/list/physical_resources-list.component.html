@@ -1,0 +1,64 @@
+<section class="physical-resources-list">
+  <h1>{{ t.translate('PHYSICAL_RESOURCES.TITLE') }}</h1>
+
+  <div *ngIf="loading()">{{ t.translate('COMMON.LOADING') }}</div>
+  <div *ngIf="error()" class="error">{{ error() }}</div>
+
+  <table *ngIf="!loading() && items().length > 0" class="list-table">
+    <thead>
+      <tr>
+        <th>{{ t.translate('PHYSICAL_RESOURCES.NAME') }}</th>
+        <th>{{ t.translate('PHYSICAL_RESOURCES.TYPE') }}</th>
+        <th>{{ t.translate('PHYSICAL_RESOURCES.LOCATION') }}</th>
+        <th>{{ t.translate('PHYSICAL_RESOURCES.ACTIVE') }}</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let it of items()">
+        <td>{{ it.Description ?? it.PhysicalResourceId }}</td>
+        <td>{{ it.PhysicalResourceType ?? '-' }}</td>
+        <td>{{ it.AssignedStorageAreaId ?? it.AssignedDockName ?? '-' }}</td>
+        <td>{{ isActive(it) ? (t.translate('COMMON.YES')) : (t.translate('COMMON.NO')) }}</td>
+        <td>
+          <div class="action-group">
+            <button class="action-btn" [routerLink]="['/physical-resources/update', it.PhysicalResourceId]">
+              <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25z" fill="currentColor" />
+                <path d="M20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" fill="currentColor" />
+              </svg>
+              <span class="label">{{ t.translate('COMMON.EDIT') }}</span>
+            </button>
+
+            <button class="action-btn-deactivate" [routerLink]="['/physical-resources/deactivate', it.PhysicalResourceId]" [disabled]="!isActive(it)">
+              <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12z" fill="currentColor" />
+                <path d="M19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" fill="currentColor" />
+              </svg>
+              <span class="label">{{ t.translate('COMMON.DEACTIVATE') }}</span>
+            </button>
+
+            <button class="action-btn-activate" *ngIf="!isActive(it)" (click)="activate(it.PhysicalResourceId)">
+              <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden>
+                <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 14h-2v-2H9v-2h2V9h2v3h2v2h-2z" fill="currentColor" />
+              </svg>
+              <span class="label">{{ t.translate('COMMON.ACTIVATE') }}</span>
+            </button>
+
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div *ngIf="!loading() && items().length === 0">{{ t.translate('PHYSICAL_RESOURCES.EMPTY') }}</div>
+
+  <div class="actions">
+    <button routerLink="/physical-resources/register" class="add-btn">
+      <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M11 11V5h2v6h6v2h-6v6h-2v-6H5v-2h6z" fill="currentColor" />
+      </svg>
+      <span class="label">{{ t.translate('COMMON.ADD') }}</span>
+    </button>
+  </div>
+</section>

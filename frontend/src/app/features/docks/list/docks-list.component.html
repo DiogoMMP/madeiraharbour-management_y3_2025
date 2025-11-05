@@ -1,0 +1,88 @@
+<div class="docks-list">
+  <h1>{{ t.translate('DOCKS.LIST_TITLE') }}</h1>
+
+  <div class="filters">
+
+    <!-- ID input: push into id subject -->
+    <input
+      type="text"
+      [placeholder]="t.translate('DOCKS.PLACEHOLDER_ID') || 'ID'"
+      [(ngModel)]="idFilter"
+      (ngModelChange)="onIdInput($event)"
+      aria-label="Dock ID filter"
+    />
+
+    <!-- Name input: already pushes into name subject -->
+    <input
+      type="text"
+      [placeholder]="t.translate('DOCKS.PLACEHOLDER_NAME')"
+      [(ngModel)]="nameFilter"
+      (ngModelChange)="onNameInput($event)"
+    />
+
+    <!-- Vessel type: push into vesselType subject via ngModelChange -->
+    <select [(ngModel)]="vesselTypeFilter" (ngModelChange)="onVesselTypeChange($event)">
+      <option value=""> {{ t.translate('DOCKS.ALL_TYPES') }} </option>
+      <option *ngFor="let vt of uniqueVesselTypes" [value]="vt">{{ vt }}</option>
+    </select>
+
+    <!-- Location: push into location subject -->
+    <select [(ngModel)]="locationFilter" (ngModelChange)="onLocationChange($event)">
+      <option value=""> {{ t.translate('DOCKS.ALL_LOCATIONS') }} </option>
+      <option *ngFor="let loc of uniqueLocations" [value]="loc">{{ loc }}</option>
+    </select>
+
+    <button type="button" (click)="clearFilters()"> {{ t.translate('COMMON.CLEAR') }} </button>
+  </div>
+
+  <div *ngIf="loading"> {{ t.translate('COMMON.LOADING') }} </div>
+  <div *ngIf="error" class="error">{{ error }}</div>
+
+  <table *ngIf="!loading && filteredDocks.length > 0" class="table">
+    <thead>
+      <tr>
+        <th> {{ t.translate('DOCKS.DOCK_ID') }} </th>
+        <th> {{ t.translate('DOCKS.DOCK_NAME') }} </th>
+        <th> {{ t.translate('DOCKS.LOCATION') }} </th>
+        <th> {{ t.translate('DOCKS.LENGTH') }}</th>
+        <th> {{ t.translate('DOCKS.DEPTH') }} </th>
+        <th> {{ t.translate('DOCKS.MAX_DRAFT') }} </th>
+        <th> {{ t.translate('DOCKS.VESSEL_TYPES') }} </th>
+        <th> {{ t.translate('DOCKS.EDIT_DOCK') }} </th>
+      </tr>
+    </thead>
+
+    <tbody>
+      <tr *ngFor="let d of filteredDocks">
+        <td> {{ d.dockId }} </td>
+        <td> {{ d.dockName }} </td>
+        <td> {{ d.location }} </td>
+        <td> {{ d.length }} m </td>
+        <td> {{ d.depth }} m </td>
+        <td> {{ d.maxDraft }} m </td>
+        <td> {{ d.vesselTypes.join(', ') }} </td>
+        <td>
+          <button class="action-btn" [routerLink]="['/docks/update', d.dockId]">
+            <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25z" fill="currentColor" />
+              <path d="M20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" fill="currentColor" />
+            </svg>
+            <span class="label">{{ t.translate('COMMON.EDIT') }}</span>
+          </button>
+      </tr>
+    </tbody>
+
+  </table>
+
+  <div *ngIf="!loading && filteredDocks.length === 0"> {{ t.translate('ERRORS.MISSING_DATA') }} </div>
+
+  <div class="actions">
+    <button routerLink="/docks/register" class="add-btn">
+      <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M11 11V5h2v6h6v2h-6v6h-2v-6H5v-2h6z" fill="currentColor" />
+      </svg>
+      <span class="label">{{ t.translate('COMMON.ADD') }}</span>
+    </button>
+  </div>
+
+</div>

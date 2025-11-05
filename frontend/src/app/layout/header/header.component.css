@@ -1,27 +1,41 @@
 .app-header {
-  position: fixed;
+  position: relative; /* neutral positioning so removing 'fixed' won't collapse layout */
   top: 0;
   left: 0;
   right: 0;
   height: var(--header-height);
   display: flex;
   align-items: center;
-  justify-content: flex-start; /* align items to the left */
-  padding: 0 1rem 0 0; /* remove left padding so content sits at the left edge */
+  justify-content: flex-end;
+  padding: 0 1rem;
   background: transparent;
   z-index: 10000;
 }
 
+.logo-link {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 10001;
+}
+
 .logo {
-  height: 80%;
   width: auto;
-  object-fit: contain;
+  height: auto;
+  max-height: calc(var(--header-height));
+  max-width: 220px;
+  margin: 0;
+  padding: 0;
   display: block;
-  padding-top: 0.5rem;
+  object-fit: contain;
 }
 
 .spacer {
-  flex: 1;
+  flex: 0 0 auto; /* don't push layout since we center the logo absolutely */
 }
 
 .login_flags {
@@ -30,7 +44,7 @@
   flex-direction: column;
   align-items: center;
   gap: 5px;
-  margin-top: 1rem;
+  margin: 0; /* removed top margin so header content is vertically centered */
 }
 
 /* Ensure user/login text uses the desired display font; apply to both container and inner .user */
@@ -88,5 +102,3 @@
     font-size: 12px;
   }
 }
-
-
