@@ -19,7 +19,6 @@
     "STORAGE_AREAS": "Áreas de Armazenamento",
     "STORAGE_AREAS_LIST": "Lista de Áreas",
     "ADD_STORAGE_AREA": "Adicionar Área",
-    "UPDATE_STORAGE_AREA": "Atualizar Área",
 
     "SHIPPING_AGENTS": "Agências Marítimas",
     "SHIPPING_AGENTS_LIST": "Lista de Agências",
@@ -66,7 +65,11 @@
     "CONFIRM": "Confirmar",
     "EDIT": "Editar",
     "ACTIVATE": "Ativar",
-    "CLEAR": "Limpar"
+    "CLEAR": "Limpar",
+    "VIEW": "Ver",
+    "CLOSE": "Fechar",
+    "SEARCH": "Pesquisar",
+    "ALL": "Todos"
   },
 
   "ERRORS": {
@@ -81,13 +84,14 @@
 
   "PHYSICAL_RESOURCES": {
     "TITLE": "Recursos",
+    "ID": "ID",
     "NAME": "Nome",
     "TYPE": "Tipo",
     "LOCATION": "Localização",
     "ACTIVE": "Ativo",
     "EMPTY": "Nenhum recurso encontrado.",
     "SELECT_TO_DEACTIVATE": "Selecione um recurso abaixo para desativar.",
-    "DEACTIVATE_NOTE": "Ao desativar um recurso, ele ficará indisponível para operações futuras até que seja reativado.",
+     "DEACTIVATE_NOTE": "Ao desativar um recurso, ele ficará indisponível para operações futuras até que seja reativado.",
     "REGISTER_TITLE": "Adicionar Recurso",
     "REGISTER_HINT": "Preencha os campos abaixo para adicionar um novo recurso físico. Campos com formato especial indicados nas dicas.",
     "DEACTIVATE_TITLE": "Desativar Recurso",
@@ -104,11 +108,18 @@
 
     "ASSIGNED_DOCK": "Cais atribuído (por nome)",
     "ASSIGNED_STORAGE_AREA": "Área de armazenamento atribuída (id de negócio)",
+    "STORAGE_AREA": "Área de armazenamento",
 
-    "QUALIFICATIONS": "Qualificações (separadas por vírgula)",
+    "QUALIFICATIONS": "Qualificações",
 
     "OPERATIONAL_WINDOW": "Janela operacional",
     "OPERATIONAL_WINDOW_HINT": "Introduza intervalos diários no formato HH:mm-HH:mm separados por ';' (ex.: 07:00-12:00;13:00-17:00)",
+
+    "OP_CAP_KIND_HINT": "Tipo de capacidade utilizada por este recurso.",
+    "OP_CAP_GENERIC_HINT": "Valor genérico de capacidade, sem unidade.",
+    "OP_CAP_CPH_HINT": "Número de contentores que o recurso consegue processar por hora.",
+    "OP_CAP_CPT_HINT": "Número de contentores que o recurso transporta por viagem.",
+    "OP_CAP_SPEED_HINT": "Velocidade média em quilómetros por hora.",
 
     "UPDATE_PHYSICAL_RESOURCE": "Atualizar Recurso"
   },
@@ -137,5 +148,21 @@
     "ALL_TYPES": "Todos os Tipos de Embarcação",
     "ALL_LOCATIONS": "Todas as Localizações",
     "LIST_TITLE": "Docas"
+  },
+
+  "STORAGE_AREAS": {
+    "LIST_TITLE": "Áreas de Armazenamento",
+    "PLACEHOLDER_STORAGE_ID": "Pesquisar por ID...",
+    "STORAGE_ID": "ID da Área",
+    "TYPE": "Tipo",
+    "OCCUPANCY": "Ocupação",
+    "CAPACITY": "Capacidade",
+    "LOCATION": "Localização",
+    "ROWS_BAYS_TIERS": "filas / baías / Níveis",
+    "DOCKS": "Docas",
+    "EDIT": "Editar Área",
+    "ALL_TYPES": "Tipos de Área de Armazenamento",
+    "ALL_LOCATIONS": "Localizações"
   }
+
 }

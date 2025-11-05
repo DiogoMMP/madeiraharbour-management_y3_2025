@@ -1,50 +1,66 @@
 <section class="physical-resources-list">
   <h1>{{ t.translate('PHYSICAL_RESOURCES.TITLE') }}</h1>
 
+  <!-- Filters bar (use global styles only) -->
+  <div class="filters">
+    <input type="text" placeholder="ID" [(ngModel)]="filterCode" (ngModelChange)="onCodeInput($event)" />
+    <input type="text" placeholder="Description" [(ngModel)]="filterDescription" (ngModelChange)="onDescriptionInput($event)" />
+    <select [(ngModel)]="filterType" (ngModelChange)="onTypeChange($event)">
+      <option value=""> {{ t.translate('COMMON.ALL') ?? 'All' }} </option>
+      <option *ngFor="let ty of typesOptions()" [value]="ty">{{ ty }}</option>
+    </select>
+    <select [(ngModel)]="filterStatus" (ngModelChange)="onStatusChange($event)">
+      <option value=""> {{ t.translate('COMMON.ALL') ?? 'All' }} </option>
+      <option value="Active">{{ t.translate('PHYSICAL_RESOURCES.ACTIVE') }}</option>
+      <option value="Inactive">{{ t.translate('COMMON.NO') }}</option>
+      <option value="UnderMaintenance">{{ 'UnderMaintenance' }}</option>
+    </select>
+    <button type="button" (click)="search()"> {{ t.translate('COMMON.SEARCH') }} </button>
+    <button type="button" (click)="clearFilters()"> {{ t.translate('COMMON.CLEAR') }} </button>
+  </div>
+
   <div *ngIf="loading()">{{ t.translate('COMMON.LOADING') }}</div>
   <div *ngIf="error()" class="error">{{ error() }}</div>
 
   <table *ngIf="!loading() && items().length > 0" class="list-table">
     <thead>
       <tr>
-        <th>{{ t.translate('PHYSICAL_RESOURCES.NAME') }}</th>
+        <th>{{ t.translate('PHYSICAL_RESOURCES.ID') || 'ID' }}</th>
+        <th>{{ t.translate('PHYSICAL_RESOURCES.DESCRIPTION') }}</th>
         <th>{{ t.translate('PHYSICAL_RESOURCES.TYPE') }}</th>
-        <th>{{ t.translate('PHYSICAL_RESOURCES.LOCATION') }}</th>
+        <th>{{ t.translate('PHYSICAL_RESOURCES.STORAGE_AREA') }}</th>
         <th>{{ t.translate('PHYSICAL_RESOURCES.ACTIVE') }}</th>
         <th></th>
       </tr>
     </thead>
     <tbody>
       <tr *ngFor="let it of items()">
-        <td>{{ it.Description ?? it.PhysicalResourceId }}</td>
+        <td>{{ it.PhysicalResourceId }}</td>
+        <td>{{ it.Description ?? '-' }}</td>
         <td>{{ it.PhysicalResourceType ?? '-' }}</td>
         <td>{{ it.AssignedStorageAreaId ?? it.AssignedDockName ?? '-' }}</td>
         <td>{{ isActive(it) ? (t.translate('COMMON.YES')) : (t.translate('COMMON.NO')) }}</td>
         <td>
           <div class="action-group">
             <button class="action-btn" [routerLink]="['/physical-resources/update', it.PhysicalResourceId]">
-              <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25z" fill="currentColor" />
-                <path d="M20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" fill="currentColor" />
-              </svg>
+              <svg class="icon" width="14" height="14" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25z" fill="currentColor" /><path d="M20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" fill="currentColor" /></svg>
               <span class="label">{{ t.translate('COMMON.EDIT') }}</span>
             </button>
 
             <button class="action-btn-deactivate" [routerLink]="['/physical-resources/deactivate', it.PhysicalResourceId]" [disabled]="!isActive(it)">
-              <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12z" fill="currentColor" />
-                <path d="M19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" fill="currentColor" />
-              </svg>
+              <svg class="icon" width="14" height="14" viewBox="0 0 24 24"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12z" fill="currentColor" /><path d="M19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" fill="currentColor" /></svg>
               <span class="label">{{ t.translate('COMMON.DEACTIVATE') }}</span>
             </button>
-
             <button class="action-btn-activate" *ngIf="!isActive(it)" (click)="activate(it.PhysicalResourceId)">
-              <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden>
-                <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 14h-2v-2H9v-2h2V9h2v3h2v2h-2z" fill="currentColor" />
-              </svg>
+              <svg class="icon" width="14" height="14" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 14h-2v-2H9v-2h2V9h2v3h2v2h-2z" fill="currentColor" /></svg>
               <span class="label">{{ t.translate('COMMON.ACTIVATE') }}</span>
             </button>
 
+            <!-- New: View details button -->
+            <button class="action-btn-view" (click)="openView(it)">
+              <svg class="icon" width="14" height="14" viewBox="0 0 24 24"><path d="M12 5c-7 0-11 6-11 7s4 7 11 7 11-6 11-7-4-7-11-7zm0 12a5 5 0 1 1 0-10 5 5 0 0 1 0 10z" fill="currentColor" /><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" fill="currentColor" /></svg>
+              <span class="label">{{ t.translate('COMMON.VIEW') }}</span>
+            </button>
           </div>
         </td>
       </tr>
@@ -55,10 +71,79 @@
 
   <div class="actions">
     <button routerLink="/physical-resources/register" class="add-btn">
-      <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M11 11V5h2v6h6v2h-6v6h-2v-6H5v-2h6z" fill="currentColor" />
-      </svg>
+      <svg class="icon" width="16" height="16" viewBox="0 0 24 24"><path d="M11 11V5h2v6h6v2h-6v6h-2v-6H5v-2h6z" fill="currentColor" /></svg>
       <span class="label">{{ t.translate('COMMON.ADD') }}</span>
     </button>
   </div>
+
+  <!-- inline popup overlay (no changes to component css) -->
+  <div *ngIf="selectedItem()" style="position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.45);">
+    <div role="dialog" aria-modal="true" style="background:white;color:#222;border-radius:8px;width:min(900px,95%);max-height:85vh;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,0.3);">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:1rem;border-bottom:1px solid #eee;">
+        <h2 style="margin:0;font-size:1.1rem">{{ selectedItem()?.Description ?? selectedItem()?.PhysicalResourceId }}</h2>
+        <button (click)="closeView()" style="background:transparent;border:none;font-size:1rem;cursor:pointer;padding:0.25rem 0.5rem">{{ t.translate('COMMON.CLOSE') }}</button>
+      </div>
+      <div style="padding:1rem;">
+        <table style="width:100%;border-collapse:collapse;text-align:left;">
+          <tbody>
+            <tr><th style="width:35%;padding:0.5rem;border-bottom:1px solid #eee">{{ t.translate('PHYSICAL_RESOURCES.TYPE') }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ selectedItem()?.PhysicalResourceType ?? '-' }}</td></tr>
+            <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ t.translate('PHYSICAL_RESOURCES.SETUP_MINUTES') }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ selectedItem()?.SetupMinutes ?? '-' }}</td></tr>
+            <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ t.translate('PHYSICAL_RESOURCES.ASSIGNED_DOCK') }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ selectedItem()?.AssignedDockName ?? '-' }}</td></tr>
+            <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ t.translate('PHYSICAL_RESOURCES.ASSIGNED_STORAGE_AREA') }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ selectedItem()?.AssignedStorageAreaId ?? '-' }}</td></tr>
+            <tr>
+              <th style="padding:0.5rem;border-bottom:1px solid #eee">{{ t.translate('PHYSICAL_RESOURCES.OPERATIONAL_CAPACITY') }}</th>
+              <td style="padding:0.5rem;border-bottom:1px solid #eee">
+                <div *ngIf="selectedItem()?.OperationalCapacity as opCap">
+                  <div *ngIf="opCap.capacityKind">{{ t.translate('PHYSICAL_RESOURCES.CAPACITY_KIND') }}: {{ opCap.capacityKind }}
+                    <div style="font-size:0.85em;color:#666;margin-top:0.25rem">{{ t.translate('PHYSICAL_RESOURCES.OP_CAP_KIND_HINT') }}</div>
+                  </div>
+                  <div *ngIf="opCap.genericValue">{{ t.translate('PHYSICAL_RESOURCES.GENERIC_VALUE') }}: {{ opCap.genericValue }}
+                    <div style="font-size:0.85em;color:#666;margin-top:0.25rem">{{ t.translate('PHYSICAL_RESOURCES.OP_CAP_GENERIC_HINT') }}</div>
+                  </div>
+                  <div *ngIf="opCap.containersPerHour">{{ t.translate('PHYSICAL_RESOURCES.CONTAINERS_PER_HOUR') }}: {{ opCap.containersPerHour }}
+                    <div style="font-size:0.85em;color:#666;margin-top:0.25rem">{{ t.translate('PHYSICAL_RESOURCES.OP_CAP_CPH_HINT') }}</div>
+                  </div>
+                  <div *ngIf="opCap.containersPerTrip">{{ t.translate('PHYSICAL_RESOURCES.CONTAINERS_PER_TRIP') }}: {{ opCap.containersPerTrip }}
+                    <div style="font-size:0.85em;color:#666;margin-top:0.25rem">{{ t.translate('PHYSICAL_RESOURCES.OP_CAP_CPT_HINT') }}</div>
+                  </div>
+                  <div *ngIf="opCap.averageSpeedKmph">{{ t.translate('PHYSICAL_RESOURCES.AVERAGE_SPEED') }}: {{ opCap.averageSpeedKmph }} km/h
+                    <div style="font-size:0.85em;color:#666;margin-top:0.25rem">{{ t.translate('PHYSICAL_RESOURCES.OP_CAP_SPEED_HINT') }}</div>
+                  </div>
+                </div>
+                <div *ngIf="!(selectedItem()?.OperationalCapacity)">-</div>
+              </td>
+            </tr>
+            <tr>
+              <th style="padding:0.5rem;border-bottom:1px solid #eee">{{ t.translate('PHYSICAL_RESOURCES.OPERATIONAL_WINDOW') }}</th>
+              <td style="padding:0.5rem;border-bottom:1px solid #eee">
+                <div *ngIf="selectedItem()?.OperationalWindow as opWindow">
+                  <div *ngFor="let d of ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']" style="display:flex;justify-content:space-between;padding:0.15rem 0;">
+                    <div style="font-weight:600">{{ t.translate('DAYS.' + d.toUpperCase()) }}</div>
+                    <div>{{ opWindow[d] ?? '-' }}</div>
+                  </div>
+                </div>
+                <div *ngIf="!(selectedItem()?.OperationalWindow)">-</div>
+              </td>
+            </tr>
+            <tr>
+              <th style="padding:0.5rem;border-bottom:1px solid #eee">{{ t.translate('PHYSICAL_RESOURCES.QUALIFICATIONS') }}</th>
+              <td style="padding:0.5rem;border-bottom:1px solid #eee">
+                <div *ngIf="selectedItem()?.Qualifications as quals">
+                  <ul *ngIf="quals.length > 0" style="margin:0;padding-left:1rem">
+                    <li *ngFor="let q of quals">{{ q }}</li>
+                  </ul>
+                  <div *ngIf="!(quals.length > 0)">-</div>
+                </div>
+                <div *ngIf="!(selectedItem()?.Qualifications)">-</div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="padding:0.75rem;display:flex;justify-content:flex-end;border-top:1px solid #eee">
+        <button (click)="closeView()" style="background:#607D8B;color:white;border:none;padding:0.5rem 0.75rem;border-radius:20px">{{ t.translate('COMMON.CLOSE') }}</button>
+      </div>
+    </div>
+  </div>
+
 </section>

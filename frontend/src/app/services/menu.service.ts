@@ -59,7 +59,6 @@ export class MenuService {
       children: [
         { id: 'storage-areas.list', labelKey: 'MENU.STORAGE_AREAS_LIST', route: '/storage-areas/list', roles: ['admin', 'user', "guest"] },
         { id: 'storage-areas.add', labelKey: 'MENU.ADD_STORAGE_AREA', route: '/storage-areas/register', roles: ['admin', 'user', "guest"] },
-        { id: 'storage-areas.update', labelKey: 'MENU.UPDATE_STORAGE_AREA', route: '/storage-areas/update', roles: ['admin', "guest"] }
       ]
     },
 

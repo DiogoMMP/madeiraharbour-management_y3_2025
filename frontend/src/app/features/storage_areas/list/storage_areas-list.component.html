@@ -1,59 +1,87 @@
-<section class="storage-areas-list">
+<div class="storage-areas-list">
+  <h1>{{ t.translate('STORAGE_AREAS.LIST_TITLE') }}</h1>
 
-  <div class="search-controls">
-    <label for="filterType">Filter:</label>
-    <select id="filterType" [(ngModel)]="filterType" [ngModelOptions]="{standalone:true}" name="filterType">
-      <option value="all">All</option>
-      <option value="storageId">Storage ID</option>
-      <option value="location">Location</option>
+  <div class="filters">
+    <!-- Storage ID input: push into storageId subject -->
+    <input
+      type="text"
+      [placeholder]="t.translate('STORAGE_AREAS.PLACEHOLDER_STORAGE_ID') || 'Storage ID'"
+      [(ngModel)]="storageIdFilter"
+      (ngModelChange)="onStorageIdInput($event)"
+      aria-label="Storage ID filter"
+    />
+
+    <!-- Type select -->
+    <select [(ngModel)]="typeFilter" (ngModelChange)="onTypeChange($event)">
+      <option value=""> {{ t.translate('STORAGE_AREAS.ALL_TYPES') }} </option>
+      <option *ngFor="let tp of uniqueTypes" [value]="tp">{{ tp }}</option>
     </select>
 
-    <input *ngIf="filterType !== 'all'" type="text" [(ngModel)]="filterValue" [ngModelOptions]="{standalone:true}" name="filterValue" placeholder="Enter search value" />
+    <!-- Location select -->
+    <select [(ngModel)]="locationFilter" (ngModelChange)="onLocationChange($event)">
+      <option value=""> {{ t.translate('STORAGE_AREAS.ALL_LOCATIONS') }} </option>
+      <option *ngFor="let loc of uniqueLocations" [value]="loc">{{ loc }}</option>
+    </select>
 
-    <button (click)="search()">Search</button>
-    <a routerLink="/storage-areas/register" class="btn">New</a>
+    <button type="button" (click)="clearFilters()"> {{ t.translate('COMMON.CLEAR') }} </button>
   </div>
 
-  <div *ngIf="loading()">Loading...</div>
-  <div *ngIf="error()" class="error">{{ error() }}</div>
+  <div *ngIf="loading"> {{ t.translate('COMMON.LOADING') }} </div>
+  <div *ngIf="error" class="error">{{ error }}</div>
 
-  <div *ngIf="!loading() && items().length > 0" class="table-container">
-    <table class="list">
-      <thead>
-        <tr>
-          <th>Storage ID</th>
-          <th>Type</th>
-          <th>Occupancy</th>
-          <th>Capacity</th>
-          <th>Location</th>
-          <th>Rows / Bays / Tiers</th>
-          <th class="col-docks">Docks</th>
-          <th class="col-actions"></th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let it of items()">
-          <td class="mono">{{ it.storageId }}</td>
-          <td><span class="type-pill">{{ it.storageType }}</span></td>
-          <td>{{ it.ocuppancy }}</td>
-          <td>{{ it.capacity }}</td>
-          <td>{{ it.location }}</td>
-          <td>{{ it.rows }} / {{ it.bays }} / {{ it.tiers }}</td>
-          <td class="col-docks">
-            <div class="dock-cell">
-              <ng-container *ngIf="it.distances && (it.distances | keyvalue).length>0; else noDocks">
-                <span class="dock-list">
-                  <span *ngFor="let d of it.distances | keyvalue; let last = last">{{d.key}}: {{d.value}} m<span *ngIf="!last">, </span></span>
-                </span>
-              </ng-container>
-              <ng-template #noDocks>—</ng-template>
-            </div>
-          </td>
-          <td class="col-actions" style="text-align:right"><a class="btn" [routerLink]="['/storage-areas/update']" [queryParams]="{storageId: it.storageId}">Edit</a></td>
-        </tr>
-      </tbody>
-    </table>
+  <table *ngIf="!loading && filteredStorageAreas.length > 0" class="table">
+    <thead>
+      <tr>
+        <th> {{ t.translate('STORAGE_AREAS.STORAGE_ID') }} </th>
+        <th> {{ t.translate('STORAGE_AREAS.TYPE') }} </th>
+        <th> {{ t.translate('STORAGE_AREAS.OCCUPANCY') }} </th>
+        <th> {{ t.translate('STORAGE_AREAS.CAPACITY') }} </th>
+        <th> {{ t.translate('STORAGE_AREAS.LOCATION') }} </th>
+        <th> {{ t.translate('STORAGE_AREAS.ROWS_BAYS_TIERS') }} </th>
+        <th> {{ t.translate('STORAGE_AREAS.DOCKS') }} </th>
+        <th> {{ t.translate('STORAGE_AREAS.EDIT') }} </th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let s of filteredStorageAreas">
+        <td class="mono"> {{ s.storageId }} </td>
+        <td> <span class="type-pill">{{ s.storageType }}</span> </td>
+        <td> {{ s.ocuppancy }} </td>
+        <td> {{ s.capacity }} </td>
+        <td> {{ s.location }} </td>
+        <td> {{ s.rows }} / {{ s.bays }} / {{ s.tiers }} </td>
+        <td>
+          <!-- Render distances as a clear inline list (dock-like behavior) -->
+          <ng-container *ngIf="s.distances && (s.distances | keyvalue).length > 0; else noDocks">
+            <span class="dock-list">
+              <span *ngFor="let d of s.distances | keyvalue; let last = last">
+                {{ d.key }} : {{ d.value }} m<span *ngIf="!last">, </span>
+              </span>
+            </span>
+          </ng-container>
+          <ng-template #noDocks>—</ng-template>
+        </td>
+        <td>
+          <button class="action-btn" [routerLink]="['/storage-areas/update']" [queryParams]="{ storageId: s.storageId }">
+            <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25z" fill="currentColor" />
+              <path d="M20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" fill="currentColor" />
+            </svg>
+            <span class="label">{{ t.translate('COMMON.EDIT') }}</span>
+          </button>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div *ngIf="!loading && filteredStorageAreas.length === 0"> {{ t.translate('ERRORS.MISSING_DATA') }} </div>
+
+  <div class="actions">
+    <button routerLink="/storage-areas/register" class="add-btn">
+      <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M11 11V5h2v6h6v2h-6v6h-2v-6H5v-2h6z" fill="currentColor" />
+      </svg>
+      <span class="label">{{ t.translate('COMMON.ADD') }}</span>
+    </button>
   </div>
-
-  <div *ngIf="!loading() && items().length === 0">No storage areas found.</div>
-</section>
+</div>

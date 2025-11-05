@@ -64,6 +64,8 @@ export class PhysicalResourcesRegisterComponent {
   submitting = signal(false);
   error = signal<string | null>(null);
   qualificationsOptions = signal<string[]>([]);
+  // resource types loaded from backend (e.g. FixedCrane, MobileCrane, Truck, Other)
+  resourceTypes = signal<string[]>([]);
 
   async submit(): Promise<void> {
     if (this.form.invalid) {
@@ -137,6 +139,17 @@ export class PhysicalResourcesRegisterComponent {
       const opts = (raw ?? []).map(r => r.qualificationName ?? r.QualificationName ?? '').filter((s: string) => !!s);
       this.qualificationsOptions.set(opts);
     } catch (e) { /* ignore */ }
+
+    // load physical resource types from backend if endpoint exists
+    try {
+      const api = '/api/PhysicalResource/types';
+      const raw = await firstValueFrom(this.http.get<any[]>(api));
+      const opts = (raw ?? []).map(r => (r.name ?? r.type ?? r) as string).filter((s: string) => !!s);
+      this.resourceTypes.set(opts);
+    } catch (e) {
+      // fallback to a reasonable default list if backend endpoint not available
+      this.resourceTypes.set(['FixedCrane', 'MobileCrane', 'Truck', 'Other']);
+    }
   }
 
   get selectedType(): string | null {
