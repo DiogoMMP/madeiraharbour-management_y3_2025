@@ -41,7 +41,10 @@
     "PHYSICAL_RESOURCES_LIST": "Lista de Recursos",
     "ADD_PHYSICAL_RESOURCE": "Adicionar Recurso",
     "UPDATE_PHYSICAL_RESOURCE": "Atualizar Recurso",
-    "DEACTIVATE_PHYSICAL_RESOURCE": "Desativar Recurso"
+    "DEACTIVATE_PHYSICAL_RESOURCE": "Desativar Recurso",
+
+    "3D_MODULES": "Módulos 3D",
+    "CUBE_MODULE": "Módulo Cube"
   },
 
   "HOME": {
