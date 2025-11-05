@@ -99,10 +99,10 @@
 
         <div class="row">
           <label>{{ t.translate('PHYSICAL_RESOURCES.QUALIFICATIONS') }}</label>
-          <div class="qualifications-checklist">
-            <label *ngFor="let q of qualificationsOptions()" class="checkbox-inline">
+          <div class="checkbox-list">
+            <label class="checkbox-item" *ngFor="let q of qualificationsOptions()">
               <input type="checkbox" [checked]="isQualificationSelected(q)" (change)="toggleQualification(q)" />
-              <span>{{ q }}</span>
+              <span class="checkbox-label">{{ q }}</span>
             </label>
             <div class="hint muted" *ngIf="(qualificationsOptions() || []).length === 0">{{ t.translate('PHYSICAL_RESOURCES.NO_QUALIFICATIONS') ?? 'No qualifications available' }}</div>
           </div>

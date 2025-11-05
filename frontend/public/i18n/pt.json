@@ -74,7 +74,9 @@
     "VIEW": "Ver",
     "CLOSE": "Fechar",
     "SEARCH": "Pesquisar",
-    "ALL": "Todos"
+    "ALL": "Todos",
+    "REQUIRED_FIELD": "Campo obrigatório",
+    "MUST_BE_POSITIVE": "Deve ser um número positivo"
   },
 
   "ERRORS": {
@@ -98,7 +100,7 @@
     "SELECT_TO_DEACTIVATE": "Selecione um recurso abaixo para desativar.",
      "DEACTIVATE_NOTE": "Ao desativar um recurso, ele ficará indisponível para operações futuras até que seja reativado.",
     "REGISTER_TITLE": "Adicionar Recurso",
-    "REGISTER_HINT": "Preencha os campos abaixo para adicionar um novo recurso físico. Campos com formato especial indicados nas dicas.",
+    "REGISTER_HINT": "Preencha os campos abaixo para adicionar um novo recurso físico.",
     "DEACTIVATE_TITLE": "Desativar Recurso",
     "CONFIRM_DEACTIVATE": "Tem a certeza que pretende desativar este recurso?",
     "DESCRIPTION": "Descrição",
@@ -155,9 +157,19 @@
     "EDIT_DOCK": "Editar Doca",
     "PLACEHOLDER_ID": "Pesquisar por ID...",
     "PLACEHOLDER_NAME": "Pesquisar por Nome...",
+    "PLACEHOLDER_LOCATION": "Pesquisar por Localização...",
     "ALL_TYPES": "Todos os Tipos de Embarcação",
-    "ALL_LOCATIONS": "Todas as Localizações",
-    "LIST_TITLE": "Docas"
+    "LIST_TITLE": "Docas",
+
+    "REGISTER_TITLE": "Adicionar Doca",
+    "REGISTER_HINT": "Preencha os campos abaixo para adicionar uma nova doca.",
+    "CREATED": "Doca criada",
+    "UPDATED": "Doca atualizada",
+    "FAILED_CREATE": "Falha ao criar a doca",
+    "FAILED_LOAD_VESSEL_TYPES": "Falha ao carregar os tipos de embarcação",
+    "NO_VESSEL_TYPES": "Nenhum tipo de embarcação disponível",
+    "FILL_REQUIRED": "Por favor preencha todos os campos obrigatórios.",
+    "DOCK_ID_FORMAT": "O ID da doca deve começar com 'D-' seguido de 5 números (ex.: D12345)."
   },
 
   "STORAGE_AREAS": {

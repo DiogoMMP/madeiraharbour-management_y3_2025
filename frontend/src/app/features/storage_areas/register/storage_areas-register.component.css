@@ -1,12 +1,4 @@
-:host { display:block; padding:16px; background:#11303a; color:#e6f6f5 }
-.card { background: rgba(255,255,255,0.03); border-radius:8px; padding:16px; box-shadow: 0 2px 8px rgba(0,0,0,0.12) }
-form { display:grid; grid-template-columns: 1fr 1fr; gap:12px }
-label { display:block; font-size:0.95rem }
-input[type="text"], input[type="number"], select { width:100%; padding:8px 10px; border-radius:6px; border:1px solid rgba(255,255,255,0.08); background:transparent; color:inherit }
-.actions { grid-column: 1 / -1; display:flex; gap:8px; justify-content:flex-end }
-.actions button { background:#2a9d8f; color:#fff; padding:8px 12px; border-radius:6px; border:none }
-.actions a { align-self:center; color: #fff; opacity:0.85 }
-.btn { padding:8px 12px; border-radius:6px; border:none; cursor:pointer }
-.btn-primary { background:#264653; color:#fff }
-.btn-danger { background:#e63946; color:#fff }
-@media (max-width:720px) { form { grid-template-columns:1fr } }
+/* Component-local styles intentionally left empty.
+   The list relies on global styles defined in src/styles.css (class .filters)
+   Do not modify this file without confirmation from the user. */
+

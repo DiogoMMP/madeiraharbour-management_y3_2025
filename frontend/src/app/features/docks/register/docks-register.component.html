@@ -1,0 +1,102 @@
+<section class="docks-register">
+  <div class="card">
+    <header class="card-header">
+      <div class="header-text">
+        <h1 class="title">{{ t.translate('DOCKS.REGISTER_TITLE') }}</h1>
+        <p class="subtitle">{{ t.translate('DOCKS.REGISTER_HINT') }}</p>
+      </div>
+    </header>
+
+    <div class="card-body">
+      <form [formGroup]="form" (ngSubmit)="submit()" class="grid-form" novalidate>
+        <div class="row">
+          <label>{{ t.translate('DOCKS.DOCK_ID') }}</label>
+          <input type="text" formControlName="dockId" placeholder="D12345" />
+          <div class="error" *ngIf="(form.get('dockId')?.invalid && (form.get('dockId')?.touched || formSubmitted))">
+            <small *ngIf="form.get('dockId')?.errors?.['required']">{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
+            <small *ngIf="form.get('dockId')?.errors?.['pattern']">{{ t.translate('DOCKS.DOCK_ID_FORMAT')}}</small>
+            <small *ngIf="form.get('dockId')?.errors?.['server']">{{ form.get('dockId')?.errors?.['server'] }}</small>
+          </div>
+        </div>
+
+        <div class="row">
+          <label>{{ t.translate('DOCKS.DOCK_NAME') }}</label>
+          <input type="text" formControlName="dockName" />
+          <div class="error" *ngIf="(form.get('dockName')?.invalid && (form.get('dockName')?.touched || formSubmitted))">
+            <small *ngIf="form.get('dockName')?.errors?.['required']">{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
+          </div>
+        </div>
+
+        <div class="row">
+          <label>{{ t.translate('DOCKS.LOCATION') }}</label>
+          <input type="text" formControlName="location" />
+          <div class="error" *ngIf="(form.get('location')?.invalid && (form.get('location')?.touched || formSubmitted))">
+            <small *ngIf="form.get('location')?.errors?.['required']">{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
+          </div>
+        </div>
+
+        <div class="row">
+          <label>{{ t.translate('DOCKS.LENGTH') }}</label>
+          <input type="number" formControlName="length" min="0" />
+          <div class="error" *ngIf="(form.get('length')?.invalid && (form.get('length')?.touched || formSubmitted))">
+            <small *ngIf="form.get('length')?.errors?.['required']">{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
+            <small *ngIf="form.get('length')?.errors?.['min']">{{ t.translate('COMMON.MUST_BE_POSITIVE') ?? 'Must be >= 0' }}</small>
+          </div>
+        </div>
+
+        <div class="row">
+          <label>{{ t.translate('DOCKS.DEPTH') }}</label>
+          <input type="number" formControlName="depth" min="0" />
+          <div class="error" *ngIf="(form.get('depth')?.invalid && (form.get('depth')?.touched || formSubmitted))">
+            <small *ngIf="form.get('depth')?.errors?.['required']">{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
+            <small *ngIf="form.get('depth')?.errors?.['min']">{{ t.translate('COMMON.MUST_BE_POSITIVE') ?? 'Must be >= 0' }}</small>
+          </div>
+        </div>
+
+        <div class="row">
+          <label>{{ t.translate('DOCKS.MAX_DRAFT') }}</label>
+          <input type="number" formControlName="maxDraft" min="0" />
+          <div class="error" *ngIf="(form.get('maxDraft')?.invalid && (form.get('maxDraft')?.touched || formSubmitted))">
+            <small *ngIf="form.get('maxDraft')?.errors?.['required']">{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
+            <small *ngIf="form.get('maxDraft')?.errors?.['min']">{{ t.translate('COMMON.MUST_BE_POSITIVE') ?? 'Must be >= 0' }}</small>
+          </div>
+        </div>
+
+        <div class="row">
+          <label>{{ t.translate('DOCKS.VESSEL_TYPES') }}</label>
+          <div class="vesseltypes-controls">
+            <div *ngIf="vesselTypesLoading">{{ t.translate('COMMON.LOADING')}}</div>
+            <div *ngIf="vesselTypesError" class="error">
+              {{ vesselTypesError }}
+              <button type="button" class="secondary-btn" (click)="refreshVesselTypes()">{{ t.translate('COMMON.REFRESH')}}</button>
+            </div>
+            <div *ngIf="!vesselTypesLoading && !vesselTypesError">
+              <div class="checkbox-list">
+                <label class="checkbox-item" *ngFor="let vt of vesselTypesOptions">
+                  <input type="checkbox" [checked]="isSelected(vt)" (change)="toggleVesselType(vt, $event)" />
+                  <span class="checkbox-label">{{ vt }}</span>
+                </label>
+              </div>
+              <div class="error" *ngIf="(form.get('vesselTypes')?.invalid && (form.get('vesselTypes')?.touched || formSubmitted))">
+                <small>{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="error" *ngIf="error()">{{ error() }}</div>
+
+        <div class="card-actions">
+          <button type="submit" class="primary-btn resource-save-btn" [disabled]="submitting()">
+            <svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 4h14v2H5V4zm3 6h8v8H8v-8z" fill="currentColor"/></svg>
+            <span>{{ t.translate('COMMON.SAVE') }}</span>
+          </button>
+          <button routerLink="/docks" class="secondary-btn resource-cancel-btn">
+            <svg class="icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>{{ t.translate('COMMON.CANCEL') }}</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>

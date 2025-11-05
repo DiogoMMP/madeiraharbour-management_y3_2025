@@ -99,6 +99,7 @@
 
     "DEACTIVATE_NOTE": "Al desactivar un recurso, estará no disponible para operaciones futuras hasta que sea reactivado.",
     "REGISTER_TITLE": "Agregar Recurso",
+    "REGISTER_HINT": "Complete los campos a continuación para agregar un nuevo recurso.",
     "DEACTIVATE_TITLE": "Desactivar Recurso",
     "CONFIRM_DEACTIVATE": "¿Está seguro de que desea desactivar este recurso?",
     "DESCRIPTION": "Descripción",
@@ -145,19 +146,30 @@
   },
 
   "DOCKS": {
-    "DOCK_ID": "ID de Doca",
-    "DOCK_NAME": "Nombre de la Doca",
+    "DOCK_ID": "ID de la Muelle",
+    "DOCK_NAME": "Nombre de la Muelle",
     "LOCATION": "Ubicación",
     "LENGTH": "Longitud (m)",
     "DEPTH": "Profundidad (m)",
     "MAX_DRAFT": "Calado máximo (m)",
     "VESSEL_TYPES": "Tipos de embarcación",
-    "EDIT_DOCK": "Editar Doca",
+    "EDIT_DOCK": "Editar Muelle",
     "PLACEHOLDER_ID": "Buscar por ID...",
     "PLACEHOLDER_NAME": "Buscar por Nombre...",
+    "PLACEHOLDER_LOCATION": "Buscar por Ubicación...",
     "ALL_TYPES": "Todos los Tipos de Embarcación",
     "ALL_LOCATIONS": "Todas las Ubicaciones",
-    "LIST_TITLE": "Docas"
+    "LIST_TITLE": "Muelles",
+
+    "REGISTER_TITLE": "Agregar Muelle",
+    "REGISTER_HINT": "Complete los campos a continuación para agregar un nuevo muelle.",
+    "CREATED": "Muelle creado",
+    "UPDATED": "Muelle actualizado",
+    "FAILED_CREATE": "Error al crear el muelle",
+    "FAILED_LOAD_VESSEL_TYPES": "Error al cargar los tipos de embarcación",
+    "NO_VESSEL_TYPES": "No hay tipos de embarcación disponibles",
+    "FILL_REQUIRED": "Por favor, complete todos los campos requeridos.",
+    "DOCK_ID_FORMAT": "El ID de la Muelle debe comenzar con 'D-' seguido de 5 dígitos (p. ej.: D12345)."
   },
 
   "STORAGE_AREAS": {

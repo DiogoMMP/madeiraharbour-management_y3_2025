@@ -95,7 +95,7 @@
 
     "DEACTIVATE_NOTE": "When deactivating a resource, it will be unavailable for future operations until reactivated.",
     "REGISTER_TITLE": "Add Resource",
-    "REGISTER_HINT": "Fill the fields below to add a new physical resource. See field placeholders for format examples.",
+    "REGISTER_HINT": "Fill the fields below to add a new physical resource.",
     "DEACTIVATE_TITLE": "Deactivate Resource",
     "CONFIRM_DEACTIVATE": "Are you sure you want to deactivate this resource?",
     "DESCRIPTION": "Description",
@@ -152,9 +152,20 @@
     "EDIT_DOCK": "Edit Dock",
     "PLACEHOLDER_ID": "Search by ID...",
     "PLACEHOLDER_NAME": "Search by Name...",
+    "PLACEHOLDER_LOCATION": "Search by Location...",
     "ALL_TYPES": "All Vessel Types",
     "ALL_LOCATIONS": "All Locations",
-    "LIST_TITLE": "Docks"
+    "LIST_TITLE": "Docks",
+
+    "REGISTER_TITLE": "Add Dock",
+    "REGISTER_HINT": "Fill the fields below to add a new dock.",
+    "CREATED": "Dock created",
+    "UPDATED": "Dock updated",
+    "FAILED_CREATE": "Failed to create dock",
+    "FAILED_LOAD_VESSEL_TYPES": "Failed to load vessel types",
+    "NO_VESSEL_TYPES": "No vessel types available",
+    "FILL_REQUIRED": "Please fill all required fields.",
+    "DOCK_ID_FORMAT": "Dock ID must start with 'D-' followed by 5 digits (e.g.: D12345)."
   },
 
   "STORAGE_AREAS": {
