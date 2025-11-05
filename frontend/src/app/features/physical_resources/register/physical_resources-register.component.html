@@ -12,6 +12,9 @@
         <div class="row">
           <label>{{ t.translate('PHYSICAL_RESOURCES.NAME') }}</label>
           <input type="text" formControlName="PhysicalResourceId" />
+          <div class="field-error" *ngIf="form.get('PhysicalResourceId')?.invalid && (form.get('PhysicalResourceId')?.touched || form.get('PhysicalResourceId')?.dirty)">
+            <small *ngIf="form.get('PhysicalResourceId')?.errors?.['required']">{{ t.translate('ERRORS.REQUIRED_FIELD') ?? 'This field is required' }}</small>
+          </div>
         </div>
 
         <div class="row">
@@ -31,6 +34,9 @@
         <div class="row">
           <label>{{ t.translate('PHYSICAL_RESOURCES.SETUP_MINUTES') }}</label>
           <input type="number" formControlName="SetupMinutes" />
+          <div class="field-error" *ngIf="form.get('SetupMinutes')?.invalid && (form.get('SetupMinutes')?.touched || form.get('SetupMinutes')?.dirty)">
+            <small *ngIf="form.get('SetupMinutes')?.errors?.['min']">{{ t.translate('ERRORS.INVALID_NUMBER') ?? 'Invalid number' }}</small>
+          </div>
         </div>
 
         <hr />
@@ -93,9 +99,13 @@
 
         <div class="row">
           <label>{{ t.translate('PHYSICAL_RESOURCES.QUALIFICATIONS') }}</label>
-          <select multiple formControlName="QualificationsSelected" class="multi-select">
-            <option *ngFor="let q of qualificationsOptions()" [value]="q">{{ q }}</option>
-          </select>
+          <div class="qualifications-checklist">
+            <label *ngFor="let q of qualificationsOptions()" class="checkbox-inline">
+              <input type="checkbox" [checked]="isQualificationSelected(q)" (change)="toggleQualification(q)" />
+              <span>{{ q }}</span>
+            </label>
+            <div class="hint muted" *ngIf="(qualificationsOptions() || []).length === 0">{{ t.translate('PHYSICAL_RESOURCES.NO_QUALIFICATIONS') ?? 'No qualifications available' }}</div>
+          </div>
         </div>
 
         <div class="error" *ngIf="error()">{{ error() }}</div>

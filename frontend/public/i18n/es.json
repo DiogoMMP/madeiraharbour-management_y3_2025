@@ -41,7 +41,11 @@
     "PHYSICAL_RESOURCES_LIST": "Lista de Recursos",
     "ADD_PHYSICAL_RESOURCE": "Agregar Recurso",
     "UPDATE_PHYSICAL_RESOURCE": "Actualizar Recurso",
-    "DEACTIVATE_PHYSICAL_RESOURCE": "Desactivar Recurso",
+
+    "CREATED": "Recurso físico creado",
+    "UPDATED": "Recurso físico actualizado",
+    "DEACTIVATED": "Recurso físico desactivado",
+    "ACTIVATED": "Recurso físico activado",
 
     "3D_MODULES": "Módulos 3D",
     "CUBE_MODULE": "Módulo Cube"
@@ -122,7 +126,12 @@
     "OP_CAP_CPT_HINT": "Número de contenedores que el recurso transporta por viaje.",
     "OP_CAP_SPEED_HINT": "Velocidad media en kilómetros por hora.",
 
-    "UPDATE_PHYSICAL_RESOURCE": "Actualizar Recurso"
+    "UPDATE_PHYSICAL_RESOURCE": "Actualizar Recurso",
+
+    "CREATED": "Recurso físico creado",
+    "UPDATED": "Recurso físico actualizado",
+    "DEACTIVATED": "Recurso físico desactivado",
+    "ACTIVATED": "Recurso físico activado"
   },
 
   "DAYS": {

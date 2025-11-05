@@ -8,6 +8,7 @@ import { PhysicalResourceDTO, PhysicalResourceUpdateDTO } from '../data/physical
 import { TranslationService } from '../../../services/translation.service';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
+import { NotificationService } from '../../../services/notification.service';
 
 @Component({
   selector: 'app-physical-resources-update',
@@ -64,6 +65,7 @@ export class PhysicalResourcesUpdateComponent {
   });
 
   private http = inject(HttpClient);
+  private notifier = inject(NotificationService);
 
   constructor() {
     void this.init();
@@ -74,6 +76,25 @@ export class PhysicalResourcesUpdateComponent {
 
   get selectedType(): string | null {
     return this.form.get('PhysicalResourceType')?.value ?? null;
+  }
+
+  // Helper to check if a qualification is selected
+  isQualificationSelected(name: string): boolean {
+    const arr = this.form.get('QualificationsSelected')?.value as string[] | null;
+    return Array.isArray(arr) && arr.indexOf(name) !== -1;
+  }
+
+  // Toggle qualification selection
+  toggleQualification(name: string): void {
+    const ctrl = this.form.get('QualificationsSelected');
+    if (!ctrl) return;
+    const arr = Array.isArray(ctrl.value) ? [...ctrl.value] : [];
+    const idx = arr.indexOf(name);
+    if (idx === -1) arr.push(name);
+    else arr.splice(idx, 1);
+    ctrl.setValue(arr);
+    ctrl.markAsDirty();
+    ctrl.updateValueAndValidity();
   }
 
   private onTypeChange(v: string | null): void {
@@ -218,6 +239,7 @@ export class PhysicalResourcesUpdateComponent {
      if (!id) return;
      if (this.form.invalid) {
        this.error.set(this.t.translate('ERRORS.FILL_REQUIRED') ?? 'Please fill required fields');
+       this.notifier.error(this.error() || 'Please fix validation errors');
        return;
      }
      this.loading.set(true);
@@ -261,9 +283,11 @@ export class PhysicalResourcesUpdateComponent {
       if (Array.isArray(values.QualificationsSelected) && values.QualificationsSelected.length > 0) payload.Qualifications = values.QualificationsSelected;
 
       await this.svc.update(id, payload);
+       this.notifier.success(this.t.translate('PHYSICAL_RESOURCES.UPDATED') ?? 'Physical resource updated');
        await this.router.navigate(['/physical-resources']);
      } catch (err: any) {
        this.error.set(this.t.translate('ERRORS.FAILED_CREATE') ?? 'Failed to update resource');
+       this.notifier.error(this.error() || 'Failed to update resource');
      } finally {
        this.loading.set(false);
      }

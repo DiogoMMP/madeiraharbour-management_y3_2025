@@ -123,7 +123,12 @@
     "OP_CAP_CPT_HINT": "Number of containers the resource can carry per trip.",
     "OP_CAP_SPEED_HINT": "Average speed in kilometres per hour.",
 
-    "UPDATE_PHYSICAL_RESOURCE": "Update Resource"
+    "UPDATE_PHYSICAL_RESOURCE": "Update Resource",
+
+    "CREATED": "Physical resource created",
+    "UPDATED": "Physical resource updated",
+    "DEACTIVATED": "Physical resource deactivated",
+    "ACTIVATED": "Physical resource activated"
   },
 
   "DAYS": {

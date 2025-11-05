@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { PhysicalResourcesService } from '../data/physical_resources.service';
 import { PhysicalResourceDTO } from '../data/physical_resources.model';
 import { TranslationService } from '../../../services/translation.service';
+import { NotificationService } from '../../../services/notification.service';
 
 @Component({
   selector: 'app-physical-resources-list',
@@ -17,6 +18,7 @@ import { TranslationService } from '../../../services/translation.service';
 export class PhysicalResourcesListComponent {
   private svc = inject(PhysicalResourcesService);
   t = inject(TranslationService);
+  private notifier = inject(NotificationService);
 
   items = signal<PhysicalResourceDTO[]>([]);
   loading = signal(false);
@@ -44,7 +46,9 @@ export class PhysicalResourcesListComponent {
       this.items.set(res);
       this.error.set(null);
     } catch (err) {
-      this.error.set(this.t.translate('ERRORS.FAILED_LOAD') ?? 'Failed to load physical resources');
+      const msg = this.t.translate('ERRORS.FAILED_LOAD') ?? 'Failed to load physical resources';
+      this.error.set(msg);
+      this.notifier.error(msg);
     } finally {
       this.loading.set(false);
     }
@@ -71,7 +75,9 @@ export class PhysicalResourcesListComponent {
       this.items.set(res);
       this.error.set(null);
     } catch (err) {
-      this.error.set(this.t.translate('ERRORS.FAILED_LOAD') ?? 'Failed to load physical resources');
+      const msg = this.t.translate('ERRORS.FAILED_LOAD') ?? 'Failed to load physical resources';
+      this.error.set(msg);
+      this.notifier.error(msg);
     } finally {
       this.loading.set(false);
     }
@@ -98,9 +104,12 @@ export class PhysicalResourcesListComponent {
   async deactivate(id: string): Promise<void> {
     try {
       await this.svc.deactivate(id);
+      this.notifier.success(this.t.translate('PHYSICAL_RESOURCES.DEACTIVATED') ?? 'Physical resource deactivated');
       await this.load();
     } catch (err) {
-      this.error.set(this.t.translate('ERRORS.FAILED_DEACTIVATE') ?? 'Failed to deactivate');
+      const msg = this.t.translate('ERRORS.FAILED_DEACTIVATE') ?? 'Failed to deactivate';
+      this.error.set(msg);
+      this.notifier.error(msg);
     }
   }
 
@@ -108,9 +117,12 @@ export class PhysicalResourcesListComponent {
   async activate(id: string): Promise<void> {
     try {
       await this.svc.activate(id);
+      this.notifier.success(this.t.translate('PHYSICAL_RESOURCES.ACTIVATED') ?? 'Physical resource activated');
       await this.load();
     } catch (err) {
-      this.error.set(this.t.translate('ERRORS.FAILED_ACTIVATE') ?? 'Failed to activate');
+      const msg = this.t.translate('ERRORS.FAILED_ACTIVATE') ?? 'Failed to activate';
+      this.error.set(msg);
+      this.notifier.error(msg);
     }
   }
 
@@ -122,7 +134,11 @@ export class PhysicalResourcesListComponent {
       this.selectedItem.set(full);
     } catch (err) {
       if (typeof idOrItem !== 'string') this.selectedItem.set(idOrItem as PhysicalResourceDTO);
-      else this.error.set(this.t.translate('ERRORS.FAILED_LOAD') ?? 'Failed to load resource');
+      else {
+        const msg = this.t.translate('ERRORS.FAILED_LOAD') ?? 'Failed to load resource';
+        this.error.set(msg);
+        this.notifier.error(msg);
+      }
     }
   }
 
