@@ -3,7 +3,7 @@
     <header class="card-header">
       <div class="header-text">
         <h1 class="title">{{ t.translate('PHYSICAL_RESOURCES.REGISTER_TITLE') }}</h1>
-        <p class="subtitle">{{ t.translate('PHYSICAL_RESOURCES.REGISTER_HINT') ?? '' }}</p>
+        <p class="subtitle">{{ t.translate('PHYSICAL_RESOURCES.REGISTER_HINT') }}</p>
       </div>
     </header>
 
@@ -21,7 +21,11 @@
 
         <div class="row">
           <label>{{ t.translate('PHYSICAL_RESOURCES.TYPE') }}</label>
-          <input type="text" formControlName="PhysicalResourceType" />
+          <!-- Use select populated from backend types -->
+          <select formControlName="PhysicalResourceType">
+            <option value="">--</option>
+            <option *ngFor="let rt of resourceTypes()" [value]="rt">{{ rt }}</option>
+          </select>
         </div>
 
         <div class="row">
@@ -34,21 +38,31 @@
         <div class="table-grid">
           <div class="cell">
             <label>{{ t.translate('PHYSICAL_RESOURCES.CAPACITY_KIND') }}</label>
-            <input type="text" formControlName="OperationalCapacity_CapacityKind" placeholder="Generic | Crane | Truck" />
+            <select formControlName="OperationalCapacity_CapacityKind" [disabled]="true">
+              <option value="">--</option>
+              <option *ngIf="selectedType === 'Other'" value="Generic">{{ 'Generic' }}</option>
+              <option *ngIf="selectedType !== 'Other'" hidden value="Generic">{{ 'Generic' }}</option>
+              <option value="Crane">{{ 'Crane' }}</option>
+              <option value="Truck">{{ 'Truck' }}</option>
+            </select>
           </div>
-          <div class="cell">
+
+          <div class="cell" *ngIf="selectedType === 'Other'">
             <label>{{ t.translate('PHYSICAL_RESOURCES.GENERIC_VALUE') }}</label>
             <input type="number" formControlName="OperationalCapacity_GenericValue" />
           </div>
-          <div class="cell">
+
+          <div class="cell" *ngIf="selectedType === 'FixedCrane' || selectedType === 'MobileCrane'">
             <label>{{ t.translate('PHYSICAL_RESOURCES.CONTAINERS_PER_HOUR') }}</label>
             <input type="number" formControlName="OperationalCapacity_ContainersPerHour" />
           </div>
-          <div class="cell">
+
+          <div class="cell" *ngIf="selectedType === 'Truck'">
             <label>{{ t.translate('PHYSICAL_RESOURCES.CONTAINERS_PER_TRIP') }}</label>
             <input type="number" formControlName="OperationalCapacity_ContainersPerTrip" />
           </div>
-          <div class="cell">
+
+          <div class="cell" *ngIf="selectedType === 'MobileCrane' || selectedType === 'Truck'">
             <label>{{ t.translate('PHYSICAL_RESOURCES.AVERAGE_SPEED') }}</label>
             <input type="number" formControlName="OperationalCapacity_AverageSpeedKmph" />
           </div>
@@ -79,7 +93,9 @@
 
         <div class="row">
           <label>{{ t.translate('PHYSICAL_RESOURCES.QUALIFICATIONS') }}</label>
-          <input type="text" formControlName="QualificationsCsv" placeholder="ex: OperadorGuindaste, CartaEmpilhador" />
+          <select multiple formControlName="QualificationsSelected" class="multi-select">
+            <option *ngFor="let q of qualificationsOptions()" [value]="q">{{ q }}</option>
+          </select>
         </div>
 
         <div class="error" *ngIf="error()">{{ error() }}</div>
@@ -89,10 +105,10 @@
             <svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 4h14v2H5V4zm3 6h8v8H8v-8z" fill="currentColor"/></svg>
             <span>{{ t.translate('COMMON.SAVE') }}</span>
           </button>
-          <a routerLink="/physical-resources" class="secondary-btn resource-cancel-btn">
+          <button routerLink="/physical-resources" class="secondary-btn resource-cancel-btn">
             <svg class="icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <span>{{ t.translate('COMMON.CANCEL') }}</span>
-          </a>
+          </button>
         </div>
       </form>
     </div>

@@ -37,6 +37,28 @@ export class PhysicalResourcesService {
     return (raw ?? []).map(r => this.mapServerToClient(r));
   }
 
+  // Search endpoint: GET /api/PhysicalResource/search?code=..&description=..&type=..&status=..
+  async search(filters: { code?: string | null; description?: string | null; type?: string | null; status?: string | null }): Promise<PhysicalResourceDTO[]> {
+    const params: any = {};
+    if (filters.code) params.code = filters.code;
+    if (filters.description) params.description = filters.description;
+    if (filters.type) params.type = filters.type;
+    if (filters.status) params.status = filters.status;
+    const raw = await firstValueFrom(this.http.get<any[]>(`${this.base}/search`, { params }));
+    return (raw ?? []).map(r => this.mapServerToClient(r));
+  }
+
+  // Get supported resource types from backend: GET /api/PhysicalResource/types
+  async getTypes(): Promise<string[]> {
+    try {
+      const raw = await firstValueFrom(this.http.get<any[]>(`${this.base}/types`));
+      return (raw ?? []).map(r => (r.name ?? r.type ?? r) as string).filter((s: string) => !!s);
+    } catch (e) {
+      // fallback list
+      return ['FixedCrane', 'MobileCrane', 'Truck', 'Other'];
+    }
+  }
+
   async get(id: string): Promise<PhysicalResourceDTO> {
     const raw = await firstValueFrom(this.http.get<any>(`${this.base}/${encodeURIComponent(id)}`));
     return this.mapServerToClient(raw);

@@ -66,7 +66,11 @@
     "CONFIRM": "Confirm",
     "EDIT": "Edit",
     "ACTIVATE": "Activate",
-    "CLEAR": "Clear"
+    "CLEAR": "Clear",
+    "VIEW": "View",
+    "CLOSE": "Close",
+    "SEARCH": "Search",
+    "ALL": "All"
   },
 
   "ERRORS": {
@@ -81,6 +85,7 @@
 
   "PHYSICAL_RESOURCES": {
     "TITLE": "Resources",
+    "ID": "ID",
     "NAME": "Name",
     "TYPE": "Type",
     "LOCATION": "Location",
@@ -105,11 +110,18 @@
 
     "ASSIGNED_DOCK": "Assigned dock (by name)",
     "ASSIGNED_STORAGE_AREA": "Assigned storage area (business id)",
+    "STORAGE_AREA": "Storage area",
 
-    "QUALIFICATIONS": "Qualifications (comma separated)",
+    "QUALIFICATIONS": "Qualifications",
 
     "OPERATIONAL_WINDOW": "Operational window",
     "OPERATIONAL_WINDOW_HINT": "Enter daily intervals in HH:mm-HH:mm format separated by ';' (e.g.: 07:00-12:00;13:00-17:00)",
+
+    "OP_CAP_KIND_HINT": "Type of capacity used for this resource.",
+    "OP_CAP_GENERIC_HINT": "Generic unitless capacity value.",
+    "OP_CAP_CPH_HINT": "Number of containers the resource can handle per hour.",
+    "OP_CAP_CPT_HINT": "Number of containers the resource can carry per trip.",
+    "OP_CAP_SPEED_HINT": "Average speed in kilometres per hour.",
 
     "UPDATE_PHYSICAL_RESOURCE": "Update Resource"
   },
@@ -140,4 +152,3 @@
     "LIST_TITLE": "Docks"
   }
 }
-

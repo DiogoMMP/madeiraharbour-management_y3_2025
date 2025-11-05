@@ -66,7 +66,11 @@
     "CONFIRM": "Confirmar",
     "EDIT": "Editar",
     "ACTIVATE": "Activar",
-    "CLEAR": "Limpiar"
+    "CLEAR": "Limpiar",
+    "VIEW": "Ver",
+    "CLOSE": "Cerrar",
+    "SEARCH": "Buscar",
+    "ALL": "Todos"
   },
 
   "ERRORS": {
@@ -81,6 +85,7 @@
 
   "PHYSICAL_RESOURCES": {
     "TITLE": "Recursos",
+    "ID": "ID",
     "NAME": "Nombre",
     "TYPE": "Tipo",
     "LOCATION": "Ubicación",
@@ -104,11 +109,18 @@
 
     "ASSIGNED_DOCK": "Muelle asignado (por nombre)",
     "ASSIGNED_STORAGE_AREA": "Área de almacenamiento asignada (id de negocio)",
+    "STORAGE_AREA": "Área de almacenamiento",
 
-    "QUALIFICATIONS": "Calificaciones (separadas por coma)",
+    "QUALIFICATIONS": "Calificaciones",
 
     "OPERATIONAL_WINDOW": "Ventana operativa",
     "OPERATIONAL_WINDOW_HINT": "Introduzca intervalos diarios en formato HH:mm-HH:mm separados por ';' (ej.: 07:00-12:00;13:00-17:00)",
+
+    "OP_CAP_KIND_HINT": "Tipo de capacidad utilizada por este recurso.",
+    "OP_CAP_GENERIC_HINT": "Valor genérico de capacidad, sin unidad.",
+    "OP_CAP_CPH_HINT": "Número de contenedores que el recurso puede procesar por hora.",
+    "OP_CAP_CPT_HINT": "Número de contenedores que el recurso transporta por viaje.",
+    "OP_CAP_SPEED_HINT": "Velocidad media en kilómetros por hora.",
 
     "UPDATE_PHYSICAL_RESOURCE": "Actualizar Recurso"
   },
@@ -139,4 +151,3 @@
     "LIST_TITLE": "Docas"
   }
 }
-
