@@ -33,10 +33,10 @@ public class VesselDto
     /// Identifier of the dock where the vessel is located.
     /// </summary>
     public string DockId { get; set; }  = null!;
-    
+
     public string ShippingAgentId { get; set; } = null!;
 
-    
+
     // Parameterless constructor for model binding
     public VesselDto() { }
     /// <summary>
