@@ -1,86 +1,224 @@
-import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
+import {Component, inject, OnInit, OnDestroy} from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import {Router, RouterModule, Routes} from '@angular/router';
+import {
+  FormBuilder,
+  FormGroup,
+  FormsModule,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators
+} from '@angular/forms';
+import {Router, RouterModule} from '@angular/router';
 import { StorageAreasService } from '../data/storage_areas.service';
 import { StorageAreaCreateDto } from '../data/storage_areas.model';
-import {AuthComponent} from '../../auth/auth.component';
+import {TranslationService} from '../../../services/translation.service';
+import {NotificationService} from '../../../services/notification.service';
+import { combineLatest, Subscription } from 'rxjs';
+import { startWith } from 'rxjs/operators';
 
 @Component({
   selector: 'app-storage-areas-register',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule],
+  imports: [CommonModule, RouterModule, FormsModule, ReactiveFormsModule],
   templateUrl: 'storage_areas-register.component.html',
-  styleUrls: ['storage_areas-register.component.css'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'page-storage-areas-register' }
 })
-export class StorageAreasRegisterComponent {
+export class StorageAreasRegisterComponent implements OnInit, OnDestroy {
+  form!: FormGroup;
+
+  private _submitting = false;
+  errorMessage: string | null = null;
+  formSubmitted = false;
+
+  // services
+  public t = inject(TranslationService);
   private service = inject(StorageAreasService);
   private router = inject(Router);
+  private fb = inject(FormBuilder);
+  private notification = inject(NotificationService);
 
-  // form fields
-  storageId = '';
-  ocuppancy = 0;
-  storageType: 'Yard' | 'Warehouse' = 'Yard';
-  // capacity will be computed from rows*bays*tiers and shown read-only
-  capacity = 0;
-  location = '';
-  rows = 0;
-  bays = 0;
-  tiers = 0;
+  public uniqueTypes: string[] = [];
+  private subs = new Subscription();
 
-  // allow typing/selecting a dock name for the register form
-  // (dock selection currently not used)
+  constructor() {}
 
-  error = this.service.error;
+  async ngOnInit() {
+    // build the form matching StorageAreaCreateDto
+    this.form = this.fb.group({
+      storageId: ['', [Validators.required]],
+      storageType: ['', [Validators.required]],
+      capacity: [0, [Validators.min(0)]],
+      location: ['', [Validators.required]],
+      rows: [0, [Validators.required, Validators.min(0)]],
+      bays: [0, [Validators.required, Validators.min(0)]],
+      tiers: [0, [Validators.required, Validators.min(0)]]
+    });
 
-  // computed convenience getter
-  private computeCapacity(): number {
-    const cap = Number(this.rows) * Number(this.bays) * Number(this.tiers);
-    return Number.isFinite(cap) ? cap : 0;
+    // Disable capacity so it's not editable; we'll set its value programmatically
+    const capacityCtrl = this.form.get('capacity');
+    capacityCtrl?.disable({ emitEvent: false });
+
+    // helper to compute capacity from rows*bays*tiers
+    const computeAndSetCapacity = (r?: any, b?: any, t?: any) => {
+      const rowsVal = Number(r ?? this.form.get('rows')?.value) || 0;
+      const baysVal = Number(b ?? this.form.get('bays')?.value) || 0;
+      const tiersVal = Number(t ?? this.form.get('tiers')?.value) || 0;
+      const cap = rowsVal * baysVal * tiersVal;
+      capacityCtrl?.setValue(cap, { emitEvent: false });
+    };
+
+    // initial compute
+    computeAndSetCapacity();
+
+    // subscribe to rows/bays/tiers changes and recompute capacity
+    const rows$ = this.form.get('rows')!.valueChanges.pipe(startWith(this.form.get('rows')!.value));
+    const bays$ = this.form.get('bays')!.valueChanges.pipe(startWith(this.form.get('bays')!.value));
+    const tiers$ = this.form.get('tiers')!.valueChanges.pipe(startWith(this.form.get('tiers')!.value));
+
+    this.subs.add(
+      combineLatest([rows$, bays$, tiers$]).subscribe(([r, b, t]) => {
+        computeAndSetCapacity(r, b, t);
+      })
+    );
+
+    // load existing storage areas to populate unique types for the select
+    try {
+      const all = await this.service.getAll();
+      this.uniqueTypes = Array.from(new Set((all || []).map(s => s.storageType).filter(x => !!x))).sort();
+    } catch (err) {
+      console.warn('Failed to load storage area types', err);
+      this.uniqueTypes = [];
+    }
   }
 
-  // call whenever rows/bays/tiers change to keep capacity up to date
-  private refreshCapacity() {
-    this.capacity = this.computeCapacity();
+  submitting() {
+    return this._submitting;
   }
 
-  // validation: storageId required, capacity > 0
-  canSubmit(): boolean {
-    return !!this.storageId && this.computeCapacity() > 0;
+  error() {
+    return this.errorMessage;
   }
 
-  // update helpers bound to input events to keep reactive behavior without using ngModel on all fields
-  onRowsChange(v: string) { this.rows = +v; this.refreshCapacity(); }
-  onBaysChange(v: string) { this.bays = +v; this.refreshCapacity(); }
-  onTiersChange(v: string) { this.tiers = +v; this.refreshCapacity(); }
+  async submit() {
+    this.formSubmitted = true;
+    this.form.markAllAsTouched();
+    this.clearServerErrors();
 
-  async onSubmit(event?: Event) {
-    event?.preventDefault();
-    if (!this.canSubmit()) {
-      this.error.set('Please fill required fields and ensure capacity > 0');
+    if (this.form.invalid) {
+      this.errorMessage = this.t.translate('ERRORS.FILL_REQUIRED');
+      this.notification.error(this.errorMessage);
       return;
     }
 
-    // ensure capacity is consistent
-    this.capacity = this.computeCapacity();
+    this._submitting = true;
+    this.errorMessage = null;
 
-    const dto: StorageAreaCreateDto = {
-      storageId: this.storageId,
-      ocuppancy: this.ocuppancy,
-      storageType: this.storageType,
-      capacity: this.capacity,
-      location: this.location,
-      rows: this.rows,
-      bays: this.bays,
-      tiers: this.tiers
+    const raw = this.form.value;
+    // compute capacity from the current form controls (capacity control is disabled so excluded from raw)
+    const rowsVal = Number(this.form.get('rows')?.value) || 0;
+    const baysVal = Number(this.form.get('bays')?.value) || 0;
+    const tiersVal = Number(this.form.get('tiers')?.value) || 0;
+    const computedCapacity = rowsVal * baysVal * tiersVal;
+
+    const payload: StorageAreaCreateDto = {
+      storageId: (raw.storageId || '').toString(),
+      storageType: (raw.storageType || '').toString(),
+      ocuppancy: 0,
+      capacity: computedCapacity,
+      location: (raw.location || '').toString(),
+      rows: rowsVal,
+      bays: baysVal,
+      tiers: tiersVal,
     };
 
-    const created = await this.service.create(dto);
-    if (created) {
-      // navigate back to list
-      await this.router.navigate(['storage-areas']);
+    try {
+      const res = await this.service.create(payload);
+      this._submitting = false;
+      if (res) {
+        this.notification.success(this.t.translate('STORAGE_AREAS.CREATED') || this.t.translate('COMMON.SAVE'));
+        await this.router.navigate(['/storage-areas/list']);
+        return;
+      }
+
+      // service returned null -> read error from service or set generic
+      const svcErr = (this.service as any).error?.() ?? null;
+      this.errorMessage = svcErr || this.t.translate('ERRORS.FAILED_CREATE');
+      this.notification.error(this.errorMessage ?? this.t.translate('ERRORS.FAILED_CREATE'));
+    } catch (err: any) {
+      console.error('create storage area failed', err);
+      this._submitting = false;
+      // attempt to parse server error
+      this.handleServerError(err);
     }
+  }
+
+  private clearServerErrors() {
+    Object.keys(this.form.controls).forEach(k => {
+      const ctrl = this.form.get(k);
+      if (!ctrl) return;
+      const errs = { ...(ctrl.errors || {}) } as ValidationErrors | null;
+      if (errs && errs['server']) {
+        delete errs['server'];
+        const remaining = Object.keys(errs).length ? errs : null;
+        ctrl.setErrors(remaining);
+      }
+    });
+  }
+
+  private mapServerFieldToControl(field: string) {
+    if (!field) return null;
+    const f = field.toString().toLowerCase();
+    if (f.includes('storageid') || f.includes('id')) return 'storageId';
+    if (f.includes('storagetype') || f.includes('type')) return 'storageType';
+    if (f.includes('occu') || f.includes('occup')) return 'ocuppancy';
+    if (f.includes('capacity')) return 'capacity';
+    if (f.includes('location')) return 'location';
+    if (f.includes('rows')) return 'rows';
+    if (f.includes('bays')) return 'bays';
+    if (f.includes('tiers') || f.includes('levels')) return 'tiers';
+    return null;
+  }
+
+  private handleServerError(err: any) {
+    const messages: string[] = [];
+    if (err && err.error) {
+      const body = err.error;
+      if (typeof body === 'string') {
+        messages.push(body);
+      } else if (Array.isArray(body)) {
+        messages.push(...body.map(String));
+      } else {
+        if (body.errors && typeof body.errors === 'object') {
+          for (const [field, val] of Object.entries(body.errors)) {
+            const msg = Array.isArray(val) ? val.join(' ') : String(val);
+            messages.push(`${field}: ${msg}`);
+            const controlName = this.mapServerFieldToControl(field);
+            if (controlName) {
+              const ctrl = this.form.get(controlName);
+              if (ctrl) {
+                const prev = ctrl.errors || {};
+                ctrl.setErrors({ ...prev, server: msg });
+                ctrl.markAsTouched();
+              }
+            }
+          }
+        }
+        if (body.detail) messages.push(body.detail);
+        if (body.title) messages.push(body.title);
+        if (body.Message) messages.push(body.Message);
+      }
+    } else if (err?.message) {
+      messages.push(err.message);
+    } else {
+      messages.push(this.t.translate('ERRORS.FAILED_CREATE'));
+    }
+
+    const final = messages.filter(Boolean).join(' - ');
+    this.errorMessage = final || this.t.translate('ERRORS.FAILED_CREATE');
+    // ensure notification gets a string
+    this.notification.error(this.errorMessage ?? this.t.translate('ERRORS.FAILED_CREATE'));
+  }
+
+  ngOnDestroy(): void {
+    try { this.subs.unsubscribe(); } catch {}
   }
 }

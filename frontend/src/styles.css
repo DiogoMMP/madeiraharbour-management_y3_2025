@@ -445,6 +445,70 @@ form button:hover {
   margin-top: 1em;
 }
 
+/* Rows/Bays/Tiers compact 3x2 layout */
+.rbt-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.rbt-grid .rbt-label-row,
+.rbt-grid .rbt-select-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.rbt-grid .rbt-col {
+  flex: 1 1 0;
+  min-width: 60px; /* avoid overly small selects on narrow screens */
+}
+.rbt-grid .rbt-label-row .rbt-col {
+  color: #ffffff;
+  font-weight: 600;
+  text-align: left;
+  font-size: 14px;
+}
+.rbt-grid .rbt-select-row select {
+  width: 100%;
+  padding: 0.45em 0.6em;
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+/* Three-column labeled inputs for rows/bays/tiers */
+.rbt-three-cols {
+  display: flex;
+  gap: 0.75rem;
+}
+.rbt-three-cols .rbt-col {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.rbt-three-cols .rbt-col input[type="number"] {
+  width: 100%;
+}
+.rbt-sub-label {
+  font-weight: 600;
+  color: #ffffff;
+  font-size: 0.95rem;
+  margin-bottom: 0.15rem;
+}
+
+/* Make the 3 columns fit nicely on small screens by wrapping into rows if needed */
+@media (max-width: 520px) {
+  .rbt-grid .rbt-label-row,
+  .rbt-grid .rbt-select-row {
+    flex-wrap: wrap;
+  }
+  .rbt-grid .rbt-col {
+    flex: 1 1 32%;
+  }
+  .rbt-three-cols {
+    flex-direction: column;
+  }
+}
+
 /* Form invalid UI helpers: make invalid controls and labels red when touched */
 /* Inputs, textareas and selects that are invalid and touched */
 input.ng-invalid.ng-touched,
