@@ -13,21 +13,21 @@
     </label>
     <label>
       Type:
-      <select [(ngModel)]="vesselTypeFilter" (change)="onVesselTypeChange($event.target.value)">
+      <select [(ngModel)]="vesselTypeFilter" (ngModelChange)="onVesselTypeChange($event)">
         <option value="">(any)</option>
         <option *ngFor="let t of uniqueVesselTypes" [value]="t">{{ t }}</option>
       </select>
     </label>
     <label>
       Operator:
-      <select [(ngModel)]="operatorFilter" (change)="onOperatorChange($event.target.value)">
+      <select [(ngModel)]="operatorFilter" (ngModelChange)="onOperatorChange($event)">
         <option value="">(any)</option>
         <option *ngFor="let o of uniqueOperators" [value]="o">{{ o }}</option>
       </select>
     </label>
     <label>
       Dock ID:
-      <select [(ngModel)]="dockIdFilter" (change)="onDockIdChange($event.target.value)">
+      <select [(ngModel)]="dockIdFilter" (ngModelChange)="onDockIdChange($event)">
         <option value="">(any)</option>
         <option *ngFor="let d of uniqueDockIds" [value]="d">{{ d }}</option>
       </select>
@@ -52,4 +52,3 @@
     </thead>
     <tbody>
       <tr *ngFor="let v of filteredVessels">
-

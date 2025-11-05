@@ -6,12 +6,11 @@ import { debounceTime, distinctUntilChanged, catchError, switchMap, startWith, m
 import { VesselsService } from '../data/vessels.service';
 import { VesselDTO } from '../data/vessels.model';
 import { TranslationService } from '../../../services/translation.service';
-import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-vessels-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule],
   templateUrl: './vessels-list.component.html'
 })
 export class VesselsListComponent implements OnInit, OnDestroy {
