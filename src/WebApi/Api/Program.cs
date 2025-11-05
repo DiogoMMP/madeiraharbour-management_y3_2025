@@ -142,6 +142,9 @@ builder.Services.AddScoped<VesselVisitNotificationMapper>();
 builder.Services.AddScoped<IVesselVisitNotificationRepository, VesselVisitNotificationRepository>();
 builder.Services.AddScoped<VesselVisitNotificationService>();
 
+// Docking schedule service (stateless, non-persistent)
+builder.Services.AddScoped<DockingScheduleService>();
+
 // Staff services and repository (required by StaffController & integration tests)
 builder.Services.AddScoped<IStaffFactory, StaffFactory>();
 builder.Services.AddScoped<IStaffRepository, StaffRepository>();
