@@ -5,6 +5,7 @@ import { AuthService } from '../services/auth.service';
 import { HeaderComponent } from './header/header.component';
 import { NavComponent } from './nav/nav.component';
 import { FooterComponent } from './footer/footer.component';
+import {NotificationsComponent} from './notifications.component';
 
 /**
  * Main application layout component.
@@ -13,7 +14,7 @@ import { FooterComponent } from './footer/footer.component';
 @Component({
   selector: 'app-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, RouterModule, HeaderComponent, NavComponent, FooterComponent, RouterOutlet],
+  imports: [CommonModule, RouterModule, HeaderComponent, NavComponent, FooterComponent, RouterOutlet, NotificationsComponent],
   templateUrl: "app-layout.component.html",
   styleUrl: "app-layout.component.css",
   host: { class: 'app-layout' }

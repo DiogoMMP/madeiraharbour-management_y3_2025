@@ -13,7 +13,7 @@
 
 body {
   margin: 0;
-  font-family: 'Macondo', 'Lavishly Yours', Georgia, serif;
+  font-family: 'Oswald', 'Lavishly Yours', Georgia, serif;
   background-color: #81979E;
   color: white;
 }
@@ -59,7 +59,7 @@ button {
   cursor: pointer;
   font-size: 15px;
   transition: background-color .12s ease, transform .06s ease; /* smooth transition */
-  font-family: 'Macondo', 'Lavishly Yours', Georgia, serif;
+  font-family: 'Oswald', 'Lavishly Yours', Georgia, serif;
 }
 
 button:hover {
@@ -89,7 +89,7 @@ button:active {
   background-position: right 0.85rem center;
   background-size: 18px 18px;
   transition: background-color .12s ease, box-shadow .12s ease;
-  font-family: 'Macondo', 'Lavishly Yours', Georgia, serif;
+  font-family: 'Oswald', 'Lavishly Yours', Georgia, serif;
 }
 
 /* remove native dropdown arrow in IE/Edge */
@@ -101,7 +101,7 @@ button:active {
   background: #607D8B;
   color: #ffffff;
   padding: 6px;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .filters select:focus {
@@ -121,7 +121,7 @@ button:active {
   max-width: 300px;    /* cap at reasonable size on very wide screens */
   box-sizing: border-box; /* include padding in width calculations */
   transition: background-color .12s ease, box-shadow .12s ease, transform .06s ease;
-  font-family: 'Macondo', 'Lavishly Yours', Georgia, serif;
+  font-family: 'Oswald', 'Lavishly Yours', Georgia, serif;
 }
 
 /* when the input is focused or active, match the button hover/pressed style */
@@ -218,3 +218,267 @@ thead th {
   transition: opacity .12s ease, filter .12s ease;
 }
 
+/* Forms */
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 1em;
+  width: 90%;
+  max-width: 800px;
+  margin: 0 auto;
+  background-color: #607D8B;
+  padding: 1em;
+  border-radius: 12px;
+  box-sizing: border-box;
+  box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.2), 0 6px 20px 0 rgba(0, 0, 0, 0.19);
+}
+
+/* grid-form rows: label above field */
+.grid-form .row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.grid-form .row label {
+  display: block;
+  margin: 0;
+  font-weight: 600;
+  text-align: left;
+  color: #FFFFFF; /* label color, adjust if needed */
+  font-size: 15px;
+}
+
+/* Inputs inside the grid-form: white / off-white, rounded like filters */
+.grid-form input[type="text"],
+.grid-form input[type="number"],
+.grid-form textarea,
+.grid-form select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding: 0.6em 0.9em;
+  border-radius: 20px;
+  font-size: 15px;
+  border: none;
+  background-color: #fbfbf9; /* off-white */
+  color: #222; /* dark text for readability on white background */
+  width: 100%; /* default for small screens */
+  box-sizing: border-box;
+  transition: background-color .12s ease, box-shadow .12s ease, transform .06s ease;
+  font-family: 'Oswald', 'Lavishly Yours', Georgia, serif;
+}
+
+/* Increase select arrow size when used inside forms (keep visual parity) */
+.grid-form select {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24'><path fill='%23222222' d='M7 10l5 5 5-5z'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 0.8rem center;
+  background-size: 18px 18px;
+  padding-right: 2.4rem; /* leave space for arrow */
+  /* ensure scrolling is possible when hidden */
+  overflow-y: auto;
+}
+
+/* Hide scrollbar across browsers but keep scroll functionality */
+.grid-form select::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Edge */
+}
+.grid-form select {
+  -ms-overflow-style: none; /* IE and Edge */
+  scrollbar-width: none; /* Firefox */
+}
+
+/* On some platforms select's internal scrolling requires setting appearance */
+.grid-form select {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.grid-form input:focus,
+.grid-form textarea:focus,
+.grid-form select:focus {
+  outline: none;
+  background-color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(96,125,139,0.18);
+}
+
+/* placeholder color for white fields */
+.grid-form input::placeholder,
+.grid-form textarea::placeholder {
+  color: #9b9b9b;
+  opacity: 1;
+}
+.grid-form input::-webkit-input-placeholder { color: #9b9b9b; opacity: 1; }
+.grid-form input:-ms-input-placeholder { color: #9b9b9b; opacity: 1; }
+.grid-form input::-ms-input-placeholder { color: #9b9b9b; opacity: 1; }
+
+/* checkbox list inside forms */
+.checkbox-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  margin-top: 0.5rem;
+}
+
+/* make each checkbox item a small clickable area */
+.checkbox-item {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	background: transparent;
+	/* remove vertical padding here; the label will handle the clickable area */
+	padding: 0;
+	border-radius: 8px;
+	position: relative; /* needed for focus visuals and absolute input */
+	cursor: pointer;
+	transition: background-color .12s ease, transform .06s ease;
+	min-height: 40px; /* ensure vertical room so label isn't clipped */
+}
+
+/* hide native checkbox but keep it focusable and accessible */
+.checkbox-item input[type="checkbox"] {
+	position: absolute;
+	opacity: 0;
+	width: 18px;
+	height: 18px;
+	margin: 0;
+	left: 8px;
+	top: 50%;
+	transform: translateY(-50%);
+	pointer-events: auto;
+}
+
+/* label text sits to the right; make it fill the item so background covers whole area */
+.checkbox-label {
+	display: block; /* fill available width */
+	width: 100%;
+	font-size: 15px;
+	color: #ffffff;
+	position: relative;
+	padding: 0.6rem 0.8rem 0.6rem 40px; /* left padding leaves room for the circle */
+	line-height: 1.3; /* taller line-height to avoid clipping */
+	border-radius: 8px;
+	transition: color .12s ease, background-color .12s ease;
+	box-sizing: border-box;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* circle outline stays positioned relative to the label */
+.checkbox-label::before {
+	content: '';
+	position: absolute;
+	left: 8px;
+	top: 50%;
+	transform: translateY(-50%);
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+	border: 2px solid rgba(255,255,255,0.95);
+	background: transparent;
+	box-sizing: border-box;
+	transition: border-color .12s ease, background-color .12s ease, transform .06s ease;
+}
+
+/* inner dot when checked (use theme color) */
+.checkbox-item input[type="checkbox"]:checked + .checkbox-label::after {
+  content: '';
+  position: absolute;
+  /* center inside the circle: circle left 8px, circle width 18px -> center = 8 + 9 = 17px */
+  left: 17px;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffffff; /* white dot for contrast */
+  transition: background-color .12s ease, transform .06s ease;
+}
+
+/* checked label background fills the whole item (no :has needed) */
+.checkbox-item input[type="checkbox"]:checked + .checkbox-label {
+  background: #607D8B; /* fill whole label with theme color when checked */
+  color: #ffffff; /* ensure text remains readable */
+  border-radius: 8px;
+}
+
+/* change outer border color when checked for clearer state */
+.checkbox-item input[type="checkbox"]:checked + .checkbox-label::before {
+	border-color: #ffffff; /* white outline on theme */
+}
+
+/* hover/focus visual feedback - apply to label area */
+.checkbox-item:hover .checkbox-label {
+	background: rgba(255,255,255,0.06);
+}
+.checkbox-item:active .checkbox-label {
+	transform: translateY(1px);
+}
+.checkbox-item input[type="checkbox"]:focus + .checkbox-label::before {
+	box-shadow: 0 0 0 4px rgba(96,125,139,0.18);
+}
+
+.header-text {
+  text-align: center;
+}
+
+.header-text p {
+  font-weight: bold;
+  font-size: 18px;
+}
+
+form button {
+  background-color: #FBFBF9;
+  color: #607D8A;
+}
+
+form button:hover {
+  background-color: #E0E0E0;
+}
+
+.card-actions {
+  display: flex;
+  justify-content: center;
+  gap: 1em;
+  margin-top: 1em;
+}
+
+/* Form invalid UI helpers: make invalid controls and labels red when touched */
+/* Inputs, textareas and selects that are invalid and touched */
+input.ng-invalid.ng-touched,
+textarea.ng-invalid.ng-touched,
+select.ng-invalid.ng-touched {
+  border: 2px solid #FF2800 !important; /* red border */
+  box-shadow: 0 0 0 4px rgba(231,76,60,0.08);
+  background-color: #fff5f5;
+  transition: border-color .12s ease, box-shadow .12s ease, background-color .12s ease;
+  border-radius: 8px;
+}
+
+/* Make the label of a row red if any control inside it is invalid & touched (uses :has where supported) */
+.grid-form .row:has(.ng-invalid.ng-touched) > label {
+  color: #FF2800;
+}
+
+/* Error text color */
+.grid-form .error small,
+.grid-form .error {
+  color: #FF2800;
+}
+
+/* For the checkbox items: if the hidden input is invalid and touched, style the visible label and outline */
+.checkbox-item input.ng-invalid.ng-touched + .checkbox-label {
+  background: rgba(231,76,60,0.06); /* faint red fill */
+  color: #ffffff;
+  outline: 2px solid rgba(231,76,60,0.12);
+}
+.checkbox-item input.ng-invalid.ng-touched + .checkbox-label::before {
+  border-color: #FF2800;
+}
+
+/* Ensure the small invalid hint isn't too large */
+.grid-form .error small { display: block; margin-top: 0.25rem; }
+
+/* End invalid UI helpers */

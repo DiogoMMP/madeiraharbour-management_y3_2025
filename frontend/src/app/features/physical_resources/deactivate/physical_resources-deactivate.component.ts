@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { PhysicalResourcesService } from '../data/physical_resources.service';
 import { PhysicalResourceDTO } from '../data/physical_resources.model';
 import { TranslationService } from '../../../services/translation.service';
+import { NotificationService } from '../../../services/notification.service';
 
 @Component({
   selector: 'app-physical-resources-deactivate',
@@ -18,6 +19,7 @@ export class PhysicalResourcesDeactivateComponent {
   private svc = inject(PhysicalResourcesService);
   private router = inject(Router);
   t = inject(TranslationService);
+  private notifier = inject(NotificationService);
 
   loading = signal(false);
   error = signal<string | null>(null);
@@ -65,20 +67,18 @@ export class PhysicalResourcesDeactivateComponent {
     }
   }
 
-  // Helper to determine if resource is active (public arrow function to satisfy template type checker)
-  isActive = (it: PhysicalResourceDTO): boolean => {
-    return !it.PhysicalResourceStatus || it.PhysicalResourceStatus.toLowerCase() !== 'inactive';
-  };
-
   async confirm(): Promise<void> {
     const id = this.id();
     if (!id) return;
     this.loading.set(true);
     try {
       await this.svc.deactivate(id);
+      this.notifier.success(this.t.translate('PHYSICAL_RESOURCES.DEACTIVATED') ?? 'Physical resource deactivated');
       await this.router.navigate(['/physical-resources']);
-    } catch (err) {
-      this.error.set(this.t.translate('ERRORS.FAILED_DEACTIVATE') ?? 'Failed to deactivate');
+    } catch (err: any) {
+      const msg = this.t.translate('ERRORS.FAILED_DEACTIVATE') ?? 'Failed to deactivate';
+      this.error.set(msg);
+      this.notifier.error(msg);
     } finally {
       this.loading.set(false);
     }

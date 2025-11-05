@@ -1,0 +1,31 @@
+import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { VesselVisitNotificationDTO } from './vessel_visit_notifications.model';
+
+@Injectable({ providedIn: 'root' })
+export class VesselVisitNotificationsService {
+  private baseUrl = '/api/VesselVisitNotification';
+
+  constructor(private http: HttpClient) {}
+
+  getAll(): Observable<VesselVisitNotificationDTO[]> {
+    return this.http.get<VesselVisitNotificationDTO[]>(this.baseUrl);
+  }
+
+  getByRepresentative(representativeId: string): Observable<VesselVisitNotificationDTO[]> {
+    return this.http.get<VesselVisitNotificationDTO[]>(`${this.baseUrl}/representative/${encodeURIComponent(representativeId)}`);
+  }
+
+  getByVessel(vesselImo: string): Observable<VesselVisitNotificationDTO[]> {
+    return this.http.get<VesselVisitNotificationDTO[]>(`${this.baseUrl}/vessel/${encodeURIComponent(vesselImo)}`);
+  }
+
+  getByStatus(status: string): Observable<VesselVisitNotificationDTO[]> {
+    return this.http.get<VesselVisitNotificationDTO[]>(`${this.baseUrl}/status/${encodeURIComponent(status)}`);
+  }
+
+  getBySubmissionDateRange(startIso: string, endIso: string): Observable<VesselVisitNotificationDTO[]> {
+    return this.http.get<VesselVisitNotificationDTO[]>(`${this.baseUrl}/submissionDateRange?start=${encodeURIComponent(startIso)}&end=${encodeURIComponent(endIso)}`);
+  }
+}

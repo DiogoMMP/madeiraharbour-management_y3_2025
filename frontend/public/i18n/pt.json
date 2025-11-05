@@ -35,12 +35,17 @@
     "REVIEW_VESSEL_VISIT_NOTIFICATION": "Rever Visita",
     "SUBMIT_VESSEL_VISIT_NOTIFICATION": "Submeter Visita",
     "UPDATE_VESSEL_VISIT_NOTIFICATION": "Atualizar Visita",
+    "VESSEL_VISIT_NOTIFICATIONS_BY_REPRESENTATIVE": "Visitas por Representante",
 
     "PHYSICAL_RESOURCES": "Recursos Físicos",
     "PHYSICAL_RESOURCES_LIST": "Lista de Recursos",
     "ADD_PHYSICAL_RESOURCE": "Adicionar Recurso",
     "UPDATE_PHYSICAL_RESOURCE": "Atualizar Recurso",
-    "DEACTIVATE_PHYSICAL_RESOURCE": "Desativar Recurso",
+
+    "CREATED": "Recurso físico criado",
+    "UPDATED": "Recurso físico atualizado",
+    "DEACTIVATED": "Recurso físico desativado",
+    "ACTIVATED": "Recurso físico ativado",
 
     "3D_MODULES": "Módulos 3D",
     "CUBE_MODULE": "Módulo Cube"
@@ -69,7 +74,9 @@
     "VIEW": "Ver",
     "CLOSE": "Fechar",
     "SEARCH": "Pesquisar",
-    "ALL": "Todos"
+    "ALL": "Todos",
+    "REQUIRED_FIELD": "Campo obrigatório",
+    "MUST_BE_POSITIVE": "Deve ser um número positivo"
   },
 
   "ERRORS": {
@@ -93,7 +100,7 @@
     "SELECT_TO_DEACTIVATE": "Selecione um recurso abaixo para desativar.",
      "DEACTIVATE_NOTE": "Ao desativar um recurso, ele ficará indisponível para operações futuras até que seja reativado.",
     "REGISTER_TITLE": "Adicionar Recurso",
-    "REGISTER_HINT": "Preencha os campos abaixo para adicionar um novo recurso físico. Campos com formato especial indicados nas dicas.",
+    "REGISTER_HINT": "Preencha os campos abaixo para adicionar um novo recurso físico.",
     "DEACTIVATE_TITLE": "Desativar Recurso",
     "CONFIRM_DEACTIVATE": "Tem a certeza que pretende desativar este recurso?",
     "DESCRIPTION": "Descrição",
@@ -121,7 +128,12 @@
     "OP_CAP_CPT_HINT": "Número de contentores que o recurso transporta por viagem.",
     "OP_CAP_SPEED_HINT": "Velocidade média em quilómetros por hora.",
 
-    "UPDATE_PHYSICAL_RESOURCE": "Atualizar Recurso"
+    "UPDATE_PHYSICAL_RESOURCE": "Atualizar Recurso",
+
+    "CREATED": "Recurso físico criado",
+    "UPDATED": "Recurso físico atualizado",
+    "DEACTIVATED": "Recurso físico desativado",
+    "ACTIVATED": "Recurso físico ativado"
   },
 
   "DAYS": {
@@ -145,9 +157,19 @@
     "EDIT_DOCK": "Editar Doca",
     "PLACEHOLDER_ID": "Pesquisar por ID...",
     "PLACEHOLDER_NAME": "Pesquisar por Nome...",
+    "PLACEHOLDER_LOCATION": "Pesquisar por Localização...",
     "ALL_TYPES": "Todos os Tipos de Embarcação",
-    "ALL_LOCATIONS": "Todas as Localizações",
-    "LIST_TITLE": "Docas"
+    "LIST_TITLE": "Docas",
+
+    "REGISTER_TITLE": "Adicionar Doca",
+    "REGISTER_HINT": "Preencha os campos abaixo para adicionar uma nova doca.",
+    "CREATED": "Doca criada",
+    "UPDATED": "Doca atualizada",
+    "FAILED_CREATE": "Falha ao criar a doca",
+    "FAILED_LOAD_VESSEL_TYPES": "Falha ao carregar os tipos de embarcação",
+    "NO_VESSEL_TYPES": "Nenhum tipo de embarcação disponível",
+    "FILL_REQUIRED": "Por favor preencha todos os campos obrigatórios.",
+    "DOCK_ID_FORMAT": "O ID da doca deve começar com 'D-' seguido de 5 números (ex.: D12345)."
   },
 
   "STORAGE_AREAS": {
@@ -163,6 +185,19 @@
     "EDIT": "Editar Área",
     "ALL_TYPES": "Tipos de Área de Armazenamento",
     "ALL_LOCATIONS": "Localizações"
+  },
+
+  "VESSEL_VISIT_NOTIFICATIONS": {
+    "BY_REPRESENTATIVE": "Por representante",
+    "VESSEL_IMO": "IMO da embarcação",
+    "ARRIVAL": "Chegada",
+    "DEPARTURE": "Partida",
+    "STATUS": "Estado",
+    "ASSIGNED_DOCK": "Cais atribuído",
+    "FROM": "Desde",
+    "TO": "Até",
+    "REPRESENTATIVE_ID_PLACEHOLDER": "ID do Representante",
+    "ENTER_REP_ID_HELP": "Introduza um id de representante (ex.: REP-123) e clique em Ver"
   }
 
 }

@@ -7,6 +7,7 @@ import { PhysicalResourceCreateDTO } from '../data/physical_resources.model';
 import { TranslationService } from '../../../services/translation.service';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
+import { NotificationService } from '../../../services/notification.service';
 
 @Component({
   selector: 'app-physical-resources-register',
@@ -22,6 +23,7 @@ export class PhysicalResourcesRegisterComponent {
   private router = inject(Router);
   t = inject(TranslationService);
   private http = inject(HttpClient);
+  private notifier = inject(NotificationService);
   constructor() {
     // subscribe to type changes to adjust operational capacity validators
     const typeControl = this.form.get('PhysicalResourceType');
@@ -67,9 +69,29 @@ export class PhysicalResourcesRegisterComponent {
   // resource types loaded from backend (e.g. FixedCrane, MobileCrane, Truck, Other)
   resourceTypes = signal<string[]>([]);
 
+  // Helper to check if a qualification is selected
+  isQualificationSelected(name: string): boolean {
+    const arr = this.form.get('QualificationsSelected')?.value as string[] | null;
+    return Array.isArray(arr) && arr.indexOf(name) !== -1;
+  }
+
+  // Toggle a qualification in the QualificationsSelected array
+  toggleQualification(name: string): void {
+    const ctrl = this.form.get('QualificationsSelected');
+    if (!ctrl) return;
+    const arr = Array.isArray(ctrl.value) ? [...ctrl.value] : [];
+    const idx = arr.indexOf(name);
+    if (idx === -1) arr.push(name);
+    else arr.splice(idx, 1);
+    ctrl.setValue(arr);
+    ctrl.markAsDirty();
+    ctrl.updateValueAndValidity();
+  }
+
   async submit(): Promise<void> {
     if (this.form.invalid) {
       this.error.set(this.t.translate('ERRORS.FILL_REQUIRED') ?? 'Please fill required fields');
+      this.notifier.error(this.error() || 'Please fix validation errors');
       return;
     }
     this.submitting.set(true);
@@ -118,13 +140,17 @@ export class PhysicalResourcesRegisterComponent {
       if (Array.isArray(values.QualificationsSelected) && values.QualificationsSelected.length > 0) payload.QualificationsNames = values.QualificationsSelected;
 
       await this.svc.create(payload);
+      this.notifier.success(this.t.translate('PHYSICAL_RESOURCES.CREATED') ?? 'Physical resource created');
       await this.router.navigate(['/physical-resources']);
     } catch (err: any) {
       // If backend returned validation errors, try to surface them
       if (err && err.error && err.error.Errors) {
         this.error.set(Array.isArray(err.error.Errors) ? err.error.Errors.join('; ') : String(err.error.Errors));
+        this.notifier.error(this.error() || (this.t.translate('ERRORS.FAILED_CREATE') ?? 'Failed to create physical resource'));
       } else {
-        this.error.set(this.t.translate('ERRORS.FAILED_CREATE') ?? 'Failed to create physical resource');
+        const msg = this.t.translate('ERRORS.FAILED_CREATE') ?? 'Failed to create physical resource';
+        this.error.set(msg);
+        this.notifier.error(msg);
       }
     } finally {
       this.submitting.set(false);
