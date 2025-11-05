@@ -19,7 +19,6 @@
     "STORAGE_AREAS": "Áreas de Almacenamiento",
     "STORAGE_AREAS_LIST": "Lista de Áreas",
     "ADD_STORAGE_AREA": "Agregar Área",
-    "UPDATE_STORAGE_AREA": "Actualizar Área",
 
     "SHIPPING_AGENTS": "Agentes Marítimos",
     "SHIPPING_AGENTS_LIST": "Lista de Agentes",
@@ -149,5 +148,21 @@
     "ALL_TYPES": "Todos los Tipos de Embarcación",
     "ALL_LOCATIONS": "Todas las Ubicaciones",
     "LIST_TITLE": "Docas"
+  },
+
+  "STORAGE_AREAS": {
+    "LIST_TITLE": "Áreas de Almacenamiento",
+    "PLACEHOLDER_STORAGE_ID": "Buscar por ID...",
+    "STORAGE_ID": "ID del Área",
+    "TYPE": "Tipo",
+    "OCCUPANCY": "Ocupación",
+    "CAPACITY": "Capacidad",
+    "LOCATION": "Ubicación",
+    "ROWS_BAYS_TIERS": "Filas / Bahías / Niveles",
+    "DOCKS": "Docas",
+    "EDIT": "Editar Área",
+    "ALL_TYPES": "Todos los Tipos de Área",
+    "ALL_LOCATIONS": "Todas las Ubicaciones"
   }
+
 }

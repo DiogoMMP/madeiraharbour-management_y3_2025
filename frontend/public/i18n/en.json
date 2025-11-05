@@ -19,7 +19,6 @@
     "STORAGE_AREAS": "Storage Areas",
     "STORAGE_AREAS_LIST": "Storage Areas List",
     "ADD_STORAGE_AREA": "Add Storage Area",
-    "UPDATE_STORAGE_AREA": "Update Storage Area",
 
     "SHIPPING_AGENTS": "Shipping Agents",
     "SHIPPING_AGENTS_LIST": "Agents List",
@@ -150,5 +149,21 @@
     "ALL_TYPES": "All Vessel Types",
     "ALL_LOCATIONS": "All Locations",
     "LIST_TITLE": "Docks"
+  },
+
+  "STORAGE_AREAS": {
+    "LIST_TITLE": "Storage Areas",
+    "PLACEHOLDER_STORAGE_ID": "Search by ID...",
+    "STORAGE_ID": "Storage Area ID",
+    "TYPE": "Type",
+    "OCCUPANCY": "Occupancy",
+    "CAPACITY": "Capacity",
+    "LOCATION": "Location",
+    "ROWS_BAYS_TIERS": "Rows / Bays / Tiers",
+    "DOCKS": "Docks",
+    "EDIT": "Edit Area",
+    "ALL_TYPES": "All Storage Area Types",
+    "ALL_LOCATIONS": "All Locations"
   }
+
 }
