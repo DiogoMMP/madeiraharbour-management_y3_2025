@@ -198,6 +198,10 @@
     "TO": "Hasta",
     "REPRESENTATIVE_ID_PLACEHOLDER": "ID del Representante",
     "ENTER_REP_ID_HELP": "Introduzca un id de representante (ej.: REP-123) y haga clic en Ver"
+  },
+
+  "NOT_FOUND": {
+    "ERROR": "La página que busca no fue encontrada."
   }
 
 }

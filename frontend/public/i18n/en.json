@@ -194,6 +194,10 @@
     "TO": "To",
     "REPRESENTATIVE_ID_PLACEHOLDER": "Representative ID",
     "ENTER_REP_ID_HELP": "Enter a representative id (e.g. REP-123) and click View"
+  },
+
+  "NOT_FOUND": {
+    "ERROR": "The page you are looking for was not found."
   }
 
 }
