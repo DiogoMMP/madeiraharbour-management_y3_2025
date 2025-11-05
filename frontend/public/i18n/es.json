@@ -175,6 +175,15 @@
   "STORAGE_AREAS": {
     "LIST_TITLE": "Áreas de Almacenamiento",
     "PLACEHOLDER_STORAGE_ID": "Buscar por ID...",
+    "PLACEHOLDER_TYPE": "Buscar por Tipo...",
+    "PLACEHOLDER_LOCATION": "Buscar por Ubicación...",
+    "REGISTER_TITLE": "Agregar Área",
+    "REGISTER_HINT": "Complete los campos a continuación para agregar un nuevo área.",
+    "SELECT_TYPE": "Seleccione un tipo de área",
+    "ROWS": "Filas",
+    "BAYS": "Bahías",
+    "TIERS": "Niveles",
+    "CAPACITY_HELP": "Calculado automáticamente: Filas × Bahías × Niveles",
     "STORAGE_ID": "ID del Área",
     "TYPE": "Tipo",
     "OCCUPANCY": "Ocupación",
@@ -183,6 +192,7 @@
     "ROWS_BAYS_TIERS": "Filas / Bahías / Niveles",
     "DOCKS": "Docas",
     "EDIT": "Editar Área",
+    "CREATED": "Área creada",
     "ALL_TYPES": "Todos los Tipos de Área",
     "ALL_LOCATIONS": "Todas las Ubicaciones"
   },

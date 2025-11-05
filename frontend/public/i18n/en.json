@@ -171,6 +171,15 @@
   "STORAGE_AREAS": {
     "LIST_TITLE": "Storage Areas",
     "PLACEHOLDER_STORAGE_ID": "Search by ID...",
+    "PLACEHOLDER_TYPE": "Search by Type...",
+    "PLACEHOLDER_LOCATION": "Search by Location...",
+    "REGISTER_TITLE": "Add Storage Area",
+    "REGISTER_HINT": "Fill the fields below to add a new storage area.",
+    "SELECT_TYPE": "Select a storage type",
+    "ROWS": "Rows",
+    "BAYS": "Bays",
+    "TIERS": "Tiers",
+    "CAPACITY_HELP": "Automatically calculated from Rows × Bays × Tiers",
     "STORAGE_ID": "Storage Area ID",
     "TYPE": "Type",
     "OCCUPANCY": "Occupancy",
@@ -179,6 +188,7 @@
     "ROWS_BAYS_TIERS": "Rows / Bays / Tiers",
     "DOCKS": "Docks",
     "EDIT": "Edit Area",
+    "CREATED": "Storage area created",
     "ALL_TYPES": "All Storage Area Types",
     "ALL_LOCATIONS": "All Locations"
   },
