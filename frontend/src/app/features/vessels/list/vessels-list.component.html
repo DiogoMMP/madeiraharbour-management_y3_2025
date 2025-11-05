@@ -1,0 +1,54 @@
+<!-- Simple vessels list template modeled after docks list -->
+<div class="vessels-list">
+  <h2>{{ 'Vessels' }}</h2>
+
+  <div class="filters">
+    <label>
+      IMO:
+      <input type="text" [(ngModel)]="imoFilter" (ngModelChange)="onImoInput($event)" />
+    </label>
+    <label>
+      Name:
+      <input type="text" [(ngModel)]="nameFilter" (ngModelChange)="onNameInput($event)" />
+    </label>
+    <label>
+      Type:
+      <select [(ngModel)]="vesselTypeFilter" (ngModelChange)="onVesselTypeChange($event)">
+        <option value="">(any)</option>
+        <option *ngFor="let t of uniqueVesselTypes" [value]="t">{{ t }}</option>
+      </select>
+    </label>
+    <label>
+      Operator:
+      <select [(ngModel)]="operatorFilter" (ngModelChange)="onOperatorChange($event)">
+        <option value="">(any)</option>
+        <option *ngFor="let o of uniqueOperators" [value]="o">{{ o }}</option>
+      </select>
+    </label>
+    <label>
+      Dock ID:
+      <select [(ngModel)]="dockIdFilter" (ngModelChange)="onDockIdChange($event)">
+        <option value="">(any)</option>
+        <option *ngFor="let d of uniqueDockIds" [value]="d">{{ d }}</option>
+      </select>
+    </label>
+
+    <button (click)="clearFilters()">Clear</button>
+  </div>
+
+  <div *ngIf="loading">Loading...</div>
+  <div *ngIf="!loading && filteredVessels?.length === 0">No vessels found.</div>
+
+  <table *ngIf="!loading && filteredVessels?.length">
+    <thead>
+      <tr>
+        <th>IMO</th>
+        <th>Name</th>
+        <th>Size</th>
+        <th>Type</th>
+        <th>Dock</th>
+        <th>Operator</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let v of filteredVessels">
