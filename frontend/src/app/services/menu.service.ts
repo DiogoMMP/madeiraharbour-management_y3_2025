@@ -34,9 +34,9 @@ export class MenuService {
       labelKey: 'MENU.VESSELS',
       roles: ['admin', 'user', "guest"],
       children: [
-        { id: 'vessels.list', labelKey: 'MENU.VESSELS_LIST', route: '/products', roles: ['admin', 'user', "guest"] },
-        { id: 'vessels.register', labelKey: 'MENU.ADD_VESSEL', route: '/products', roles: ['admin', 'user', "guest"] },
-        { id: 'vessels.update', labelKey: 'MENU.UPDATE_VESSEL', route: '/products', roles: ['admin', "guest"] }
+        { id: 'vessels.list', labelKey: 'MENU.VESSELS_LIST', route: '/vessels', roles: ['admin', 'user', 'guest'] },
+        { id: 'vessels.register', labelKey: 'MENU.ADD_VESSEL', route: '/vessels/register', roles: ['admin', 'user', 'guest'] },
+        { id: 'vessels.update', labelKey: 'MENU.UPDATE_VESSEL', route: '/vessels/update', roles: ['admin', "guest"] }
       ]
     },
 

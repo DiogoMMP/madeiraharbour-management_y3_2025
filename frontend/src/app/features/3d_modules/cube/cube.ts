@@ -11,7 +11,7 @@ import * as THREE from "three";
 
 export class Cube implements AfterViewInit {
 
-  @ViewChild('myCanvas', { static: false }) private canvasRef!: ElementRef<HTMLCanvasElement>;
+  @ViewChild('myCanvas', {static: false}) private canvasRef!: ElementRef<HTMLCanvasElement>;
 
   ngAfterViewInit(): void {
     this.createScene();
@@ -42,6 +42,7 @@ export class Cube implements AfterViewInit {
   private get canvas(): HTMLCanvasElement {
     return this.canvasRef.nativeElement;
   }
+
   private loader = new THREE.TextureLoader();
 
   private geometry = new THREE.BoxGeometry(1, 1, 1);
@@ -108,5 +109,3 @@ export class Cube implements AfterViewInit {
     this.renderer.render(this.scene, this.camera);
   }
 }
-
-
