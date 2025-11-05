@@ -312,6 +312,37 @@ form {
 .grid-form input:-ms-input-placeholder { color: #9b9b9b; opacity: 1; }
 .grid-form input::-ms-input-placeholder { color: #9b9b9b; opacity: 1; }
 
+/* Make readonly inputs visually disabled but still selectable for copy */
+.input-readonly {
+  background-color: #e0e0e0;
+  color: #6c6c6c;
+}
+
+/* More specific rules to override the generic .grid-form input styles */
+.grid-form input.input-readonly,
+.grid-form input[readonly].input-readonly,
+.grid-form input[readonly] {
+  background-color: #e0e0e0 !important; /* ensure visibility */
+  color: #6c6c6c !important;
+  cursor: default; /* not editable */
+  caret-color: transparent; /* hide caret */
+  user-select: text; /* allow copying the id */
+}
+
+/* Remove focus visuals so it doesn't look editable on keyboard focus */
+.grid-form input.input-readonly:focus,
+.grid-form input[readonly]:focus {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* If readonly has validation state, make it subtle (don't apply strong red) */
+.grid-form input.input-readonly.ng-invalid.ng-touched,
+.grid-form input[readonly].ng-invalid.ng-touched {
+  border: 1px solid rgba(255,40,0,0.12) !important;
+  background-color: #e9e3e3 !important;
+}
+
 /* checkbox list inside forms */
 .checkbox-list {
   display: flex;

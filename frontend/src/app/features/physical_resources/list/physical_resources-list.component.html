@@ -6,11 +6,11 @@
     <input type="text" placeholder="ID" [(ngModel)]="filterCode" (ngModelChange)="onCodeInput($event)" />
     <input type="text" placeholder="Description" [(ngModel)]="filterDescription" (ngModelChange)="onDescriptionInput($event)" />
     <select [(ngModel)]="filterType" (ngModelChange)="onTypeChange($event)">
-      <option value=""> {{ t.translate('COMMON.ALL') ?? 'All' }} </option>
+      <option value=""> {{ t.translate('COMMON.ALL') }} </option>
       <option *ngFor="let ty of typesOptions()" [value]="ty">{{ ty }}</option>
     </select>
     <select [(ngModel)]="filterStatus" (ngModelChange)="onStatusChange($event)">
-      <option value=""> {{ t.translate('COMMON.ALL') ?? 'All' }} </option>
+      <option value=""> {{ t.translate('COMMON.ALL') }} </option>
       <option value="Active">{{ t.translate('PHYSICAL_RESOURCES.ACTIVE') }}</option>
       <option value="Inactive">{{ t.translate('COMMON.NO') }}</option>
       <option value="UnderMaintenance">{{ 'UnderMaintenance' }}</option>

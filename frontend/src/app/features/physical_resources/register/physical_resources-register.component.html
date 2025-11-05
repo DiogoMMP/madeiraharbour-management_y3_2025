@@ -13,7 +13,7 @@
           <label>{{ t.translate('PHYSICAL_RESOURCES.NAME') }}</label>
           <input type="text" formControlName="PhysicalResourceId" />
           <div class="field-error" *ngIf="form.get('PhysicalResourceId')?.invalid && (form.get('PhysicalResourceId')?.touched || form.get('PhysicalResourceId')?.dirty)">
-            <small *ngIf="form.get('PhysicalResourceId')?.errors?.['required']">{{ t.translate('ERRORS.REQUIRED_FIELD') ?? 'This field is required' }}</small>
+            <small *ngIf="form.get('PhysicalResourceId')?.errors?.['required']">{{ t.translate('ERRORS.REQUIRED_FIELD') }}</small>
           </div>
         </div>
 
@@ -35,7 +35,7 @@
           <label>{{ t.translate('PHYSICAL_RESOURCES.SETUP_MINUTES') }}</label>
           <input type="number" formControlName="SetupMinutes" />
           <div class="field-error" *ngIf="form.get('SetupMinutes')?.invalid && (form.get('SetupMinutes')?.touched || form.get('SetupMinutes')?.dirty)">
-            <small *ngIf="form.get('SetupMinutes')?.errors?.['min']">{{ t.translate('ERRORS.INVALID_NUMBER') ?? 'Invalid number' }}</small>
+            <small *ngIf="form.get('SetupMinutes')?.errors?.['min']">{{ t.translate('ERRORS.INVALID_NUMBER') }}</small>
           </div>
         </div>
 
@@ -104,7 +104,7 @@
               <input type="checkbox" [checked]="isQualificationSelected(q)" (change)="toggleQualification(q)" />
               <span class="checkbox-label">{{ q }}</span>
             </label>
-            <div class="hint muted" *ngIf="(qualificationsOptions() || []).length === 0">{{ t.translate('PHYSICAL_RESOURCES.NO_QUALIFICATIONS') ?? 'No qualifications available' }}</div>
+            <div class="hint muted" *ngIf="(qualificationsOptions() || []).length === 0">{{ t.translate('PHYSICAL_RESOURCES.NO_QUALIFICATIONS') }}</div>
           </div>
         </div>
 
