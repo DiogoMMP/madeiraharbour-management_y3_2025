@@ -111,6 +111,16 @@ export class MenuService {
         { id: 'physical-resources.add', labelKey: 'MENU.ADD_PHYSICAL_RESOURCE', route: '/physical-resources/register', roles: ['admin', 'user', "guest"] },
         // Removed intermediate 'update' and 'deactivate' menu entries to avoid extra navigation steps.
       ]
+    },
+
+    // 3D Modules can be added here
+    {
+      id: '3d-modules',
+      labelKey: 'MENU.3D_MODULES',
+      roles: ['admin', 'user', 'guest'],
+      children: [
+        { id: '3d-modules.cube', labelKey: 'MENU.CUBE_MODULE', route: '/cube', roles: ['admin', 'user', 'guest'] }
+      ]
     }
   ]);
 

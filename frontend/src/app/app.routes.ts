@@ -17,7 +17,9 @@ export const routes: Routes = [
       // Additional feature routes can be added here
       { path: 'docks', loadChildren: () => import('./features/docks/docks.routes').then(m => m.routes) },
       { path: 'storage-areas', loadChildren: () => import('./features/storage_areas/storage_areas.routes').then(m => m.routes) },
-      { path: 'physical-resources', loadChildren: () => import('./features/physical_resources/physical_resources.routes').then(m => m.routes)}
+      { path: 'physical-resources', loadChildren: () => import('./features/physical_resources/physical_resources.routes').then(m => m.routes)},
+
+      { path: 'cube', loadChildren: () => import('./features/3d_modules/cube/cube.routes').then(m => m.routes) }
     ]
   },
   { path: '**', redirectTo: '' }
