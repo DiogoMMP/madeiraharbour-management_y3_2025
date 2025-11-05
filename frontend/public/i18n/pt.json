@@ -86,6 +86,7 @@
     "SELECT_TO_DEACTIVATE": "Selecione um recurso abaixo para desativar.",
     "DEACTIVATE_NOTE": "Ao desativar um recurso, ele ficará indisponível para operações futuras até que seja reativado.",
     "REGISTER_TITLE": "Adicionar Recurso",
+    "REGISTER_HINT": "Preencha os campos abaixo para adicionar um novo recurso físico. Campos com formato especial indicados nas dicas.",
     "DEACTIVATE_TITLE": "Desativar Recurso",
     "CONFIRM_DEACTIVATE": "Tem a certeza que pretende desativar este recurso?",
     "DESCRIPTION": "Descrição",

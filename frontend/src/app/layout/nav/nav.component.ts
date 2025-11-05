@@ -41,4 +41,13 @@ export class NavComponent {
     if (!route) return false;
     return this.router.isActive(route, { paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' });
   }
+
+  // Navigate helper used by template click handlers; prevents default navigation and uses router
+  public navigate(route: string | undefined, event?: MouseEvent): void {
+    if (event) {
+      event.preventDefault();
+    }
+    if (!route) return;
+    void this.router.navigateByUrl(route);
+  }
 }
