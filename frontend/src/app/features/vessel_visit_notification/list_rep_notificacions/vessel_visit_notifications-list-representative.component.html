@@ -1,0 +1,87 @@
+<section class="vvn-list-representative">
+  <h1>{{ t.translate('MENU.VESSEL_VISIT_NOTIFICATIONS') || 'Vessel Visit Notifications' }}</h1>
+
+  <div class="filters">
+    <select [(ngModel)]="vesselFilter" (ngModelChange)="onVesselInput($event)">
+      <option value="">{{ t.translate('COMMON.ALL') }}</option>
+      <option *ngFor="let v of uniqueVessels" [value]="v">{{ v }}</option>
+    </select>
+
+    <select [(ngModel)]="statusFilter" (ngModelChange)="onStatusChange($event)">
+      <option value="">{{ t.translate('COMMON.ALL') }}</option>
+      <option *ngFor="let s of uniqueStatuses" [value]="s">{{ s }}</option>
+    </select>
+
+    <label style="display:flex;align-items:center;gap:0.5rem">
+      <span style="font-size:0.9rem">{{ 'From' }}</span>
+      <input type="date" [(ngModel)]="startDate" (ngModelChange)="onStartDateChange($event)" />
+    </label>
+
+    <label style="display:flex;align-items:center;gap:0.5rem">
+      <span style="font-size:0.9rem">{{ 'To' }}</span>
+      <input type="date" [(ngModel)]="endDate" (ngModelChange)="onEndDateChange($event)" />
+    </label>
+
+    <button type="button" (click)="clearFilters()">{{ t.translate('COMMON.CLEAR') }}</button>
+  </div>
+
+  <div *ngIf="loading">{{ t.translate('COMMON.LOADING') }}</div>
+  <div *ngIf="error" class="error">{{ error }}</div>
+
+  <table *ngIf="!loading && filtered.length > 0" class="table">
+    <thead>
+      <tr>
+        <th>{{ t.translate('PHYSICAL_RESOURCES.ID') || 'ID' }}</th>
+        <th>{{ 'Vessel IMO' }}</th>
+        <th>{{ 'Arrival' }}</th>
+        <th>{{ 'Departure' }}</th>
+        <th>{{ 'Status' }}</th>
+        <th>{{ 'Assigned Dock' }}</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let n of filtered">
+        <td>{{ n.vesselVisitNotificationId }}</td>
+        <td>{{ n.vesselIMO }}</td>
+        <td>{{ formatDate(n.dateArrival?.date) }}</td>
+        <td>{{ formatDate(n.dateDeparture?.date) }}</td>
+        <td>{{ n.vvnStatus }}</td>
+        <td>{{ n.assignedDock ?? '-' }}</td>
+        <td>
+          <div class="action-group">
+            <button class="action-btn-view" (click)="openView(n)">{{ t.translate('COMMON.VIEW') }}</button>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div *ngIf="!loading && filtered.length === 0">{{ t.translate('ERRORS.MISSING_DATA') }}</div>
+
+  <!-- inline popup -->
+  <div *ngIf="selectedItem" style="position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.45);">
+    <div role="dialog" aria-modal="true" style="background:white;color:#222;border-radius:8px;width:min(900px,95%);max-height:85vh;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,0.3);padding:0;">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:1rem;border-bottom:1px solid #eee;">
+        <h2 style="margin:0;font-size:1.1rem">{{ selectedItem?.vesselVisitNotificationId }}</h2>
+        <button (click)="closeView()" style="background:transparent;border:none;font-size:1rem;cursor:pointer;padding:0.25rem 0.5rem">{{ t.translate('COMMON.CLOSE') }}</button>
+      </div>
+      <div style="padding:1rem;">
+        <table style="width:100%;border-collapse:collapse;text-align:left;">
+          <tbody>
+            <tr><th style="width:35%;padding:0.5rem;border-bottom:1px solid #eee">{{ 'Vessel IMO' }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ selectedItem?.vesselIMO }}</td></tr>
+            <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ 'Status' }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ selectedItem?.vvnStatus }}</td></tr>
+            <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ 'Arrival' }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ formatDate(selectedItem?.dateArrival?.date) }}</td></tr>
+            <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ 'Departure' }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ formatDate(selectedItem?.dateDeparture?.date) }}</td></tr>
+            <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ 'Assigned Dock' }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ selectedItem?.assignedDock ?? '-' }}</td></tr>
+            <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ 'Reason' }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ selectedItem?.reason ?? '-' }}</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="padding:0.75rem;display:flex;justify-content:flex-end;border-top:1px solid #eee">
+        <button (click)="closeView()" style="background:#607D8B;color:white;border:none;padding:0.5rem 0.75rem;border-radius:20px">{{ t.translate('COMMON.CLOSE') }}</button>
+      </div>
+    </div>
+  </div>
+
+</section>

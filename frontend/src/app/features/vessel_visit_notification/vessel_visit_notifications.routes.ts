@@ -1,0 +1,8 @@
+import { Routes } from '@angular/router';
+
+export const routes: Routes = [
+  { path: '', redirectTo: 'list', pathMatch: 'full' },
+  { path: 'representatives', loadComponent: () => import('./list_rep_notificacions/vessel_visit_notifications-representatives.component').then(m => m.VesselVisitNotificationsRepresentativesComponent) },
+  // route for representative notifications: /vessel-visit-notifications/representatives/:id/notifications
+  { path: 'representatives/:id/notifications', loadComponent: () => import('./list_rep_notificacions/vessel_visit_notifications-list-representative.component').then(m => m.VesselVisitNotificationsListRepresentativeComponent) }
+];

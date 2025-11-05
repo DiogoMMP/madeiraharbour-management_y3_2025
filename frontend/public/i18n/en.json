@@ -35,6 +35,7 @@
     "REVIEW_VESSEL_VISIT_NOTIFICATION": "Review Visit",
     "SUBMIT_VESSEL_VISIT_NOTIFICATION": "Submit Visit",
     "UPDATE_VESSEL_VISIT_NOTIFICATION": "Update Visit",
+    "VESSEL_VISIT_NOTIFICATIONS_BY_REPRESENTATIVE": "Visits by Representative",
 
     "PHYSICAL_RESOURCES": "Physical Resources",
     "PHYSICAL_RESOURCES_LIST": "Resources List",
@@ -164,6 +165,19 @@
     "EDIT": "Edit Area",
     "ALL_TYPES": "All Storage Area Types",
     "ALL_LOCATIONS": "All Locations"
+  },
+
+  "VESSEL_VISIT_NOTIFICATIONS": {
+    "BY_REPRESENTATIVE": "By representative",
+    "VESSEL_IMO": "Vessel IMO",
+    "ARRIVAL": "Arrival",
+    "DEPARTURE": "Departure",
+    "STATUS": "Status",
+    "ASSIGNED_DOCK": "Assigned dock",
+    "FROM": "From",
+    "TO": "To",
+    "REPRESENTATIVE_ID_PLACEHOLDER": "Representative ID",
+    "ENTER_REP_ID_HELP": "Enter a representative id (e.g. REP-123) and click View"
   }
 
 }

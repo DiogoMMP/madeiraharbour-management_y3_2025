@@ -35,6 +35,7 @@
     "REVIEW_VESSEL_VISIT_NOTIFICATION": "Revisar Visita",
     "SUBMIT_VESSEL_VISIT_NOTIFICATION": "Enviar Visita",
     "UPDATE_VESSEL_VISIT_NOTIFICATION": "Actualizar Visita",
+    "VESSEL_VISIT_NOTIFICATIONS_BY_REPRESENTATIVE": "Visitas por Representante",
 
     "PHYSICAL_RESOURCES": "Recursos Físicos",
     "PHYSICAL_RESOURCES_LIST": "Lista de Recursos",
@@ -163,6 +164,19 @@
     "EDIT": "Editar Área",
     "ALL_TYPES": "Todos los Tipos de Área",
     "ALL_LOCATIONS": "Todas las Ubicaciones"
+  },
+
+  "VESSEL_VISIT_NOTIFICATIONS": {
+    "BY_REPRESENTATIVE": "Por representante",
+    "VESSEL_IMO": "IMO del buque",
+    "ARRIVAL": "Llegada",
+    "DEPARTURE": "Salida",
+    "STATUS": "Estado",
+    "ASSIGNED_DOCK": "Muelle asignado",
+    "FROM": "Desde",
+    "TO": "Hasta",
+    "REPRESENTATIVE_ID_PLACEHOLDER": "ID del Representante",
+    "ENTER_REP_ID_HELP": "Introduzca un id de representante (ej.: REP-123) y haga clic en Ver"
   }
 
 }
