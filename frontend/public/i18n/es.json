@@ -5,37 +5,33 @@
     "HELLO": "Hola"
   },
 
-  "HOME": {
-    "WELCOME": "Bienvenido a su Sistema de Gestión Portuaria"
-  },
-
   "MENU": {
-    "VESSELS": "Embarcaciones",
-    "VESSELS_LIST": "Lista de Embarcaciones",
-    "ADD_VESSEL": "Añadir Embarcación",
-    "UPDATE_VESSEL": "Actualizar Embarcación",
+    "VESSELS": "Buques",
+    "VESSELS_LIST": "Lista de Buques",
+    "ADD_VESSEL": "Agregar Buque",
+    "UPDATE_VESSEL": "Actualizar Buque",
 
-    "DOCKS": "Dársenas",
-    "DOCKS_LIST": "Lista de Dársenas",
-    "ADD_DOCK": "Añadir Dársena",
-    "UPDATE_DOCK": "Actualizar Dársena",
+    "DOCKS": "Muelles",
+    "DOCKS_LIST": "Lista de Muelles",
+    "ADD_DOCK": "Agregar Muelle",
+    "UPDATE_DOCK": "Actualizar Muelle",
 
     "STORAGE_AREAS": "Áreas de Almacenamiento",
     "STORAGE_AREAS_LIST": "Lista de Áreas",
-    "ADD_STORAGE_AREA": "Añadir Área",
+    "ADD_STORAGE_AREA": "Agregar Área",
     "UPDATE_STORAGE_AREA": "Actualizar Área",
 
-    "SHIPPING_AGENTS": "Agencias Marítimas",
-    "SHIPPING_AGENTS_LIST": "Lista de Agencias",
-    "ADD_SHIPPING_AGENT": "Añadir Agencia",
+    "SHIPPING_AGENTS": "Agentes Marítimos",
+    "SHIPPING_AGENTS_LIST": "Lista de Agentes",
+    "ADD_SHIPPING_AGENT": "Agregar Agente",
 
-    "SHIPPING_AGENT_REPRESENTATIVES": "Representantes de las Agencias Marítimas",
+    "SHIPPING_AGENT_REPRESENTATIVES": "Representantes de Agentes Marítimos",
     "SHIPPING_AGENT_REPRESENTATIVES_LIST": "Lista de Representantes",
-    "ADD_SHIPPING_AGENT_REPRESENTATIVE": "Añadir Representante",
+    "ADD_SHIPPING_AGENT_REPRESENTATIVE": "Agregar Representante",
     "UPDATE_SHIPPING_AGENT_REPRESENTATIVE": "Actualizar Representante",
     "DEACTIVATE_SHIPPING_AGENT_REPRESENTATIVE": "Desactivar Representante",
 
-    "VESSEL_VISIT_NOTIFICATIONS": "Visitas de Embarcaciones",
+    "VESSEL_VISIT_NOTIFICATIONS": "Visitas de Buques",
     "VESSEL_VISIT_NOTIFICATIONS_LIST": "Lista de Visitas",
     "REVIEW_VESSEL_VISIT_NOTIFICATION": "Revisar Visita",
     "SUBMIT_VESSEL_VISIT_NOTIFICATION": "Enviar Visita",
@@ -43,27 +39,58 @@
 
     "PHYSICAL_RESOURCES": "Recursos Físicos",
     "PHYSICAL_RESOURCES_LIST": "Lista de Recursos",
-    "ADD_PHYSICAL_RESOURCE": "Añadir Recurso",
+    "ADD_PHYSICAL_RESOURCE": "Agregar Recurso",
     "UPDATE_PHYSICAL_RESOURCE": "Actualizar Recurso",
     "DEACTIVATE_PHYSICAL_RESOURCE": "Desactivar Recurso"
+  },
+
+  "HOME": {
+    "WELCOME": "Bienvenido a su Sistema de Gestión Portuaria"
   },
 
   "FOOTER": {
     "RIGHTS": "Todos los derechos reservados."
   },
 
+  "COMMON": {
+    "SAVE": "Guardar",
+    "CANCEL": "Cancelar",
+    "DEACTIVATE": "Desactivar",
+    "ADD": "Agregar",
+    "YES": "Sí",
+    "NO": "No",
+    "LOADING": "Cargando...",
+    "CONFIRM": "Confirmar",
+    "EDIT": "Editar",
+    "ACTIVATE": "Activar",
+    "CLEAR": "Limpiar"
+  },
+
+  "ERRORS": {
+    "FILL_REQUIRED": "Por favor complete los campos obligatorios.",
+    "FAILED_CREATE": "Error al crear el recurso.",
+    "FAILED_LOAD": "Error al cargar los datos.",
+    "FAILED_DEACTIVATE": "Error al desactivar el recurso.",
+    "FAILED_ACTIVATE": "Error al activar el recurso.",
+    "MISSING_ID": "Id faltante",
+    "MISSING_DATA": "Faltan datos para mostrar esta página."
+  },
+
   "PHYSICAL_RESOURCES": {
-    "TITLE": "Recursos Físicos",
+    "TITLE": "Recursos",
     "NAME": "Nombre",
     "TYPE": "Tipo",
     "LOCATION": "Ubicación",
     "ACTIVE": "Activo",
     "EMPTY": "No se encontraron recursos.",
-    "REGISTER_TITLE": "Añadir Recurso",
+    "SELECT_TO_DEACTIVATE": "Seleccione un recurso abajo para desactivar.",
+
+    "DEACTIVATE_NOTE": "Al desactivar un recurso, estará no disponible para operaciones futuras hasta que sea reactivado.",
+    "REGISTER_TITLE": "Agregar Recurso",
     "DEACTIVATE_TITLE": "Desactivar Recurso",
-    "CONFIRM_DEACTIVATE": "¿Está seguro que desea desactivar este recurso?",
+    "CONFIRM_DEACTIVATE": "¿Está seguro de que desea desactivar este recurso?",
     "DESCRIPTION": "Descripción",
-    "SETUP_MINUTES": "Minutos de preparación",
+    "SETUP_MINUTES": "Tiempo de preparación (minutos)",
 
     "OPERATIONAL_CAPACITY": "Capacidad operativa",
     "CAPACITY_KIND": "Tipo de capacidad",
@@ -72,13 +99,13 @@
     "CONTAINERS_PER_TRIP": "Contenedores por viaje",
     "AVERAGE_SPEED": "Velocidad media (km/h)",
 
-    "ASSIGNED_DOCK": "Dársena asignada (por nombre)",
+    "ASSIGNED_DOCK": "Muelle asignado (por nombre)",
     "ASSIGNED_STORAGE_AREA": "Área de almacenamiento asignada (id de negocio)",
 
-    "QUALIFICATIONS": "Cualificaciones (separadas por coma)",
+    "QUALIFICATIONS": "Calificaciones (separadas por coma)",
 
     "OPERATIONAL_WINDOW": "Ventana operativa",
-    "OPERATIONAL_WINDOW_HINT": "Introduzca intervalos diarios en formato HH:mm-HH:mm separados por ';' (p. ej., 07:00-12:00;13:00-17:00)",
+    "OPERATIONAL_WINDOW_HINT": "Introduzca intervalos diarios en formato HH:mm-HH:mm separados por ';' (ej.: 07:00-12:00;13:00-17:00)",
 
     "UPDATE_PHYSICAL_RESOURCE": "Actualizar Recurso"
   },
@@ -93,25 +120,20 @@
     "SUNDAY": "Domingo"
   },
 
-  "COMMON": {
-    "SAVE": "Guardar",
-    "CANCEL": "Cancelar",
-    "DEACTIVATE": "Desactivar",
-    "ADD": "Añadir",
-    "YES": "Sí",
-    "NO": "No",
-    "LOADING": "Cargando...",
-    "CONFIRM": "Confirmar",
-    "EDIT": "Editar",
-    "ACTIVATE": "Activar"
-  },
-
-  "ERRORS": {
-    "FILL_REQUIRED": "Por favor complete los campos obligatorios.",
-    "FAILED_CREATE": "Error al crear el recurso.",
-    "FAILED_LOAD": "Error al cargar los datos.",
-    "FAILED_DEACTIVATE": "Error al desactivar el recurso.",
-    "FAILED_ACTIVATE": "Error al activar el recurso.",
-    "MISSING_ID": "Falta id"
+  "DOCKS": {
+    "DOCK_ID": "ID de Doca",
+    "DOCK_NAME": "Nombre de la Doca",
+    "LOCATION": "Ubicación",
+    "LENGTH": "Longitud (m)",
+    "DEPTH": "Profundidad (m)",
+    "MAX_DRAFT": "Calado máximo (m)",
+    "VESSEL_TYPES": "Tipos de embarcación",
+    "EDIT_DOCK": "Editar Doca",
+    "PLACEHOLDER_ID": "Buscar por ID...",
+    "PLACEHOLDER_NAME": "Buscar por Nombre...",
+    "ALL_TYPES": "Todos los Tipos de Embarcación",
+    "ALL_LOCATIONS": "Todas las Ubicaciones",
+    "LIST_TITLE": "Docas"
   }
 }
+

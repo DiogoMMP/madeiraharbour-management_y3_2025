@@ -3,6 +3,9 @@ import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import {TranslationService} from '../../services/translation.service';
 
+/**
+ * Footer component displaying application footer information.
+ */
 @Component({
   selector: 'app-footer',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -11,9 +14,12 @@ import {TranslationService} from '../../services/translation.service';
   styleUrls: ['footer.component.css'],
   host: { class: 'layout-footer' }
 })
+
+/**
+ * Footer component class.
+ */
 export class FooterComponent {
   readonly year = new Date().getFullYear();
 
-  private tService = inject(TranslationService);
-  t = this.tService;
+  public t = inject(TranslationService);
 }

@@ -6,10 +6,13 @@ import { PhysicalResourcesUpdateComponent } from './update/physical_resources-up
 
 export const routes: Routes = [
   { path: '', component: PhysicalResourcesListComponent },
+
   { path: 'register', component: PhysicalResourcesRegisterComponent },
+
   // redirect bare 'update' to list to avoid intermediate pages
   { path: 'update', redirectTo: '', pathMatch: 'full' },
   { path: 'update/:id', component: PhysicalResourcesUpdateComponent },
+
   // redirect bare 'deactivate' to list to avoid intermediate pages
   { path: 'deactivate', redirectTo: '', pathMatch: 'full' },
   { path: 'deactivate/:id', component: PhysicalResourcesDeactivateComponent }

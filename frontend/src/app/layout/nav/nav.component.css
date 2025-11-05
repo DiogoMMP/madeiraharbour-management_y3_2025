@@ -59,7 +59,7 @@
 /* Submenu - hidden by default, shown on hover */
 .submenu {
   position: absolute;
-  top: calc(100% + 6px);
+  top: 100%;
   left: 0;
   display: none;
   list-style: none;

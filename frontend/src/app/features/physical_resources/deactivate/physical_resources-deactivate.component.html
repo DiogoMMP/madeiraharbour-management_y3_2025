@@ -21,7 +21,7 @@
 
       <!-- If no id: show selectable list (kept compact) -->
       <div *ngIf="!loading() && !id()">
-        <p class="muted">{{ t.translate('PHYSICAL_RESOURCES.SELECT_TO_DEACTIVATE') ?? '' }}</p>
+        <p class="muted">{{ t.translate('PHYSICAL_RESOURCES.SELECT_TO_DEACTIVATE') }}</p>
         <table *ngIf="items().length > 0" class="list-table compact">
           <thead>
             <tr>
@@ -69,7 +69,7 @@
 
         <div class="description muted">
           <!-- optional explanatory text -- keep concise -->
-          <p>{{ t.translate('PHYSICAL_RESOURCES.DEACTIVATE_NOTE') ?? '' }}</p>
+          <p>{{ t.translate('PHYSICAL_RESOURCES.DEACTIVATE_NOTE') }}</p>
         </div>
 
         <div class="card-actions">

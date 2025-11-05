@@ -62,7 +62,8 @@
     "LOADING": "A carregar...",
     "CONFIRM": "Confirmar",
     "EDIT": "Editar",
-    "ACTIVATE": "Ativar"
+    "ACTIVATE": "Ativar",
+    "CLEAR": "Limpar"
   },
 
   "ERRORS": {
@@ -71,7 +72,8 @@
     "FAILED_LOAD": "Falha ao carregar os dados.",
     "FAILED_DEACTIVATE": "Falha ao desativar o recurso.",
     "FAILED_ACTIVATE": "Falha ao ativar o recurso.",
-    "MISSING_ID": "Id em falta"
+    "MISSING_ID": "Id em falta",
+    "MISSING_DATA": "Dados em falta para exibir esta página."
   },
 
   "PHYSICAL_RESOURCES": {
@@ -115,5 +117,21 @@
     "FRIDAY": "Sexta-feira",
     "SATURDAY": "Sábado",
     "SUNDAY": "Domingo"
+  },
+
+  "DOCKS": {
+    "DOCK_ID": "ID da Doca",
+    "DOCK_NAME": "Nome da Doca",
+    "LOCATION": "Localização",
+    "LENGTH": "Comprimento (m)",
+    "DEPTH": "Profundidade (m)",
+    "MAX_DRAFT": "Calado máximo (m)",
+    "VESSEL_TYPES": "Tipos de embarcação",
+    "EDIT_DOCK": "Editar Doca",
+    "PLACEHOLDER_ID": "Pesquisar por ID...",
+    "PLACEHOLDER_NAME": "Pesquisar por Nome...",
+    "ALL_TYPES": "Todos os Tipos de Embarcação",
+    "ALL_LOCATIONS": "Todas as Localizações",
+    "LIST_TITLE": "Docas"
   }
 }
