@@ -265,9 +265,12 @@ public class DatabaseContext : DbContext
                 .WithMany()
                 .OnDelete(DeleteBehavior.Restrict);
 
+            // Make PortAuthorityOfficer relationship optional (FK column nullable) — keep it simple like AssignedDock
             v.HasOne(e => e.PortAuthorityOfficer)
                 .WithMany()
+                .IsRequired(false)
                 .OnDelete(DeleteBehavior.Restrict);
+
 
             v.HasOne(e => e.ShippingAgentRepresentative)
                 .WithMany()

@@ -62,8 +62,9 @@ public class VesselVisitNotification
     
     /// <summary>
     /// Port Authority Officer associated with the Vessel Visit Notification.
+    /// May be null initially and only assigned when the VVN is approved or rejected.
     /// </summary>
-    public PortAuthorityOfficer PortAuthorityOfficer { get; private set; }
+    public PortAuthorityOfficer? PortAuthorityOfficer { get; private set; }
     
     /// <summary>
     /// The vessel making the visit associated with the Vessel Visit Notification.
@@ -93,7 +94,7 @@ public class VesselVisitNotification
         DateDeparture = default!;
         Decisions = new List<Decision>();
         CargoManifest = null!;
-        PortAuthorityOfficer = null!;
+        PortAuthorityOfficer = null;
         Vessel = null!;
         ShippingAgentRepresentative = null!;
     }
@@ -114,7 +115,7 @@ public class VesselVisitNotification
     /// The list of cargo manifests associated with the vessel visit.
     /// </param>
     /// <param name="portAuthorityOfficer">
-    /// The port authority officer overseeing the vessel visit.
+    /// The port authority officer overseeing the vessel visit (optional at creation).
     /// </param>
     /// <param name="vessel">
     /// The vessel making the visit.
@@ -130,7 +131,7 @@ public class VesselVisitNotification
         Date dateOfArrival,
         Date dateOfDeparture,
         CargoManifest cargoManifests,
-        PortAuthorityOfficer portAuthorityOfficer,
+        PortAuthorityOfficer? portAuthorityOfficer,
         Vessel vessel,
         ShippingAgentRepresentative shippingAgentRepresentative,
         int existingVVNCount
@@ -144,7 +145,7 @@ public class VesselVisitNotification
         Decisions = new List<Decision>();
         VVNStatus = VVNStatus.InProgress;
         CargoManifest = cargoManifests;
-        PortAuthorityOfficer = portAuthorityOfficer;
+        PortAuthorityOfficer = portAuthorityOfficer; // may be null initially
         Vessel = vessel;
         ShippingAgentRepresentative = shippingAgentRepresentative;
     }
@@ -168,7 +169,7 @@ public class VesselVisitNotification
     /// The list of cargo manifests associated with the vessel visit.
     /// </param>
     /// <param name="portAuthorityOfficer">
-    /// The port authority officer overseeing the vessel visit.
+    /// The port authority officer overseeing the vessel visit (optional at creation).
     /// </param>
     /// <param name="vessel">
     /// The vessel making the visit.
@@ -194,7 +195,7 @@ public class VesselVisitNotification
         Date dateOfArrival,
         Date dateOfDeparture,
         CargoManifest cargoManifests,
-        PortAuthorityOfficer portAuthorityOfficer,
+        PortAuthorityOfficer? portAuthorityOfficer,
         Vessel vessel,
         ShippingAgentRepresentative shippingAgentRepresentative,
         List<Decision> decisions,
@@ -214,7 +215,7 @@ public class VesselVisitNotification
             Reason = reason ?? throw new ArgumentException("Reason must be provided when VVN is rejected.");
         }
         CargoManifest = cargoManifests;
-        PortAuthorityOfficer = portAuthorityOfficer;
+        PortAuthorityOfficer = portAuthorityOfficer; // may be null initially
         Vessel = vessel;
         ShippingAgentRepresentative = shippingAgentRepresentative;
         if (dock != null)
@@ -299,9 +300,9 @@ public class VesselVisitNotification
     /// Get the PortAuthorityOfficer.
     /// </summary>
     /// <returns>
-    /// The PortAuthorityOfficer.
+    /// The PortAuthorityOfficer or null if not assigned yet.
     /// </returns>
-    public PortAuthorityOfficer GetPortAuthorityOfficer() => PortAuthorityOfficer;
+    public PortAuthorityOfficer? GetPortAuthorityOfficer() => PortAuthorityOfficer;
     
     /// <summary>
     /// Get the Vessel.
@@ -337,9 +338,13 @@ public class VesselVisitNotification
     
     /// <summary>
     /// Add a Decision to the Vessel Visit Notification.
+    /// Requires that a PortAuthorityOfficer is assigned to the VVN.
     /// </summary>
     public void AddDecision()
     {
+        if (PortAuthorityOfficer == null)
+            throw new InvalidOperationException("Cannot add a decision when PortAuthorityOfficer is not assigned.");
+
         Decisions.Add(new Decision(PortAuthorityOfficer.PortAuthorityOfficerId, VVNStatus, Reason));
     }
     
@@ -433,11 +438,29 @@ public class VesselVisitNotification
         Dock = dock;
     }
     
+    /// <summary>
+    /// Approve the Vessel Visit Notification.
+    /// Requires that a PortAuthorityOfficer is assigned to the VVN; this method will set status, clear reason and add a decision.
+    /// </summary>
     public void Approve()
     {
+        if (PortAuthorityOfficer == null)
+            throw new InvalidOperationException("Cannot approve VVN when PortAuthorityOfficer is not assigned.");
+
         VVNStatus = VVNStatus.Approved;
         Reason = null;
         AddDecision();
+    }
+    
+    /// <summary>
+    /// Assign a Port Authority Officer to the Vessel Visit Notification.
+    /// </summary>
+    /// <param name="portAuthorityOfficer">
+    /// The Port Authority Officer to assign
+    /// </param>
+    public void AssignPortAuthorityOfficer(PortAuthorityOfficer portAuthorityOfficer)
+    {
+        PortAuthorityOfficer = portAuthorityOfficer;
     }
     
 }

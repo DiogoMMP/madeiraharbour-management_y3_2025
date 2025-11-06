@@ -25,4 +25,10 @@ public interface IVesselVisitNotificationRepository : IGenericRepository<VesselV
 
     // --- Existence Checks ---
     Task<bool> NotificationExists(VesselVisitNotificationId id);
+    
+    // --- Advanced Queries ---
+    /// <summary>
+    /// Returns the next sequence number for Vessel Visit Notifications for the current year (count + 1).
+    /// </summary>
+    Task<int> GetNextVvnSequenceNumberAsync();
 }

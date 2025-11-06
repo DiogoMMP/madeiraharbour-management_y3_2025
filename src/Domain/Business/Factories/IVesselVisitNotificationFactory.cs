@@ -15,7 +15,7 @@ public interface IVesselVisitNotificationFactory
         Date dateOfArrival,
         Date dateOfDeparture,
         CargoManifest cargoManifests,
-        PortAuthorityOfficer portAuthorityOfficer,
+        PortAuthorityOfficer? portAuthorityOfficer,
         Vessel vessel,
         ShippingAgentRepresentative shippingAgentRepresentative,
         int existingVVNCount
@@ -27,7 +27,7 @@ public interface IVesselVisitNotificationFactory
         Date dateOfArrival,
         Date dateOfDeparture,
         CargoManifest cargoManifests,
-        PortAuthorityOfficer portAuthorityOfficer,
+        PortAuthorityOfficer? portAuthorityOfficer,
         Vessel vessel,
         ShippingAgentRepresentative shippingAgentRepresentative,
         List<Decision> decisions,

@@ -58,7 +58,7 @@ public class VesselVisitNotificationModel
     /// <summary>
     /// Port authority officer information.
     /// </summary>
-    public PortAuthorityOfficerModel PortAuthorityOfficer { get; set; } = null!;
+    public PortAuthorityOfficerModel? PortAuthorityOfficer { get; set; }
 
     /// <summary>
     /// Vessel for the vessel making the visit.
@@ -93,7 +93,7 @@ public class VesselVisitNotificationModel
         ShippingAgentRepresentativeModel shippingAgentRepresentative,
         CrewManifestModel crewManifest,
         CargoManifestModel cargoManifest,
-        PortAuthorityOfficerModel portAuthorityOfficer,
+        PortAuthorityOfficerModel? portAuthorityOfficer,
         DockDataModel? dock = null)
     {
         VesselVisitNotificationId = domain.GetVesselVisitNotificationId().Value;
@@ -104,6 +104,7 @@ public class VesselVisitNotificationModel
         Reason = domain.GetReason()?.ToString();
         Decisions = domain.GetDecisions().Select(d => d.ToString()).ToList();
         CargoManifest = cargoManifest;
+        // keep the navigation null when there is no officer assigned (port authority is optional until approval)
         PortAuthorityOfficer = portAuthorityOfficer;
         Vessel = vessel;
         ShippingAgentRepresentative = shippingAgentRepresentative;

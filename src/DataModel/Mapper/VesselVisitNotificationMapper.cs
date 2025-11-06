@@ -123,7 +123,7 @@ public class VesselVisitNotificationMapper
                 vvnStatus = default;
 
             // Create domain VVN
-            var portOfficerResolved = officer ?? _portAuthorityOfficerMapper.ToDomain(dto.PortAuthorityOfficer);
+            var portOfficerResolved = officer ?? null;
             var vvn = _vvnFactory.NewVesselVisitNotificationWithId(
                 vvnId,
                 crewMembers,
@@ -307,7 +307,7 @@ public class VesselVisitNotificationMapper
         var cargoManifestModel = _cargoManifestMapper.ToDataModel(domain.GetCargoManifests());
 
         // Port authority officer model
-        var portOfficerModel = _portAuthorityOfficerMapper.ToDataModel(domain.GetPortAuthorityOfficer());
+        var portOfficerModel = domain.GetPortAuthorityOfficer() != null ? _portAuthorityOfficerMapper.ToDataModel(domain.GetPortAuthorityOfficer()!) : null;
 
         // Shipping agent representative model
         var shippingAgentRepresentativeModel = _shippingAgentRepresentativeMapper.ToDataModel(domain.GetShippingAgentRepresentative());
@@ -347,9 +347,15 @@ public class VesselVisitNotificationMapper
         // Cargo manifest via mapper
         var cargoDto = _cargoManifestMapper.ToDTO(domain.GetCargoManifests());
 
-        // Port authority officer via mapper
-        var portOfficerDto = _portAuthorityOfficerMapper.ToDTO(domain.GetPortAuthorityOfficer());
+        // Port authority officer via mapper - cache locally and use null-safe conversion
+        var pao = domain.GetPortAuthorityOfficer();
+        var portOfficer = pao?.GetPortAuthorityOfficerId()?.ToString() ?? null;
 
+        // Shipping agent representative id - cache locally and use null-safe conversion
+        var shippingRep = domain.GetShippingAgentRepresentative();
+        var shippingRepId = shippingRep?.GetShippingAgentRepresentativeId()?.ToString() ?? string.Empty;
+
+        
         // Construct and return DTO
         return new VesselVisitNotificationDTO(
             domain.GetVesselVisitNotificationId().Value,
@@ -360,9 +366,9 @@ public class VesselVisitNotificationMapper
             domain.GetReason()?.ToString(),
             decisionsDto,
             cargoDto,
-            portOfficerDto,
+            portOfficer,
             domain.GetVessel().GetVesselImo().Value,
-            domain.GetShippingAgentRepresentative().GetShippingAgentRepresentativeId().ToString() ?? string.Empty,
+            shippingRepId,
             domain.GetDock()?.GetDockId().ToString()
         );
     }
@@ -625,7 +631,11 @@ public class VesselVisitNotificationMapper
             var cargoManifest = _cargoManifestMapper.ToDomain(model.CargoManifest, vvnId);
 
             // port authority officer via mapper
-            var portOfficer = _portAuthorityOfficerMapper.ToDomain(model.PortAuthorityOfficer);
+            PortAuthorityOfficer? portOfficer = null;
+            if (model.PortAuthorityOfficer != null)
+            {
+                portOfficer = _portAuthorityOfficerMapper.ToDomain(model.PortAuthorityOfficer);
+            }
 
             // vessel
             var vessel = _vesselMapper.ToDomain(model.Vessel);
@@ -721,7 +731,7 @@ public class VesselVisitNotificationMapper
         model.CargoManifest = _cargoManifestMapper.ToDataModel(domain.GetCargoManifests());
 
         // Port authority officer
-        model.PortAuthorityOfficer = _portAuthorityOfficerMapper.ToDataModel(domain.GetPortAuthorityOfficer());
+        model.PortAuthorityOfficer = domain.GetPortAuthorityOfficer() != null ? _portAuthorityOfficerMapper.ToDataModel(domain.GetPortAuthorityOfficer()!) : null;
 
         // Shipping agent representative
         model.ShippingAgentRepresentative = _shippingAgentRepresentativeMapper.ToDataModel(domain.GetShippingAgentRepresentative());

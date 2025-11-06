@@ -108,8 +108,8 @@ public class VesselVisitNotificationServiceTest
         {
             VesselVisitNotificationId = "2025-APRAM-000001",
             VesselIMO = "1234567",
-            PortAuthorityOfficer = new PortAuthorityOfficerDTO { PortAuthorityOfficerId = "PAO001" },
-            ShippingAgentRepresentative = "REP001"
+            PortAuthorityOfficerId = "PAO001",
+            ShippingAgentRepresentativeId = "REP001"
         };
 
         // Vessel repository returns empty list -> vessel not found
