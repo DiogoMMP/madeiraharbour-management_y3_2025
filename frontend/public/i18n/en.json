@@ -70,7 +70,11 @@
     "VIEW": "View",
     "CLOSE": "Close",
     "SEARCH": "Search",
-    "ALL": "All"
+    "ALL": "All",
+    "SET": "Set",
+    "REMOVE": "Remove",
+    "REQUIRED_FIELD": "Required field",
+    "MUST_BE_POSITIVE": "Must be a positive number"
   },
 
   "ERRORS": {
@@ -80,7 +84,8 @@
     "FAILED_DEACTIVATE": "Failed to deactivate the resource.",
     "FAILED_ACTIVATE": "Failed to activate the resource.",
     "MISSING_ID": "Missing id",
-    "MISSING_DATA": "Missing data to display this page."
+    "MISSING_DATA": "Missing data to display this page.",
+    "INVALID_REQUEST": "Invalid request. Please check the inputs and try again."
   },
 
   "PHYSICAL_RESOURCES": {
@@ -194,7 +199,25 @@
     "EDIT": "Edit Area",
     "CREATED": "Storage area created",
     "ALL_TYPES": "All Storage Area Types",
-    "ALL_LOCATIONS": "All Locations"
+    "ALL_LOCATIONS": "All Locations",
+
+    "UPDATE_TITLE": "Update Storage Area",
+    "UPDATE_HINT": "Update the fields below to modify the storage area.",
+    "MENU_DISTANCE": "Distances to docks",
+    "NO_DISTANCES": "No distances configured",
+    "DOCK": "Dock",
+    "DISTANCE": "Distance",
+    "ADD_DISTANCE": "Add dock distance",
+    "DOCK_NAME": "Dock name",
+    "MENU_CONTAINER": "Containers",
+    "NO_CONTAINERS": "No containers assigned",
+    "CONTAINER": "Container",
+    "ADD_CONTAINER": "Add container",
+    "CONTAINER_ID": "Container id",
+    "PLEASE_SELECT": "Please choose a storage id to update",
+    "UPDATED": "Storage area updated",
+    "CONFIRM_REMOVE_DISTANCE": "Remove distance to dock?",
+    "CONFIRM_REMOVE_CONTAINER": "Remove container from storage area?"
   },
 
   "VESSEL_VISIT_NOTIFICATIONS": {
@@ -207,7 +230,10 @@
     "FROM": "From",
     "TO": "To",
     "REPRESENTATIVE_ID_PLACEHOLDER": "Representative ID",
-    "ENTER_REP_ID_HELP": "Enter a representative id (e.g. REP-123) and click View"
+    "ENTER_REP_ID_HELP": "Enter a representative id (e.g. REP-123) and click View",
+    "LOADED": "Vessel visit notifications loaded",
+    "NOT_FOUND": "Representative not found. Please check the provided ID.",
+    "SERVER_ERROR_REP": "The server encountered an error while looking up the representative. Please check the ID and try again, or contact support if the problem persists."
   },
 
   "NOT_FOUND": {

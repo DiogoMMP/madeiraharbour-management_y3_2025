@@ -40,10 +40,10 @@ export class MenuService {
     {
       id: 'docks',
       labelKey: 'MENU.DOCKS',
-      roles: ['admin', 'user', "guest"],
+      roles: ['admin', 'user', 'guest'],
       children: [
-        { id: 'docks.list', labelKey: 'MENU.DOCKS_LIST', route: '/docks', roles: ['admin', 'user', "guest"] },
-        { id: 'docks.add', labelKey: 'MENU.ADD_DOCK', route: '/docks/register', roles: ['admin', 'user', "guest"] }
+        { id: 'docks.list', labelKey: 'MENU.DOCKS_LIST', route: '/docks', roles: ['admin', 'user', 'guest'] },
+        { id: 'docks.add', labelKey: 'MENU.ADD_DOCK', route: '/docks/register', roles: ['admin', 'user', 'guest'] }
       ]
     },
 
@@ -51,10 +51,10 @@ export class MenuService {
     {
       id: 'storage-areas',
       labelKey: 'MENU.STORAGE_AREAS',
-      roles: ['admin', 'user', "guest"],
+      roles: ['admin', 'user', 'guest'],
       children: [
-        { id: 'storage-areas.list', labelKey: 'MENU.STORAGE_AREAS_LIST', route: '/storage-areas/list', roles: ['admin', 'user', "guest"] },
-        { id: 'storage-areas.add', labelKey: 'MENU.ADD_STORAGE_AREA', route: '/storage-areas/register', roles: ['admin', 'user', "guest"] },
+        { id: 'storage-areas.list', labelKey: 'MENU.STORAGE_AREAS_LIST', route: '/storage-areas/list', roles: ['admin', 'user', 'guest'] },
+        { id: 'storage-areas.add', labelKey: 'MENU.ADD_STORAGE_AREA', route: '/storage-areas/register', roles: ['admin', 'user', 'guest'] },
       ]
     },
 
@@ -62,10 +62,10 @@ export class MenuService {
     {
       id: 'shipping-agents',
       labelKey: 'MENU.SHIPPING_AGENTS',
-      roles: ['admin', 'user', "guest"],
+      roles: ['admin', 'user', 'guest'],
       children: [
-        { id: 'shipping-agents.list', labelKey: 'MENU.SHIPPING_AGENTS_LIST', route: '/shipping-agents', roles: ['admin', 'user', "guest"] },
-        { id: 'shipping-agents.add', labelKey: 'MENU.ADD_SHIPPING_AGENT', route: '/shipping-agents', roles: ['admin', 'user', "guest"] },
+        { id: 'shipping-agents.list', labelKey: 'MENU.SHIPPING_AGENTS_LIST', route: '/shipping-agents', roles: ['admin', 'user', 'guest'] },
+        { id: 'shipping-agents.add', labelKey: 'MENU.ADD_SHIPPING_AGENT', route: '/shipping-agents/register', roles: ['admin', 'user', 'guest'] },
       ]
     },
 
@@ -73,12 +73,12 @@ export class MenuService {
     {
       id: 'shipping-agent-representatives',
       labelKey: 'MENU.SHIPPING_AGENT_REPRESENTATIVES',
-      roles: ['admin', 'user', "guest"],
+      roles: ['admin', 'user', 'guest'],
       children: [
-        { id: 'shipping-agent-representatives.list', labelKey: 'MENU.SHIPPING_AGENT_REPRESENTATIVES_LIST', route: '/shipping-agent-representatives', roles: ['admin', 'user', "guest"] },
-        { id: 'shipping-agent-representatives.add', labelKey: 'MENU.ADD_SHIPPING_AGENT_REPRESENTATIVE', route: '/shipping-agent-representatives', roles: ['admin', 'user', "guest"] },
-        { id: 'shipping-agent-representatives.update', labelKey: 'MENU.UPDATE_SHIPPING_AGENT_REPRESENTATIVE', route: '/shipping-agent-representatives', roles: ['admin', "guest"] },
-        { id: 'shipping-agent-representatives.deactivate', labelKey: 'MENU.DEACTIVATE_SHIPPING_AGENT_REPRESENTATIVE', route: '/shipping-agent-representatives', roles: ['admin', "guest"]}
+        { id: 'shipping-agent-representatives.list', labelKey: 'MENU.SHIPPING_AGENT_REPRESENTATIVES_LIST', route: '/shipping-agent-representatives', roles: ['admin', 'user', 'guest'] },
+        { id: 'shipping-agent-representatives.add', labelKey: 'MENU.ADD_SHIPPING_AGENT_REPRESENTATIVE', route: '/shipping-agent-representatives', roles: ['admin', 'user', 'guest'] },
+        { id: 'shipping-agent-representatives.update', labelKey: 'MENU.UPDATE_SHIPPING_AGENT_REPRESENTATIVE', route: '/shipping-agent-representatives', roles: ['admin', 'user', 'guest'] },
+        { id: 'shipping-agent-representatives.deactivate', labelKey: 'MENU.DEACTIVATE_SHIPPING_AGENT_REPRESENTATIVE', route: '/shipping-agent-representatives', roles: ['admin', 'user', 'guest']}
       ]
     },
 
@@ -86,13 +86,13 @@ export class MenuService {
     {
       id: 'vessel-visit-notifications',
       labelKey: 'MENU.VESSEL_VISIT_NOTIFICATIONS',
-      roles: ['admin', 'user', "guest"],
+      roles: ['admin', 'user', 'guest'],
       children: [
-        { id: 'vessel-visit-notifications.list', labelKey: 'MENU.VESSEL_VISIT_NOTIFICATIONS_LIST', route: '/vessel-visit-notifications', roles: ['admin', 'user', "guest"] },
-        { id: 'vessel-visit-notifications.byRepresentative', labelKey: 'MENU.VESSEL_VISIT_NOTIFICATIONS_BY_REPRESENTATIVE', route: '/vessel-visit-notifications/representatives', roles: ['admin', 'user', "guest"] },
-        { id: 'vessel-visit-notifications.review', labelKey: 'MENU.REVIEW_VESSEL_VISIT_NOTIFICATION', route: '/vessel-visit-notifications', roles: ['admin', 'user', "guest"] },
-        { id: 'vessel-visits-notification.submit', labelKey: 'MENU.SUBMIT_VESSEL_VISIT_NOTIFICATION', route: '/vessel-visits-notifications', roles: ['admin', 'user', "guest"] },
-        { id: 'vessel-visits-notification.update', labelKey: 'MENU.UPDATE_VESSEL_VISIT_NOTIFICATION', route: '/vessel-visits-notifications', roles: ['admin', "guest"] }
+        { id: 'vessel-visit-notifications.list', labelKey: 'MENU.VESSEL_VISIT_NOTIFICATIONS_LIST', route: '/vessel-visit-notifications', roles: ['admin', 'user', 'guest'] },
+        { id: 'vessel-visit-notifications.byRepresentative', labelKey: 'MENU.VESSEL_VISIT_NOTIFICATIONS_BY_REPRESENTATIVE', route: '/vessel-visit-notifications/representatives', roles: ['admin', 'user', 'guest'] },
+        { id: 'vessel-visit-notifications.review', labelKey: 'MENU.REVIEW_VESSEL_VISIT_NOTIFICATION', route: '/vessel-visit-notifications', roles: ['admin', 'user', 'guest'] },
+        { id: 'vessel-visits-notification.submit', labelKey: 'MENU.SUBMIT_VESSEL_VISIT_NOTIFICATION', route: '/vessel-visits-notifications', roles: ['admin', 'user', 'guest'] },
+        { id: 'vessel-visits-notification.update', labelKey: 'MENU.UPDATE_VESSEL_VISIT_NOTIFICATION', route: '/vessel-visits-notifications', roles: ['admin', 'user', 'guest'] }
       ]
     },
 
@@ -101,10 +101,10 @@ export class MenuService {
       id: 'physical-resources',
       labelKey: 'MENU.PHYSICAL_RESOURCES',
       route: '/physical-resources',
-      roles: ['admin', 'user', "guest"],
+      roles: ['admin', 'user', 'guest', 'logistics-operator'],
       children: [
-        { id: 'physical-resources.list', labelKey: 'MENU.PHYSICAL_RESOURCES_LIST', route: '/physical-resources', roles: ['admin', 'user', "guest"] },
-        { id: 'physical-resources.add', labelKey: 'MENU.ADD_PHYSICAL_RESOURCE', route: '/physical-resources/register', roles: ['admin', 'user', "guest"] },
+        { id: 'physical-resources.list', labelKey: 'MENU.PHYSICAL_RESOURCES_LIST', route: '/physical-resources', roles: ['admin', 'user', 'guest', 'logistics-operator'] },
+        { id: 'physical-resources.add', labelKey: 'MENU.ADD_PHYSICAL_RESOURCE', route: '/physical-resources/register', roles: ['admin', 'user', 'guest', 'logistics-operator'] },
         // Removed intermediate 'update' and 'deactivate' menu entries to avoid extra navigation steps.
       ]
     },
@@ -113,15 +113,15 @@ export class MenuService {
     {
       id: '3d-modules',
       labelKey: 'MENU.3D_MODULES',
-      roles: ['admin', 'user', 'guest'],
+      roles: ['admin', 'user', 'guest', 'logistics-operator'],
       children: [
-        { id: '3d-modules.cube', labelKey: 'MENU.CUBE_MODULE', route: '/cube', roles: ['admin', 'user', 'guest'] }
+        { id: '3d-modules.cube', labelKey: 'MENU.CUBE_MODULE', route: '/cube', roles: ['admin', 'user', 'guest', 'logistics-operator'] }
       ]
     }
   ]);
 
   // keep getter public and typed (used by other code)
-  getAll(): MenuItem[] { return this.all(); }
+  // getAll removed because it was unused; access via filteredForRole or the menu signal when needed.
 
   /**
    * Returns a computed menu filtered for `role`.

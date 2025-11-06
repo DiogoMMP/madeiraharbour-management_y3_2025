@@ -71,6 +71,8 @@
     "CLOSE": "Fechar",
     "SEARCH": "Pesquisar",
     "ALL": "Todos",
+    "SET": "Definir",
+    "REMOVE": "Remover",
     "REQUIRED_FIELD": "Campo obrigatório",
     "MUST_BE_POSITIVE": "Deve ser um número positivo"
   },
@@ -190,12 +192,31 @@
     "OCCUPANCY": "Ocupação",
     "CAPACITY": "Capacidade",
     "LOCATION": "Localização",
-    "ROWS_BAYS_TIERS": "filas / baías / Níveis",
+    "ROWS_BAYS_TIERS": "Filas / Baías / Níveis",
     "DOCKS": "Docas",
     "EDIT": "Editar Área",
     "CREATED": "Área criada",
-    "ALL_TYPES": "Tipos de Área de Armazenamento",
-    "ALL_LOCATIONS": "Localizações"
+    "ALL_TYPES": "Todos os Tipos de Áreas",
+    "ALL_LOCATIONS": "Todas as Localizações",
+    "UPDATE_TITLE": "Atualizar Área",
+    "UPDATE_HINT": "Atualize os campos abaixo para modificar a área de armazenamento.",
+
+    "MENU_DISTANCE": "Distâncias às docas",
+    "NO_DISTANCES": "Sem distâncias configuradas",
+    "DOCK": "Doca",
+    "DISTANCE": "Distância",
+    "ADD_DISTANCE": "Adicionar distância da doca",
+    "DOCK_NAME": "Nome da doca",
+
+    "MENU_CONTAINER": "Contentores",
+    "NO_CONTAINERS": "Sem contentores atribuídos",
+    "CONTAINER": "Contentor",
+    "ADD_CONTAINER": "Adicionar contentor",
+    "CONTAINER_ID": "ID do contentor",
+    "PLEASE_SELECT": "Escolha um ID de área para atualizar",
+    "UPDATED": "Área de armazenamento atualizada",
+    "CONFIRM_REMOVE_DISTANCE": "Remover distância da doca?",
+    "CONFIRM_REMOVE_CONTAINER": "Remover contentor da área?"
   },
 
   "VESSEL_VISIT_NOTIFICATIONS": {
@@ -208,7 +229,11 @@
     "FROM": "Desde",
     "TO": "Até",
     "REPRESENTATIVE_ID_PLACEHOLDER": "ID do Representante",
-    "ENTER_REP_ID_HELP": "Introduza um id de representante (ex.: REP-123) e clique em Ver"
+    "ENTER_REP_ID_HELP": "Introduza um id de representante (ex.: REP-123) e clique em Ver",
+    "LOADED": "Notificações de visita de embarcação carregadas",
+    "NOT_FOUND": "Representante não encontrado. Verifique o ID fornecido.",
+    "SERVER_ERROR_REP": "O servidor encontrou um erro ao procurar o representante. Verifique o ID e tente novamente. Se o problema persistir, contacte o suporte.",
+    "INVALID_REQUEST": "Pedido inválido. Verifique os parâmetros e tente novamente."
   },
 
   "NOT_FOUND": {

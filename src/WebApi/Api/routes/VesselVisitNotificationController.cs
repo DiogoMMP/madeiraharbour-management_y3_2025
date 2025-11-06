@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using Application.Services;
 using DataModel.DTO;
 
@@ -15,13 +16,15 @@ public class VesselVisitNotificationController : ControllerBase
     /// Service for handling Vessel Visit Notification operations.
     /// </summary>
     private readonly VesselVisitNotificationService _vesselVisitNotificationService;
-    
+    private readonly ILogger<VesselVisitNotificationController> _logger;
+
     /// <summary>
     /// Constructor for VesselVisitNotificationController.
     /// </summary>
-    public VesselVisitNotificationController(VesselVisitNotificationService vesselVisitNotificationService)
+    public VesselVisitNotificationController(VesselVisitNotificationService vesselVisitNotificationService, ILogger<VesselVisitNotificationController> logger)
     {
         _vesselVisitNotificationService = vesselVisitNotificationService;
+        _logger = logger;
     }
     
     /// <summary>
@@ -73,12 +76,40 @@ public class VesselVisitNotificationController : ControllerBase
     public async Task<ActionResult<IEnumerable<VesselVisitNotificationDTO>>> GetByRepresentative(
         [FromRoute] string representativeId)
     {
-        var notifications = await _vesselVisitNotificationService.GetByRepresentative(representativeId);
+        // Validate input: required, allow letters/digits/hyphen, and max length 15 (match examples like REP-123)
+        if (string.IsNullOrWhiteSpace(representativeId))
+        {
+            return BadRequest(new { Errors = new List<string> { "Representative id is required." } });
+        }
 
-        if (notifications == null || !notifications.Any())
-            return NotFound();
+        // Accept A-Z, a-z, 0-9 and hyphen '-', common in ids like REP-123 or REP-UNKNOWN
+        bool validFormat = representativeId.Length <= 15 && System.Text.RegularExpressions.Regex.IsMatch(representativeId, "^[A-Za-z0-9-]+$");
+        if (!validFormat)
+        {
+            return BadRequest(new { Errors = new List<string> { "Invalid representative id format. Use up to 15 characters: letters, digits or hyphen (e.g., REP-123)." } });
+        }
 
-        return Ok(notifications);
+        try
+        {
+            var notifications = await _vesselVisitNotificationService.GetByRepresentative(representativeId);
+
+            if (notifications == null || !notifications.Any())
+                return NotFound(new { Errors = new List<string> { "No notifications found for the provided representative." } });
+
+            return Ok(notifications);
+        }
+        catch (ArgumentException ex)
+        {
+            // Known validation error from domain layer
+            _logger.LogWarning(ex, "Validation error while retrieving notifications for representative {RepresentativeId}", representativeId);
+            return BadRequest(new { Errors = new List<string> { ex.Message } });
+        }
+        catch (Exception ex)
+        {
+            // Unexpected server error - log full details and return a friendly message
+            _logger.LogError(ex, "Unexpected error while retrieving notifications for representative {RepresentativeId}", representativeId);
+            return StatusCode(500, new { Errors = new List<string> { "An unexpected error occurred while loading notifications. Please try again later or contact support." } });
+        }
     }
     
     /// <summary>

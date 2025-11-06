@@ -11,36 +11,23 @@ skinparam participant {
   BorderColor #000000
 }
 
-actor "Port Authority Officer" as Officer
+actor "Project Manager" as Officer
 participant "<<system (C4)>>\nSystem APRAM" as System
 
 activate Officer
-Officer -> System : 1. Requests the creation/update of a vessel type
+Officer -> System : 1. Docking Schedule planning selected
 
 activate System
-System --> Officer : 2. Asks if it is to create or update a vessel type
+System --> Officer : 2. Asks to provide the necessary details
 deactivate System
 
-Officer -> System : 3. Selects create or update
+Officer -> System : 3. Gives the necessary details
 activate System
 
-alt Update Vessel Type
 
-System --> Officer : 4.Asks for vessel type name
+System --> Officer : 4.Shows the result of the shedulling
 deactivate System
-
-Officer -> System : 5. Provides the vessel type name
-activate System
-end
-
-System --> Officer : 6. Displays the vessel type creation/update form
-deactivate System
-
-Officer -> System : 7. Fills out the form and submits it
-activate System
-
-System --> Officer : 8.  Displays operation success message
-deactivate System
+deactivate Officer
 
 @enduml
 
