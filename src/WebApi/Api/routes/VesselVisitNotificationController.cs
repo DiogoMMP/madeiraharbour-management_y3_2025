@@ -76,15 +76,17 @@ public class VesselVisitNotificationController : ControllerBase
     public async Task<ActionResult<IEnumerable<VesselVisitNotificationDTO>>> GetByRepresentative(
         [FromRoute] string representativeId)
     {
-        // Validate input: required, alphanumeric, and max length 15 (match domain rules)
+        // Validate input: required, allow letters/digits/hyphen, and max length 15 (match examples like REP-123)
         if (string.IsNullOrWhiteSpace(representativeId))
         {
             return BadRequest(new { Errors = new List<string> { "Representative id is required." } });
         }
 
-        if (!representativeId.All(char.IsLetterOrDigit) || representativeId.Length > 15)
+        // Accept A-Z, a-z, 0-9 and hyphen '-', common in ids like REP-123 or REP-UNKNOWN
+        bool validFormat = representativeId.Length <= 15 && System.Text.RegularExpressions.Regex.IsMatch(representativeId, "^[A-Za-z0-9-]+$");
+        if (!validFormat)
         {
-            return BadRequest(new { Errors = new List<string> { "Invalid representative id format. Use alphanumeric id up to 15 characters." } });
+            return BadRequest(new { Errors = new List<string> { "Invalid representative id format. Use up to 15 characters: letters, digits or hyphen (e.g., REP-123)." } });
         }
 
         try
