@@ -45,23 +45,29 @@
     <tr>
       <th>{{ t.translate('VESSELS.IMO') || 'IMO' }}</th>
       <th>{{ t.translate('VESSELS.NAME') || 'Name' }}</th>
+      <th>{{ t.translate('VESSELS.SIZE') || 'Size' }}</th>
       <th>{{ t.translate('VESSELS.TYPE') || 'Type' }}</th>
       <th>{{ t.translate('VESSELS.DOCK_ID') || 'Dock ID' }}</th>
       <th>{{ t.translate('VESSELS.OPERATOR') || 'Operator' }}</th>
-      <th>{{ t.translate('COMMON.ACTIONS') || 'Actions' }}</th>
+      <th>{{ t.translate('VESSELS.EDIT_ACTION') }}</th>
     </tr>
     </thead>
     <tbody>
     <tr *ngFor="let v of filteredVessels">
       <td>{{ v.imo }}</td>
       <td>{{ v.vesselName }}</td>
+      <td>{{ v.size ?? '-' }}</td>
       <td>{{ v.vesselTypeName }}</td>
       <td>{{ v.dockId }}</td>
       <td>{{ v.shippingAgentId }}</td>
       <td>
-        <a class="action-btn btn-primary" [routerLink]="['/vessels/update', v.imo]">
-          <span class="label">{{ t.translate('COMMON.EDIT') || 'Edit' }}</span>
-        </a>
+        <button class="action-btn" [routerLink]="['/vessels/update', v.imo]">
+          <svg class="icon" width="14" height="14" viewBox="0 0 24 24">
+            <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25z" fill="currentColor" />
+            <path d="M20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" fill="currentColor" />
+          </svg>
+          <span class="label">{{ t.translate('VESSELS.EDIT_VESSEL') }}</span>
+        </button>
       </td>
     </tr>
     </tbody>

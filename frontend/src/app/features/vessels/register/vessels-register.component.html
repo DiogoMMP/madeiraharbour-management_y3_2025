@@ -28,7 +28,7 @@
         </div>
 
         <div class="row">
-          <label>Size</label>
+          <label>{{ t.translate('VESSELS.SIZE') || 'Size' }}</label>
           <input type="number" formControlName="size" min="0" placeholder="" />
           <div class="error" *ngIf="(form.get('size')?.invalid && (form.get('size')?.touched || formSubmitted))">
             <small *ngIf="form.get('size')?.errors?.['min']">{{ t.translate('COMMON.MUST_BE_POSITIVE') }}</small>

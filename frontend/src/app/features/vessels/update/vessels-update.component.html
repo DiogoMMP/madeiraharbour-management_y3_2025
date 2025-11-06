@@ -1,0 +1,86 @@
+﻿<section class="vessels-update">
+  <div class="card">
+    <header class="card-header">
+      <div class="header-text">
+        <h1 class="title">{{ getUpdateTitle() }}</h1>
+        <p class="subtitle">{{ getUpdateHint() }}</p>
+      </div>
+    </header>
+
+    <div class="card-body">
+      <form [formGroup]="form" (ngSubmit)="submit()" class="grid-form" novalidate>
+        <div class="row">
+          <label>{{ t.translate('VESSELS.IMO') }}</label>
+          <input type="text" formControlName="imo" placeholder="IMO1234567" readonly />
+          <div class="error" *ngIf="(form.get('imo')?.invalid && (form.get('imo')?.touched || formSubmitted))">
+            <small *ngIf="form.get('imo')?.errors?.['required']">{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
+            <small *ngIf="form.get('imo')?.errors?.['server']">{{ form.get('imo')?.errors?.['server'] }}</small>
+          </div>
+        </div>
+
+        <div class="row">
+          <label>{{ t.translate('VESSELS.NAME') }}</label>
+          <input type="text" formControlName="vesselName" placeholder="" />
+          <div class="error" *ngIf="(form.get('vesselName')?.invalid && (form.get('vesselName')?.touched || formSubmitted))">
+            <small *ngIf="form.get('vesselName')?.errors?.['required']">{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
+            <small *ngIf="form.get('vesselName')?.errors?.['server']">{{ form.get('vesselName')?.errors?.['server'] }}</small>
+          </div>
+        </div>
+
+        <div class="row">
+          <label>{{ translateKey('VESSELS.SIZE', 'Size') }}</label>
+          <input type="number" formControlName="size" min="0" placeholder="" />
+          <div class="error" *ngIf="(form.get('size')?.invalid && (form.get('size')?.touched || formSubmitted))">
+            <small *ngIf="form.get('size')?.errors?.['min']">{{ t.translate('COMMON.MUST_BE_POSITIVE') }}</small>
+            <small *ngIf="form.get('size')?.errors?.['server']">{{ form.get('size')?.errors?.['server'] }}</small>
+          </div>
+        </div>
+
+        <div class="row">
+          <label>{{ t.translate('VESSELS.TYPE') }}</label>
+          <div class="vesseltypes-controls">
+            <div *ngIf="vesselTypesLoading">{{ t.translate('COMMON.LOADING')}}</div>
+            <div *ngIf="vesselTypesError" class="error">
+              {{ vesselTypesError }}
+              <button type="button" class="secondary-btn" (click)="loadVesselTypes()">{{ t.translate('COMMON.REFRESH')}}</button>
+            </div>
+            <div *ngIf="!vesselTypesLoading && !vesselTypesError">
+              <div class="radio-list">
+                <label class="radio-item" *ngFor="let vt of vesselTypesOptions">
+                  <input type="radio" name="vesselType" [value]="vt" [checked]="form.get('vesselTypeName')?.value === vt" (change)="form.get('vesselTypeName')?.setValue(vt)" />
+                  <span class="radio-label">{{ vt }}</span>
+                </label>
+              </div>
+            </div>
+            <div class="error" *ngIf="(form.get('vesselTypeName')?.invalid && (form.get('vesselTypeName')?.touched || formSubmitted))">
+              <small>{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <label>{{ t.translate('VESSELS.DOCK_ID') }}</label>
+          <input type="text" formControlName="dockId" placeholder="" />
+        </div>
+
+        <div class="row">
+          <label>{{ t.translate('VESSELS.OPERATOR') }}</label>
+          <input type="text" formControlName="shippingAgentId" placeholder="" />
+        </div>
+
+        <div class="error" *ngIf="errorMessage">{{ errorMessage }}</div>
+
+        <div class="card-actions">
+          <button type="submit" class="primary-btn resource-save-btn" [disabled]="submitting()">
+            <svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 4h14v2H5V4zm3 6h8v8H8v-8z" fill="currentColor"/></svg>
+            <span>{{ t.translate('COMMON.SAVE') }}</span>
+          </button>
+          <button routerLink="/vessels" class="secondary-btn resource-cancel-btn">
+            <svg class="icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>{{ t.translate('COMMON.CANCEL') }}</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
