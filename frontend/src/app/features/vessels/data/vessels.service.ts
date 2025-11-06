@@ -33,47 +33,49 @@ export class VesselsService {
 
   /**
    * Gets a vessel by its name.
-   * @param vesselName - The name of the vessel to retrieve.
+   * Frontend must call the controller route: GET /api/Vessel/Get%20Vessel%20By%20Name/vesselName?vesselName=...
    */
-  getByName(vesselName: string): Observable<VesselDTO> {
-    // Aligning with Dock service: GET /api/Vessel/name/{vesselName}
-    return this.http.get<VesselDTO>(`${this.baseUrl}/name/${encodeURIComponent(vesselName)}`);
+  getByName(vesselName: string): Observable<VesselDTO[]> {
+    const url = `${this.baseUrl}/Get%20Vessel%20By%20Name/vesselName?vesselName=${encodeURIComponent(vesselName)}`;
+    return this.http.get<VesselDTO[]>(url);
   }
 
   /**
    * Gets vessels by type.
-   * @param vesselTypeName - The vessel type name to filter vessels.
+   * Controller route: GET /api/Vessel/Get%20Vessel%20By%20Type/vesselTypeName?vesselTypeName=...
    */
   getByType(vesselTypeName: string): Observable<VesselDTO[]> {
-    // Aligning with Dock service: GET /api/Vessel/vesselType/{vesselTypeName}
-    return this.http.get<VesselDTO[]>(`${this.baseUrl}/vesselType/${encodeURIComponent(vesselTypeName)}`);
+    const url = `${this.baseUrl}/Get%20Vessel%20By%20Type/vesselTypeName?vesselTypeName=${encodeURIComponent(vesselTypeName)}`;
+    return this.http.get<VesselDTO[]>(url);
   }
 
   /**
-   * Gets a vessel by its operator.
-   * @param vesselOperatorId - The operator id/name of the vessel.
+   * Gets vessels by operator.
+   * Controller route: GET /api/Vessel/Get%20Vessel%20By%20Operator/vesselOperatorName?vesselOperatorId=...
    */
-  getByOperator(vesselOperatorId: string): Observable<VesselDTO> {
-    // Aligning with Dock service style: GET /api/Vessel/operator/{operatorId}
-    return this.http.get<VesselDTO>(`${this.baseUrl}/operator/${encodeURIComponent(vesselOperatorId)}`);
+  getByOperator(vesselOperatorId: string): Observable<VesselDTO[]> {
+    const url = `${this.baseUrl}/Get%20Vessel%20By%20Operator/vesselOperatorName?vesselOperatorId=${encodeURIComponent(vesselOperatorId)}`;
+    return this.http.get<VesselDTO[]>(url);
+  }
+
+  getByDockId(vesselDockId: string): Observable<VesselDTO[]> {
+    // Not implemented as a controller route in backend; keep for future if added
+    return this.http.get<VesselDTO[]>(`${this.baseUrl}/dock/${encodeURIComponent(vesselDockId)}`);
   }
 
   /**
    * Creates a new vessel.
-   * @param vessel - The vessel data to create.
+   * Controller expects POST /api/Vessel/Create_Vessel
    */
   create(vessel: VesselDTO): Observable<VesselDTO> {
-    // Aligning with Dock service: POST /api/Vessel
-    return this.http.post<VesselDTO>(this.baseUrl, vessel);
+    return this.http.post<VesselDTO>(`${this.baseUrl}/Create_Vessel`, vessel);
   }
 
   /**
    * Updates an existing vessel.
-   * @param vesselImo - The IMO of the vessel to update.
-   * @param vessel - The updated vessel data.
+   * Controller expects PUT /api/Vessel/Update_Vessel/{vesselImo}
    */
   update(vesselImo: string, vessel: VesselDTO): Observable<VesselDTO> {
-    // Aligning with Dock service: PUT /api/Vessel/update/{vesselImo}
-    return this.http.put<VesselDTO>(`${this.baseUrl}/update/${encodeURIComponent(vesselImo)}`, vessel);
+    return this.http.put<VesselDTO>(`${this.baseUrl}/Update_Vessel/${encodeURIComponent(vesselImo)}`, vessel);
   }
 }

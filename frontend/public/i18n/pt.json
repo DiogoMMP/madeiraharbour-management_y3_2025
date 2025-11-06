@@ -41,6 +41,7 @@
     "PHYSICAL_RESOURCES_LIST": "Lista de Recursos",
     "ADD_PHYSICAL_RESOURCE": "Adicionar Recurso",
     "UPDATE_PHYSICAL_RESOURCE": "Atualizar Recurso",
+    "DEACTIVATE_PHYSICAL_RESOURCE": "Desativar Recurso",
 
     "3D_MODULES": "Módulos 3D",
     "CUBE_MODULE": "Módulo Cube"
@@ -237,6 +238,31 @@
 
   "NOT_FOUND": {
     "ERROR": "A página que procura não foi encontrada."
+  },
+
+  "VESSELS": {
+    "LIST_TITLE": "Embarcações",
+    "PLACEHOLDER_ID": "Pesquisar por IMO...",
+    "PLACEHOLDER_NAME": "Pesquisar por Nome...",
+    "ALL_TYPES": "Todos os Tipos",
+    "ALL_OPERATORS": "Todos os Operadores",
+    "ALL_DOCKS": "Todas as Docas",
+    "IMO": "IMO",
+    "NAME": "Nome",
+    "SIZE": "Tamanho",
+    "TYPE": "Tipo",
+    "OPERATOR": "Operador",
+    "DOCK_ID": "ID da Doca",
+    "REGISTER_TITLE": "Adicionar Embarcação",
+    "REGISTER_HINT": "Preencha os campos abaixo para adicionar uma nova embarcação.",
+    "EDIT_ACTION": "Editar Embarcação",
+    "UPDATE_TITLE": "Atualizar Embarcação",
+    "UPDATE_HINT": "Atualize os campos abaixo para modificar a embarcação.",
+    "CREATED": "Embarcação criada",
+    "FAILED_CREATE": "Falha ao criar embarcação",
+    "NO_VESSEL_TYPES": "Nenhum tipo de embarcação disponível",
+    "FAILED_LOAD_VESSEL_TYPES": "Falha ao carregar tipos de embarcação",
+    "EDIT_VESSEL": "Editar"
   }
 
 }
