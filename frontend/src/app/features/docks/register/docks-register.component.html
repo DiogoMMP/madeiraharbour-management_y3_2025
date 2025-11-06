@@ -40,7 +40,7 @@
           <input type="number" formControlName="length" min="0" />
           <div class="error" *ngIf="(form.get('length')?.invalid && (form.get('length')?.touched || formSubmitted))">
             <small *ngIf="form.get('length')?.errors?.['required']">{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
-            <small *ngIf="form.get('length')?.errors?.['min']">{{ t.translate('COMMON.MUST_BE_POSITIVE') ?? 'Must be >= 0' }}</small>
+            <small *ngIf="form.get('length')?.errors?.['min']">{{ t.translate('COMMON.MUST_BE_POSITIVE') }}</small>
           </div>
         </div>
 
@@ -49,7 +49,7 @@
           <input type="number" formControlName="depth" min="0" />
           <div class="error" *ngIf="(form.get('depth')?.invalid && (form.get('depth')?.touched || formSubmitted))">
             <small *ngIf="form.get('depth')?.errors?.['required']">{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
-            <small *ngIf="form.get('depth')?.errors?.['min']">{{ t.translate('COMMON.MUST_BE_POSITIVE') ?? 'Must be >= 0' }}</small>
+            <small *ngIf="form.get('depth')?.errors?.['min']">{{ t.translate('COMMON.MUST_BE_POSITIVE') }}</small>
           </div>
         </div>
 
@@ -58,7 +58,7 @@
           <input type="number" formControlName="maxDraft" min="0" />
           <div class="error" *ngIf="(form.get('maxDraft')?.invalid && (form.get('maxDraft')?.touched || formSubmitted))">
             <small *ngIf="form.get('maxDraft')?.errors?.['required']">{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
-            <small *ngIf="form.get('maxDraft')?.errors?.['min']">{{ t.translate('COMMON.MUST_BE_POSITIVE') ?? 'Must be >= 0' }}</small>
+            <small *ngIf="form.get('maxDraft')?.errors?.['min']">{{ t.translate('COMMON.MUST_BE_POSITIVE') }}</small>
           </div>
         </div>
 

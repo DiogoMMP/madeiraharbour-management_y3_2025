@@ -63,18 +63,18 @@
   <div *ngIf="selectedItem" style="position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.45);">
     <div role="dialog" aria-modal="true" style="background:white;color:#222;border-radius:8px;width:min(900px,95%);max-height:85vh;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,0.3);padding:0;">
       <div style="display:flex;justify-content:space-between;align-items:center;padding:1rem;border-bottom:1px solid #eee;">
-        <h2 style="margin:0;font-size:1.1rem">{{ selectedItem?.vesselVisitNotificationId }}</h2>
+        <h2 style="margin:0;font-size:1.1rem">{{ selectedItem.vesselVisitNotificationId }}</h2>
         <button (click)="closeView()" style="background:transparent;border:none;font-size:1rem;cursor:pointer;padding:0.25rem 0.5rem">{{ t.translate('COMMON.CLOSE') }}</button>
       </div>
       <div style="padding:1rem;">
         <table style="width:100%;border-collapse:collapse;text-align:left;">
           <tbody>
-            <tr><th style="width:35%;padding:0.5rem;border-bottom:1px solid #eee">{{ 'Vessel IMO' }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ selectedItem?.vesselIMO }}</td></tr>
-            <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ 'Status' }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ selectedItem?.vvnStatus }}</td></tr>
-            <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ 'Arrival' }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ formatDate(selectedItem?.dateArrival?.date) }}</td></tr>
-            <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ 'Departure' }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ formatDate(selectedItem?.dateDeparture?.date) }}</td></tr>
-            <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ 'Assigned Dock' }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ selectedItem?.assignedDock ?? '-' }}</td></tr>
-            <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ 'Reason' }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ selectedItem?.reason ?? '-' }}</td></tr>
+            <tr><th style="width:35%;padding:0.5rem;border-bottom:1px solid #eee">{{ 'Vessel IMO' }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ selectedItem.vesselIMO }}</td></tr>
+            <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ 'Status' }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ selectedItem.vvnStatus }}</td></tr>
+            <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ 'Arrival' }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ formatDate(selectedItem.dateArrival?.date) }}</td></tr>
+            <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ 'Departure' }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ formatDate(selectedItem.dateDeparture?.date) }}</td></tr>
+            <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ 'Assigned Dock' }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ selectedItem.assignedDock ?? '-' }}</td></tr>
+            <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ 'Reason' }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ selectedItem.reason ?? '-' }}</td></tr>
           </tbody>
         </table>
       </div>

@@ -132,7 +132,9 @@
     "CREATED": "Recurso físico creado",
     "UPDATED": "Recurso físico actualizado",
     "DEACTIVATED": "Recurso físico desactivado",
-    "ACTIVATED": "Recurso físico activado"
+    "ACTIVATED": "Recurso físico activado",
+
+    "UPDATE_HINT": "Actualice los campos a continuación para modificar el recurso físico."
   },
 
   "DAYS": {
@@ -158,7 +160,6 @@
     "PLACEHOLDER_NAME": "Buscar por Nombre...",
     "PLACEHOLDER_LOCATION": "Buscar por Ubicación...",
     "ALL_TYPES": "Todos los Tipos de Embarcación",
-    "ALL_LOCATIONS": "Todas las Ubicaciones",
     "LIST_TITLE": "Muelles",
 
     "REGISTER_TITLE": "Agregar Muelle",
@@ -169,7 +170,10 @@
     "FAILED_LOAD_VESSEL_TYPES": "Error al cargar los tipos de embarcación",
     "NO_VESSEL_TYPES": "No hay tipos de embarcación disponibles",
     "FILL_REQUIRED": "Por favor, complete todos los campos requeridos.",
-    "DOCK_ID_FORMAT": "El ID de la Muelle debe comenzar con 'D-' seguido de 5 dígitos (p. ej.: D12345)."
+    "DOCK_ID_FORMAT": "El ID del muelle debe comenzar con 'D-' seguido de 5 dígitos (p. ej.: D12345).",
+
+    "UPDATE_TITLE": "Actualizar Muelle",
+    "UPDATE_HINT": "Actualice los campos a continuación para modificar el muelle."
   },
 
   "STORAGE_AREAS": {
@@ -203,11 +207,15 @@
     "ARRIVAL": "Llegada",
     "DEPARTURE": "Salida",
     "STATUS": "Estado",
-    "ASSIGNED_DOCK": "Muelle asignado",
+     "ASSIGNED_DOCK": "Muelle asignado",
     "FROM": "Desde",
     "TO": "Hasta",
     "REPRESENTATIVE_ID_PLACEHOLDER": "ID del Representante",
     "ENTER_REP_ID_HELP": "Introduzca un id de representante (ej.: REP-123) y haga clic en Ver"
+  },
+
+  "NOT_FOUND": {
+    "ERROR": "La página que busca no fue encontrada."
   }
 
 }

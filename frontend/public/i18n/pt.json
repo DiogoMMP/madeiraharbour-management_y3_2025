@@ -133,7 +133,9 @@
     "CREATED": "Recurso físico criado",
     "UPDATED": "Recurso físico atualizado",
     "DEACTIVATED": "Recurso físico desativado",
-    "ACTIVATED": "Recurso físico ativado"
+    "ACTIVATED": "Recurso físico ativado",
+
+    "UPDATE_HINT": "Atualize os campos abaixo para modificar o recurso físico."
   },
 
   "DAYS": {
@@ -169,7 +171,10 @@
     "FAILED_LOAD_VESSEL_TYPES": "Falha ao carregar os tipos de embarcação",
     "NO_VESSEL_TYPES": "Nenhum tipo de embarcação disponível",
     "FILL_REQUIRED": "Por favor preencha todos os campos obrigatórios.",
-    "DOCK_ID_FORMAT": "O ID da doca deve começar com 'D-' seguido de 5 números (ex.: D12345)."
+    "DOCK_ID_FORMAT": "O ID da doca deve começar com 'D-' seguido de 5 números (ex.: D12345).",
+
+    "UPDATE_TITLE": "Atualizar Doca",
+    "UPDATE_HINT": "Atualize os campos abaixo para modificar a doca."
   },
 
   "STORAGE_AREAS": {
@@ -208,6 +213,10 @@
     "TO": "Até",
     "REPRESENTATIVE_ID_PLACEHOLDER": "ID do Representante",
     "ENTER_REP_ID_HELP": "Introduza um id de representante (ex.: REP-123) e clique em Ver"
+  },
+
+  "NOT_FOUND": {
+    "ERROR": "A página que procura não foi encontrada."
   }
 
 }

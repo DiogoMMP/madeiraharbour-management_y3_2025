@@ -56,7 +56,7 @@
             <label>{{ t.translate('PHYSICAL_RESOURCES.SETUP_MINUTES') }}</label>
             <input type="number" formControlName="SetupMinutes" />
             <div class="field-error" *ngIf="form.get('SetupMinutes')?.invalid && (form.get('SetupMinutes')?.touched || form.get('SetupMinutes')?.dirty)">
-              <small *ngIf="form.get('SetupMinutes')?.errors?.['min']">{{ t.translate('ERRORS.INVALID_NUMBER') ?? 'Invalid number' }}</small>
+              <small *ngIf="form.get('SetupMinutes')?.errors?.['min']">{{ t.translate('ERRORS.INVALID_NUMBER') }}</small>
             </div>
           </div>
 
@@ -119,12 +119,12 @@
 
           <div class="row">
             <label>{{ t.translate('PHYSICAL_RESOURCES.QUALIFICATIONS') }}</label>
-            <div class="qualifications-checklist">
-              <label *ngFor="let q of qualificationsOptions()" class="checkbox-inline">
+            <div class="checkbox-list">
+              <label *ngFor="let q of qualificationsOptions()" class="checkbox-item">
                 <input type="checkbox" [checked]="isQualificationSelected(q)" (change)="toggleQualification(q)" />
-                <span>{{ q }}</span>
+                <span class="checkbox-label">{{ q }}</span>
               </label>
-              <div class="hint muted" *ngIf="(qualificationsOptions() || []).length === 0">{{ t.translate('PHYSICAL_RESOURCES.NO_QUALIFICATIONS') ?? 'No qualifications available' }}</div>
+              <div class="hint muted" *ngIf="(qualificationsOptions() || []).length === 0">{{ t.translate('PHYSICAL_RESOURCES.NO_QUALIFICATIONS') }}</div>
             </div>
           </div>
 
