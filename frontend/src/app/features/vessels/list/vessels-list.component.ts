@@ -12,7 +12,8 @@ import { RouterLink } from '@angular/router';
   selector: 'app-vessels-list',
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink],
-  templateUrl: './vessels-list.component.html'
+  templateUrl: './vessels-list.component.html',
+  styleUrls: ['./vessels-list.component.css']
 })
 export class VesselsListComponent implements OnInit, OnDestroy {
   vessels: VesselDTO[] = [];
@@ -102,7 +103,7 @@ export class VesselsListComponent implements OnInit, OnDestroy {
         // operator filter
         if (operator) {
           return this.vesselsService.getByOperator(operator).pipe(
-            map(r => r ? [r] : []),
+            map(r => Array.isArray(r) ? r : (r ? [r] : [])),
             catchError(err => { console.error('Filter by operator failed', err); return of([] as VesselDTO[]); })
           );
         }

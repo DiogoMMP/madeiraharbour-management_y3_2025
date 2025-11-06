@@ -217,6 +217,26 @@
 
   "NOT_FOUND": {
     "ERROR": "A página que procura não foi encontrada."
+  },
+
+  "VESSELS": {
+    "LIST_TITLE": "Embarcações",
+    "PLACEHOLDER_ID": "Pesquisar por IMO...",
+    "PLACEHOLDER_NAME": "Pesquisar por Nome...",
+    "ALL_TYPES": "Todos os Tipos",
+    "ALL_OPERATORS": "Todos os Operadores",
+    "ALL_DOCKS": "Todas as Docas",
+    "IMO": "IMO",
+    "NAME": "Nome",
+    "TYPE": "Tipo",
+    "OPERATOR": "Operador",
+    "DOCK_ID": "ID da Doca",
+    "REGISTER_TITLE": "Adicionar Embarcação",
+    "REGISTER_HINT": "Preencha os campos abaixo para adicionar uma nova embarcação.",
+    "CREATED": "Embarcação criada",
+    "FAILED_CREATE": "Falha ao criar embarcação",
+    "NO_VESSEL_TYPES": "Nenhum tipo de embarcação disponível",
+    "FAILED_LOAD_VESSEL_TYPES": "Falha ao carregar tipos de embarcação"
   }
 
 }

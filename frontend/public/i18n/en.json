@@ -212,6 +212,26 @@
 
   "NOT_FOUND": {
     "ERROR": "The page you are looking for was not found."
+  },
+
+  "VESSELS": {
+    "LIST_TITLE": "Vessels",
+    "PLACEHOLDER_ID": "Search by IMO...",
+    "PLACEHOLDER_NAME": "Search by Name...",
+    "ALL_TYPES": "All Types",
+    "ALL_OPERATORS": "All Operators",
+    "ALL_DOCKS": "All Docks",
+    "IMO": "IMO",
+    "NAME": "Name",
+    "TYPE": "Type",
+    "OPERATOR": "Operator",
+    "DOCK_ID": "Dock ID",
+    "REGISTER_TITLE": "Add Vessel",
+    "REGISTER_HINT": "Fill the fields below to add a new vessel.",
+    "CREATED": "Vessel created",
+    "FAILED_CREATE": "Failed to create vessel",
+    "NO_VESSEL_TYPES": "No vessel types available",
+    "FAILED_LOAD_VESSEL_TYPES": "Failed to load vessel types"
   }
 
 }

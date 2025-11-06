@@ -1,0 +1,8 @@
+/* css */
+/* Keep component-local styles minimal — reuse global styles used by docks list (.filters, .table, .actions).
+   Add only small adjustments needed specifically for vessels. */
+
+.vessels-list { padding: 12px; }
+.filters { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px; }
+.filters input, .filters select { padding:8px; border-radius:6px; border:1px solid #d1d5db; }
+.error { color: #b91c1c; font-weight:600; padding:8px 0; }
