@@ -42,11 +42,6 @@
     "ADD_PHYSICAL_RESOURCE": "Agregar Recurso",
     "UPDATE_PHYSICAL_RESOURCE": "Actualizar Recurso",
 
-    "CREATED": "Recurso físico creado",
-    "UPDATED": "Recurso físico actualizado",
-    "DEACTIVATED": "Recurso físico desactivado",
-    "ACTIVATED": "Recurso físico activado",
-
     "3D_MODULES": "Módulos 3D",
     "CUBE_MODULE": "Módulo Cube"
   },
@@ -74,7 +69,9 @@
     "VIEW": "Ver",
     "CLOSE": "Cerrar",
     "SEARCH": "Buscar",
-    "ALL": "Todos"
+    "ALL": "Todos",
+    "SET": "Establecer",
+    "REMOVE": "Eliminar"
   },
 
   "ERRORS": {
@@ -194,11 +191,31 @@
     "CAPACITY": "Capacidad",
     "LOCATION": "Ubicación",
     "ROWS_BAYS_TIERS": "Filas / Bahías / Niveles",
-    "DOCKS": "Docas",
+    "DOCKS": "Muelles",
     "EDIT": "Editar Área",
     "CREATED": "Área creada",
     "ALL_TYPES": "Todos los Tipos de Área",
-    "ALL_LOCATIONS": "Todas las Ubicaciones"
+    "ALL_LOCATIONS": "Todas las Ubicaciones",
+
+    "UPDATE_TITLE": "Actualizar Área",
+    "UPDATE_HINT": "Actualice los campos a continuación para modificar el área de almacenamiento.",
+
+    "MENU_DISTANCE": "Distancias a los muelles",
+    "NO_DISTANCES": "Sin distancias configuradas",
+    "DOCK": "Muelle",
+    "DISTANCE": "Distancia",
+    "ADD_DISTANCE": "Agregar distancia de muelle",
+    "DOCK_NAME": "Nombre del muelle",
+
+    "MENU_CONTAINER": "Contenedores",
+    "NO_CONTAINERS": "Sin contenedores asignados",
+    "CONTAINER": "Contenedor",
+    "ADD_CONTAINER": "Agregar contenedor",
+    "CONTAINER_ID": "ID del contenedor",
+    "PLEASE_SELECT": "Elija un ID de área para actualizar",
+    "UPDATED": "Área de almacenamiento actualizada",
+    "CONFIRM_REMOVE_DISTANCE": "¿Eliminar distancia del muelle?",
+    "CONFIRM_REMOVE_CONTAINER": "¿Eliminar contenedor del área?"
   },
 
   "VESSEL_VISIT_NOTIFICATIONS": {
@@ -207,7 +224,7 @@
     "ARRIVAL": "Llegada",
     "DEPARTURE": "Salida",
     "STATUS": "Estado",
-     "ASSIGNED_DOCK": "Muelle asignado",
+    "ASSIGNED_DOCK": "Muelle asignado",
     "FROM": "Desde",
     "TO": "Hasta",
     "REPRESENTATIVE_ID_PLACEHOLDER": "ID del Representante",

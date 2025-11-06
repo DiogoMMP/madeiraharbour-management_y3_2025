@@ -70,7 +70,11 @@
     "VIEW": "View",
     "CLOSE": "Close",
     "SEARCH": "Search",
-    "ALL": "All"
+    "ALL": "All",
+    "SET": "Set",
+    "REMOVE": "Remove",
+    "REQUIRED_FIELD": "Required field",
+    "MUST_BE_POSITIVE": "Must be a positive number"
   },
 
   "ERRORS": {
@@ -194,7 +198,25 @@
     "EDIT": "Edit Area",
     "CREATED": "Storage area created",
     "ALL_TYPES": "All Storage Area Types",
-    "ALL_LOCATIONS": "All Locations"
+    "ALL_LOCATIONS": "All Locations",
+
+    "UPDATE_TITLE": "Update Storage Area",
+    "UPDATE_HINT": "Update the fields below to modify the storage area.",
+    "MENU_DISTANCE": "Distances to docks",
+    "NO_DISTANCES": "No distances configured",
+    "DOCK": "Dock",
+    "DISTANCE": "Distance",
+    "ADD_DISTANCE": "Add dock distance",
+    "DOCK_NAME": "Dock name",
+    "MENU_CONTAINER": "Containers",
+    "NO_CONTAINERS": "No containers assigned",
+    "CONTAINER": "Container",
+    "ADD_CONTAINER": "Add container",
+    "CONTAINER_ID": "Container id",
+    "PLEASE_SELECT": "Please choose a storage id to update",
+    "UPDATED": "Storage area updated",
+    "CONFIRM_REMOVE_DISTANCE": "Remove distance to dock?",
+    "CONFIRM_REMOVE_CONTAINER": "Remove container from storage area?"
   },
 
   "VESSEL_VISIT_NOTIFICATIONS": {

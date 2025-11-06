@@ -50,7 +50,7 @@
           <small class="help-text">{{ t.translate('STORAGE_AREAS.CAPACITY_HELP') || 'Automatically calculated from Rows × Bays × Tiers' }}</small>
           <div class="error" *ngIf="(form.get('capacity')?.invalid && (form.get('capacity')?.touched || formSubmitted))">
             <small *ngIf="form.get('capacity')?.errors?.['required']">{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
-            <small *ngIf="form.get('capacity')?.errors?.['min']">{{ t.translate('COMMON.MUST_BE_POSITIVE') ?? 'Must be >= 0' }}</small>
+            <small *ngIf="form.get('capacity')?.errors?.['min']">{{ t.translate('COMMON.MUST_BE_POSITIVE') || 'Must be >= 0' }}</small>
           </div>
         </div>
 

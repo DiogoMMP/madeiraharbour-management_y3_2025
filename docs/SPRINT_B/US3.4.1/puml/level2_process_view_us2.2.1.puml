@@ -11,63 +11,29 @@ skinparam participant {
   BorderColor #000000
 }
 
-actor "Port Authority Officer" as Officer
+actor "Project Manager" as Officer
 participant "Visualization (UI)" as UI <<component>> <<container (C4)>>
 participant "Backend" as Backend <<component>> <<container (C4)>>
 
 activate Officer
-Officer -> UI: 1. Requests the creation/update of a vessel type
+Officer -> UI: 1. Docking Schedule planning selected
 
 activate UI
-UI --> Officer: 2. Asks if it is to regist or update a vessel type
+UI --> Officer: 2. Asks to provide the necessary details
 deactivate UI
 
-Officer -> UI : 3. Selects to regist or to update
+Officer -> UI : 3. Gives the necessary details
 activate UI
-
-alt Update Vessel Type
-
-UI --> Officer : 4.Asks for vessel type name
-deactivate UI
-
-Officer -> UI : 5. Provides the vessel type name
-activate UI
-UI -> Backend: 5.1 Get Vessel Type to Update
+UI -> Backend : 3.1. Forwards the details for processing
 activate Backend
-Backend -> UI: vesselType
-deactivate Backend
-
-end
-
-UI --> Officer: 6. Displays the vessel type creation/update form
-deactivate UI
-
-Officer -> UI: 7. Fills out the form and submits it
-
-activate UI
-UI -> Backend: 7.1 Sends the vessel type data
-
+Backend --> Backend: 3.2. Get the data from the provided details
 activate Backend
-Backend -> Backend: 7.2 Validates and processes the data
-
-activate Backend
-Backend -> Backend: 7.3 Create/updates and stores the vessel type in the database
-
-activate Backend
-Backend --> Backend: 7.4 true
-deactivate Backend
-Backend --> Backend: 7.5 true
+Backend --> Backend: 3.3. Process the scheduling algorithm
 deactivate Backend
 
-
-Backend --> UI: 7.6 true
+Backend --> UI : Returns the scheduling result
 deactivate Backend
-
-deactivate Backend
-
-deactivate Backend
-
-UI --> Officer: 8.  Displays operation success message
+UI --> Officer : 4.Shows the result of the shedulling
 deactivate UI
 
 @enduml

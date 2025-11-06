@@ -1,28 +1,110 @@
-:host { display:block; padding:16px }
-.selection-list { margin-bottom:12px }
-.edit-section-select { display:flex; gap:16px }
-.section-list { width:220px }
-.section-list ul { list-style:none; padding:0 }
-.section-list button { display:block; width:100%; text-align:left; padding:8px 10px; border-radius:6px; background:transparent; border:none; color:inherit }
-.section-list button.active { background: rgba(255,255,255,0.04); font-weight:600 }
-.section-panel { flex:1; background: #ffffff08; padding:12px; border-radius:8px }
-form { display:grid; grid-template-columns: 1fr 1fr; gap:12px }
-label { display:block }
-input[type="text"], input[type="number"], select { width:100%; padding:8px 10px; border-radius:6px; border:1px solid rgba(255,255,255,0.08); background:transparent }
-.actions { grid-column: 1 / -1; display:flex; gap:8px; justify-content:flex-end; margin-top:8px }
-.actions button { background:#2a9d8f; color:#fff; padding:8px 12px; border-radius:6px; border:none }
-.distance ul, .container ul { margin:8px 0; padding:0 }
-.distance li, .container li { padding:8px; border-radius:6px; background: rgba(255,255,255,0.02); display:flex; gap:8px; align-items:center }
-.distance li button, .container li button { background:transparent; border:1px solid rgba(255,255,255,0.06); color:inherit; padding:6px 10px; border-radius:6px }
-@media (max-width:720px) { form { grid-template-columns:1fr } .section-list { width:140px } }
+.list-limited,
+.table-limited {
+  max-height: 360px; /* sensible default; adjust as needed */
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding-right: 4px; /* allow space for scrollbar */
+  box-sizing: border-box;
+}
 
-/* Buttons */
-.btn { padding:8px 12px; border-radius:6px; border:none; cursor:pointer }
-.btn-primary { background:#264653; color:#fff }
-.btn-danger { background:#e63946; color:#fff }
-.small-btn { padding:6px 8px; font-size:0.9rem }
-.remove-btn { border: 1px solid rgba(255,255,255,0.06); background: rgba(230,57,70,0.08); color:#ffdddd }
+/* inputs that sit inline inside table/list cells */
+.inline-input-grid {
+  width: 110px !important;
+  display: inline-block;
+}
 
-/* contrast */
-:host { background:#0f2a2f; color:#e7f4f3 }
-.section-panel { background: rgba(255,255,255,0.02) }
+/* Ensure fade pseudo-element anchors to container */
+.list-limited { position: relative; }
+
+/* Subsection visual separation to match form rows */
+.subsection {
+  border-top: 1px solid rgba(255,255,255,0.18);
+  padding-top: 10px;
+  margin-top: 12px;
+}
+
+/* Keep value and unit inline and centered vertically */
+.inline-distance {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.meters-label { opacity: 0.9; }
+
+/* Tighten table cell padding a bit for compactness */
+.table-limited td, .table-limited th { padding: 6px 8px; }
+
+/* Add-row spacing consistency */
+.add-row { gap: 8px; align-items: center; }
+
+/* Improve section spacing to match rows above */
+.grid-form hr {
+  margin: 16px 0 10px;
+  border: 0;
+  border-top: 1px solid rgba(255,255,255,0.22);
+}
+.grid-form .section-title {
+  margin: 0 0 12px 0;
+}
+/* Ensure the first content row after a title has some breathing room */
+.grid-form .section-title + .row {
+  margin-top: 8px;
+}
+/* Add a bit of extra space after each subsection */
+.grid-form .row.subsection {
+  margin-bottom: 14px;
+}
+
+/* Add distance form grid: labeled fields + action */
+.add-distance-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 12px 16px;
+  align-items: end;
+  margin-top: 12px;
+}
+.add-distance-grid .field label {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 600;
+  color: #FFFFFF;
+  font-size: 15px;
+}
+.add-distance-grid .field-action button { margin-top: 2px; }
+
+/* Title separator line and small subsection title before add forms */
+.title-sep {
+  margin: 14px 0 8px;
+  border: 0;
+  border-top: 1px solid rgba(255,255,255,0.22);
+}
+.subsection-title {
+  margin: 0 0 10px 0;
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: left;
+  color: #FFFFFF;
+}
+
+/* Single-line add rows: text on the left, button on the right */
+.form-row-flex { display: flex; align-items: center; gap: 8px; }
+.form-row-flex .push-right { margin-left: auto; }
+@media (max-width: 520px) {
+  .form-row-flex { flex-wrap: wrap; }
+  .form-row-flex .push-right { margin-left: auto; }
+}
+
+@media (max-width: 640px) {
+  .add-distance-grid { grid-template-columns: 1fr; }
+  .add-distance-grid .field-action { margin-top: 4px; }
+}
+
+/* Ensure action buttons keep icon and label on one line */
+.primary-btn, .secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.primary-btn .icon, .secondary-btn .icon { display: inline-block; flex: 0 0 auto; }

@@ -1,20 +1,21 @@
-import {Component, inject, OnInit, OnDestroy} from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   FormBuilder,
   FormGroup,
   FormsModule,
   ReactiveFormsModule,
-  ValidationErrors,
   Validators
 } from '@angular/forms';
 import {Router, RouterModule} from '@angular/router';
-import { StorageAreasService } from '../data/storage_areas.service';
-import { StorageAreaCreateDto } from '../data/storage_areas.model';
+import {StorageAreasService} from '../data/storage_areas.service';
+import {StorageAreaCreateDto} from '../data/storage_areas.model';
 import {TranslationService} from '../../../services/translation.service';
 import {NotificationService} from '../../../services/notification.service';
-import { combineLatest, Subscription } from 'rxjs';
-import { startWith } from 'rxjs/operators';
+import {combineLatest, Subscription} from 'rxjs';
+import {startWith} from 'rxjs/operators';
+import { ValidationErrors } from '@angular/forms';
+
 
 @Component({
   selector: 'app-storage-areas-register',
@@ -22,26 +23,32 @@ import { startWith } from 'rxjs/operators';
   imports: [CommonModule, RouterModule, FormsModule, ReactiveFormsModule],
   templateUrl: 'storage_areas-register.component.html',
 })
-export class StorageAreasRegisterComponent implements OnInit, OnDestroy {
+export class StorageAreasRegisterComponent implements OnInit, OnDestroy{
   form!: FormGroup;
 
   private _submitting = false;
+
   errorMessage: string | null = null;
+
   formSubmitted = false;
 
   // services
-  public t = inject(TranslationService);
-  private service = inject(StorageAreasService);
-  private router = inject(Router);
-  private fb = inject(FormBuilder);
-  private notification = inject(NotificationService);
 
   public uniqueTypes: string[] = [];
+
   private subs = new Subscription();
 
-  constructor() {}
+  constructor(
+    private fb: FormBuilder,
+    private service: StorageAreasService,
+    private router: Router,
+    public t: TranslationService,
+    private notification: NotificationService
+  ) {
+  }
 
-  async ngOnInit() {
+
+  ngOnInit() {
     // build the form matching StorageAreaCreateDto
     this.form = this.fb.group({
       storageId: ['', [Validators.required]],
@@ -55,7 +62,7 @@ export class StorageAreasRegisterComponent implements OnInit, OnDestroy {
 
     // Disable capacity so it's not editable; we'll set its value programmatically
     const capacityCtrl = this.form.get('capacity');
-    capacityCtrl?.disable({ emitEvent: false });
+    capacityCtrl?.disable({emitEvent: false});
 
     // helper to compute capacity from rows*bays*tiers
     const computeAndSetCapacity = (r?: any, b?: any, t?: any) => {
@@ -63,7 +70,7 @@ export class StorageAreasRegisterComponent implements OnInit, OnDestroy {
       const baysVal = Number(b ?? this.form.get('bays')?.value) || 0;
       const tiersVal = Number(t ?? this.form.get('tiers')?.value) || 0;
       const cap = rowsVal * baysVal * tiersVal;
-      capacityCtrl?.setValue(cap, { emitEvent: false });
+      capacityCtrl?.setValue(cap, {emitEvent: false});
     };
 
     // initial compute
@@ -81,13 +88,18 @@ export class StorageAreasRegisterComponent implements OnInit, OnDestroy {
     );
 
     // load existing storage areas to populate unique types for the select
-    try {
-      const all = await this.service.getAll();
-      this.uniqueTypes = Array.from(new Set((all || []).map(s => s.storageType).filter(x => !!x))).sort();
-    } catch (err) {
-      console.warn('Failed to load storage area types', err);
-      this.uniqueTypes = [];
-    }
+    this.subs.add(
+      this.service.getAll().subscribe({
+        next: (all) => {
+          const list = all || [];
+          this.uniqueTypes = Array.from(new Set(list.map(s => s.storageType).filter(x => !!x))).sort();
+        },
+        error: (err) => {
+          console.warn('Failed to load storage area types', err);
+          this.uniqueTypes = [];
+        }
+      })
+    );
   }
 
   submitting() {
@@ -98,7 +110,7 @@ export class StorageAreasRegisterComponent implements OnInit, OnDestroy {
     return this.errorMessage;
   }
 
-  async submit() {
+  submit() {
     this.formSubmitted = true;
     this.form.markAllAsTouched();
     this.clearServerErrors();
@@ -130,32 +142,34 @@ export class StorageAreasRegisterComponent implements OnInit, OnDestroy {
       tiers: tiersVal,
     };
 
-    try {
-      const res = await this.service.create(payload);
-      this._submitting = false;
-      if (res) {
-        this.notification.success(this.t.translate('STORAGE_AREAS.CREATED') || this.t.translate('COMMON.SAVE'));
-        await this.router.navigate(['/storage-areas/list']);
-        return;
-      }
+    this.subs.add(
+      this.service.create(payload).subscribe({
+        next: (res) => {
+          this._submitting = false;
+          if (res) {
+            this.notification.success(this.t.translate('STORAGE_AREAS.CREATED') || this.t.translate('COMMON.SAVE'));
+            void this.router.navigate(['/storage-areas/list']);
+            return;
+          }
 
-      // service returned null -> read error from service or set generic
-      const svcErr = (this.service as any).error?.() ?? null;
-      this.errorMessage = svcErr || this.t.translate('ERRORS.FAILED_CREATE');
-      this.notification.error(this.errorMessage ?? this.t.translate('ERRORS.FAILED_CREATE'));
-    } catch (err: any) {
-      console.error('create storage area failed', err);
-      this._submitting = false;
-      // attempt to parse server error
-      this.handleServerError(err);
-    }
+          const svcErr = (this.service as any).error?.() ?? null;
+          this.errorMessage = svcErr || this.t.translate('ERRORS.FAILED_CREATE');
+          this.notification.error(this.errorMessage ?? this.t.translate('ERRORS.FAILED_CREATE'));
+        },
+        error: (err: any) => {
+          console.error('create storage area failed', err);
+          this._submitting = false;
+          this.handleServerError(err);
+        }
+      })
+    );
   }
 
   private clearServerErrors() {
     Object.keys(this.form.controls).forEach(k => {
       const ctrl = this.form.get(k);
       if (!ctrl) return;
-      const errs = { ...(ctrl.errors || {}) } as ValidationErrors | null;
+      const errs = {...(ctrl.errors || {})} as ValidationErrors | null;
       if (errs && errs['server']) {
         delete errs['server'];
         const remaining = Object.keys(errs).length ? errs : null;
@@ -196,7 +210,7 @@ export class StorageAreasRegisterComponent implements OnInit, OnDestroy {
               const ctrl = this.form.get(controlName);
               if (ctrl) {
                 const prev = ctrl.errors || {};
-                ctrl.setErrors({ ...prev, server: msg });
+                ctrl.setErrors({...prev, server: msg});
                 ctrl.markAsTouched();
               }
             }
@@ -219,6 +233,9 @@ export class StorageAreasRegisterComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    try { this.subs.unsubscribe(); } catch {}
+    try {
+      this.subs.unsubscribe();
+    } catch {
+    }
   }
 }

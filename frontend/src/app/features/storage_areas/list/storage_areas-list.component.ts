@@ -37,10 +37,8 @@ export class StorageAreasListComponent implements OnInit, OnDestroy {
 
   // translation service (used in template)
   public t = inject(TranslationService);
-  private service = inject(StorageAreasService);
-  private cdr = inject(ChangeDetectorRef);
 
-  constructor() {}
+  constructor(private service: StorageAreasService, private cdr: ChangeDetectorRef) {}
 
   ngOnInit(): void {
     // ensure translations are loaded so placeholder text appears
@@ -140,7 +138,7 @@ export class StorageAreasListComponent implements OnInit, OnDestroy {
   load(): void {
     this.loading = true;
     this.error = null;
-    from(this.service.getAll()).subscribe({
+    this.service.getAll().subscribe({
       next: data => {
         this.storageAreas = data || [];
         this.uniqueTypes = Array.from(new Set(this.storageAreas.map(s => s.storageType).filter(x => !!x))).sort();
