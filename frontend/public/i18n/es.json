@@ -207,7 +207,7 @@
     "ARRIVAL": "Llegada",
     "DEPARTURE": "Salida",
     "STATUS": "Estado",
-     "ASSIGNED_DOCK": "Muelle asignado",
+    "ASSIGNED_DOCK": "Muelle asignado",
     "FROM": "Desde",
     "TO": "Hasta",
     "REPRESENTATIVE_ID_PLACEHOLDER": "ID del Representante",
@@ -216,6 +216,31 @@
 
   "NOT_FOUND": {
     "ERROR": "La página que busca no fue encontrada."
+  },
+
+  "VESSELS": {
+    "LIST_TITLE": "Buques",
+    "PLACEHOLDER_ID": "Buscar por IMO...",
+    "PLACEHOLDER_NAME": "Buscar por Nombre...",
+    "ALL_TYPES": "Todos los Tipos",
+    "ALL_OPERATORS": "Todos los Operadores",
+    "ALL_DOCKS": "Todos los Muelles",
+    "IMO": "IMO",
+    "NAME": "Nombre",
+    "SIZE": "Tamaño",
+    "TYPE": "Tipo",
+    "OPERATOR": "Operador",
+    "DOCK_ID": "ID del Muelle",
+    "REGISTER_TITLE": "Agregar Buque",
+    "REGISTER_HINT": "Complete los campos a continuación para agregar un nuevo buque.",
+    "EDIT_ACTION": "Editar Buque",
+    "UPDATE_TITLE": "Actualizar Buque",
+    "UPDATE_HINT": "Actualice los campos a continuación para modificar el buque.",
+    "CREATED": "Buque agregado",
+    "FAILED_CREATE": "Error al crear buque",
+    "NO_VESSEL_TYPES": "No hay tipos de embarcación disponibles",
+    "FAILED_LOAD_VESSEL_TYPES": "Error al cargar los tipos de embarcación",
+    "EDIT_VESSEL": "Editar "
   }
 
 }

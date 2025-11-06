@@ -32,12 +32,8 @@ export class MenuService {
     {
       id: 'vessels',
       labelKey: 'MENU.VESSELS',
-      roles: ['admin', 'user', "guest"],
-      children: [
-        { id: 'vessels.list', labelKey: 'MENU.VESSELS_LIST', route: '/vessels', roles: ['admin', 'user', 'guest'] },
-        { id: 'vessels.register', labelKey: 'MENU.ADD_VESSEL', route: '/vessels/register', roles: ['admin', 'user', 'guest'] },
-        { id: 'vessels.update', labelKey: 'MENU.UPDATE_VESSEL', route: '/vessels/update', roles: ['admin', "guest"] }
-      ]
+      route: '/vessels',
+      roles: ['admin', 'user', 'guest']
     },
 
     // Docks
