@@ -109,7 +109,7 @@ public class VesselVisitNotificationRepository : GenericRepository<VesselVisitNo
 
         await EnsureShippingAgentsLoaded(vvnDataModels);
 
-        if (vvnDataModels == null || !vvnDataModels.Any())
+        if (!vvnDataModels.Any())
             return Enumerable.Empty<VesselVisitNotification>();
 
         return _vvnMapper.ToDomain(vvnDataModels);
@@ -137,7 +137,7 @@ public class VesselVisitNotificationRepository : GenericRepository<VesselVisitNo
 
         await EnsureShippingAgentsLoaded(vvnDataModels);
 
-        if (vvnDataModels == null || !vvnDataModels.Any())
+        if (!vvnDataModels.Any())
             return Enumerable.Empty<VesselVisitNotification>();
 
         return _vvnMapper.ToDomain(vvnDataModels);
@@ -164,7 +164,7 @@ public class VesselVisitNotificationRepository : GenericRepository<VesselVisitNo
 
         await EnsureShippingAgentsLoaded(vvnDataModels);
 
-        if (vvnDataModels == null || !vvnDataModels.Any())
+        if (!vvnDataModels.Any())
             return Enumerable.Empty<VesselVisitNotification>();
 
         return _vvnMapper.ToDomain(vvnDataModels);
@@ -200,7 +200,7 @@ public class VesselVisitNotificationRepository : GenericRepository<VesselVisitNo
             })
             .ToList();
 
-        if (vvnDataModels == null || !vvnDataModels.Any())
+        if (!vvnDataModels.Any())
             return Enumerable.Empty<VesselVisitNotification>();
 
         return _vvnMapper.ToDomain(filtered);
@@ -273,18 +273,12 @@ public class VesselVisitNotificationRepository : GenericRepository<VesselVisitNo
                 _context.Attach(rep).State = EntityState.Unchanged;
         }
 
-        // 3) PortAuthorityOfficer
-        if (vvnModel.PortAuthorityOfficer != null)
-        {
-            var pa = vvnModel.PortAuthorityOfficer;
-            var existingPa = _context.Set<PortAuthorityOfficerModel>().Local.FirstOrDefault(x => x.Id == pa.Id) ??
-                             await _context.Set<PortAuthorityOfficerModel>().FirstOrDefaultAsync(x =>
-                                 x.Id == pa.Id || x.PortAuthorityOfficerId == pa.PortAuthorityOfficerId);
-            if (existingPa != null)
-                vvnModel.PortAuthorityOfficer = existingPa;
-            else if (pa.Id != 0)
-                _context.Attach(pa).State = EntityState.Unchanged;
-        }
+        // 3. Resolve containers to existing tracked/DB instances to avoid duplicate PK insertion
+        // Validate arrival/departure dates before continuing
+        ValidateDatesOrThrow(vvnModel.DateArrival, vvnModel.DateDeparture);
+
+        // Resolve containers and check conflicts (may throw InvalidOperationException on conflict)
+        await ResolveContainersForRegisterAsync(vvnModel);
 
         // Add the VVN model (dependent manifests without pre-existing ids are fine)
         var entry = _context.Set<VesselVisitNotificationModel>().Add(vvnModel);
@@ -398,24 +392,13 @@ public class VesselVisitNotificationRepository : GenericRepository<VesselVisitNo
                 vvnDataModel.CargoManifest.Loading = updatedModel.CargoManifest.Loading;
                 vvnDataModel.CargoManifest.Unloading = updatedModel.CargoManifest.Unloading;
 
-                // Resolve containers to tracked instances to avoid multiple instances with same key
-                var incomingContainers = updatedModel.CargoManifest.Containers ?? new List<ContainerModel>();
-                var incomingIds = incomingContainers.Select(c => c.ContainerId).ToList();
-                var trackedContainers = await _context.Set<ContainerModel>()
-                    .Where(c => incomingIds.Contains(c.ContainerId))
-                    .ToListAsync();
+                // Validate dates for update and resolve containers; will add error messages and return null if conflict
+                // validate that departure >= arrival
+                if (!ValidateDatesForUpdate(updatedModel.DateArrival, updatedModel.DateDeparture, errorMessages))
+                    return null;
 
-                // For containers not found in DB, keep the provided instance (will be added as new)
-                var toAdd = new List<ContainerModel>();
-                foreach (var inc in incomingContainers)
-                {
-                    var found = trackedContainers.FirstOrDefault(tc => tc.ContainerId == inc.ContainerId);
-                    if (found != null) toAdd.Add(found);
-                    else toAdd.Add(inc);
-                }
-
-                vvnDataModel.CargoManifest.Containers.Clear();
-                foreach (var c in toAdd) vvnDataModel.CargoManifest.Containers.Add(c);
+                var ok = await ResolveContainersForUpdateAsync(vvnDataModel, updatedModel, errorMessages);
+                if (!ok) return null;
             }
         }
 
@@ -508,7 +491,11 @@ public class VesselVisitNotificationRepository : GenericRepository<VesselVisitNo
         return vvnDataModel != null;
     }
 
-    // Ensure ShippingAgent navigation is present for each VVN's Vessel. This handles cases where FK exists but navigation wasn't populated.
+    /// <summary>
+    /// Ensures the ShippingAgent navigation property is loaded for a collection of VesselVisitNotificationModels.
+    /// </summary>
+    /// <param name="models">The collection of VesselVisitNotificationModels to check and load the ShippingAgent for.</param>
+    /// <returns>A task representing the asynchronous operation.</returns>
     private async Task EnsureShippingAgentsLoaded(IEnumerable<VesselVisitNotificationModel> models)
     {
         if (models == null) return;
@@ -524,6 +511,11 @@ public class VesselVisitNotificationRepository : GenericRepository<VesselVisitNo
         }
     }
 
+    /// <summary>
+    /// Ensures the ShippingAgent navigation property is loaded for a given VesselVisitNotificationModel.
+    /// </summary>
+    /// <param name="model">The VesselVisitNotificationModel to check and load the ShippingAgent for.</param>
+    /// <returns>A task representing the asynchronous operation.</returns>
     private async Task EnsureShippingAgentLoaded(VesselVisitNotificationModel? model)
     {
         if (model == null || model.Vessel == null) return;
@@ -533,4 +525,228 @@ public class VesselVisitNotificationRepository : GenericRepository<VesselVisitNo
         var sa = await _context.Set<ShippingAgentModel>().FindAsync(model.Vessel.OwnerId);
         if (sa != null) model.Vessel.ShippingAgent = sa;
     }
+    
+    /// <summary>
+    /// Returns the next sequence number for Vessel Visit Notifications for the current year.
+    /// The method inspects existing VVN identifiers for the current year and returns the next sequence (max + 1).
+    /// Works across all ports (no port filtering).
+    /// </summary>
+    /// <returns>Next sequence number (int) for the current year.</returns>
+     public async Task<int> GetNextVvnSequenceNumberAsync()
+     {
+        int year = DateTime.UtcNow.Year;
+        var prefix = $"{year:D4}-";
+
+        // Read candidate ids that start with prefix (fast DB-side filter). We'll validate/parse them with regex below.
+        var candidateIds = await _context.Set<VesselVisitNotificationModel>()
+            .Where(v => v.VesselVisitNotificationId != null && v.VesselVisitNotificationId.StartsWith(prefix))
+            .Select(v => v.VesselVisitNotificationId!)
+            .ToListAsync();
+
+        // Regex matches canonical format YYYY-PORT-######
+        var idRegex = new System.Text.RegularExpressions.Regex("^(?<year>\\d{4})-(?<port>[A-Z0-9]{3,6})-(?<seq>\\d{6})$", System.Text.RegularExpressions.RegexOptions.Compiled | System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+        int maxSeq = 0;
+        foreach (var id in candidateIds)
+        {
+            var m = idRegex.Match(id.Trim());
+            if (!m.Success) continue; // skip malformed
+
+            if (!int.TryParse(m.Groups["year"].Value, out var parsedYear)) continue;
+            if (parsedYear != year) continue; // ensure it matches the expected year
+
+            if (int.TryParse(m.Groups["seq"].Value, out var seq))
+            {
+                if (seq > maxSeq)
+                {
+                    maxSeq = seq;
+                }
+            }
+        }
+ 
+         // Next sequence is highest found + 1 (if none found, returns 1)
+         return maxSeq + 1;
+     }
+
+     /// <summary>
+     /// Validates that departure date is the same or after arrival date for update operation.
+     /// </summary>
+     /// <param name="arrival">The arrival date model.</param>
+     /// <param name="departure">The departure date model.</param>  
+     private void ValidateDatesOrThrow(DateModel arrival, DateModel departure)
+     {
+         var a = new DateTime(arrival.Year, arrival.Month, arrival.Day);
+         var d = new DateTime(departure.Year, departure.Month, departure.Day);
+         if (d < a)
+             throw new InvalidOperationException($"Invalid dates: departure ({d:yyyy-MM-dd}) must be the same or after arrival ({a:yyyy-MM-dd}).");
+     }
+
+     /// <summary>
+     /// Resolves containers for Register: checks for overlapping VVNs, reuses existing tracked/DB instances, deduplicates.
+     /// </summary>
+     /// <param name="vvnModel">The VesselVisitNotification data model being registered.</param>
+     /// <returns>A task representing the asynchronous operation.</returns>
+     /// <exception cref="InvalidOperationException">Thrown if container assignment conflicts are detected.</exception>
+     private async Task ResolveContainersForRegisterAsync(VesselVisitNotificationModel vvnModel)
+     {
+         if (vvnModel.CargoManifest?.Containers == null || !vvnModel.CargoManifest.Containers.Any()) return;
+
+         var incomingContainers = vvnModel.CargoManifest.Containers.ToList();
+         var incomingIds = incomingContainers.Select(c => c.ContainerId).Distinct().ToList();
+
+         DateTime newArrival = new DateTime(vvnModel.DateArrival.Year, vvnModel.DateArrival.Month, vvnModel.DateArrival.Day);
+         DateTime newDeparture = new DateTime(vvnModel.DateDeparture.Year, vvnModel.DateDeparture.Month, vvnModel.DateDeparture.Day);
+
+         var conflicts = await (from c in _context.Set<ContainerModel>()
+                                join cm in _context.Set<CargoManifestModel>() on c.CargoManifestId equals cm.Id
+                                join v in _context.Set<VesselVisitNotificationModel>() on cm.VesselVisitNotificationId equals v.Id
+                                where incomingIds.Contains(c.ContainerId) && v.Id != vvnModel.Id
+                                select new {
+                                    c.ContainerId,
+                                    VvnId = v.VesselVisitNotificationId,
+                                    ArrivalDay = v.DateArrival.Day,
+                                    ArrivalMonth = v.DateArrival.Month,
+                                    ArrivalYear = v.DateArrival.Year,
+                                    DepartureDay = v.DateDeparture.Day,
+                                    DepartureMonth = v.DateDeparture.Month,
+                                    DepartureYear = v.DateDeparture.Year
+                                })
+                               .ToListAsync();
+
+         var overlapping = new List<string>();
+         foreach (var conf in conflicts)
+         {
+             try
+             {
+                 var existArrival = new DateTime(conf.ArrivalYear, conf.ArrivalMonth, conf.ArrivalDay);
+                 var existDeparture = new DateTime(conf.DepartureYear, conf.DepartureMonth, conf.DepartureDay);
+                 if (!(existDeparture < newArrival || newDeparture < existArrival))
+                 {
+                     overlapping.Add($"Container '{conf.ContainerId}' -> existing VVN '{conf.VvnId}' ({existArrival:yyyy-MM-dd} to {existDeparture:yyyy-MM-dd})");
+                 }
+             }
+             catch { }
+         }
+
+         if (overlapping.Any())
+             throw new InvalidOperationException("Container assignment conflict: the following containers are already assigned to overlapping VVNs: " + string.Join("; ", overlapping));
+
+         var localTracked = _context.Set<ContainerModel>().Local.Where(c => incomingIds.Contains(c.ContainerId)).ToDictionary(c => c.ContainerId);
+         var dbFound = await _context.Set<ContainerModel>().Where(c => incomingIds.Contains(c.ContainerId)).ToListAsync();
+         var dbDict = dbFound.ToDictionary(c => c.ContainerId);
+
+         for (int i = 0; i < vvnModel.CargoManifest.Containers.Count; i++)
+         {
+             var inc = vvnModel.CargoManifest.Containers[i];
+             if (localTracked.TryGetValue(inc.ContainerId, out var tracked))
+             {
+                 vvnModel.CargoManifest.Containers[i] = tracked;
+             }
+             else if (dbDict.TryGetValue(inc.ContainerId, out var found))
+             {
+                 vvnModel.CargoManifest.Containers[i] = found;
+                 _context.Entry(found).State = EntityState.Unchanged;
+             }
+         }
+
+         var uniqueContainers = vvnModel.CargoManifest.Containers.GroupBy(c => c.ContainerId).Select(g => g.First()).ToList();
+         vvnModel.CargoManifest.Containers.Clear();
+         foreach (var c in uniqueContainers) vvnModel.CargoManifest.Containers.Add(c);
+     }
+
+     /// <summary>
+     /// Resolves containers for Update: checks for overlapping VVNs, reuses existing tracked/DB instances, deduplicates.
+     /// </summary>
+     /// <param name="vvnDataModel">The existing VesselVisitNotification data model being updated.</param>
+     /// <param name="updatedModel">The updated VesselVisitNotification data model.</param>
+     /// <param name="errorMessages">List to collect error messages.</param>
+     /// <returns>True if containers were resolved successfully; otherwise, false.</returns>
+     private async Task<bool> ResolveContainersForUpdateAsync(VesselVisitNotificationModel vvnDataModel, VesselVisitNotificationModel updatedModel, List<string> errorMessages)
+     {
+         if (updatedModel.CargoManifest?.Containers == null || !updatedModel.CargoManifest.Containers.Any()) return true;
+
+         var incomingContainers = updatedModel.CargoManifest.Containers.ToList();
+         var incomingIds = incomingContainers.Select(c => c.ContainerId).Distinct().ToList();
+
+         DateTime newArrival = new DateTime(updatedModel.DateArrival.Year, updatedModel.DateArrival.Month, updatedModel.DateArrival.Day);
+         DateTime newDeparture = new DateTime(updatedModel.DateDeparture.Year, updatedModel.DateDeparture.Month, updatedModel.DateDeparture.Day);
+
+         var conflicts = await (from c in _context.Set<ContainerModel>()
+                                join cm in _context.Set<CargoManifestModel>() on c.CargoManifestId equals cm.Id
+                                join v in _context.Set<VesselVisitNotificationModel>() on cm.VesselVisitNotificationId equals v.Id
+                                where incomingIds.Contains(c.ContainerId) && v.Id != vvnDataModel.Id
+                                select new {
+                                    c.ContainerId,
+                                    VvnId = v.VesselVisitNotificationId,
+                                    ArrivalDay = v.DateArrival.Day,
+                                    ArrivalMonth = v.DateArrival.Month,
+                                    ArrivalYear = v.DateArrival.Year,
+                                    DepartureDay = v.DateDeparture.Day,
+                                    DepartureMonth = v.DateDeparture.Month,
+                                    DepartureYear = v.DateDeparture.Year
+                                })
+                               .ToListAsync();
+
+         var overlapping = new List<string>();
+         foreach (var conf in conflicts)
+         {
+             try
+             {
+                 var existArrival = new DateTime(conf.ArrivalYear, conf.ArrivalMonth, conf.ArrivalDay);
+                 var existDeparture = new DateTime(conf.DepartureYear, conf.DepartureMonth, conf.DepartureDay);
+                 if (!(existDeparture < newArrival || newDeparture < existArrival))
+                 {
+                     overlapping.Add($"Container '{conf.ContainerId}' -> existing VVN '{conf.VvnId}' ({existArrival:yyyy-MM-dd} to {existDeparture:yyyy-MM-dd})");
+                 }
+             }
+             catch { }
+         }
+
+         if (overlapping.Any())
+         {
+             errorMessages.Add("Container assignment conflict: the following containers are already assigned to overlapping VVNs: " + string.Join("; ", overlapping));
+             return false;
+         }
+
+         // Replace with tracked DB instances where available and deduplicate
+         var tracked = await _context.Set<ContainerModel>().Where(c => incomingIds.Contains(c.ContainerId)).ToListAsync();
+         var toAdd = new List<ContainerModel>();
+         foreach (var inc in incomingContainers)
+         {
+             var found = tracked.FirstOrDefault(t => t.ContainerId == inc.ContainerId);
+             if (found != null) toAdd.Add(found);
+             else toAdd.Add(inc);
+         }
+
+         vvnDataModel.CargoManifest.Containers.Clear();
+         foreach (var c in toAdd.GroupBy(c => c.ContainerId).Select(g => g.First())) vvnDataModel.CargoManifest.Containers.Add(c);
+         return true;
+     }
+
+     /// <summary>
+     /// Validates that departure date is the same or after arrival date; adds error messages if invalid.
+     /// </summary>
+     /// <param name="arrival">Arrival date model.</param>
+     /// <param name="departure">Departure date model.</param>
+     /// <param name="errorMessages">List to collect error messages.</param>
+     /// <returns>True if dates are valid; otherwise, false.</returns>
+     private bool ValidateDatesForUpdate(DateModel arrival, DateModel departure, List<string> errorMessages)
+     {
+         try
+         {
+             var a = new DateTime(arrival.Year, arrival.Month, arrival.Day);
+             var d = new DateTime(departure.Year, departure.Month, departure.Day);
+             if (d < a)
+             {
+                 errorMessages.Add($"Invalid dates: departure ({d:yyyy-MM-dd}) must be the same or after arrival ({a:yyyy-MM-dd}).");
+                 return false;
+             }
+             return true;
+         }
+         catch (Exception ex)
+         {
+             errorMessages.Add("Invalid date values provided: " + ex.Message);
+             return false;
+         }
+     }
 }

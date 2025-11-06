@@ -149,11 +149,24 @@ public class VesselVisitNotificationController : ControllerBase
     /// <summary>
     /// Registers a new Vessel Visit Notification.
     /// </summary>
-    /// <param name="notificationDto">The Vessel Visit Notification data transfer object.</param>
+    /// <param name="createDto">The Vessel Visit Notification data transfer object.</param>
     /// <returns>The created Vessel Visit Notification.</returns>
     [HttpPost]
-    public async Task<ActionResult<VesselVisitNotificationDTO>> Register([FromBody] VesselVisitNotificationDTO notificationDto)
+    public async Task<ActionResult<VesselVisitNotificationDTO>> Register([FromBody] CreateVesselVisitNotificationDTO createDto)
     {
+        // Basic null/required validation
+        if (createDto == null)
+            return BadRequest(new { Errors = new List<string> { "Request body is required." } });
+
+        if (string.IsNullOrWhiteSpace(createDto.VesselIMO))
+            return BadRequest(new { Errors = new List<string> { "VesselIMO must be provided." } });
+
+        if (string.IsNullOrWhiteSpace(createDto.ShippingAgentRepresentativeId))
+            return BadRequest(new { Errors = new List<string> { "ShippingAgentRepresentativeId must be provided." } });
+
+        // Map create DTO to full DTO using the service helper (keeps mapping logic in one place)
+        var notificationDto = _vesselVisitNotificationService.MapCreateDtoToFullDto(createDto);
+
         var (isSuccess, createdNotification, errorMessages) = await _vesselVisitNotificationService.Register(notificationDto);
 
         if (!isSuccess)
@@ -165,9 +178,8 @@ public class VesselVisitNotificationController : ControllerBase
         {
             return StatusCode(500, new { Errors = new List<string> { "Failed to create Vessel Visit Notification." } });
         }
-        
-        return CreatedAtAction(nameof(GetByVvnId),
-            new { vesselVisitNotificationId = createdNotification.VesselVisitNotificationId }, createdNotification);
+
+        return CreatedAtAction(nameof(GetByVvnId), new { vesselVisitNotificationId = createdNotification.VesselVisitNotificationId }, createdNotification);
     }
     
     /// <summary>

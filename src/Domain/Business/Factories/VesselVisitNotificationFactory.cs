@@ -44,7 +44,7 @@ public class VesselVisitNotificationFactory : IVesselVisitNotificationFactory
     /// A new instance of VesselVisitNotification populated with the provided details.
     /// </returns>
     public VesselVisitNotification NewVesselVisitNotification(CrewManifest crewManifest, Date dateOfArrival, Date dateOfDeparture,
-        CargoManifest cargoManifests, PortAuthorityOfficer portAuthorityOfficer, Vessel vessel,
+        CargoManifest cargoManifests, PortAuthorityOfficer? portAuthorityOfficer, Vessel vessel,
         ShippingAgentRepresentative shippingAgentRepresentative, int existingVVNCount)
     {
         return new VesselVisitNotification(
@@ -103,7 +103,7 @@ public class VesselVisitNotificationFactory : IVesselVisitNotificationFactory
     /// </returns>
     public VesselVisitNotification NewVesselVisitNotificationWithId(VesselVisitNotificationId existingVesselVisitNotificationId,
         List<CrewMember> crewMembers, Date dateOfArrival, Date dateOfDeparture, CargoManifest cargoManifests,
-        PortAuthorityOfficer portAuthorityOfficer, Vessel vessel, ShippingAgentRepresentative shippingAgentRepresentative,
+        PortAuthorityOfficer? portAuthorityOfficer, Vessel vessel, ShippingAgentRepresentative shippingAgentRepresentative,
         List<Decision> decisions, VVNStatus vvnStatus, Reason? reason, Dock? dock)
     {
         return new VesselVisitNotification(
@@ -112,7 +112,7 @@ public class VesselVisitNotificationFactory : IVesselVisitNotificationFactory
             dateOfArrival,
             dateOfDeparture,
             cargoManifests,
-            portAuthorityOfficer,
+            portAuthorityOfficer != null ? portAuthorityOfficer : null,
             vessel,
             shippingAgentRepresentative,
             decisions,

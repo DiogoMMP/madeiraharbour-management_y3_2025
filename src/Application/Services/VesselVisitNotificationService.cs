@@ -1,6 +1,7 @@
 ﻿using DataModel.DTO;
 using DataModel.Mapper;
 using Domain.Model.Dock.ValueObjects;
+using Domain.Model.PortAuthorityOfficer.Entities;
 using Domain.Model.ShippingAgentRepresentative.ValueObjects;
 using Domain.Model.Vessel.ValueObjects;
 using Domain.Model.VesselVisitNotification.Entities;
@@ -204,16 +205,29 @@ public class VesselVisitNotificationService
     {
         var errorMessages = new List<string>();
 
-        // Validate VesselVisitNotificationId early and return friendly error if invalid
-        try
+        // If DTO doesn't include an ID, ask repository for the next sequence number for the port/year
+        if (string.IsNullOrWhiteSpace(vvnDto.VesselVisitNotificationId))
         {
-            if (string.IsNullOrWhiteSpace(vvnDto.VesselVisitNotificationId))
+            // Repository now provides the next sequence for current year across all ports.
+            int nextSeq;
+            try
             {
-                errorMessages.Add("VesselVisitNotificationID cannot be empty.");
+                nextSeq = await _vvnRepository.GetNextVvnSequenceNumberAsync();
+            }
+            catch (Exception ex)
+            {
+                errorMessages.Add($"Failed to obtain next VVN sequence from repository: {ex.Message}");
                 return (false, null, errorMessages);
             }
 
-            // This will throw FormatException if format is invalid
+            int year = DateTime.UtcNow.Year;
+            var newId = VesselVisitNotificationId.Create(year, "APRAM", nextSeq);
+            vvnDto.VesselVisitNotificationId = newId.Value;
+        }
+
+        // Validate provided/generated id
+        try
+        {
             var _ = VesselVisitNotificationId.Parse(vvnDto.VesselVisitNotificationId);
         }
         catch (FormatException ex)
@@ -222,6 +236,19 @@ public class VesselVisitNotificationService
             return (false, null, errorMessages);
         }
 
+        // Quick validation: ensure required fields are present before hitting repositories that may be empty in tests
+        if (string.IsNullOrWhiteSpace(vvnDto.VesselIMO))
+        {
+            errorMessages.Add("VesselIMO must be provided.");
+            return (false, null, errorMessages);
+        }
+        
+        if (string.IsNullOrWhiteSpace(vvnDto.ShippingAgentRepresentativeId))
+        {
+            errorMessages.Add("ShippingAgentRepresentativeId must be provided.");
+            return (false, null, errorMessages);
+        }
+        
         try
         {
             if (await _vvnRepository.NotificationExists(VesselVisitNotificationId.Parse(vvnDto.VesselVisitNotificationId)))
@@ -247,24 +274,29 @@ public class VesselVisitNotificationService
         }
 
         // Port Authority Officer validation
-        var allOfficers = await _portAuthorityOfficerRepository.GetOfficersAsync();
-        var selectedOfficer = allOfficers
-            .FirstOrDefault(o => string.Equals(o.GetPortAuthorityOfficerId().Value, vvnDto.PortAuthorityOfficer.PortAuthorityOfficerId, StringComparison.OrdinalIgnoreCase));
-        
-        if (selectedOfficer == null)
+        // Port Authority Officer is optional at registration; will be assigned when approving/rejecting.
+        PortAuthorityOfficer? selectedOfficer = null;
+        if (!string.IsNullOrWhiteSpace(vvnDto.PortAuthorityOfficerId))
         {
-            errorMessages.Add($"The assigned Port Authority Officer '{vvnDto.PortAuthorityOfficer.PortAuthorityOfficerId}' does not exist.");
-            return (false, null, errorMessages);
+            var allOfficers = await _portAuthorityOfficerRepository.GetOfficersAsync();
+            selectedOfficer = allOfficers
+                .FirstOrDefault(o => string.Equals(o.GetPortAuthorityOfficerId().Value, vvnDto.PortAuthorityOfficerId, StringComparison.OrdinalIgnoreCase));
+
+            if (selectedOfficer == null)
+            {
+                // don't fail registration if PAO not found; just warn and continue with null
+                errorMessages.Add($"Warning: The assigned Port Authority Officer '{vvnDto.PortAuthorityOfficerId}' does not exist. PAO will be left unassigned.");
+            }
         }
-        
+
         // Representative validation
         var allRepresentatives = await _representativeRepository.GetRepresentativesAsync();
         var selectedRepresentative = allRepresentatives
-            .FirstOrDefault(r => string.Equals(r.GetShippingAgentRepresentativeId().Value, vvnDto.ShippingAgentRepresentative, StringComparison.OrdinalIgnoreCase));
+            .FirstOrDefault(r => string.Equals(r.GetShippingAgentRepresentativeId().Value, vvnDto.ShippingAgentRepresentativeId, StringComparison.OrdinalIgnoreCase));
         
         if (selectedRepresentative == null)
         {
-            errorMessages.Add($"The assigned Shipping Agent Representative '{vvnDto.ShippingAgentRepresentative}' does not exist.");
+            errorMessages.Add($"The assigned Shipping Agent Representative '{vvnDto.ShippingAgentRepresentativeId}' does not exist.");
             return (false, null, errorMessages);
         }
         
@@ -287,6 +319,30 @@ public class VesselVisitNotificationService
             errorMessages.Add($"An error occurred while creating the Vessel Visit Notification: {ex.Message}");
             return (false, null, errorMessages);
         }
+    }
+    
+    /// <summary>
+    /// Maps a CreateVesselVisitNotificationDTO to a full VesselVisitNotificationDTO.
+    /// </summary>
+    public VesselVisitNotificationDTO MapCreateDtoToFullDto(CreateVesselVisitNotificationDTO createDto)
+    {
+        // Construct full DTO with creation-only values; fields that must be null/empty on creation
+        // are intentionally left null or empty and will be set later by domain operations.
+        return new VesselVisitNotificationDTO
+        {
+            VesselVisitNotificationId = string.Empty,
+            VVNStatus = "Submitted",
+            CrewManifest = createDto.CrewManifest,
+            DateArrival = createDto.DateArrival,
+            DateDeparture = createDto.DateDeparture,
+            Reason = null,
+            Decisions = new List<string>(),
+            CargoManifest = createDto.CargoManifest,
+            PortAuthorityOfficerId = null,
+            VesselIMO = createDto.VesselIMO,
+            ShippingAgentRepresentativeId = createDto.ShippingAgentRepresentativeId,
+            AssignedDock = null
+        };
     }
 
     /// <summary>
@@ -351,20 +407,10 @@ public class VesselVisitNotificationService
 
         // Assign dock and mark approved
         existing.AssignDock(dock);
-        existing.UpdateStatus(VVNStatus.Approved);
-        // Clear reason (Approve semantics) - domain provides Approve() which sets Reason=null and adds a decision using the VVN's port authority officer;
-        // call it to keep domain invariant, then also add an explicit decision by the performing officer if different
+        // Assign the performing officer to the VVN (domain expects PAO present for decisions)
+        existing.AssignPortAuthorityOfficer(officer);
+        // Call domain approve which will set status, clear reason and add a decision using the assigned PAO
         existing.Approve();
-
-        // If the performing officer is different than the VVN's stored port authority officer, append a decision with the performing officer id
-        var existingPaoId = existing.GetPortAuthorityOfficer().GetPortAuthorityOfficerId().Value;
-        if (!string.Equals(existingPaoId, officer.GetPortAuthorityOfficerId().Value, StringComparison.OrdinalIgnoreCase))
-        {
-            var newDecision = new Decision(new Domain.Model.PortAuthorityOfficer.ValueObjects.PortAuthorityOfficerId(officer.GetPortAuthorityOfficerId().Value!), DateTimeOffset.UtcNow, VVNStatus.Approved, null);
-            var decs = existing.GetDecisions();
-            decs.Add(newDecision);
-            existing.UpdateDecisions(decs);
-        }
 
         var updated = await _vvnRepository.Update(idVo, existing, errorMessages);
         return updated != null;
@@ -424,9 +470,11 @@ public class VesselVisitNotificationService
         }
 
         // Update domain: set status to Rejected, store reason, add decision
+        // Assign the performing officer to the VVN then set status and reason
+        existing.AssignPortAuthorityOfficer(officer);
         existing.UpdateStatus(VVNStatus.Rejected);
         existing.UpdateReason(reason);
-
+        
         var decision = new Decision(new Domain.Model.PortAuthorityOfficer.ValueObjects.PortAuthorityOfficerId(officer.GetPortAuthorityOfficerId().Value!), DateTimeOffset.UtcNow, VVNStatus.Rejected, reason);
         var decisions = existing.GetDecisions();
         decisions.Add(decision);

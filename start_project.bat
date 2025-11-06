@@ -1,0 +1,11 @@
+@echo off
+echo Executing run-api.bat...
+call run-api.bat
+
+echo Navigating to the frontend directory and executing npm start...
+cd frontend
+call npm start
+cd ..
+
+echo Script finished.
+pause

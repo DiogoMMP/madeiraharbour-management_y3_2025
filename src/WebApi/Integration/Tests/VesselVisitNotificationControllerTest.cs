@@ -49,20 +49,19 @@ public class VesselVisitNotificationControllerTest : IClassFixture<CustomFactory
     }
 
     /// <summary>
-    /// Test that registering a Vessel Visit Notification returns Created status.
+    /// Test that registering a Vessel Visit Notification returns BadRequest when invalid input provided.
     /// </summary>
     [Fact]
     public async Task Register_ReturnsBadRequest_WhenInvalid()
     {
         var client = _factory.CreateClient();
 
-        // Invalid DTO: empty VVN id -> service should return failure and controller BadRequest
+        // Invalid DTO: missing Vessel IMO -> service should return failure and controller BadRequest
         var dto = new VesselVisitNotificationDTO
         {
-            VesselVisitNotificationId = string.Empty,
             VesselIMO = "",
-            PortAuthorityOfficer = new PortAuthorityOfficerDTO { PortAuthorityOfficerId = string.Empty },
-            ShippingAgentRepresentative = string.Empty
+            PortAuthorityOfficerId = string.Empty,
+            ShippingAgentRepresentativeId = string.Empty
         };
 
         var resp = await client.PostAsJsonAsync("/api/VesselVisitNotification", dto);

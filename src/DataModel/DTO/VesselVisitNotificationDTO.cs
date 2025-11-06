@@ -51,7 +51,7 @@ public class VesselVisitNotificationDTO
     /// <summary>
     /// Port Authority Officer associated with the Vessel Visit Notification.
     /// </summary>
-    public PortAuthorityOfficerDTO PortAuthorityOfficer { get; set; } = new PortAuthorityOfficerDTO();
+    public string? PortAuthorityOfficerId { get; set; }
 
     /// <summary>
     /// Vessel associated with the Vessel Visit Notification.
@@ -61,7 +61,7 @@ public class VesselVisitNotificationDTO
     /// <summary>
     /// Shipping Agent Representative associated with the Vessel Visit Notification.
     /// </summary>
-    public string ShippingAgentRepresentative { get; set; } = string.Empty;
+    public string ShippingAgentRepresentativeId { get; set; } = string.Empty;
     
     /// <summary>
     /// Assigned dock for the vessel visit notification, if approved.
@@ -104,18 +104,21 @@ public class VesselVisitNotificationDTO
     /// <param name="cargoManifest">
     /// List of cargo manifests associated with the Vessel Visit Notification. Minimum 0 and maximum 2.
     /// </param>
-    /// <param name="portAuthorityOfficer">
+    /// <param name="portAuthorityOfficerId">
     /// Port Authority Officer associated with the Vessel Visit Notification.
     /// </param>
     /// <param name="vesselIMO">
     /// Vessel associated with the Vessel Visit Notification.
     /// </param>
-    /// <param name="shippingAgentRepresentative">
+    /// <param name="shippingAgentRepresentativeId">
     /// Shipping Agent Representative associated with the Vessel Visit Notification.
     /// </param>
-    public VesselVisitNotificationDTO(string vvnId,string vvnStatus, CrewManifestDTO crewManifest, DateDTO dateArrival,
+    /// <param name="assignedDock">
+    /// Assigned dock for the vessel visit notification, if approved.
+    /// </param>
+    public VesselVisitNotificationDTO(string vvnId, string vvnStatus, CrewManifestDTO crewManifest, DateDTO dateArrival,
         DateDTO dateDeparture, string? reason, List<string> decisions, CargoManifestDTO cargoManifest,
-        PortAuthorityOfficerDTO portAuthorityOfficer, string vesselIMO, string shippingAgentRepresentative, string? assignedDock)
+        string? portAuthorityOfficerId, string vesselIMO, string shippingAgentRepresentativeId, string? assignedDock)
     {
         VesselVisitNotificationId = vvnId;
         VVNStatus = vvnStatus;
@@ -125,9 +128,46 @@ public class VesselVisitNotificationDTO
         Reason = reason;
         Decisions = decisions;
         CargoManifest = cargoManifest;
-        PortAuthorityOfficer = portAuthorityOfficer;
+
+        if (portAuthorityOfficerId != null)
+        {
+            PortAuthorityOfficerId = portAuthorityOfficerId;
+        }
+        
         VesselIMO = vesselIMO;
-        ShippingAgentRepresentative = shippingAgentRepresentative;
+        ShippingAgentRepresentativeId = shippingAgentRepresentativeId;
+        
+        if (assignedDock != null)
+        {
+            AssignedDock = assignedDock;
+        }
+    }
+
+    /// <summary>
+    /// Convenience constructor used when creating a VVN on the client side where the ID is not known.
+    /// The server will generate the identifier when registering if this value is empty.
+    /// </summary>
+    public VesselVisitNotificationDTO(string vvnStatus, CrewManifestDTO crewManifest, DateDTO dateArrival,
+        DateDTO dateDeparture, string? reason, List<string> decisions, CargoManifestDTO cargoManifest,
+        string? portAuthorityOfficerId, string vesselIMO, string shippingAgentRepresentativeId, string? assignedDock)
+    {
+        VesselVisitNotificationId = string.Empty; // server will generate
+        VVNStatus = vvnStatus;
+        CrewManifest = crewManifest;
+        DateArrival = dateArrival;
+        DateDeparture = dateDeparture;
+        Reason = reason;
+        Decisions = decisions;
+        CargoManifest = cargoManifest;
+
+        if (portAuthorityOfficerId != null)
+        {
+            PortAuthorityOfficerId = portAuthorityOfficerId;
+        }
+        
+        VesselIMO = vesselIMO;
+        ShippingAgentRepresentativeId = shippingAgentRepresentativeId;
+        
         if (assignedDock != null)
         {
             AssignedDock = assignedDock;

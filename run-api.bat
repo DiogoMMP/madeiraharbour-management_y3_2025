@@ -133,7 +133,3 @@ echo http://localhost:5137/swagger
 echo.
 
 echo [OK] Done.
-
-REM Keep the main script window open until manually closed
-pause
-endlocal
