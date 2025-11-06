@@ -80,7 +80,8 @@
     "FAILED_DEACTIVATE": "Failed to deactivate the resource.",
     "FAILED_ACTIVATE": "Failed to activate the resource.",
     "MISSING_ID": "Missing id",
-    "MISSING_DATA": "Missing data to display this page."
+    "MISSING_DATA": "Missing data to display this page.",
+    "INVALID_REQUEST": "Invalid request. Please check the inputs and try again."
   },
 
   "PHYSICAL_RESOURCES": {
@@ -207,7 +208,10 @@
     "FROM": "From",
     "TO": "To",
     "REPRESENTATIVE_ID_PLACEHOLDER": "Representative ID",
-    "ENTER_REP_ID_HELP": "Enter a representative id (e.g. REP-123) and click View"
+    "ENTER_REP_ID_HELP": "Enter a representative id (e.g. REP-123) and click View",
+    "LOADED": "Vessel visit notifications loaded",
+    "NOT_FOUND": "Representative not found. Please check the provided ID.",
+    "SERVER_ERROR_REP": "The server encountered an error while looking up the representative. Please check the ID and try again, or contact support if the problem persists."
   },
 
   "NOT_FOUND": {

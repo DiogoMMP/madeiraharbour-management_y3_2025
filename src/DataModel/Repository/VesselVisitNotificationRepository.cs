@@ -110,7 +110,7 @@ public class VesselVisitNotificationRepository : GenericRepository<VesselVisitNo
         await EnsureShippingAgentsLoaded(vvnDataModels);
 
         if (vvnDataModels == null || !vvnDataModels.Any())
-            return [];
+            return Enumerable.Empty<VesselVisitNotification>();
 
         return _vvnMapper.ToDomain(vvnDataModels);
     }
@@ -138,7 +138,7 @@ public class VesselVisitNotificationRepository : GenericRepository<VesselVisitNo
         await EnsureShippingAgentsLoaded(vvnDataModels);
 
         if (vvnDataModels == null || !vvnDataModels.Any())
-            return [];
+            return Enumerable.Empty<VesselVisitNotification>();
 
         return _vvnMapper.ToDomain(vvnDataModels);
     }
@@ -165,7 +165,7 @@ public class VesselVisitNotificationRepository : GenericRepository<VesselVisitNo
         await EnsureShippingAgentsLoaded(vvnDataModels);
 
         if (vvnDataModels == null || !vvnDataModels.Any())
-            return [];
+            return Enumerable.Empty<VesselVisitNotification>();
 
         return _vvnMapper.ToDomain(vvnDataModels);
     }
@@ -201,7 +201,7 @@ public class VesselVisitNotificationRepository : GenericRepository<VesselVisitNo
             .ToList();
 
         if (vvnDataModels == null || !vvnDataModels.Any())
-            return [];
+            return Enumerable.Empty<VesselVisitNotification>();
 
         return _vvnMapper.ToDomain(filtered);
     }

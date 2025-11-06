@@ -18,15 +18,9 @@ public class ShippingAgentRepresentativeId
     /// </param> 
     public ShippingAgentRepresentativeId(string value)
     {
-        try
-        {
-            IsValid(value);
-            Value = value;
-        }
-        catch (ArgumentException ex)
-        {
-            Console.WriteLine($"Invalid ShippingAgentRepresentativeId: {ex.Message}");
-        }
+        // Validate and throw on invalid input so callers (controllers/services) can handle it.
+        IsValid(value);
+        Value = value;
     }
 
     /// <summary>
