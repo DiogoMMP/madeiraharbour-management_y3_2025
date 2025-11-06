@@ -126,12 +126,29 @@ public class VesselVisitNotificationService
     /// <returns>A collection of VesselVisitNotificationDTOs</returns>  
     public async Task<IEnumerable<VesselVisitNotificationDTO>> GetByRepresentative(string representativeId)
     {
-        var representativeIdVo = new ShippingAgentRepresentativeId(representativeId);
-        IEnumerable<VesselVisitNotification> vvns = await _vvnRepository.GetByRepresentativeAsync(representativeIdVo);
-        
-        IEnumerable<VesselVisitNotificationDTO> vvnsDto = _vvnMapper.ToDto(vvns);
+        try
+        {
+            // Validate and create value object (will throw ArgumentException on invalid format)
+            var representativeIdVo = new ShippingAgentRepresentativeId(representativeId);
 
-        return vvnsDto;
+            IEnumerable<VesselVisitNotification> vvns = await _vvnRepository.GetByRepresentativeAsync(representativeIdVo);
+
+            IEnumerable<VesselVisitNotificationDTO> vvnsDto = _vvnMapper.ToDto(vvns);
+
+            return vvnsDto;
+        }
+        catch (ArgumentException ex)
+        {
+            // Input invalid -> log and return empty result so controller can return 400/404 friendly message
+            Console.WriteLine($"GetByRepresentative: invalid representativeId '{representativeId}': {ex.Message}");
+            return Enumerable.Empty<VesselVisitNotificationDTO>();
+        }
+        catch (Exception ex)
+        {
+            // Unexpected repository/mapper error: log details and return empty set to avoid leaking stack traces to clients
+            Console.WriteLine($"GetByRepresentative: unexpected error for representativeId '{representativeId}': {ex}");
+            return Enumerable.Empty<VesselVisitNotificationDTO>();
+        }
     }
     
     /// <summary>

@@ -228,7 +228,11 @@
     "FROM": "Desde",
     "TO": "Até",
     "REPRESENTATIVE_ID_PLACEHOLDER": "ID do Representante",
-    "ENTER_REP_ID_HELP": "Introduza um id de representante (ex.: REP-123) e clique em Ver"
+    "ENTER_REP_ID_HELP": "Introduza um id de representante (ex.: REP-123) e clique em Ver",
+    "LOADED": "Notificações de visita de embarcação carregadas",
+    "NOT_FOUND": "Representante não encontrado. Verifique o ID fornecido.",
+    "SERVER_ERROR_REP": "O servidor encontrou um erro ao procurar o representante. Verifique o ID e tente novamente. Se o problema persistir, contacte o suporte.",
+    "INVALID_REQUEST": "Pedido inválido. Verifique os parâmetros e tente novamente."
   },
 
   "NOT_FOUND": {

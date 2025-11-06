@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using Application.Services;
 using DataModel.DTO;
 
@@ -15,13 +16,15 @@ public class VesselVisitNotificationController : ControllerBase
     /// Service for handling Vessel Visit Notification operations.
     /// </summary>
     private readonly VesselVisitNotificationService _vesselVisitNotificationService;
-    
+    private readonly ILogger<VesselVisitNotificationController> _logger;
+
     /// <summary>
     /// Constructor for VesselVisitNotificationController.
     /// </summary>
-    public VesselVisitNotificationController(VesselVisitNotificationService vesselVisitNotificationService)
+    public VesselVisitNotificationController(VesselVisitNotificationService vesselVisitNotificationService, ILogger<VesselVisitNotificationController> logger)
     {
         _vesselVisitNotificationService = vesselVisitNotificationService;
+        _logger = logger;
     }
     
     /// <summary>
@@ -73,12 +76,38 @@ public class VesselVisitNotificationController : ControllerBase
     public async Task<ActionResult<IEnumerable<VesselVisitNotificationDTO>>> GetByRepresentative(
         [FromRoute] string representativeId)
     {
-        var notifications = await _vesselVisitNotificationService.GetByRepresentative(representativeId);
+        // Validate input: required, alphanumeric, and max length 15 (match domain rules)
+        if (string.IsNullOrWhiteSpace(representativeId))
+        {
+            return BadRequest(new { Errors = new List<string> { "Representative id is required." } });
+        }
 
-        if (notifications == null || !notifications.Any())
-            return NotFound();
+        if (!representativeId.All(char.IsLetterOrDigit) || representativeId.Length > 15)
+        {
+            return BadRequest(new { Errors = new List<string> { "Invalid representative id format. Use alphanumeric id up to 15 characters." } });
+        }
 
-        return Ok(notifications);
+        try
+        {
+            var notifications = await _vesselVisitNotificationService.GetByRepresentative(representativeId);
+
+            if (notifications == null || !notifications.Any())
+                return NotFound(new { Errors = new List<string> { "No notifications found for the provided representative." } });
+
+            return Ok(notifications);
+        }
+        catch (ArgumentException ex)
+        {
+            // Known validation error from domain layer
+            _logger.LogWarning(ex, "Validation error while retrieving notifications for representative {RepresentativeId}", representativeId);
+            return BadRequest(new { Errors = new List<string> { ex.Message } });
+        }
+        catch (Exception ex)
+        {
+            // Unexpected server error - log full details and return a friendly message
+            _logger.LogError(ex, "Unexpected error while retrieving notifications for representative {RepresentativeId}", representativeId);
+            return StatusCode(500, new { Errors = new List<string> { "An unexpected error occurred while loading notifications. Please try again later or contact support." } });
+        }
     }
     
     /// <summary>

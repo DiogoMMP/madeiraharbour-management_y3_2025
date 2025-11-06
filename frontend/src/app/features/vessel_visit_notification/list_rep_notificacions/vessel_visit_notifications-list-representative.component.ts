@@ -7,6 +7,7 @@ import { debounceTime, distinctUntilChanged, startWith, map, tap } from 'rxjs/op
 import { VesselVisitNotificationsService } from '../data/vessel_visit_notifications.service';
 import { VesselVisitNotificationDTO } from '../data/vessel_visit_notifications.model';
 import { TranslationService } from '../../../services/translation.service';
+import { NotificationService } from '../../../services/notification.service';
 
 @Component({
   selector: 'app-vvn-list-representative',
@@ -16,6 +17,7 @@ import { TranslationService } from '../../../services/translation.service';
 })
 export class VesselVisitNotificationsListRepresentativeComponent implements OnInit, OnDestroy {
   public t = inject(TranslationService);
+  private notifier = inject(NotificationService);
 
   representativeId = '';
   notifications: VesselVisitNotificationDTO[] = [];
@@ -87,10 +89,25 @@ export class VesselVisitNotificationsListRepresentativeComponent implements OnIn
       tap(() => { try { this.cdr.detectChanges(); } catch {} })
     );
 
-    this.subs.add(filters$.subscribe({
-      next: list => { this.filtered = list || []; this.loading = false; try { this.cdr.detectChanges(); } catch {} },
-      error: err => { console.error('Filter stream error', err); this.filtered = []; this.loading = false; try { this.cdr.detectChanges(); } catch {} }
-    }));
+    // replace subscription to filters$ with a clearer formatted block
+    this.subs.add(
+      filters$.subscribe({
+        next: list => {
+          this.filtered = list || [];
+          this.loading = false;
+          try { this.cdr.detectChanges(); } catch (e) { /* ignore */ }
+        },
+        error: err => {
+          console.error('Filter stream error', err);
+          this.filtered = [];
+          this.loading = false;
+          try { this.cdr.detectChanges(); } catch (e) { /* ignore */ }
+          const msg = this.t.translate('ERRORS.FAILED_LOAD') ?? 'Failed to filter notifications';
+          this.error = msg;
+          this.notifier.error(msg);
+        }
+      })
+    );
   }
 
   ngOnDestroy(): void {
@@ -100,6 +117,7 @@ export class VesselVisitNotificationsListRepresentativeComponent implements OnIn
   loadForRepresentative(): void {
     if (!this.representativeId) {
       this.error = 'Representative id missing';
+      this.notifier.error(this.t.translate('ERRORS.MISSING_ID') ?? 'Representative id missing');
       return;
     }
     this.loading = true;
@@ -118,12 +136,38 @@ export class VesselVisitNotificationsListRepresentativeComponent implements OnIn
 
         this.loading = false;
         try { this.cdr.detectChanges(); } catch {}
+
+        // show success notification
+        const msg = this.t.translate('VESSEL_VISIT_NOTIFICATIONS.LOADED') ?? `${this.notifications.length} notifications loaded`;
+        this.notifier.success(msg);
       },
       error: err => {
+        // Log technical details for troubleshooting
         console.error('Failed to load notifications for representative', err);
-        this.error = err?.message || 'Failed to load notifications';
+
+        // Build a user-friendly message based on HTTP status when available
+        let userMsg = this.t.translate('ERRORS.FAILED_LOAD') ?? 'Falha ao carregar notificações.';
+        const status = err && (err.status || err.statusCode);
+
+        if (status === 404) {
+          userMsg = this.t.translate('VESSEL_VISIT_NOTIFICATIONS.NOT_FOUND') ?? 'Representante não encontrado. Verifique o ID fornecido.';
+        } else if (status === 400) {
+          userMsg = this.t.translate('ERRORS.INVALID_REQUEST') ?? 'Pedido inválido. Verifique os parâmetros e tente novamente.';
+        } else if (status === 500) {
+          // Friendly message for internal server error when an invalid representative id triggers a server failure
+          userMsg = this.t.translate('VESSEL_VISIT_NOTIFICATIONS.SERVER_ERROR_REP') ?? 'O servidor encontrou um erro ao procurar o representante. Verifique o ID e tente novamente. Se o problema persistir, contacte o suporte.';
+        } else if (err && err.message) {
+          // fallback to error message if present
+          userMsg = String(err.message);
+        }
+
+        // Set inline error and show notification with user-friendly message
+        this.error = userMsg;
         this.loading = false;
         try { this.cdr.detectChanges(); } catch {}
+
+        // Show only the friendly message to the user; keep technical details in console
+        this.notifier.error(userMsg);
       }
     });
   }

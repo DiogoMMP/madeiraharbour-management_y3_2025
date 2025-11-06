@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import {AppLayoutComponent} from './layout/app-layout.component';
+import { RoleGuard } from './guards/role.guard';
 
 /**
  * Application routes configuration.
@@ -9,6 +10,7 @@ export const routes: Routes = [
   {
     path: '',
     component: AppLayoutComponent,
+    canActivateChild: [RoleGuard],
     children: [
       { path: '', redirectTo: 'home', pathMatch: 'full' },
       { path: 'home', loadChildren: () => import('./features/home/home.component').then(m => m.routes) },
