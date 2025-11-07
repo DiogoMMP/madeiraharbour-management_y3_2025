@@ -56,7 +56,7 @@
     <tr *ngFor="let v of filteredVessels">
       <td>{{ v.imo }}</td>
       <td>{{ v.vesselName }}</td>
-      <td>{{ v.size ?? '-' }}</td>
+      <td>{{ v.size || '-' }}</td>
       <td>{{ v.vesselTypeName }}</td>
       <td>{{ v.dockId }}</td>
       <td>{{ v.shippingAgentId }}</td>
