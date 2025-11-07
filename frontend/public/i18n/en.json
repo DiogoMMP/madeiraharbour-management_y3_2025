@@ -227,7 +227,13 @@
     "CONFIRM_REMOVE_DISTANCE": "Remove distance to dock?",
     "CONFIRM_REMOVE_CONTAINER": "Remove container from storage area?",
     "DOCK_NOT_FOUND": "Dock not found. Please enter an existing dock name.",
-    "STORAGE_ID_EXISTS": "Storage area '{storageId}' already exists."
+    "STORAGE_ID_EXISTS": "Storage area '{storageId}' already exists.",
+    "DISTANCE_SET_OK": "Distance set successfully",
+    "DISTANCE_UPDATED_OK": "Distance updated successfully",
+    "CONTAINER_ADDED_OK": "Container added successfully",
+    "CONTAINER_UPDATED_OK": "Container updated successfully",
+    "CONTAINER_REMOVED_OK": "Container removed successfully",
+    "DISTANCE_REMOVED_OK": "Distance removed successfully"
   },
 
   "VESSEL_VISIT_NOTIFICATIONS": {

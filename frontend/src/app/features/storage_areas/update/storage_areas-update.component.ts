@@ -450,6 +450,7 @@ export class StorageAreasUpdateComponent implements OnInit {
     try {
       const updated = await firstValueFrom(this.service.setDistance(id, dock, meters));
       if (updated) {
+        this.notification.success(this.t.translate('STORAGE_AREAS.DISTANCE_SET_OK') || 'Distance set successfully');
         await this.loadItem(id); // always reload to satisfy tests expecting getByStorageId
         this.distanceDock = '';
         this.distanceMeters = 0;
@@ -474,6 +475,7 @@ export class StorageAreasUpdateComponent implements OnInit {
     try {
       const updated = await firstValueFrom(this.service.setDistance(id, dock, meters));
       if (updated) {
+        this.notification.success(this.t.translate('STORAGE_AREAS.DISTANCE_UPDATED_OK') || 'Distance updated successfully');
         await this.loadItem(id); // always reload to satisfy tests
       }
       try { this.cdr.markForCheck(); } catch {}
@@ -502,6 +504,7 @@ export class StorageAreasUpdateComponent implements OnInit {
     try {
       const updated = await firstValueFrom(this.service.addContainer(id, this.containerToAdd));
       if (updated) {
+        this.notification.success(this.t.translate('STORAGE_AREAS.CONTAINER_ADDED_OK') || 'Container added successfully');
         await this.loadItem(id);
         this.containerToAdd = '';
         this.containerError = null;
@@ -525,6 +528,7 @@ export class StorageAreasUpdateComponent implements OnInit {
     try {
       await firstValueFrom(this.service.removeContainer(id, oldId));
       await firstValueFrom(this.service.addContainer(id, newId));
+      this.notification.success(this.t.translate('STORAGE_AREAS.CONTAINER_UPDATED_OK') || 'Container updated successfully');
       await this.loadItem(id);
       try { this.cdr.markForCheck(); } catch {}
     } catch (err: any) {
@@ -542,7 +546,10 @@ export class StorageAreasUpdateComponent implements OnInit {
     if (!ok) return;
     try {
       const updated = await firstValueFrom(this.service.removeContainer(id, containerId));
-      if (updated) await this.loadItem(id);
+      if (updated) {
+        this.notification.success(this.t.translate('STORAGE_AREAS.CONTAINER_REMOVED_OK') || 'Container removed successfully');
+        await this.loadItem(id);
+      }
       try { this.cdr.markForCheck(); } catch {}
     } catch (err: any) {
       console.error('removeContainer failed', err);
@@ -560,6 +567,7 @@ export class StorageAreasUpdateComponent implements OnInit {
     try {
       const updated = await firstValueFrom(this.service.removeDistance(id, dockName));
       if (updated) {
+        this.notification.success(this.t.translate('STORAGE_AREAS.DISTANCE_REMOVED_OK') || 'Distance removed successfully');
         await this.loadItem(id); // always reload to keep behavior consistent
       }
       // clear any row error for that dock

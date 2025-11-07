@@ -227,7 +227,13 @@
     "CONFIRM_REMOVE_DISTANCE": "¿Eliminar distancia del muelle?",
     "CONFIRM_REMOVE_CONTAINER": "¿Eliminar contenedor del área?",
     "DOCK_NOT_FOUND": "Muelle no encontrado. Introduzca un nombre de muelle existente.",
-    "STORAGE_ID_EXISTS": "El área de almacenamiento '{storageId}' ya existe."
+    "STORAGE_ID_EXISTS": "El área de almacenamiento '{storageId}' ya existe.",
+    "DISTANCE_SET_OK": "Distancia establecida con éxito",
+    "DISTANCE_UPDATED_OK": "Distancia actualizada con éxito",
+    "CONTAINER_ADDED_OK": "Contenedor agregado con éxito",
+    "CONTAINER_UPDATED_OK": "Contenedor actualizado con éxito",
+    "CONTAINER_REMOVED_OK": "Contenedor eliminado con éxito",
+    "DISTANCE_REMOVED_OK": "Distancia eliminada con éxito"
   },
 
   "VESSEL_VISIT_NOTIFICATIONS": {
