@@ -26,9 +26,12 @@ public class PortAuthorityOfficerMapper
 
     /// <summary>
     /// Maps a PortAuthorityOfficerModel to a PortAuthorityOfficer domain entity.
+    /// Returns null when the model is null.
     /// </summary>
-    public PortAuthorityOfficer ToDomain(PortAuthorityOfficerModel officerModel)
+    public PortAuthorityOfficer? ToDomain(PortAuthorityOfficerModel? officerModel)
     {
+        if (officerModel == null) return null;
+
         var officerId = new PortAuthorityOfficerId(officerModel.PortAuthorityOfficerId);
 
         var officer = _officerFactory.NewPortAuthorityOfficer(officerId);
@@ -38,15 +41,19 @@ public class PortAuthorityOfficerMapper
 
     /// <summary>
     /// Maps a collection of PortAuthorityOfficerModel to a collection of PortAuthorityOfficer domain entities.
+    /// Handles null elements gracefully.
     /// </summary>
-    public IEnumerable<PortAuthorityOfficer> ToDomain(IEnumerable<PortAuthorityOfficerModel> officersModel)
+    public IEnumerable<PortAuthorityOfficer> ToDomain(IEnumerable<PortAuthorityOfficerModel>? officersModel)
     {
         var officersDomain = new List<PortAuthorityOfficer>();
 
+        if (officersModel == null) return officersDomain;
+
         foreach (var officerModel in officersModel)
         {
-            PortAuthorityOfficer officerDomain = ToDomain(officerModel);
-            officersDomain.Add(officerDomain);
+            if (officerModel == null) continue;
+            PortAuthorityOfficer officerDomain = ToDomain(officerModel)!;
+            if (officerDomain != null) officersDomain.Add(officerDomain);
         }
 
         return officersDomain;
