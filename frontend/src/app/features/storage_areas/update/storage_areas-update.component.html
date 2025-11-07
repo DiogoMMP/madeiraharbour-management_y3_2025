@@ -10,7 +10,6 @@
 
     <div class="card-body">
       <div *ngIf="loading()">{{ t.translate('COMMON.LOADING') }}</div>
-      <div *ngIf="error()" class="error">{{ error() }}</div>
 
       <!-- When an area is selected show the form, distances and containers all together (no menus) -->
       <div *ngIf="storageId && !loading()">
@@ -28,16 +27,18 @@
               <div class="row">
                 <label>{{ t.translate('STORAGE_AREAS.TYPE') }}</label>
                 <ng-container *ngIf="uniqueTypes?.length; else typeInput">
-                  <select formControlName="storageType">
+                  <select formControlName="storageType"
+                          [ngClass]="{'field-invalid': form.get('storageType')?.invalid && (form.get('storageType')?.dirty || form.get('storageType')?.touched || formSubmitted)}">
                     <option value="">{{ t.translate('STORAGE_AREAS.SELECT_TYPE') || 'Select type' }}</option>
                     <option *ngFor="let tp of uniqueTypes" [value]="tp">{{ tp }}</option>
                   </select>
                 </ng-container>
                 <ng-template #typeInput>
-                  <input type="text" formControlName="storageType"/>
+                  <input type="text" formControlName="storageType"
+                         [ngClass]="{'field-invalid': form.get('storageType')?.invalid && (form.get('storageType')?.dirty || form.get('storageType')?.touched || formSubmitted)}"/>
                 </ng-template>
                 <div class="error"
-                     *ngIf="form.get('storageType')?.invalid && (form.get('storageType')?.touched || formSubmitted)">
+                     *ngIf="form.get('storageType')?.invalid && (form.get('storageType')?.dirty || form.get('storageType')?.touched || formSubmitted)">
                   <small
                     *ngIf="form.get('storageType')?.errors?.['required']">{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
                 </div>
@@ -52,9 +53,10 @@
 
               <div class="row">
                 <label>{{ t.translate('STORAGE_AREAS.LOCATION') }}</label>
-                <input type="text" formControlName="location"/>
+                <input type="text" formControlName="location"
+                       [ngClass]="{'field-invalid': form.get('location')?.invalid && (form.get('location')?.dirty || form.get('location')?.touched || formSubmitted)}"/>
                 <div class="error"
-                     *ngIf="form.get('location')?.invalid && (form.get('location')?.touched || formSubmitted)">
+                     *ngIf="form.get('location')?.invalid && (form.get('location')?.dirty || form.get('location')?.touched || formSubmitted)">
                   <small
                     *ngIf="form.get('location')?.errors?.['required']">{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
                 </div>
@@ -64,19 +66,22 @@
                 <div class="rbt-three-cols">
                   <div class="rbt-col">
                     <label class="rbt-sub-label">{{ t.translate('STORAGE_AREAS.ROWS') || 'Rows' }}</label>
-                    <input type="number" formControlName="rows" min="0"/>
+                    <input type="number" formControlName="rows" min="0"
+                           [ngClass]="{'field-invalid': form.get('rows')?.invalid && (form.get('rows')?.dirty || form.get('rows')?.touched || formSubmitted)}"/>
                   </div>
                   <div class="rbt-col">
                     <label class="rbt-sub-label">{{ t.translate('STORAGE_AREAS.BAYS') || 'Bays' }}</label>
-                    <input type="number" formControlName="bays" min="0"/>
+                    <input type="number" formControlName="bays" min="0"
+                           [ngClass]="{'field-invalid': form.get('bays')?.invalid && (form.get('bays')?.dirty || form.get('bays')?.touched || formSubmitted)}"/>
                   </div>
                   <div class="rbt-col">
                     <label class="rbt-sub-label">{{ t.translate('STORAGE_AREAS.TIERS') || 'Tiers' }}</label>
-                    <input type="number" formControlName="tiers" min="0"/>
+                    <input type="number" formControlName="tiers" min="0"
+                           [ngClass]="{'field-invalid': form.get('tiers')?.invalid && (form.get('tiers')?.dirty || form.get('tiers')?.touched || formSubmitted)}"/>
                   </div>
                 </div>
                 <div class="error rbt-error"
-                     *ngIf="((form.get('rows')?.invalid || form.get('bays')?.invalid || form.get('tiers')?.invalid) && (form.get('rows')?.touched || form.get('bays')?.touched || form.get('tiers')?.touched || formSubmitted))">
+                     *ngIf="((form.get('rows')?.invalid || form.get('bays')?.invalid || form.get('tiers')?.invalid) && (form.get('rows')?.dirty || form.get('rows')?.touched || form.get('bays')?.dirty || form.get('bays')?.touched || form.get('tiers')?.dirty || form.get('tiers')?.touched || formSubmitted))">
                   <small
                     *ngIf="form.get('rows')?.errors?.['required'] || form.get('bays')?.errors?.['required'] || form.get('tiers')?.errors?.['required']">{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
                   <small
@@ -85,7 +90,7 @@
               </div>
 
               <div class="error rbt-error"
-                   *ngIf="((form.get('rows')?.invalid || form.get('bays')?.invalid || form.get('tiers')?.invalid) && (form.get('rows')?.touched || form.get('bays')?.touched || form.get('tiers')?.touched || formSubmitted))">
+                   *ngIf="((form.get('rows')?.invalid || form.get('bays')?.invalid || form.get('tiers')?.invalid) && (form.get('rows')?.dirty || form.get('rows')?.touched || form.get('bays')?.dirty || form.get('bays')?.touched || form.get('tiers')?.dirty || form.get('tiers')?.touched || formSubmitted))">
                 <small
                   *ngIf="form.get('rows')?.errors?.['required'] || form.get('bays')?.errors?.['required'] || form.get('tiers')?.errors?.['required']">{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
                 <small
@@ -116,6 +121,7 @@
             <!-- Distances: dock | distance | save | edit (scrollable) -->
             <form class="grid-form" novalidate>
               <h3 class="section-title">{{ t.translate('STORAGE_AREAS.MENU_DISTANCE') || 'Distances to docks' }}</h3>
+              <div class="error section-error" *ngIf="distanceError">{{ distanceError }}</div>
               <div class="row subsection">
                 <div>
                   <div *ngIf="distances.length === 0" class="muted">
@@ -139,19 +145,27 @@
                           <ng-container *ngIf="editingDistance[d.dock]; else viewDist">
                             <span class="inline-distance">
                               <input type="number" [(ngModel)]="distancesEditable[d.dock]" name="meters-{{d.dock}}"
-                                     [ngModelOptions]="{standalone: true}" min="0" class="inline-input-grid" aria-label="Meters for {{d.dock}}"/>
+                                     [ngModelOptions]="{standalone: true}" min="0" class="inline-input-grid"
+                                     aria-label="Meters for {{d.dock}}"/>
                               <span class="meters-label">m</span>
                             </span>
+                            <div class="error" *ngIf="distanceRowError[d.dock]">
+                              <small>{{ distanceRowError[d.dock] }}</small>
+                            </div>
                           </ng-container>
                           <ng-template #viewDist>
                             <span class="inline-distance">
                               <span>{{ (distancesEditable[d.dock] !== undefined ? distancesEditable[d.dock] : d.meters) }}</span>
                               <span class="meters-label">m</span>
                             </span>
+                            <div class="error" *ngIf="distanceRowError[d.dock]">
+                              <small>{{ distanceRowError[d.dock] }}</small>
+                            </div>
                           </ng-template>
                         </td>
                         <td>
-                          <button *ngIf="editingDistance[d.dock]" type="button" class="primary-btn btn-sm" (click)="onUpdateDistance(d.dock)">
+                          <button *ngIf="editingDistance[d.dock]" type="button" class="primary-btn btn-sm"
+                                  (click)="onUpdateDistance(d.dock)">
                             <svg class="icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
                               <path d="M5 4h14v2H5V4zm3 6h8v8H8v-8z" fill="currentColor"/>
                             </svg>
@@ -161,8 +175,10 @@
                         <td class="action-group">
                           <button type="button" class="secondary-btn btn-sm" (click)="toggleEditDistance(d.dock)">
                             <svg class="icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-                              <path *ngIf="!editingDistance[d.dock]" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25z" fill="currentColor"></path>
-                              <path *ngIf="editingDistance[d.dock]" d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+                              <path *ngIf="!editingDistance[d.dock]" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25z"
+                                    fill="currentColor"></path>
+                              <path *ngIf="editingDistance[d.dock]" d="M6 6l12 12M18 6L6 18" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
                             </svg>
                             <span>{{ editingDistance[d.dock] ? (t.translate('COMMON.CANCEL') || 'Cancel') : (t.translate('COMMON.EDIT') || 'Edit') }}</span>
                           </button>
@@ -177,28 +193,32 @@
                       </tbody>
                     </table>
                     <!-- Separator and title before the add-distance form -->
-                    <hr class="title-sep" />
-                    <h4 class="subsection-title">{{ t.translate('STORAGE_AREAS.ADD_DISTANCE') || 'Add dock distance' }}</h4>
+
                   </div>
 
+                  <hr class="title-sep"/>
+                  <h4 class="subsection-title">{{ t.translate('STORAGE_AREAS.ADD_DISTANCE') || 'Add dock distance' }}</h4>
 
                   <!-- Single-line add-distance row: Dock | Distance (m) | Set -->
                   <div class="form-row-flex add-row" style="margin-top:8px">
                     <input class="flex-1" type="text" [(ngModel)]="distanceDock" name="distanceDock"
                            [ngModelOptions]="{standalone: true}"
                            placeholder="{{ t.translate('STORAGE_AREAS.DOCK_NAME') || 'Dock name' }}"
-                           aria-label="Dock name"/>
+                           aria-label="Dock name" [ngClass]="{'field-invalid': distanceError}"/>
                     <span class="inline-distance">
                       <input class="inline-input-grid" type="number" [(ngModel)]="distanceMeters" name="distanceMeters"
                              [ngModelOptions]="{standalone: true}" min="0" aria-label="Meters"/>
                       <span class="meters-label">m</span>
                     </span>
-                    <button class="primary-btn push-right" (click)="onSetDistance()">
+                    <button class="primary-btn push-right" type="button" (click)="onSetDistance()">
                       <svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
                         <path d="M9 16.2l-3.5-3.5L4 14.2l5 5 12-12-1.5-1.5z" fill="currentColor"></path>
                       </svg>
                       <span>{{ t.translate('COMMON.SET') || 'Set' }}</span>
                     </button>
+                  </div>
+                  <div class="error" *ngIf="distanceError">
+                    <small>{{ distanceError }}</small>
                   </div>
                 </div>
               </div>
@@ -207,6 +227,7 @@
             <!-- Containers: container | save | edit (scrollable) -->
             <form class="grid-form" novalidate>
               <h3 class="section-title">{{ t.translate('STORAGE_AREAS.MENU_CONTAINER') || 'Containers' }}</h3>
+              <div class="error section-error" *ngIf="containerError">{{ containerError }}</div>
               <div class="row subsection">
                 <div>
                   <div *ngIf="containers.length === 0" class="muted">
@@ -227,12 +248,14 @@
                         <td>
                           <ng-container *ngIf="editingContainer[c]; else viewCont">
                             <input type="text" [(ngModel)]="containersEditable[c]" name="container-{{c}}"
-                                   [ngModelOptions]="{standalone: true}" class="inline-input-grid" aria-label="Container id for {{c}}"/>
+                                   [ngModelOptions]="{standalone: true}" class="inline-input-grid"
+                                   aria-label="Container id for {{c}}"/>
                           </ng-container>
                           <ng-template #viewCont>{{ c }}</ng-template>
                         </td>
                         <td>
-                          <button *ngIf="editingContainer[c]" type="button" class="primary-btn btn-sm" (click)="onUpdateContainer(c)">
+                          <button *ngIf="editingContainer[c]" type="button" class="primary-btn btn-sm"
+                                  (click)="onUpdateContainer(c)">
                             <svg class="icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
                               <path d="M5 4h14v2H5V4zm3 6h8v8H8v-8z" fill="currentColor"/>
                             </svg>
@@ -242,8 +265,10 @@
                         <td class="action-group">
                           <button type="button" class="secondary-btn btn-sm" (click)="toggleEditContainer(c)">
                             <svg class="icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-                              <path *ngIf="!editingContainer[c]" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25z" fill="currentColor"></path>
-                              <path *ngIf="editingContainer[c]" d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+                              <path *ngIf="!editingContainer[c]" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25z"
+                                    fill="currentColor"></path>
+                              <path *ngIf="editingContainer[c]" d="M6 6l12 12M18 6L6 18" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
                             </svg>
                             <span>{{ editingContainer[c] ? (t.translate('COMMON.CANCEL') || 'Cancel') : (t.translate('COMMON.EDIT') || 'Edit') }}</span>
                           </button>
@@ -258,16 +283,18 @@
                       </tbody>
                     </table>
                     <!-- Separator and title before the add-container form -->
-                    <hr class="title-sep" />
-                    <h4 class="subsection-title">{{ t.translate('STORAGE_AREAS.ADD_CONTAINER') || 'Add container' }}</h4>
                   </div>
 
+                  <hr class="title-sep"/>
+
+                  <h4 class="subsection-title">{{ t.translate('STORAGE_AREAS.ADD_CONTAINER') || 'Add container' }}</h4>
 
                   <div class="form-row-flex add-row" style="margin-top:8px">
                     <input class="flex-1" type="text" [value]="containerToAdd"
                            (input)="containerToAdd = $any($event.target).value"
-                           placeholder="{{ t.translate('STORAGE_AREAS.CONTAINER_ID') || 'Container id' }}"/>
-                    <button class="primary-btn push-right" (click)="onAddContainer()">
+                           placeholder="{{ t.translate('STORAGE_AREAS.CONTAINER_ID') || 'Container id' }}"
+                           [ngClass]="{'field-invalid': containerError}"/>
+                    <button class="primary-btn push-right" type="button" (click)="onAddContainer()">
                       <svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
                         <path d="M11 11V5h2v6h6v2h-6v6h-2v-6H5v-2z" fill="currentColor"></path>
                       </svg>

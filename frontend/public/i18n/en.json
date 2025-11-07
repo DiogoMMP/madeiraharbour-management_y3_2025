@@ -85,7 +85,15 @@
     "FAILED_ACTIVATE": "Failed to activate the resource.",
     "MISSING_ID": "Missing id",
     "MISSING_DATA": "Missing data to display this page.",
-    "INVALID_REQUEST": "Invalid request. Please check the inputs and try again."
+    "INVALID_REQUEST": "Invalid request. Please check the inputs and try again.",
+    "SET_DISTANCE_FAILED": "Failed to set distance",
+    "ADD_CONTAINER_FAILED": "Failed to add container",
+    "REMOVE_CONTAINER_FAILED": "Failed to remove container",
+    "REMOVE_DISTANCE_FAILED": "Failed to remove distance",
+    "UNKNOWN_ERROR": "An unexpected error occurred",
+    "FAILED_LOOKUP": "Failed to lookup data.",
+    "NAVIGATION_FAILED": "Navigation failed.",
+    "NAVIGATION_BLOCKED": "Navigation blocked by route guard."
   },
 
   "PHYSICAL_RESOURCES": {
@@ -217,7 +225,15 @@
     "PLEASE_SELECT": "Please choose a storage id to update",
     "UPDATED": "Storage area updated",
     "CONFIRM_REMOVE_DISTANCE": "Remove distance to dock?",
-    "CONFIRM_REMOVE_CONTAINER": "Remove container from storage area?"
+    "CONFIRM_REMOVE_CONTAINER": "Remove container from storage area?",
+    "DOCK_NOT_FOUND": "Dock not found. Please enter an existing dock name.",
+    "STORAGE_ID_EXISTS": "Storage area '{storageId}' already exists.",
+    "DISTANCE_SET_OK": "Distance set successfully",
+    "DISTANCE_UPDATED_OK": "Distance updated successfully",
+    "CONTAINER_ADDED_OK": "Container added successfully",
+    "CONTAINER_UPDATED_OK": "Container updated successfully",
+    "CONTAINER_REMOVED_OK": "Container removed successfully",
+    "DISTANCE_REMOVED_OK": "Distance removed successfully"
   },
 
   "VESSEL_VISIT_NOTIFICATIONS": {

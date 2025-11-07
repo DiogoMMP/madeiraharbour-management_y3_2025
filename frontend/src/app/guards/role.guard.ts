@@ -24,11 +24,15 @@ export class RoleGuard implements CanActivateChild {
       return collect(item);
     }).filter(r => !!r) as string[];
 
-    // Access is entirely defined by the menu roles; no special-case allowlist for guests during development.
+    // hidden allowlist (routes we allow even if not visible in menu)
+    const hiddenAllowed: string[] = [
+      '/storage-areas/update'
+    ];
 
-    // check if url matches any allowed route (exact or as a prefix + '/').
+    const combined = allowed.concat(hiddenAllowed);
+
     const url = state.url;
-    const isAllowed = allowed.some(r => this.isUrlAllowedByRoute(r, url));
+    const isAllowed = combined.some(r => this.isUrlAllowedByRoute(r, url));
     if (isAllowed) return true;
 
     // redirect to home if unauthorized

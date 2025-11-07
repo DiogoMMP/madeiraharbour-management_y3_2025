@@ -552,7 +552,7 @@ select.ng-invalid.ng-touched {
   border-radius: 8px;
 }
 
-/* Make the label of a row red if any control inside it is invalid & touched (uses :has where supported) */
+/* Make the label aof a row red if any control inside it is invalid & touched (uses :has where supported) */
 .grid-form .row:has(.ng-invalid.ng-touched) > label {
   color: #FF2800;
 }
@@ -577,6 +577,7 @@ select.ng-invalid.ng-touched {
 .grid-form .error small { display: block; margin-top: 0.25rem; }
 
 /* End invalid UI helpers */
+
 
 
 
