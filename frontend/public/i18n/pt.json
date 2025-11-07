@@ -84,7 +84,15 @@
     "FAILED_DEACTIVATE": "Falha ao desativar o recurso.",
     "FAILED_ACTIVATE": "Falha ao ativar o recurso.",
     "MISSING_ID": "Id em falta",
-    "MISSING_DATA": "Dados em falta para exibir esta página."
+    "MISSING_DATA": "Dados em falta para exibir esta página.",
+    "SET_DISTANCE_FAILED": "Falha ao definir a distância",
+    "ADD_CONTAINER_FAILED": "Falha ao adicionar contentor",
+    "REMOVE_CONTAINER_FAILED": "Falha ao remover contentor",
+    "REMOVE_DISTANCE_FAILED": "Falha ao remover distância",
+    "UNKNOWN_ERROR": "Ocorreu um erro inesperado",
+    "FAILED_LOOKUP": "Falha ao pesquisar dados.",
+    "NAVIGATION_FAILED": "Falha na navegação.",
+    "NAVIGATION_BLOCKED": "Navegação bloqueada pelo guard."
   },
 
   "PHYSICAL_RESOURCES": {
@@ -216,7 +224,9 @@
     "PLEASE_SELECT": "Escolha um ID de área para atualizar",
     "UPDATED": "Área de armazenamento atualizada",
     "CONFIRM_REMOVE_DISTANCE": "Remover distância da doca?",
-    "CONFIRM_REMOVE_CONTAINER": "Remover contentor da área?"
+    "CONFIRM_REMOVE_CONTAINER": "Remover contentor da área?",
+    "DOCK_NOT_FOUND": "Doca não encontrada. Introduza um nome de doca existente.",
+    "STORAGE_ID_EXISTS": "A área de armazenamento '{storageId}' já existe."
   },
 
   "VESSEL_VISIT_NOTIFICATIONS": {

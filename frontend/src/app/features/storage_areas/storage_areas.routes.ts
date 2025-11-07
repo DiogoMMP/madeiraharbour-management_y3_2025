@@ -10,7 +10,7 @@ export const routes: Routes = [
     loadComponent: () => import('./register/storage_areas-register.component').then(m => m.StorageAreasRegisterComponent)
   },
   {
-    path: 'update',
+    path: 'update/:storageId',
     loadComponent: () => import('./update/storage_areas-update.component').then(m => m.StorageAreasUpdateComponent)
-  }
+  },
 ];

@@ -11,8 +11,8 @@
       <form [formGroup]="form" (ngSubmit)="submit()" class="grid-form" novalidate>
         <div class="row">
           <label>{{ t.translate('STORAGE_AREAS.STORAGE_ID') }}</label>
-          <input type="text" formControlName="storageId" placeholder="SAXXXXX" />
-          <div class="error" *ngIf="(form.get('storageId')?.invalid && (form.get('storageId')?.touched || formSubmitted))">
+          <input type="text" formControlName="storageId" placeholder="SAXXXXX" [ngClass]="{'field-invalid': form.get('storageId')?.invalid && (form.get('storageId')?.dirty || form.get('storageId')?.touched || formSubmitted)}" />
+          <div class="error" *ngIf="(form.get('storageId')?.invalid && (form.get('storageId')?.dirty || form.get('storageId')?.touched || formSubmitted))">
             <small *ngIf="form.get('storageId')?.errors?.['required']">{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
             <small *ngIf="form.get('storageId')?.errors?.['server']">{{ form.get('storageId')?.errors?.['server'] }}</small>
           </div>
@@ -22,24 +22,24 @@
           <label>{{ t.translate('STORAGE_AREAS.TYPE') }}</label>
           <!-- show a select when we have known types, otherwise show a free text input -->
           <ng-container *ngIf="uniqueTypes?.length; else typeInput">
-            <select formControlName="storageType">
+            <select formControlName="storageType" [ngClass]="{'field-invalid': form.get('storageType')?.invalid && (form.get('storageType')?.dirty || form.get('storageType')?.touched || formSubmitted)}">
               <option value="">{{ t.translate('STORAGE_AREAS.SELECT_TYPE') || 'Select type' }}</option>
               <option *ngFor="let tp of uniqueTypes" [value]="tp">{{ tp }}</option>
             </select>
           </ng-container>
           <ng-template #typeInput>
-            <input type="text" formControlName="storageType" />
+            <input type="text" formControlName="storageType" [ngClass]="{'field-invalid': form.get('storageType')?.invalid && (form.get('storageType')?.dirty || form.get('storageType')?.touched || formSubmitted)}" />
           </ng-template>
 
-          <div class="error" *ngIf="(form.get('storageType')?.invalid && (form.get('storageType')?.touched || formSubmitted))">
+          <div class="error" *ngIf="(form.get('storageType')?.invalid && (form.get('storageType')?.dirty || form.get('storageType')?.touched || formSubmitted))">
             <small *ngIf="form.get('storageType')?.errors?.['required']">{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
           </div>
         </div>
 
         <div class="row">
           <label>{{ t.translate('STORAGE_AREAS.LOCATION') }}</label>
-          <input type="text" formControlName="location" />
-          <div class="error" *ngIf="(form.get('location')?.invalid && (form.get('location')?.touched || formSubmitted))">
+          <input type="text" formControlName="location" [ngClass]="{'field-invalid': form.get('location')?.invalid && (form.get('location')?.dirty || form.get('location')?.touched || formSubmitted)}" />
+          <div class="error" *ngIf="(form.get('location')?.invalid && (form.get('location')?.dirty || form.get('location')?.touched || formSubmitted))">
             <small *ngIf="form.get('location')?.errors?.['required']">{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
           </div>
         </div>
@@ -48,7 +48,7 @@
           <label>{{ t.translate('STORAGE_AREAS.CAPACITY') }}</label>
           <input type="number" formControlName="capacity" min="0" [disabled]="true" [attr.aria-label]="t.translate('STORAGE_AREAS.CAPACITY')" />
           <small class="help-text">{{ t.translate('STORAGE_AREAS.CAPACITY_HELP') || 'Automatically calculated from Rows × Bays × Tiers' }}</small>
-          <div class="error" *ngIf="(form.get('capacity')?.invalid && (form.get('capacity')?.touched || formSubmitted))">
+          <div class="error" *ngIf="(form.get('capacity')?.invalid && (form.get('capacity')?.dirty || form.get('capacity')?.touched || formSubmitted))">
             <small *ngIf="form.get('capacity')?.errors?.['required']">{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
             <small *ngIf="form.get('capacity')?.errors?.['min']">{{ t.translate('COMMON.MUST_BE_POSITIVE') || 'Must be >= 0' }}</small>
           </div>
@@ -58,18 +58,18 @@
           <div class="rbt-three-cols">
             <div class="rbt-col">
               <label class="rbt-sub-label">{{ t.translate('STORAGE_AREAS.ROWS') || 'Rows' }}</label>
-              <input type="number" formControlName="rows" min="0" />
+              <input type="number" formControlName="rows" min="0" [ngClass]="{'field-invalid': form.get('rows')?.invalid && (form.get('rows')?.dirty || form.get('rows')?.touched || formSubmitted)}" />
             </div>
             <div class="rbt-col">
               <label class="rbt-sub-label">{{ t.translate('STORAGE_AREAS.BAYS') || 'Bays' }}</label>
-              <input type="number" formControlName="bays" min="0" />
+              <input type="number" formControlName="bays" min="0" [ngClass]="{'field-invalid': form.get('bays')?.invalid && (form.get('bays')?.dirty || form.get('bays')?.touched || formSubmitted)}" />
             </div>
             <div class="rbt-col">
               <label class="rbt-sub-label">{{ t.translate('STORAGE_AREAS.TIERS') || 'Tiers' }}</label>
-              <input type="number" formControlName="tiers" min="0" />
+              <input type="number" formControlName="tiers" min="0" [ngClass]="{'field-invalid': form.get('tiers')?.invalid && (form.get('tiers')?.dirty || form.get('tiers')?.touched || formSubmitted)}" />
             </div>
           </div>
-          <div class="error rbt-error" *ngIf="((form.get('rows')?.invalid || form.get('bays')?.invalid || form.get('tiers')?.invalid) && (form.get('rows')?.touched || form.get('bays')?.touched || form.get('tiers')?.touched || formSubmitted))">
+          <div class="error rbt-error" *ngIf="((form.get('rows')?.invalid || form.get('bays')?.invalid || form.get('tiers')?.invalid) && (form.get('rows')?.dirty || form.get('rows')?.touched || form.get('bays')?.dirty || form.get('bays')?.touched || form.get('tiers')?.dirty || form.get('tiers')?.touched || formSubmitted))">
             <small *ngIf="form.get('rows')?.errors?.['required'] || form.get('bays')?.errors?.['required'] || form.get('tiers')?.errors?.['required']">{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
             <small *ngIf="form.get('rows')?.errors?.['min'] || form.get('bays')?.errors?.['min'] || form.get('tiers')?.errors?.['min']">{{ t.translate('COMMON.MUST_BE_POSITIVE') }}</small>
           </div>

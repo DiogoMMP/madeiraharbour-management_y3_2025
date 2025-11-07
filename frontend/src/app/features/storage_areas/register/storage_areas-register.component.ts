@@ -15,6 +15,7 @@ import {NotificationService} from '../../../services/notification.service';
 import {combineLatest, Subscription} from 'rxjs';
 import {startWith} from 'rxjs/operators';
 import { ValidationErrors } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
 
 
 @Component({
@@ -194,23 +195,89 @@ export class StorageAreasRegisterComponent implements OnInit, OnDestroy{
 
   private handleServerError(err: any) {
     const messages: string[] = [];
-    if (err && err.error) {
+    if (err instanceof HttpErrorResponse) {
+      const statusLine = `HTTP ${err.status} ${err.statusText || ''}`.trim();
+      if (err.status) messages.push(statusLine);
+      const body = err.error;
+      if (body) {
+        if (typeof body === 'string') {
+          // Detect duplicate StorageId like docks does for DockId
+          const dupMatch = body.match(/StorageId\s*'([^']+)'/i);
+          if (dupMatch) {
+            const id = dupMatch[1];
+            const tpl = this.t.translate('STORAGE_AREAS.STORAGE_ID_EXISTS');
+            const friendly = tpl.replace('{storageId}', id);
+            messages.push(friendly);
+            const ctrl = this.form.get('storageId');
+            if (ctrl) {
+              const prev = ctrl.errors || {};
+              ctrl.setErrors({ ...prev, server: friendly });
+              ctrl.markAsTouched();
+            }
+          } else {
+            messages.push(body);
+          }
+        } else if (Array.isArray(body)) {
+          messages.push(...body.map(String));
+        } else {
+          if (body.Errors && Array.isArray(body.Errors)) {
+            messages.push(...body.Errors.map(String));
+          }
+          if (body.errors && typeof body.errors === 'object') {
+            for (const [field, val] of Object.entries(body.errors)) {
+              const msg = Array.isArray(val) ? val.join(' ') : String(val);
+              messages.push(`${field}: ${msg}`);
+              const controlName = this.mapServerFieldToControl(field as string);
+              if (controlName) {
+                const ctrl = this.form.get(controlName);
+                if (ctrl) {
+                  const prev = ctrl.errors || {};
+                  ctrl.setErrors({ ...prev, server: msg });
+                  ctrl.markAsTouched();
+                }
+              }
+            }
+            if (body.detail) messages.push(body.detail);
+            if (body.title) messages.push(body.title);
+            if (body.Message) messages.push(body.Message);
+          }
+        }
+      } else {
+        messages.push(err.message || 'Unknown server error');
+      }
+    } else if (err && err.error) {
       const body = err.error;
       if (typeof body === 'string') {
-        messages.push(body);
+        // Duplicate id pattern fallback
+        const dupMatch = body.match?.(/StorageId\s*'([^']+)'/i);
+        if (dupMatch) {
+          const id = dupMatch[1];
+          const tpl = this.t.translate('STORAGE_AREAS.STORAGE_ID_EXISTS');
+          const friendly = tpl.replace('{storageId}', id);
+          messages.push(friendly);
+          const ctrl = this.form.get('storageId');
+          if (ctrl) {
+            const prev = ctrl.errors || {};
+            ctrl.setErrors({ ...prev, server: friendly });
+            ctrl.markAsTouched();
+          }
+        } else {
+          messages.push(body);
+        }
       } else if (Array.isArray(body)) {
         messages.push(...body.map(String));
       } else {
+        if (body.Errors && Array.isArray(body.Errors)) messages.push(...body.Errors.map(String));
         if (body.errors && typeof body.errors === 'object') {
           for (const [field, val] of Object.entries(body.errors)) {
             const msg = Array.isArray(val) ? val.join(' ') : String(val);
             messages.push(`${field}: ${msg}`);
-            const controlName = this.mapServerFieldToControl(field);
+            const controlName = this.mapServerFieldToControl(field as string);
             if (controlName) {
               const ctrl = this.form.get(controlName);
               if (ctrl) {
                 const prev = ctrl.errors || {};
-                ctrl.setErrors({...prev, server: msg});
+                ctrl.setErrors({ ...prev, server: msg });
                 ctrl.markAsTouched();
               }
             }
@@ -228,14 +295,10 @@ export class StorageAreasRegisterComponent implements OnInit, OnDestroy{
 
     const final = messages.filter(Boolean).join(' - ');
     this.errorMessage = final || this.t.translate('ERRORS.FAILED_CREATE');
-    // ensure notification gets a string
     this.notification.error(this.errorMessage ?? this.t.translate('ERRORS.FAILED_CREATE'));
   }
 
   ngOnDestroy(): void {
-    try {
-      this.subs.unsubscribe();
-    } catch {
-    }
+    try { this.subs.unsubscribe(); } catch {}
   }
 }

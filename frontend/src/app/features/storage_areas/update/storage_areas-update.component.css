@@ -108,3 +108,21 @@
   white-space: nowrap;
 }
 .primary-btn .icon, .secondary-btn .icon { display: inline-block; flex: 0 0 auto; }
+
+.table-limited {
+  /* existing props remain */
+  /* add breathing space below scrollable table before separators */
+  margin-bottom: 20px;
+  padding-bottom: 8px; /* slight internal spacing */
+}
+
+/* When a separator directly follows a table, reduce its top margin to avoid double space while still clear */
+.table-limited + .title-sep {
+  margin-top: 0 !important;
+}
+
+/* Slightly increase default separator top margin elsewhere for clearer grouping */
+.grid-form hr.title-sep {
+  margin-top: 18px;
+  margin-bottom: 12px;
+}

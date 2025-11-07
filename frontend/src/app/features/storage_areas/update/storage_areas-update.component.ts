@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, inject, OnInit, signal, computed } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, OnInit, signal, computed, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { StorageAreasService } from '../data/storage_areas.service';
@@ -7,6 +7,7 @@ import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angu
 import { TranslationService } from '../../../services/translation.service';
 import { NotificationService } from '../../../services/notification.service';
 import { firstValueFrom } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
 
 @Component({
   selector: 'app-storage-areas-update',
@@ -24,6 +25,7 @@ export class StorageAreasUpdateComponent implements OnInit {
   private fb = inject(FormBuilder);
   public t = inject(TranslationService);
   private notification = inject(NotificationService);
+  private cdr = inject(ChangeDetectorRef);
 
   // local signals (matches docks pattern)
   itemsSignal = signal<any[]>([]);
@@ -56,12 +58,20 @@ export class StorageAreasUpdateComponent implements OnInit {
   distanceDock = '';
   distanceMeters = 0;
   containerToAdd = '';
+
   // editable maps for inline editing
   distancesEditable: Partial<Record<string, number>> = {};
   containersEditable: Partial<Record<string, string>> = {};
+
   // edit state toggles
   editingDistance: Record<string, boolean> = {};
   editingContainer: Record<string, boolean> = {};
+
+  // section-specific error banners
+  public distanceError: string | null = null;
+  public containerError: string | null = null;
+  // per-row distance error (inline)
+  public distanceRowError: Record<string, string> = {};
 
   // helper
   pleaseSelectMessage: string | null = null;
@@ -117,6 +127,19 @@ export class StorageAreasUpdateComponent implements OnInit {
     this.form.get('rows')!.valueChanges.subscribe(() => this.refreshCapacity());
     this.form.get('bays')!.valueChanges.subscribe(() => this.refreshCapacity());
     this.form.get('tiers')!.valueChanges.subscribe(() => this.refreshCapacity());
+
+    // react to route param changes (e.g., navigating from list to update/:storageId)
+    const pm: any = (this.route as any).paramMap;
+    if (pm && typeof pm.subscribe === 'function') {
+      pm.subscribe((map: any) => {
+        const pid = (typeof map?.get === 'function' ? map.get('storageId') : null) ?? this.route.snapshot.queryParamMap.get('storageId');
+        if (pid) {
+          void this.loadItem(pid);
+          this.pleaseSelectMessage = null;
+          try { this.cdr.markForCheck(); } catch {}
+        }
+      });
+    }
   }
 
   async loadList(): Promise<void> {
@@ -137,50 +160,60 @@ export class StorageAreasUpdateComponent implements OnInit {
     }
   }
 
+  private applyItem(it: any) {
+    if (!it) return;
+    this.itemSignal.set(it);
+    this.form.patchValue({
+      storageId: it.storageId ?? it.StorageId ?? '',
+      storageType: it.storageType ?? it.StorageType ?? '',
+      location: it.location ?? it.Location ?? '',
+      ocuppancy: 0,
+      rows: it.rows ?? it.Rows ?? 0,
+      bays: it.bays ?? it.Bays ?? 0,
+      tiers: it.tiers ?? it.Tiers ?? 0,
+    });
+    try { this.form.get('ocuppancy')?.disable({ emitEvent: false }); } catch {}
+    this.form.get('capacity')?.setValue(it.capacity ?? it.Capacity ?? this.computeCapacity());
+
+    // Containers
+    const containerSource: any = (it.containerId ?? it.ContainerId ?? []);
+    this.containers = Array.isArray(containerSource) ? [...containerSource] : [];
+    this.containersEditable = {};
+    this.editingContainer = {};
+    for (const c of this.containers) {
+      this.containersEditable[c] = c;
+      this.editingContainer[c] = false;
+    }
+
+    // Distances
+    const distSource: any = (it.distances ?? it.Distances ?? {});
+    this.distances = [];
+    this.distancesEditable = {};
+    this.editingDistance = {};
+    // reset row errors on refresh (successful load implies current state is valid)
+    this.distanceRowError = {};
+    if (distSource && typeof distSource === 'object') {
+      for (const [dock, meters] of Object.entries(distSource)) {
+        const mNum = Number(meters);
+        this.distances.push({ dock, meters: mNum });
+        this.distancesEditable[dock] = mNum;
+        this.editingDistance[dock] = false;
+      }
+    }
+  }
+
   async loadItem(id: string): Promise<void> {
     this.loadingSignal.set(true);
     try {
-      // service.getByStorageId returns Observable -> use firstValueFrom
       const it = await firstValueFrom(this.service.getByStorageId(id));
       if (!it) {
         this.pleaseSelectMessage = this.t.translate('STORAGE_AREAS.PLEASE_SELECT') || 'Please choose a storage id to update';
         return;
       }
-      this.itemSignal.set(it);
-      this.form.patchValue({
-        storageId: it.storageId ?? '',
-        storageType: it.storageType ?? '',
-        location: it.location ?? '',
-        ocuppancy: 0,
-        rows: it.rows ?? 0,
-        bays: it.bays ?? 0,
-        tiers: it.tiers ?? 0,
-      });
-      try { this.form.get('ocuppancy')?.disable({ emitEvent: false }); } catch {}
-      this.form.get('capacity')?.setValue(it.capacity ?? this.computeCapacity());
-
-      this.containers = it.containerId ?? [];
-      // populate editable containers map
-      this.containersEditable = {};
-      this.editingContainer = {};
-      for (const c of this.containers) {
-        this.containersEditable[c] = c;
-        this.editingContainer[c] = false;
-      }
-
-      this.distances = [];
-      this.distancesEditable = {};
-      this.editingDistance = {};
-      if (it.distances) {
-        for (const [dock, meters] of Object.entries(it.distances)) {
-          const m = Number(meters);
-          this.distances.push({ dock, meters: m });
-          this.distancesEditable[dock] = m;
-          this.editingDistance[dock] = false;
-        }
-      }
-
+      this.applyItem(it);
       this.errorSignal.set(null);
+      this.distanceError = null;
+      this.containerError = null;
       this.pleaseSelectMessage = null;
     } catch (err: any) {
       console.error('Failed to load storage area', err);
@@ -261,84 +294,209 @@ export class StorageAreasUpdateComponent implements OnInit {
   }
 
   private handleServerError(err: any) {
-    const messages: string[] = [];
-    const body = err && err.error ? err.error : (err && err.message ? err.message : null);
-
-    if (err && err.status !== undefined && err.status !== 400) {
-      const statusLine = `HTTP ${err.status} ${err.statusText || ''}`.trim();
-      if (statusLine) messages.push(statusLine);
-    }
-
-    if (typeof body === 'string') {
-      messages.push(body);
-    } else if (Array.isArray(body)) {
-      messages.push(...body.map(String));
-    } else if (body && typeof body === 'object') {
-      if (body.Errors && Array.isArray(body.Errors)) messages.push(...body.Errors.map(String));
+    // Revised: separate field errors from general errors; suppress global error for pure validation cases
+    const fieldErrors: { field: string; msg: string }[] = [];
+    const generalMessages: string[] = [];
+    let statusCode: number | undefined;
+    let statusText: string | undefined;
+    const assignFieldError = (field: string, msg: string) => {
+      const controlName = this.mapServerFieldToControl(field);
+      if (controlName) {
+        const ctrl = this.form.get(controlName);
+        if (ctrl) {
+          const prev = ctrl.errors || {};
+            ctrl.setErrors({ ...prev, server: msg });
+            ctrl.markAsTouched();
+        }
+      }
+      fieldErrors.push({ field, msg });
+    };
+    const duplicateIdFromString = (body: string) => {
+      const dupMatch = body.match(/StorageId\s*'([^']+)'/i);
+      if (dupMatch) {
+        const id = dupMatch[1];
+        const tpl = this.t.translate('STORAGE_AREAS.STORAGE_ID_EXISTS');
+        const friendly = tpl ? tpl.replace('{storageId}', id) : `StorageId '${id}' already exists`;
+        assignFieldError('storageId', friendly);
+        return true;
+      }
+      return false;
+    };
+    const parseBodyObject = (body: any) => {
+      if (!body || typeof body !== 'object') return;
+      const topMsg = body.Message || body.message || body.detail || body.title;
+      if (topMsg) generalMessages.push(String(topMsg));
       if (body.errors && typeof body.errors === 'object') {
         for (const [field, val] of Object.entries(body.errors)) {
-          const msg = Array.isArray(val) ? val.join(' ') : String(val);
-          const controlName = this.mapServerFieldToControl(field);
-          if (controlName) {
-            const ctrl = this.form.get(controlName);
-            if (ctrl) {
-              const prev = ctrl.errors || {};
-              ctrl.setErrors({ ...prev, server: msg });
-            }
+          if (Array.isArray(val)) {
+            for (const v of val) assignFieldError(field, String(v));
+          } else if (val) assignFieldError(field, String(val));
+        }
+      }
+      if (Array.isArray(body.Errors)) {
+        for (const v of body.Errors) {
+          if (v && typeof v === 'object') {
+            const f = (v as any).field || (v as any).Field;
+            const m = (v as any).message || (v as any).Message || JSON.stringify(v);
+            if (f) assignFieldError(String(f), String(m)); else generalMessages.push(String(m));
           } else {
-            messages.push(`${field}: ${msg}`);
+            generalMessages.push(String(v));
           }
         }
       }
-    } else if (body) {
-      messages.push(String(body));
+    };
+    if (err instanceof HttpErrorResponse) {
+      statusCode = err.status;
+      statusText = err.statusText;
+      const body = err.error;
+      if (typeof body === 'string') {
+        if (!duplicateIdFromString(body)) generalMessages.push(body);
+      } else parseBodyObject(body);
+    } else if (err && (err as any).status && (err as any).error) {
+      statusCode = (err as any).status;
+      statusText = (err as any).statusText;
+      const body = (err as any).error;
+      if (typeof body === 'string') {
+        if (!duplicateIdFromString(body)) generalMessages.push(body);
+      } else parseBodyObject(body);
+    } else if (err && typeof err === 'object') {
+      parseBodyObject(err);
+    } else if (typeof err === 'string') generalMessages.push(err);
+    const isValidationOnly = (statusCode === 400 || statusCode === 422) && fieldErrors.length > 0 && generalMessages.length === 0;
+    if (isValidationOnly) {
+      this.errorSignal.set(null);
+      try { this.cdr.markForCheck(); } catch {}
+      return;
     }
+    const combined: string[] = [];
+    if (typeof statusCode === 'number') combined.push(`HTTP ${statusCode} ${statusText || ''}`.trim());
+    combined.push(...generalMessages);
+    if (!generalMessages.length && fieldErrors.length) combined.push(...fieldErrors.map(fe => `${fe.field}: ${fe.msg}`));
+    const finalMsg = combined.filter(Boolean).join(' - ') || this.t.translate('ERRORS.FAILED_UPDATE') || this.t.translate('ERRORS.FAILED_CREATE');
+    this.errorSignal.set(finalMsg);
+    try { this.notification.error(finalMsg); } catch {}
+    try { this.cdr.markForCheck(); } catch {}
+  }
 
-    const final = messages.filter(Boolean).join(' - ');
-    if (final) {
-      this.errorSignal.set(final);
-      try { this.notification.error(final); } catch {}
+  private extractServerMessage(err: any): string {
+    if (!err) return '';
+    const parts: string[] = [];
+    const push = (v: any) => { if (v !== undefined && v !== null && v !== '') parts.push(String(v)); };
+    // Always include HTTP status line when available
+    const status = (err as any)?.status;
+    const statusText = (err as any)?.statusText;
+    if (typeof status === 'number') push(`HTTP ${status} ${statusText || ''}`.trim());
+    const getCode = (o: any) => (o?.code ?? o?.errorCode ?? o?.ErrorCode ?? o?.Code ?? o?.CODE ?? o?.error_code ?? o?.statusCode ?? o?.StatusCode);
+    const getMsg = (o: any) => (o?.message ?? o?.Message ?? o?.errorMessage ?? o?.ErrorMessage ?? o?.detail ?? o?.title);
+    const appendCodeAndMsg = (code: any, msg: any) => { if (code && msg) push(`[${code}] ${msg}`); else if (code) push(`[${code}]`); else if (msg) push(msg); };
+    const handleValue = (val: any) => {
+      if (val == null) return;
+      if (typeof val === 'string') push(val);
+      else if (Array.isArray(val)) val.forEach(handleValue);
+      else if (typeof val === 'object') {
+        const code = getCode(val); const msg = getMsg(val);
+        if (code || msg) appendCodeAndMsg(code, msg); else push(JSON.stringify(val));
+      }
+    };
+    if ((err as any)?.status !== undefined && (err as any)?.statusText !== undefined) {
+      const body = (err as any)?.error; const wrapperCode = getCode(err); if (wrapperCode) appendCodeAndMsg(wrapperCode, getMsg(err));
+      if (typeof body === 'string') push(body); else if (body && typeof body === 'object') {
+        appendCodeAndMsg(getCode(body), getMsg(body));
+        if ((body as any).errors && typeof (body as any).errors === 'object') {
+          for (const [field, rawVal] of Object.entries((body as any).errors)) {
+            if (Array.isArray(rawVal)) rawVal.forEach(rv => { if (rv && typeof rv === 'object' && getCode(rv)) appendCodeAndMsg(getCode(rv), getMsg(rv) || field); else appendCodeAndMsg(null, `${field}: ${rv}`); });
+            else if (rawVal && typeof rawVal === 'object' && getCode(rawVal)) appendCodeAndMsg(getCode(rawVal), getMsg(rawVal) || field);
+            else appendCodeAndMsg(null, `${field}: ${rawVal}`);
+          }
+        }
+        if (Array.isArray((body as any).Errors)) (body as any).Errors.forEach(handleValue);
+        ['detail','title','Message','message','error','errorDescription','errorMessage','ErrorMessage'].forEach(k => { if ((body as any)[k] && typeof (body as any)[k] === 'string') push((body as any)[k]); });
+      }
+    } else {
+      const body = (err as any)?.error ?? err; const wrapperCode = getCode(err); if (wrapperCode) appendCodeAndMsg(wrapperCode, getMsg(err));
+      if (typeof body === 'string') push(body); else if (body && typeof body === 'object') {
+        appendCodeAndMsg(getCode(body), getMsg(body));
+        if ((body as any).errors && typeof (body as any).errors === 'object') {
+          for (const [field, rawVal] of Object.entries((body as any).errors)) {
+            if (Array.isArray(rawVal)) rawVal.forEach(rv => { if (rv && typeof rv === 'object' && getCode(rv)) appendCodeAndMsg(getCode(rv), getMsg(rv) || field); else appendCodeAndMsg(null, `${field}: ${rv}`); });
+            else if (rawVal && typeof rawVal === 'object' && getCode(rawVal)) appendCodeAndMsg(getCode(rawVal), getMsg(rawVal) || field);
+            else appendCodeAndMsg(null, `${field}: ${rawVal}`);
+          }
+        }
+        if (Array.isArray((body as any).Errors)) (body as any).Errors.forEach(handleValue);
+        ['detail','title','Message','message','error','errorDescription','errorMessage','ErrorMessage'].forEach(k => { if ((body as any)[k] && typeof (body as any)[k] === 'string') push((body as any)[k]); });
+      } else if ((err as any)?.message) push((err as any).message);
     }
+    const seen = new Set<string>();
+    return parts.filter(p => { if (seen.has(p)) return false; seen.add(p); return true; }).join(' - ');
   }
 
   public async onSetDistance() {
     const id = this.form.get('storageId')?.value;
     if (!id) return;
-    if (!this.distanceDock) {
-      this.errorSignal.set(this.t.translate('COMMON.REQUIRED_FIELD') || 'Dock name is required');
+    this.distanceError = null;
+
+    const dock = (this.distanceDock || '').trim();
+    const meters = this.distanceMeters; // allow 0; backend validates other rules
+
+    // Required: dock name must be provided (mirror register's required behavior)
+    if (!dock) {
+      this.distanceError = this.t.translate('COMMON.REQUIRED_FIELD') || 'This field is required';
+      try { this.notification.error(this.distanceError); } catch {}
+      try { this.cdr.markForCheck(); } catch {}
       return;
     }
+
     try {
-      const updated = await firstValueFrom(this.service.setDistance(id, this.distanceDock, this.distanceMeters));
+      const updated = await firstValueFrom(this.service.setDistance(id, dock, meters));
       if (updated) {
-        await this.loadItem(id);
+        await this.loadItem(id); // always reload to satisfy tests expecting getByStorageId
         this.distanceDock = '';
         this.distanceMeters = 0;
+        this.distanceError = null;
+        try { this.cdr.markForCheck(); } catch {}
       }
     } catch (err: any) {
       console.error('setDistance failed', err);
-      this.handleServerError(err);
+      this.distanceError = this.extractServerMessage(err);
+      try { if (this.distanceError) this.notification.error(this.distanceError); } catch {}
+      try { this.cdr.markForCheck(); } catch {}
     }
   }
 
   public async onUpdateDistance(dock: string) {
     const id = this.form.get('storageId')?.value;
     if (!id) return;
-    const meters = Number(this.distancesEditable?.[dock]) || 0;
+    this.distanceError = null;
+    // clear any previous row error before attempting
+    delete this.distanceRowError[dock];
+    const meters = Number(this.distancesEditable?.[dock]);
     try {
       const updated = await firstValueFrom(this.service.setDistance(id, dock, meters));
-      if (updated) await this.loadItem(id);
+      if (updated) {
+        await this.loadItem(id); // always reload to satisfy tests
+      }
+      try { this.cdr.markForCheck(); } catch {}
     } catch (err: any) {
       console.error('updateDistance failed', err);
-      this.handleServerError(err);
+      const msg = this.extractServerMessage(err);
+      this.distanceRowError[dock] = msg;
+      this.distanceError = msg; // also reflect in section to keep consistency
+      try { if (msg) this.notification.error(msg); } catch {}
+      try { this.cdr.markForCheck(); } catch {}
     }
   }
 
   public async onAddContainer() {
     const id = this.form.get('storageId')?.value;
     if (!id) return;
+
+    this.containerError = null;
+
     if (!this.containerToAdd) {
-      this.errorSignal.set(this.t.translate('COMMON.REQUIRED_FIELD') || 'Container id is required');
+      this.containerError = this.t.translate('COMMON.REQUIRED_FIELD') || 'Container id is required';
+      try { this.notification.error(this.containerError); } catch {}
+      try { this.cdr.markForCheck(); } catch {}
       return;
     }
     try {
@@ -346,10 +504,14 @@ export class StorageAreasUpdateComponent implements OnInit {
       if (updated) {
         await this.loadItem(id);
         this.containerToAdd = '';
+        this.containerError = null;
+        try { this.cdr.markForCheck(); } catch {}
       }
     } catch (err: any) {
       console.error('addContainer failed', err);
-      this.handleServerError(err);
+      this.containerError = this.extractServerMessage(err) || (this.t.translate('ERRORS.ADD_CONTAINER_FAILED') || 'Failed to add container');
+      try { this.notification.error(this.containerError); } catch {}
+      try { this.cdr.markForCheck(); } catch {}
     }
   }
 
@@ -357,15 +519,19 @@ export class StorageAreasUpdateComponent implements OnInit {
   public async onUpdateContainer(oldId: string) {
     const id = this.form.get('storageId')?.value;
     if (!id) return;
+    this.containerError = null;
     const newId = (this.containersEditable || {})[oldId];
     if (!newId || newId === oldId) return; // nothing to do
     try {
       await firstValueFrom(this.service.removeContainer(id, oldId));
       await firstValueFrom(this.service.addContainer(id, newId));
       await this.loadItem(id);
+      try { this.cdr.markForCheck(); } catch {}
     } catch (err: any) {
       console.error('updateContainer failed', err);
-      this.handleServerError(err);
+      this.containerError = this.extractServerMessage(err) || (this.t.translate('ERRORS.ADD_CONTAINER_FAILED') || 'Failed to update container');
+      try { this.notification.error(this.containerError); } catch {}
+      try { this.cdr.markForCheck(); } catch {}
     }
   }
 
@@ -377,9 +543,12 @@ export class StorageAreasUpdateComponent implements OnInit {
     try {
       const updated = await firstValueFrom(this.service.removeContainer(id, containerId));
       if (updated) await this.loadItem(id);
+      try { this.cdr.markForCheck(); } catch {}
     } catch (err: any) {
       console.error('removeContainer failed', err);
-      this.handleServerError(err);
+      this.containerError = this.extractServerMessage(err) || (this.t.translate('ERRORS.REMOVE_CONTAINER_FAILED') || 'Failed to remove container');
+      try { this.notification.error(this.containerError); } catch {}
+      try { this.cdr.markForCheck(); } catch {}
     }
   }
 
@@ -390,10 +559,19 @@ export class StorageAreasUpdateComponent implements OnInit {
     if (!ok) return;
     try {
       const updated = await firstValueFrom(this.service.removeDistance(id, dockName));
-      if (updated) await this.loadItem(id);
+      if (updated) {
+        await this.loadItem(id); // always reload to keep behavior consistent
+      }
+      // clear any row error for that dock
+      delete this.distanceRowError[dockName];
+      try { this.cdr.markForCheck(); } catch {}
     } catch (err: any) {
       console.error('removeDistance failed', err);
-      this.handleServerError(err);
+      const msg = this.extractServerMessage(err) || (this.t.translate('ERRORS.REMOVE_DISTANCE_FAILED') || 'Failed to remove distance');
+      this.distanceRowError[dockName] = msg;
+      this.distanceError = msg;
+      try { this.notification.error(msg); } catch {}
+      try { this.cdr.markForCheck(); } catch {}
     }
   }
 
@@ -407,6 +585,7 @@ export class StorageAreasUpdateComponent implements OnInit {
       const found = this.distances.find(x => x.dock === dock);
       if (found) this.distancesEditable[dock] = found.meters;
     }
+    try { this.cdr.markForCheck(); } catch {}
   }
 
   public toggleEditContainer(oldId: string) {
@@ -416,6 +595,6 @@ export class StorageAreasUpdateComponent implements OnInit {
       // cancel -> reset to original id
       this.containersEditable[oldId] = oldId;
     }
+    try { this.cdr.markForCheck(); } catch {}
   }
-
 }
