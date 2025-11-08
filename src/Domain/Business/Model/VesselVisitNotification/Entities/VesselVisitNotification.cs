@@ -209,7 +209,12 @@ public class VesselVisitNotification
         VerifyIfDatesAreValid(DateArrival, DateDeparture);
         Decisions = decisions;
         VVNStatus = vvnStatus;
-        Reason = reason ?? throw new ArgumentException("Reason must be provided when VVN is rejected.");
+        // Changed logic: only enforce reason when status is Rejected
+        if (vvnStatus == VVNStatus.Rejected && reason == null)
+        {
+            throw new ArgumentException("Reason must be provided when VVN is rejected.");
+        }
+        Reason = reason; // may be null for non-rejected statuses
         CargoManifest = cargoManifests;
         PortAuthorityOfficer = portAuthorityOfficer; // may be null initially
         Vessel = vessel;

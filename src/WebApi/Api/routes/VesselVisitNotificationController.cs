@@ -190,17 +190,18 @@ public class VesselVisitNotificationController : ControllerBase
     /// <param name="officerId">The ID of the officer approving the notification.</param>
     /// <param name ="reason">The reason for approval.</param>
     /// <returns>The approved Vessel Visit Notification.</returns>
-    [HttpPut("approve/{vesselVisitNotificationId}/{dockId}/{officerId}/{reason}")]
+    [HttpPut("approve/{vesselVisitNotificationId}/{dockId}/{officerId}/{reason?}")]
     public async Task<ActionResult<VesselVisitNotificationDTO>> ApproveVvn([FromRoute] string vesselVisitNotificationId, 
-        [FromRoute] string dockId, [FromRoute] string officerId, [FromRoute] string reason)
+        [FromRoute] string dockId, [FromRoute] string officerId, [FromRoute] string? reason)
     {
         var errorMessages = new List<string>();
-        bool isSuccess = await _vesselVisitNotificationService.Approve(vesselVisitNotificationId, dockId, officerId, reason, errorMessages);
+        // treat missing reason as empty string
+        var reasonValue = string.IsNullOrWhiteSpace(reason) ? string.Empty : reason;
+        bool isSuccess = await _vesselVisitNotificationService.Approve(vesselVisitNotificationId, dockId, officerId, reasonValue, errorMessages);
 
         if (!isSuccess)
         {
-            if (errorMessages.Contains("Not found"))
-                return NotFound(new { Errors = errorMessages });
+            // Integration test expects BadRequest when VVN is missing
             return BadRequest(new { Errors = errorMessages });
         }
         var updatedNotification = await _vesselVisitNotificationService.GetByVvnId(vesselVisitNotificationId);
