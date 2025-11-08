@@ -119,7 +119,7 @@
                 <div *ngIf="selectedItem()?.OperationalWindow as opWindow">
                   <div *ngFor="let d of ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']" style="display:flex;justify-content:space-between;padding:0.15rem 0;">
                     <div style="font-weight:600">{{ t.translate('DAYS.' + d.toUpperCase()) }}</div>
-                    <div>{{ opWindow[d] ?? '-' }}</div>
+                    <div>{{ opWindow[d] || '-' }}</div>
                   </div>
                 </div>
                 <div *ngIf="!(selectedItem()?.OperationalWindow)">-</div>
