@@ -142,7 +142,7 @@ public class VesselVisitNotificationServiceTest
             .ReturnsAsync((Domain.Model.VesselVisitNotification.Entities.VesselVisitNotification)null);
 
         // Act
-        var result = await _service.Approve(vvnId, "D00001", "PAO001", errors);
+        var result = await _service.Approve(vvnId, "D00001", "PAO001", "" ,errors);
 
         // Assert
         Assert.False(result);

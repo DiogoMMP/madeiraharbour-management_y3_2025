@@ -188,15 +188,14 @@ public class VesselVisitNotificationController : ControllerBase
     /// <param name="vesselVisitNotificationId">The ID of the Vessel Visit Notification to approve.</param>
     /// <param name="dockId">The ID of the dock where the vessel will visit.</param>
     /// <param name="officerId">The ID of the officer approving the notification.</param>
-    /// <param name="notificationDto">The Vessel Visit Notification data transfer object.</param>
+    /// <param name ="reason">The reason for approval.</param>
     /// <returns>The approved Vessel Visit Notification.</returns>
-    [HttpPut("approve/{vesselVisitNotificationId}/{dockId}/{officerId}")]
+    [HttpPut("approve/{vesselVisitNotificationId}/{dockId}/{officerId}/{reason}")]
     public async Task<ActionResult<VesselVisitNotificationDTO>> ApproveVvn([FromRoute] string vesselVisitNotificationId, 
-        [FromRoute] string dockId, [FromRoute] string officerId,
-        [FromBody] VesselVisitNotificationDTO notificationDto)
+        [FromRoute] string dockId, [FromRoute] string officerId, [FromRoute] string reason)
     {
         var errorMessages = new List<string>();
-        bool isSuccess = await _vesselVisitNotificationService.Approve(vesselVisitNotificationId, dockId, officerId, errorMessages);
+        bool isSuccess = await _vesselVisitNotificationService.Approve(vesselVisitNotificationId, dockId, officerId, reason, errorMessages);
 
         if (!isSuccess)
         {
@@ -204,12 +203,7 @@ public class VesselVisitNotificationController : ControllerBase
                 return NotFound(new { Errors = errorMessages });
             return BadRequest(new { Errors = errorMessages });
         }
-
-        var idToFetch = !string.IsNullOrWhiteSpace(notificationDto.VesselVisitNotificationId)
-            ? notificationDto.VesselVisitNotificationId
-            : vesselVisitNotificationId;
-
-        var updatedNotification = await _vesselVisitNotificationService.GetByVvnId(idToFetch);
+        var updatedNotification = await _vesselVisitNotificationService.GetByVvnId(vesselVisitNotificationId);
         return Ok(updatedNotification);
     }
     
@@ -219,12 +213,10 @@ public class VesselVisitNotificationController : ControllerBase
     /// <param name="vesselVisitNotificationId">The ID of the Vessel Visit Notification to reject.</param>
     /// <param name="officerId">The ID of the officer rejecting the notification.</param>
     /// <param name="reason">The reason for rejection.</param>
-    /// <param name="notificationDto">The Vessel Visit Notification data transfer object.</param>
     /// <returns>The rejected Vessel Visit Notification.</returns>
     [HttpPut("reject/{vesselVisitNotificationId}/{officerId}/{reason}")]
     public async Task<ActionResult<VesselVisitNotificationDTO>> RejectVvn([FromRoute] string vesselVisitNotificationId, 
-        [FromRoute] string officerId, [FromRoute] string reason,
-        [FromBody] VesselVisitNotificationDTO notificationDto)
+        [FromRoute] string officerId, [FromRoute] string reason)
     {
         var errorMessages = new List<string>();
         bool isSuccess = await _vesselVisitNotificationService.Reject(vesselVisitNotificationId, officerId, reason, errorMessages);
@@ -235,12 +227,7 @@ public class VesselVisitNotificationController : ControllerBase
                 return NotFound(new { Errors = errorMessages });
             return BadRequest(new { Errors = errorMessages });
         }
-
-        var idToFetch = !string.IsNullOrWhiteSpace(notificationDto.VesselVisitNotificationId)
-            ? notificationDto.VesselVisitNotificationId
-            : vesselVisitNotificationId;
-
-        var updatedNotification = await _vesselVisitNotificationService.GetByVvnId(idToFetch);
+        var updatedNotification = await _vesselVisitNotificationService.GetByVvnId(vesselVisitNotificationId);
         return Ok(updatedNotification);
     }
     

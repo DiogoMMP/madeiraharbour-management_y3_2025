@@ -19,27 +19,27 @@ public class VesselVisitNotificationService
     /// Repository for accessing Vessel Visit Notification data
     /// </summary>
     private readonly IVesselVisitNotificationRepository _vvnRepository;
-    
+
     /// <summary>
     /// Repository for accessing Vessel data
     /// </summary>
     private readonly IVesselRepository _vesselRepository;
-    
+
     /// <summary>
     /// Repository for accessing Dock data
     /// </summary>
     private readonly IDockRepository _dockRepository;
-    
+
     /// <summary>
     /// Repository for accessing Port Authority Officer data
     /// </summary>
     private readonly IPortAuthorityOfficerRepository _portAuthorityOfficerRepository;
-    
+
     /// <summary>
     /// Repository for accessing Shipping Agent Representative data
     /// </summary>
     private readonly IShippingAgentRepresentativeRepository _representativeRepository;
-    
+
     /// <summary>
     /// Mapper for Vessel Visit Notification entities and DTOs
     /// </summary>
@@ -55,8 +55,10 @@ public class VesselVisitNotificationService
     /// <param name="shippingAgentRepresentativeRepository">Repository for Shipping Agent Representative data</param>
     /// <param name="vvnMapper">Mapper for Vessel Visit Notification entities and DTOs</param>
     public VesselVisitNotificationService(IVesselVisitNotificationRepository vvnRepository,
-        IVesselRepository vesselRepository, IDockRepository dockRepository, IPortAuthorityOfficerRepository portAuthorityOfficerRepository, 
-        IShippingAgentRepresentativeRepository shippingAgentRepresentativeRepository, VesselVisitNotificationMapper vvnMapper)
+        IVesselRepository vesselRepository, IDockRepository dockRepository,
+        IPortAuthorityOfficerRepository portAuthorityOfficerRepository,
+        IShippingAgentRepresentativeRepository shippingAgentRepresentativeRepository,
+        VesselVisitNotificationMapper vvnMapper)
     {
         _vvnRepository = vvnRepository;
         _vesselRepository = vesselRepository;
@@ -65,7 +67,7 @@ public class VesselVisitNotificationService
         _representativeRepository = shippingAgentRepresentativeRepository;
         _vvnMapper = vvnMapper;
     }
-    
+
     /// <summary>
     /// Retrieves all Vessel Visit Notifications and converts them to DTOs
     /// </summary>
@@ -78,7 +80,7 @@ public class VesselVisitNotificationService
 
         return vvnsDto;
     }
-    
+
     /// <summary>
     /// Retrieves a Vessel Visit Notification by its VesselVisitNotificationId and converts it to a DTO
     /// </summary>
@@ -104,7 +106,7 @@ public class VesselVisitNotificationService
             return null;
         }
     }
-    
+
     /// <summary>
     /// Retrieves Vessel Visit Notifications by vessel IMO and converts them to DTOs
     /// </summary>
@@ -119,7 +121,7 @@ public class VesselVisitNotificationService
 
         return vvnsDto;
     }
-    
+
     /// <summary>
     /// Retrieves Vessel Visit Notifications by Shipping Agent Representative and converts them to DTOs
     /// </summary>
@@ -132,7 +134,8 @@ public class VesselVisitNotificationService
             // Validate and create value object (will throw ArgumentException on invalid format)
             var representativeIdVo = new ShippingAgentRepresentativeId(representativeId);
 
-            IEnumerable<VesselVisitNotification> vvns = await _vvnRepository.GetByRepresentativeAsync(representativeIdVo);
+            IEnumerable<VesselVisitNotification> vvns =
+                await _vvnRepository.GetByRepresentativeAsync(representativeIdVo);
 
             IEnumerable<VesselVisitNotificationDTO> vvnsDto = _vvnMapper.ToDto(vvns);
 
@@ -151,7 +154,7 @@ public class VesselVisitNotificationService
             return Enumerable.Empty<VesselVisitNotificationDTO>();
         }
     }
-    
+
     /// <summary>
     /// Retrieves Vessel Visit Notifications by status and converts them to DTOs
     /// </summary>
@@ -165,12 +168,12 @@ public class VesselVisitNotificationService
         }
 
         IEnumerable<VesselVisitNotification> vvns = await _vvnRepository.GetByStatusAsync(statusEnum);
-        
+
         IEnumerable<VesselVisitNotificationDTO> vvnsDto = _vvnMapper.ToDto(vvns);
 
         return vvnsDto;
     }
-    
+
     /// <summary>
     /// Retrieves Vessel Visit Notifications submitted within a specified date range and converts them to DTOs
     /// </summary>
@@ -189,19 +192,21 @@ public class VesselVisitNotificationService
             throw new ArgumentException($"Invalid end date format: '{end}'");
         }
 
-        IEnumerable<VesselVisitNotification> vvns = await _vvnRepository.GetBySubmissionDateRangeAsync(startDate, endDate);
-        
+        IEnumerable<VesselVisitNotification> vvns =
+            await _vvnRepository.GetBySubmissionDateRangeAsync(startDate, endDate);
+
         IEnumerable<VesselVisitNotificationDTO> vvnsDto = _vvnMapper.ToDto(vvns);
 
         return vvnsDto;
     }
-    
+
     /// <summary>
     /// Registers a new Vessel Visit Notification after validating the input DTO.
     /// </summary>
     /// <param name="vvnDto">The VesselVisitNotificationDTO to register</param>
     /// <returns>A tuple indicating success, the created DTO if successful, and a list of error messages if any</returns>
-    public async Task<(bool IsSuccess, VesselVisitNotificationDTO? VVN, List<string> ErrorMessages)> Register(VesselVisitNotificationDTO vvnDto)
+    public async Task<(bool IsSuccess, VesselVisitNotificationDTO? VVN, List<string> ErrorMessages)> Register(
+        VesselVisitNotificationDTO vvnDto)
     {
         var errorMessages = new List<string>();
 
@@ -242,18 +247,20 @@ public class VesselVisitNotificationService
             errorMessages.Add("VesselIMO must be provided.");
             return (false, null, errorMessages);
         }
-        
+
         if (string.IsNullOrWhiteSpace(vvnDto.ShippingAgentRepresentativeId))
         {
             errorMessages.Add("ShippingAgentRepresentativeId must be provided.");
             return (false, null, errorMessages);
         }
-        
+
         try
         {
-            if (await _vvnRepository.NotificationExists(VesselVisitNotificationId.Parse(vvnDto.VesselVisitNotificationId)))
+            if (await _vvnRepository.NotificationExists(
+                    VesselVisitNotificationId.Parse(vvnDto.VesselVisitNotificationId)))
             {
-                errorMessages.Add($"A Vessel Visit Notification with the ID '{vvnDto.VesselVisitNotificationId}' already exists.");
+                errorMessages.Add(
+                    $"A Vessel Visit Notification with the ID '{vvnDto.VesselVisitNotificationId}' already exists.");
             }
         }
         catch (ArgumentException ex)
@@ -266,7 +273,7 @@ public class VesselVisitNotificationService
         var allVessels = await _vesselRepository.GetAllVtList();
         var selectedVessel = allVessels
             .FirstOrDefault(v => v.GetVesselImo().Value.Equals(vvnDto.VesselIMO, StringComparison.OrdinalIgnoreCase));
-        
+
         if (selectedVessel == null)
         {
             errorMessages.Add($"The assigned vessel '{vvnDto.VesselIMO}' does not exist.");
@@ -280,26 +287,30 @@ public class VesselVisitNotificationService
         {
             var allOfficers = await _portAuthorityOfficerRepository.GetOfficersAsync();
             selectedOfficer = allOfficers
-                .FirstOrDefault(o => string.Equals(o.GetPortAuthorityOfficerId().Value, vvnDto.PortAuthorityOfficerId, StringComparison.OrdinalIgnoreCase));
+                .FirstOrDefault(o => string.Equals(o.GetPortAuthorityOfficerId().Value, vvnDto.PortAuthorityOfficerId,
+                    StringComparison.OrdinalIgnoreCase));
 
             if (selectedOfficer == null)
             {
                 // don't fail registration if PAO not found; just warn and continue with null
-                errorMessages.Add($"Warning: The assigned Port Authority Officer '{vvnDto.PortAuthorityOfficerId}' does not exist. PAO will be left unassigned.");
+                errorMessages.Add(
+                    $"Warning: The assigned Port Authority Officer '{vvnDto.PortAuthorityOfficerId}' does not exist. PAO will be left unassigned.");
             }
         }
 
         // Representative validation
         var allRepresentatives = await _representativeRepository.GetRepresentativesAsync();
         var selectedRepresentative = allRepresentatives
-            .FirstOrDefault(r => string.Equals(r.GetShippingAgentRepresentativeId().Value, vvnDto.ShippingAgentRepresentativeId, StringComparison.OrdinalIgnoreCase));
-        
+            .FirstOrDefault(r => string.Equals(r.GetShippingAgentRepresentativeId().Value,
+                vvnDto.ShippingAgentRepresentativeId, StringComparison.OrdinalIgnoreCase));
+
         if (selectedRepresentative == null)
         {
-            errorMessages.Add($"The assigned Shipping Agent Representative '{vvnDto.ShippingAgentRepresentativeId}' does not exist.");
+            errorMessages.Add(
+                $"The assigned Shipping Agent Representative '{vvnDto.ShippingAgentRepresentativeId}' does not exist.");
             return (false, null, errorMessages);
         }
-        
+
         if (errorMessages.Any())
         {
             return (false, null, errorMessages);
@@ -307,7 +318,8 @@ public class VesselVisitNotificationService
 
         try
         {
-            VesselVisitNotification vvn = _vvnMapper.ToDomain(vvnDto, selectedVessel, selectedOfficer, selectedRepresentative, null)!;
+            VesselVisitNotification vvn =
+                _vvnMapper.ToDomain(vvnDto, selectedVessel, selectedOfficer, selectedRepresentative, null)!;
 
             VesselVisitNotification createdVvn = await _vvnRepository.Register(vvn);
             VesselVisitNotificationDTO createdVvnDto = _vvnMapper.ToDto(createdVvn);
@@ -320,7 +332,7 @@ public class VesselVisitNotificationService
             return (false, null, errorMessages);
         }
     }
-    
+
     /// <summary>
     /// Maps a CreateVesselVisitNotificationDTO to a full VesselVisitNotificationDTO.
     /// </summary>
@@ -348,7 +360,8 @@ public class VesselVisitNotificationService
     /// <summary>
     /// Approve a Vessel Visit Notification: officer assigns a dock and records an approval decision.
     /// </summary>
-    public async Task<bool> Approve(string vvnId, string dockId, string officerId, List<string> errorMessages)
+    public async Task<bool> Approve(string vvnId, string dockId, string officerId, string reason,
+        List<string> errorMessages)
     {
         // Validate VVN id
         VesselVisitNotificationId idVo;
@@ -388,29 +401,69 @@ public class VesselVisitNotificationService
             errorMessages.Add($"Dock '{dockId}' not found.");
             return false;
         }
+        var found = false;
+        // Find if the vessel as a compatible type for the dock
+        foreach (var vesselType in dock.VesselTypes)
+        {
+            if (vesselType.VesselTypeName.Value.Equals(existing.GetVessel().GetVesselType().VesselTypeName.Value, StringComparison.OrdinalIgnoreCase))
+            {
+                found = true;
+                break;
+            }
+            
+        }
 
+        if (!found)
+        {
+            errorMessages.Add($"Dock '{dockId}' is not compatible with vessel type '{existing.GetVessel().GetVesselType().VesselTypeName.Value}'.");
+            return false;
+        }
         // Validate officer
         var officer = await _portAuthorityOfficerRepository.GetOfficerByIdAsync(officerId);
         if (officer == null)
         {
             try
             {
-                var available = (await _portAuthorityOfficerRepository.GetOfficersAsync()).Select(o => o.GetPortAuthorityOfficerId().Value).ToList();
-                errorMessages.Add($"Port Authority Officer '{officerId}' not found. Available officers: {string.Join(", ", available)}");
+                var available = (await _portAuthorityOfficerRepository.GetOfficersAsync())
+                    .Select(o => o.GetPortAuthorityOfficerId().Value).ToList();
+                errorMessages.Add(
+                    $"Port Authority Officer '{officerId}' not found. Available officers: {string.Join(", ", available)}");
             }
             catch
             {
                 errorMessages.Add($"Port Authority Officer '{officerId}' not found.");
             }
+
             return false;
         }
 
+        // Validate reason (optional for approval, but if provided must be valid)
+        Reason reasonVo;
+        if (!string.IsNullOrWhiteSpace(reason))
+        {
+            reasonVo = new Reason(reason);
+        }
+        else
+        {
+            reasonVo = new Reason("Approved!");
+        }
+
+        // Update domain: set status to Approved, assign dock, store reason, add decision
+        existing.UpdateStatus(VVNStatus.Approved);
         // Assign dock and mark approved
         existing.AssignDock(dock);
         // Assign the performing officer to the VVN (domain expects PAO present for decisions)
         existing.AssignPortAuthorityOfficer(officer);
-        // Call domain approve which will set status, clear reason and add a decision using the assigned PAO
-        existing.Approve();
+        // Update reason if provided
+        existing.UpdateReason(reasonVo);
+        // Add decision
+        var decision =
+            new Decision(
+                new Domain.Model.PortAuthorityOfficer.ValueObjects.PortAuthorityOfficerId(
+                    officer.GetPortAuthorityOfficerId().Value!), DateTimeOffset.UtcNow, VVNStatus.Approved, reasonVo);
+        var decisions = existing.GetDecisions();
+        decisions.Add(decision);
+        existing.UpdateDecisions(decisions);
 
         var updated = await _vvnRepository.Update(idVo, existing, errorMessages);
         return updated != null;
@@ -447,35 +500,49 @@ public class VesselVisitNotificationService
         {
             try
             {
-                var available = (await _portAuthorityOfficerRepository.GetOfficersAsync()).Select(o => o.GetPortAuthorityOfficerId().Value).ToList();
-                errorMessages.Add($"Port Authority Officer '{officerId}' not found. Available officers: {string.Join(", ", available)}");
+                var available = (await _portAuthorityOfficerRepository.GetOfficersAsync())
+                    .Select(o => o.GetPortAuthorityOfficerId().Value).ToList();
+                errorMessages.Add(
+                    $"Port Authority Officer '{officerId}' not found. Available officers: {string.Join(", ", available)}");
             }
             catch
             {
                 errorMessages.Add($"Port Authority Officer '{officerId}' not found.");
             }
+
             return false;
         }
 
         // Validate reason
         Reason reason;
-        try
+        if (!string.IsNullOrWhiteSpace(reasonText))
         {
-            reason = new Reason(reasonText);
+            try
+            {
+                reason = new Reason(reasonText);
+            }
+            catch (ArgumentException ex)
+            {
+                errorMessages.Add($"Invalid reason: {ex.Message}");
+                return false;
+            }
         }
-        catch (ArgumentException ex)
+        else
         {
-            errorMessages.Add($"Invalid reason: {ex.Message}");
-            return false;
+            reason = new Reason("Disapproved!");
         }
+
 
         // Update domain: set status to Rejected, store reason, add decision
         // Assign the performing officer to the VVN then set status and reason
         existing.AssignPortAuthorityOfficer(officer);
         existing.UpdateStatus(VVNStatus.Rejected);
         existing.UpdateReason(reason);
-        
-        var decision = new Decision(new Domain.Model.PortAuthorityOfficer.ValueObjects.PortAuthorityOfficerId(officer.GetPortAuthorityOfficerId().Value!), DateTimeOffset.UtcNow, VVNStatus.Rejected, reason);
+
+        var decision =
+            new Decision(
+                new Domain.Model.PortAuthorityOfficer.ValueObjects.PortAuthorityOfficerId(
+                    officer.GetPortAuthorityOfficerId().Value!), DateTimeOffset.UtcNow, VVNStatus.Rejected, reason);
         var decisions = existing.GetDecisions();
         decisions.Add(decision);
         existing.UpdateDecisions(decisions);
@@ -483,7 +550,7 @@ public class VesselVisitNotificationService
         var updated = await _vvnRepository.Update(idVo, existing, errorMessages);
         return updated != null;
     }
-    
+
     /// <summary>
     /// Updates an existing Vessel Visit Notification with the provided DTO data.
     /// </summary>
@@ -552,5 +619,4 @@ public class VesselVisitNotificationService
         var updated = await _vvnRepository.Update(idVo, existing, errorMessages);
         return updated != null;
     }
-
 }
