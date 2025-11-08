@@ -8,7 +8,6 @@ using Vessel.Entities;
 using ShippingAgentRepresentative.Entities;
 using Dock.Entities;
 
-
 /// <summary>
 /// Represents a Vessel Visit Notification (VVN) entity.
 /// </summary>
@@ -18,69 +17,69 @@ public class VesselVisitNotification
     /// Persistence ID for the VesselVisitNotification entity.
     /// </summary>
     private long Id { get; set; }
-    
+
     /// <summary>
     /// ID for the VesselVisitNotification entity.
     /// </summary>
     [Key]
     public VesselVisitNotificationId VesselVisitNotificationId { get; private set; }
-    
+
     /// <summary>
     /// Status of the Vessel Visit Notification.
     /// </summary>
     public VVNStatus VVNStatus { get; private set; }
-    
+
     /// <summary>
     /// Crew manifest associated with the Vessel Visit Notification.
     /// </summary>
     public CrewManifest CrewManifest { get; private set; }
-    
+
     /// <summary>
     /// Date of the arrival of the vessel.
     /// </summary>
     public Date DateArrival { get; private set; }
-    
+
     /// <summary>
     /// Date of the departure of the vessel.
     /// </summary>
     public Date DateDeparture { get; private set; }
-    
+
     /// <summary>
     /// Reason for approval or rejection of the Vessel Visit Notification.
     /// </summary>
     public Reason? Reason { get; private set; }
-    
+
     /// <summary>
     /// List of timestamps for the Vessel Visit Notification.
     /// </summary>
     public List<Decision> Decisions { get; private set; }
-    
+
     /// <summary>
     /// List of cargo manifests associated with the Vessel Visit Notification. Minimum 0 and maximum 2.
     /// </summary>
     public CargoManifest CargoManifest { get; private set; }
-    
+
     /// <summary>
     /// Port Authority Officer associated with the Vessel Visit Notification.
     /// May be null initially and only assigned when the VVN is approved or rejected.
     /// </summary>
     public PortAuthorityOfficer? PortAuthorityOfficer { get; private set; }
-    
+
     /// <summary>
     /// The vessel making the visit associated with the Vessel Visit Notification.
     /// </summary>
     public Vessel Vessel { get; private set; }
-    
+
     /// <summary>
     /// Shipping Agent associated with the Vessel Visit Notification.
     /// </summary>
     public ShippingAgentRepresentative ShippingAgentRepresentative { get; private set; }
-    
+
     /// <summary>
     /// Dock associated with the Vessel Visit Notification.
     /// </summary>
     public Dock? Dock { get; private set; }
-    
+
     /// <summary>
     /// Private constructor for ORM use only.
     /// </summary>
@@ -98,7 +97,7 @@ public class VesselVisitNotification
         Vessel = null!;
         ShippingAgentRepresentative = null!;
     }
-    
+
     /// <summary>
     /// Constructor for VesselVisitNotification entity.
     /// </summary>
@@ -126,7 +125,7 @@ public class VesselVisitNotification
     /// <param name="existingVVNCount">
     /// The current number of existing Vessel Visit Notifications for the port and year.
     /// </param>
-    public VesselVisitNotification (
+    public VesselVisitNotification(
         CrewManifest crewManifest,
         Date dateOfArrival,
         Date dateOfDeparture,
@@ -135,7 +134,7 @@ public class VesselVisitNotification
         Vessel vessel,
         ShippingAgentRepresentative shippingAgentRepresentative,
         int existingVVNCount
-        )
+    )
     {
         VesselVisitNotificationId = new VesselVisitNotificationId(existingVVNCount);
         CrewManifest = crewManifest;
@@ -149,7 +148,7 @@ public class VesselVisitNotification
         Vessel = vessel;
         ShippingAgentRepresentative = shippingAgentRepresentative;
     }
-    
+
     /// <summary>
     /// Constructor for VesselVisitNotification entity with existing ID.
     /// </summary>
@@ -189,7 +188,7 @@ public class VesselVisitNotification
     /// <param name="dock">
     /// The dock assigned to the vessel visit.
     /// </param>
-    public VesselVisitNotification (
+    public VesselVisitNotification(
         VesselVisitNotificationId existingVesselVisitNotificationId,
         List<CrewMember> crewMembers,
         Date dateOfArrival,
@@ -210,10 +209,12 @@ public class VesselVisitNotification
         VerifyIfDatesAreValid(DateArrival, DateDeparture);
         Decisions = decisions;
         VVNStatus = vvnStatus;
-        if (VVNStatus == VVNStatus.Rejected)
+        // Changed logic: only enforce reason when status is Rejected
+        if (vvnStatus == VVNStatus.Rejected && reason == null)
         {
-            Reason = reason ?? throw new ArgumentException("Reason must be provided when VVN is rejected.");
+            throw new ArgumentException("Reason must be provided when VVN is rejected.");
         }
+        Reason = reason; // may be null for non-rejected statuses
         CargoManifest = cargoManifests;
         PortAuthorityOfficer = portAuthorityOfficer; // may be null initially
         Vessel = vessel;
@@ -223,7 +224,7 @@ public class VesselVisitNotification
             Dock = dock;
         }
     }
-    
+
     public void VerifyIfDatesAreValid(Date dateOfArrival, Date dateOfDeparture)
     {
         if (dateOfDeparture.IsBefore(dateOfArrival))
@@ -231,7 +232,7 @@ public class VesselVisitNotification
             throw new ArgumentException("Departure date cannot be before arrival date.");
         }
     }
-    
+
     /// <summary>
     /// Get the VesselVisitNotificationId.
     /// </summary>
@@ -239,7 +240,7 @@ public class VesselVisitNotification
     /// The VesselVisitNotificationId.
     /// </returns>
     public VesselVisitNotificationId GetVesselVisitNotificationId() => VesselVisitNotificationId;
-    
+
     /// <summary>
     /// Get the VVNStatus.
     /// </summary>
@@ -247,7 +248,7 @@ public class VesselVisitNotification
     /// The VVNStatus.
     /// </returns>
     public VVNStatus GetVVNStatus() => VVNStatus;
-    
+
     /// <summary>
     /// Get the CrewManifest.
     /// </summary>
@@ -255,7 +256,7 @@ public class VesselVisitNotification
     /// The CrewManifest.
     /// </returns>
     public CrewManifest GetCrewManifest() => CrewManifest;
-  
+
     /// <summary>
     /// Get the DateArrival.
     /// </summary>
@@ -263,7 +264,7 @@ public class VesselVisitNotification
     /// The DateArrival.
     /// </returns>
     public Date GetDateArrival() => DateArrival;
-    
+
     /// <summary>
     /// Get the DateDeparture.
     /// </summary>
@@ -271,7 +272,7 @@ public class VesselVisitNotification
     /// The DateDeparture.
     /// </returns>
     public Date GetDateDeparture() => DateDeparture;
-    
+
     /// <summary>
     /// Get the Reason.
     /// </summary>
@@ -279,7 +280,7 @@ public class VesselVisitNotification
     /// The Reason.
     /// </returns>
     public Reason? GetReason() => Reason;
-    
+
     /// <summary>
     /// Get the list of Decisions.
     /// </summary>
@@ -287,7 +288,7 @@ public class VesselVisitNotification
     /// The list of Decisions.
     /// </returns>
     public List<Decision> GetDecisions() => Decisions;
-    
+
     /// <summary>
     /// Get the list of CargoManifests.
     /// </summary>
@@ -295,7 +296,7 @@ public class VesselVisitNotification
     /// The list of CargoManifests.
     /// </returns>
     public CargoManifest GetCargoManifests() => CargoManifest;
-    
+
     /// <summary>
     /// Get the PortAuthorityOfficer.
     /// </summary>
@@ -303,7 +304,7 @@ public class VesselVisitNotification
     /// The PortAuthorityOfficer or null if not assigned yet.
     /// </returns>
     public PortAuthorityOfficer? GetPortAuthorityOfficer() => PortAuthorityOfficer;
-    
+
     /// <summary>
     /// Get the Vessel.
     /// </summary>
@@ -311,7 +312,7 @@ public class VesselVisitNotification
     /// The Vessel.
     /// </returns>
     public Vessel GetVessel() => Vessel;
-    
+
     /// <summary>
     /// Get the ShippingAgent.
     /// </summary>
@@ -319,7 +320,7 @@ public class VesselVisitNotification
     /// The ShippingAgent.
     /// </returns>
     public ShippingAgentRepresentative GetShippingAgentRepresentative() => ShippingAgentRepresentative;
-    
+
     /// <summary>
     /// Get the Status.
     /// </summary>
@@ -327,7 +328,7 @@ public class VesselVisitNotification
     /// The Status.
     /// </returns>
     public VVNStatus GetStatus() => VVNStatus;
-    
+
     /// <summary>
     /// Get the Dock.
     /// </summary>
@@ -335,7 +336,7 @@ public class VesselVisitNotification
     /// The Dock.
     /// </returns>
     public Dock? GetDock() => Dock;
-    
+
     /// <summary>
     /// Add a Decision to the Vessel Visit Notification.
     /// Requires that a PortAuthorityOfficer is assigned to the VVN.
@@ -347,7 +348,7 @@ public class VesselVisitNotification
 
         Decisions.Add(new Decision(PortAuthorityOfficer.PortAuthorityOfficerId, VVNStatus, Reason));
     }
-    
+
     /// <summary>
     /// Update the list of Decisions associated with the Vessel Visit Notification.
     /// </summary>
@@ -358,7 +359,7 @@ public class VesselVisitNotification
     {
         Decisions = decisions;
     }
-    
+
     /// <summary>
     /// Update the Status of the Vessel Visit Notification.
     /// </summary>
@@ -377,7 +378,7 @@ public class VesselVisitNotification
     /// New Crew Manifest
     /// </param>
     public void UpdateCrewManifest(CrewManifest crewManifest)
-    { 
+    {
         CrewManifest = crewManifest;
     }
 
@@ -392,7 +393,7 @@ public class VesselVisitNotification
         DateArrival = dateOfArrival;
         VerifyIfDatesAreValid(DateArrival, DateDeparture);
     }
-    
+
     /// <summary>
     /// Update the Date of Departure of the Vessel Visit Notification.
     /// </summary>
@@ -415,7 +416,7 @@ public class VesselVisitNotification
     {
         Reason = reason;
     }
-    
+
     /// <summary>
     /// Update the list of Cargo Manifests associated with the Vessel Visit Notification.
     /// </summary>
@@ -426,7 +427,7 @@ public class VesselVisitNotification
     {
         CargoManifest = cargoManifests;
     }
-    
+
     /// <summary>
     /// Assign a Dock to the Vessel Visit Notification.
     /// </summary>
@@ -437,7 +438,7 @@ public class VesselVisitNotification
     {
         Dock = dock;
     }
-    
+
     /// <summary>
     /// Approve the Vessel Visit Notification.
     /// Requires that a PortAuthorityOfficer is assigned to the VVN; this method will set status, clear reason and add a decision.
@@ -451,7 +452,7 @@ public class VesselVisitNotification
         Reason = null;
         AddDecision();
     }
-    
+
     /// <summary>
     /// Assign a Port Authority Officer to the Vessel Visit Notification.
     /// </summary>
@@ -462,5 +463,4 @@ public class VesselVisitNotification
     {
         PortAuthorityOfficer = portAuthorityOfficer;
     }
-    
 }
