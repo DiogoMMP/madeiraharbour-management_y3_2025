@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { VesselVisitNotificationDTO } from './vessel_visit_notifications.model';
+import { VesselVisitNotificationDTO, CreateVesselVisitNotificationDTO } from './vessel_visit_notifications.model';
 
 @Injectable({ providedIn: 'root' })
 export class VesselVisitNotificationsService {
@@ -27,5 +27,10 @@ export class VesselVisitNotificationsService {
 
   getBySubmissionDateRange(startIso: string, endIso: string): Observable<VesselVisitNotificationDTO[]> {
     return this.http.get<VesselVisitNotificationDTO[]>(`${this.baseUrl}/submissionDateRange?start=${encodeURIComponent(startIso)}&end=${encodeURIComponent(endIso)}`);
+  }
+
+  // create using the creation-only DTO expected by Register on the server
+  create(createDto: CreateVesselVisitNotificationDTO): Observable<VesselVisitNotificationDTO> {
+    return this.http.post<VesselVisitNotificationDTO>(this.baseUrl, createDto);
   }
 }

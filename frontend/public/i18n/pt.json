@@ -74,7 +74,8 @@
     "SET": "Definir",
     "REMOVE": "Remover",
     "REQUIRED_FIELD": "Campo obrigatório",
-    "MUST_BE_POSITIVE": "Deve ser um número positivo"
+    "MUST_BE_POSITIVE": "Deve ser um número positivo",
+    "REFRESH": "Atualizar"
   },
 
   "ERRORS": {
@@ -240,6 +241,10 @@
     "VESSEL_IMO": "IMO da embarcação",
     "ARRIVAL": "Chegada",
     "DEPARTURE": "Partida",
+    "LOADING": "Carga",
+    "UNLOADING": "Descarga",
+    "CONTAINERS": "Contentores",
+    "NO_CONTAINERS": "Nenhum contentor adicionado",
     "STATUS": "Estado",
     "ASSIGNED_DOCK": "Cais atribuído",
     "FROM": "Desde",
@@ -249,7 +254,36 @@
     "LOADED": "Notificações de visita de embarcação carregadas",
     "NOT_FOUND": "Representante não encontrado. Verifique o ID fornecido.",
     "SERVER_ERROR_REP": "O servidor encontrou um erro ao procurar o representante. Verifique o ID e tente novamente. Se o problema persistir, contacte o suporte.",
-    "INVALID_REQUEST": "Pedido inválido. Verifique os parâmetros e tente novamente."
+    "INVALID_REQUEST": "Pedido inválido. Verifique os parâmetros e tente novamente.",
+
+    "REGISTER_TITLE": "Submeter Visita de Embarcação",
+    "REGISTER_HINT": "Preencha os campos abaixo para submeter uma nova notificação de visita.",
+    "SHIPPING_AGENT_REPRESENTATIVE": "Representante da Agência Marítima",
+
+    "VISIT_TYPE": "Tipo de Visita",
+    "VISIT_TYPE_HINT": "Selecione se a visita envolve carga, descarga, ambas ou nenhuma (manutenção).",
+    "ADD_CONTAINER": "Adicionar contentor",
+    "MANIFEST_SELECT_FIRST": "Selecione Carga ou Descarga antes de adicionar contentores.",
+
+    "REASON": "Motivo",
+    "DECISIONS": "Decisões",
+
+    "CREATED": "Notificação de visita criada",
+    "FAILED_CREATE": "Falha ao submeter a notificação",
+    "CREW_REQUIREMENT_ERROR": "Requisitos de tripulação não satisfeitos.",
+
+    "CONTAINERS_REQUIRED": "Deve adicionar pelo menos um contentor para carga ou descarga."
+  },
+
+  "VVN_ERRORS": {
+    "FAILED_CREATE": "Não foi possível criar a notificação. Verifique os campos e tente novamente.",
+    "VESSEL_NOT_FOUND": "A embarcação indicada não existe.",
+    "REP_NOT_FOUND": "O representante indicado não existe.",
+    "CONTAINER_CONFLICT": "Conflito: o contentor já está atribuído noutro intervalo.",
+    "CONTAINER_NOT_FOUND": "Contentor não encontrado.",
+    "INVALID_DATE": "Datas inválidas. Verifique chegada e partida.",
+    "REQUIRED_FIELDS": "Por favor preencha os campos obrigatórios.",
+    "NOT_FOUND": "Recurso não encontrado."
   },
 
   "NOT_FOUND": {
@@ -279,6 +313,34 @@
     "NO_VESSEL_TYPES": "Nenhum tipo de embarcação disponível",
     "FAILED_LOAD_VESSEL_TYPES": "Falha ao carregar tipos de embarcação",
     "EDIT_VESSEL": "Editar"
+  },
+
+  "CONTAINER": {
+    "CONTAINER_ID": "ID do Contentor",
+    "CARGO_TEU": "Carga (TEU)",
+    "CARGO_TYPE": "Tipo de Carga",
+    "DESCRIPTION": "Descrição",
+    "ROW": "Fila",
+    "BAY": "Baía",
+    "TIER": "Nível",
+    "SIZE_TEU": "Tamanho (TEU)",
+    "TYPE_REGULAR": "Regular",
+    "TYPE_HAZARDOUS": "Perigosa",
+    "TYPE_REFRIGERATED": "Refrigerada",
+    "TYPE_OVERSIZED": "De grandes dimensões"
+  },
+
+  "CREW": {
+    "CREW_MEMBERS": "Membros da Tripulação",
+    "NO_CREW_MEMBERS": "Nenhum membro adicionado",
+    "ADD_CREW_MEMBER": "Adicionar membro",
+    "CITIZEN_ID": "Número de Cartão de Cidadão",
+    "NATIONALITY_CODE": "Código de Nacionalidade",
+    "NATIONALITY_NAME": "Nacionalidade",
+    "NAME": "Nome",
+    "HAZMAT_REQUIREMENT": "Carga perigosa requer oficiais de segurança.",
+    "MIN_REQUIREMENT": "Necessário pelo menos um membro de tripulação.",
+    "HAZMAT_FLAG": "Oficial de Segurança"
   }
 
 }

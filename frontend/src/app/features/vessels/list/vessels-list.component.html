@@ -1,11 +1,11 @@
 <!-- html -->
 <div class="vessels-list">
-  <h1>{{ t.translate('VESSELS.LIST_TITLE') || 'Vessels' }}</h1>
+  <h1>{{ t.translate('VESSELS.LIST_TITLE')}}</h1>
 
   <div class="filters">
     <input
       type="text"
-      [placeholder]="t.translate('VESSELS.PLACEHOLDER_ID') || 'Pesquisar por ID'"
+      [placeholder]="t.translate('VESSELS.PLACEHOLDER_ID')"
       [(ngModel)]="imoFilter"
       (ngModelChange)="onImoInput($event)"
       aria-label="IMO filter"
@@ -13,42 +13,42 @@
 
     <input
       type="text"
-      [placeholder]="t.translate('VESSELS.PLACEHOLDER_NAME') || 'Name'"
+      [placeholder]="t.translate('VESSELS.PLACEHOLDER_NAME')"
       [(ngModel)]="nameFilter"
       (ngModelChange)="onNameInput($event)"
       aria-label="Name filter"
     />
 
     <select [(ngModel)]="vesselTypeFilter" (ngModelChange)="onVesselTypeChange($event)" aria-label="Type filter">
-      <option value="">{{ t.translate('VESSELS.ALL_TYPES') || 'All Types' }}</option>
+      <option value="">{{ t.translate('VESSELS.ALL_TYPES') }}</option>
       <option *ngFor="let t of uniqueVesselTypes" [value]="t">{{ t }}</option>
     </select>
 
     <select [(ngModel)]="dockIdFilter" (ngModelChange)="onDockIdChange($event)" aria-label="Dock filter">
-      <option value="">{{ t.translate('VESSELS.ALL_DOCKS') || 'All Docks' }}</option>
+      <option value="">{{ t.translate('VESSELS.ALL_DOCKS') }}</option>
       <option *ngFor="let d of uniqueDockIds" [value]="d">{{ d }}</option>
     </select>
 
     <select [(ngModel)]="operatorFilter" (ngModelChange)="onOperatorChange($event)" aria-label="Operator filter">
-      <option value="">{{ t.translate('VESSELS.ALL_OPERATORS') || 'All Operators' }}</option>
+      <option value="">{{ t.translate('VESSELS.ALL_OPERATORS') }}</option>
       <option *ngFor="let o of uniqueOperators" [value]="o">{{ o }}</option>
     </select>
 
-    <button type="button" (click)="clearFilters()">{{ t.translate('COMMON.CLEAR') || 'Clear' }}</button>
+    <button type="button" (click)="clearFilters()">{{ t.translate('COMMON.CLEAR') }}</button>
   </div>
 
-  <div *ngIf="loading">{{ t.translate('COMMON.LOADING') || 'Loading...' }}</div>
+  <div *ngIf="loading">{{ t.translate('COMMON.LOADING') }}</div>
   <div *ngIf="error" class="error">⚠️ {{ error }}</div>
 
   <table *ngIf="!loading && filteredVessels.length > 0" class="table">
     <thead>
     <tr>
-      <th>{{ t.translate('VESSELS.IMO') || 'IMO' }}</th>
-      <th>{{ t.translate('VESSELS.NAME') || 'Name' }}</th>
-      <th>{{ t.translate('VESSELS.SIZE') || 'Size' }}</th>
-      <th>{{ t.translate('VESSELS.TYPE') || 'Type' }}</th>
-      <th>{{ t.translate('VESSELS.DOCK_ID') || 'Dock ID' }}</th>
-      <th>{{ t.translate('VESSELS.OPERATOR') || 'Operator' }}</th>
+      <th>{{ t.translate('VESSELS.IMO') }}</th>
+      <th>{{ t.translate('VESSELS.NAME') }}</th>
+      <th>{{ t.translate('VESSELS.SIZE') }}</th>
+      <th>{{ t.translate('VESSELS.TYPE')  }}</th>
+      <th>{{ t.translate('VESSELS.DOCK_ID') }}</th>
+      <th>{{ t.translate('VESSELS.OPERATOR') }}</th>
       <th>{{ t.translate('VESSELS.EDIT_ACTION') }}</th>
     </tr>
     </thead>
@@ -74,13 +74,15 @@
   </table>
 
   <div *ngIf="!loading && filteredVessels.length === 0 && !error">
-    {{ t.translate('ERRORS.MISSING_DATA') || 'No vessels found.' }}
+    {{ t.translate('ERRORS.MISSING_DATA') }}
   </div>
 
   <div class="actions">
     <button routerLink="/vessels/register" class="add-btn">
-      <span class="icon">➕</span>
-      <span class="label">{{ t.translate('COMMON.ADD') || 'Add' }}</span>
+      <svg class="icon" width="16" height="16" viewBox="0 0 24 24">
+        <path d="M11 11V5h2v6h6v2h-6v6h-2v-6H5v-2h6z" fill="currentColor" />
+      </svg>
+      <span class="label">{{ t.translate('COMMON.ADD') }}</span>
     </button>
   </div>
 </div>

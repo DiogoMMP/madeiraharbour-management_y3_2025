@@ -63,8 +63,8 @@ export class VesselsListComponent implements OnInit, OnDestroy {
         // if both imo and name provided -> merge
         if (imo && name) {
           const localNameMatches = this.vessels.filter(v => (v.vesselName || '').toLowerCase().includes(name.toLowerCase()));
-          const byImo$ = this.vesselsService.getByImo(imo).pipe(catchError(err => { console.error('getByImo error', err); return of(null); }));
-          const byName$ = localNameMatches.length ? of(localNameMatches) : this.vesselsService.getByName(name).pipe(catchError(err => { if (err?.status === 404) return of([] as VesselDTO[]); console.error('getByName error', err); return of(null); }));
+          const byImo$ = this.vesselsService.getByImo(imo).pipe(catchError(() => { return of(null); }));
+          const byName$ = localNameMatches.length ? of(localNameMatches) : this.vesselsService.getByName(name).pipe(catchError(err => { if ((err as any)?.status === 404) return of([] as VesselDTO[]); return of(null); }));
 
           return byImo$.pipe(
             map(i => i ? [i] : []),
@@ -80,7 +80,7 @@ export class VesselsListComponent implements OnInit, OnDestroy {
         if (imo) {
           return this.vesselsService.getByImo(imo).pipe(
             map(r => r ? [r] : []),
-            catchError(err => { if (err?.status === 404) return of([] as VesselDTO[]); console.error('Filter by imo failed', err); return of([] as VesselDTO[]); })
+            catchError(() => { return of([] as VesselDTO[]); })
           );
         }
 
@@ -91,20 +91,20 @@ export class VesselsListComponent implements OnInit, OnDestroy {
 
           return this.vesselsService.getByName(name).pipe(
             map(res => Array.isArray(res) ? res : (res ? [res] : [])),
-            catchError(err => { if (err?.status === 404) return of([] as VesselDTO[]); console.error('Filter by name failed', err); return of([] as VesselDTO[]); })
+            catchError(() => { return of([] as VesselDTO[]); })
           );
         }
 
         // vesselType filter
         if (vesselType) {
-          return this.vesselsService.getByType(vesselType).pipe(catchError(err => { console.error('Filter by type failed', err); return of([] as VesselDTO[]); }));
+          return this.vesselsService.getByType(vesselType).pipe(catchError(() => { return of([] as VesselDTO[]); }));
         }
 
         // operator filter
         if (operator) {
           return this.vesselsService.getByOperator(operator).pipe(
             map(r => Array.isArray(r) ? r : (r ? [r] : [])),
-            catchError(err => { console.error('Filter by operator failed', err); return of([] as VesselDTO[]); })
+            catchError(() => { return of([] as VesselDTO[]); })
           );
         }
 
@@ -126,7 +126,7 @@ export class VesselsListComponent implements OnInit, OnDestroy {
         this.loading = false;
         try { this.cdr.detectChanges(); } catch {}
       },
-      error: err => { console.error('Filters stream error', err); this.filteredVessels = []; this.loading = false; try { this.cdr.detectChanges(); } catch {} }
+      error: _err => { this.filteredVessels = []; this.loading = false; this.error = this.t.translate('ERRORS.FAILED_LOAD'); try { this.cdr.detectChanges(); } catch {} }
     }));
   }
 
@@ -141,6 +141,11 @@ export class VesselsListComponent implements OnInit, OnDestroy {
         this.uniqueOperators = Array.from(new Set(this.vessels.map(v => v.shippingAgentId || ''))).filter(x => !!x).sort();
         this.uniqueDockIds = Array.from(new Set(this.vessels.map(v => v.dockId || ''))).filter(x => !!x).sort();
 
+        // Force the visible list to update immediately with the loaded vessels
+        // (avoids waiting for user interaction or filter streams to emit)
+        this.filteredVessels = Array.isArray(this.vessels) ? [...this.vessels] : [];
+        try { this.cdr.detectChanges(); } catch {}
+
         this.imoInput$.next(this.imoFilter);
         this.nameInput$.next(this.nameFilter);
         this.vesselTypeInput$.next(this.vesselTypeFilter);
@@ -149,7 +154,7 @@ export class VesselsListComponent implements OnInit, OnDestroy {
 
         this.loading = false; try { this.cdr.detectChanges(); } catch {}
       },
-      error: err => { console.error('Failed to load vessels', err); this.loading = false; try { this.cdr.detectChanges(); } catch {} }
+      error: _err => { this.loading = false; this.error = this.t.translate('ERRORS.FAILED_LOAD'); try { this.cdr.detectChanges(); } catch {} }
     });
   }
 

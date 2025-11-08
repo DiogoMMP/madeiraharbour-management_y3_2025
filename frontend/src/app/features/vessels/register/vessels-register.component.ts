@@ -1,6 +1,6 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, Validators, FormGroup, AbstractControl, ValidationErrors } from '@angular/forms';
+import { ReactiveFormsModule, FormBuilder, Validators, FormGroup, ValidationErrors } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { VesselsService } from '../data/vessels.service';
 import { TranslationService } from '../../../services/translation.service';
@@ -35,7 +35,8 @@ export class VesselsRegisterComponent implements OnInit {
     private router: Router,
     public t: TranslationService,
     private http: HttpClient,
-    private notification: NotificationService
+    private notification: NotificationService,
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit() {
@@ -72,11 +73,13 @@ export class VesselsRegisterComponent implements OnInit {
         this.vesselTypesError = this.t.translate('VESSELS.NO_VESSEL_TYPES') || this.t.translate('DOCKS.NO_VESSEL_TYPES');
         this.notification.info(this.vesselTypesError);
       }
+      try { this.cdr.detectChanges(); } catch {}
     } catch (err: any) {
       console.warn('Failed to load vessel types', err);
       this.vesselTypesOptions = [];
       this.vesselTypesError = (err && err.message) ? String(err.message) : this.t.translate('VESSELS.FAILED_LOAD_VESSEL_TYPES') || this.t.translate('DOCKS.FAILED_LOAD_VESSEL_TYPES');
       this.notification.error(this.vesselTypesError);
+      try { this.cdr.detectChanges(); } catch {}
     } finally {
       this.vesselTypesLoading = false;
     }
@@ -194,4 +197,3 @@ export class VesselsRegisterComponent implements OnInit {
     this.notification.error(this.errorMessage);
   }
 }
-

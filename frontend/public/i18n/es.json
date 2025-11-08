@@ -6,31 +6,31 @@
   },
 
   "MENU": {
-    "VESSELS": "Buques",
-    "VESSELS_LIST": "Lista de Buques",
-    "ADD_VESSEL": "Agregar Buque",
-    "UPDATE_VESSEL": "Actualizar Buque",
+    "VESSELS": "Embarcaciones",
+    "VESSELS_LIST": "Lista de Embarcaciones",
+    "ADD_VESSEL": "Añadir Embarcación",
+    "UPDATE_VESSEL": "Actualizar Embarcación",
 
     "DOCKS": "Muelles",
     "DOCKS_LIST": "Lista de Muelles",
-    "ADD_DOCK": "Agregar Muelle",
+    "ADD_DOCK": "Añadir Muelle",
     "UPDATE_DOCK": "Actualizar Muelle",
 
     "STORAGE_AREAS": "Áreas de Almacenamiento",
     "STORAGE_AREAS_LIST": "Lista de Áreas",
-    "ADD_STORAGE_AREA": "Agregar Área",
+    "ADD_STORAGE_AREA": "Añadir Área",
 
-    "SHIPPING_AGENTS": "Agentes Marítimos",
-    "SHIPPING_AGENTS_LIST": "Lista de Agentes",
-    "ADD_SHIPPING_AGENT": "Agregar Agente",
+    "SHIPPING_AGENTS": "Agencias Marítimas",
+    "SHIPPING_AGENTS_LIST": "Lista de Agencias",
+    "ADD_SHIPPING_AGENT": "Añadir Agencia",
 
-    "SHIPPING_AGENT_REPRESENTATIVES": "Representantes de Agentes Marítimos",
+    "SHIPPING_AGENT_REPRESENTATIVES": "Representantes de Agencias Marítimas",
     "SHIPPING_AGENT_REPRESENTATIVES_LIST": "Lista de Representantes",
-    "ADD_SHIPPING_AGENT_REPRESENTATIVE": "Agregar Representante",
+    "ADD_SHIPPING_AGENT_REPRESENTATIVE": "Añadir Representante",
     "UPDATE_SHIPPING_AGENT_REPRESENTATIVE": "Actualizar Representante",
     "DEACTIVATE_SHIPPING_AGENT_REPRESENTATIVE": "Desactivar Representante",
 
-    "VESSEL_VISIT_NOTIFICATIONS": "Visitas de Buques",
+    "VESSEL_VISIT_NOTIFICATIONS": "Visitas de Embarcaciones",
     "VESSEL_VISIT_NOTIFICATIONS_LIST": "Lista de Visitas",
     "REVIEW_VESSEL_VISIT_NOTIFICATION": "Revisar Visita",
     "SUBMIT_VESSEL_VISIT_NOTIFICATION": "Enviar Visita",
@@ -39,8 +39,9 @@
 
     "PHYSICAL_RESOURCES": "Recursos Físicos",
     "PHYSICAL_RESOURCES_LIST": "Lista de Recursos",
-    "ADD_PHYSICAL_RESOURCE": "Agregar Recurso",
+    "ADD_PHYSICAL_RESOURCE": "Añadir Recurso",
     "UPDATE_PHYSICAL_RESOURCE": "Actualizar Recurso",
+    "DEACTIVATE_PHYSICAL_RESOURCE": "Desactivar Recurso",
 
     "3D_MODULES": "Módulos 3D",
     "CUBE_MODULE": "Módulo Cube"
@@ -58,7 +59,7 @@
     "SAVE": "Guardar",
     "CANCEL": "Cancelar",
     "DEACTIVATE": "Desactivar",
-    "ADD": "Agregar",
+    "ADD": "Añadir",
     "YES": "Sí",
     "NO": "No",
     "LOADING": "Cargando...",
@@ -70,28 +71,21 @@
     "CLOSE": "Cerrar",
     "SEARCH": "Buscar",
     "ALL": "Todos",
-    "SET": "Establecer",
+    "SET": "Definir",
     "REMOVE": "Eliminar",
     "REQUIRED_FIELD": "Campo obligatorio",
-    "MUST_BE_POSITIVE": "Debe ser un número positivo"
+    "MUST_BE_POSITIVE": "Debe ser un número positivo",
+    "REFRESH": "Actualizar"
   },
 
   "ERRORS": {
-    "FILL_REQUIRED": "Por favor complete los campos obligatorios.",
+    "FILL_REQUIRED": "Por favor, rellene los campos obligatorios.",
     "FAILED_CREATE": "Error al crear el recurso.",
     "FAILED_LOAD": "Error al cargar los datos.",
     "FAILED_DEACTIVATE": "Error al desactivar el recurso.",
     "FAILED_ACTIVATE": "Error al activar el recurso.",
-    "MISSING_ID": "Id faltante",
-    "MISSING_DATA": "Faltan datos para mostrar esta página.",
-    "SET_DISTANCE_FAILED": "Error al establecer la distancia",
-    "ADD_CONTAINER_FAILED": "Error al agregar contenedor",
-    "REMOVE_CONTAINER_FAILED": "Error al eliminar contenedor",
-    "REMOVE_DISTANCE_FAILED": "Error al eliminar distancia",
-    "UNKNOWN_ERROR": "Ocurrió un error inesperado",
-    "FAILED_LOOKUP": "Error al consultar datos.",
-    "NAVIGATION_FAILED": "La navegación falló.",
-    "NAVIGATION_BLOCKED": "Navegación bloqueada por guard."
+    "MISSING_ID": "ID faltante",
+    "MISSING_DATA": "Datos faltantes para mostrar esta página."
   },
 
   "PHYSICAL_RESOURCES": {
@@ -103,29 +97,28 @@
     "ACTIVE": "Activo",
     "EMPTY": "No se encontraron recursos.",
     "SELECT_TO_DEACTIVATE": "Seleccione un recurso abajo para desactivar.",
-
-    "DEACTIVATE_NOTE": "Al desactivar un recurso, estará no disponible para operaciones futuras hasta que sea reactivado.",
-    "REGISTER_TITLE": "Agregar Recurso",
-    "REGISTER_HINT": "Complete los campos a continuación para agregar un nuevo recurso.",
+    "DEACTIVATE_NOTE": "Al desactivar un recurso, quedará indisponible para futuras operaciones hasta que sea reactivado.",
+    "REGISTER_TITLE": "Añadir Recurso",
+    "REGISTER_HINT": "Complete los campos a continuación para añadir un nuevo recurso físico.",
     "DEACTIVATE_TITLE": "Desactivar Recurso",
     "CONFIRM_DEACTIVATE": "¿Está seguro de que desea desactivar este recurso?",
     "DESCRIPTION": "Descripción",
-    "SETUP_MINUTES": "Tiempo de preparación (minutos)",
+    "SETUP_MINUTES": "Tiempo de preparación (min)",
 
-    "OPERATIONAL_CAPACITY": "Capacidad operativa",
-    "CAPACITY_KIND": "Tipo de capacidad",
-    "GENERIC_VALUE": "Valor genérico",
+    "OPERATIONAL_CAPACITY": "Capacidad Operativa",
+    "CAPACITY_KIND": "Tipo de Capacidad",
+    "GENERIC_VALUE": "Valor Genérico",
     "CONTAINERS_PER_HOUR": "Contenedores por hora",
     "CONTAINERS_PER_TRIP": "Contenedores por viaje",
     "AVERAGE_SPEED": "Velocidad media (km/h)",
 
     "ASSIGNED_DOCK": "Muelle asignado (por nombre)",
-    "ASSIGNED_STORAGE_AREA": "Área de almacenamiento asignada (id de negocio)",
-    "STORAGE_AREA": "Área de almacenamiento",
+    "ASSIGNED_STORAGE_AREA": "Área de almacenamiento asignada (ID de negocio)",
+    "STORAGE_AREA": "Área de Almacenamiento",
 
     "QUALIFICATIONS": "Calificaciones",
 
-    "OPERATIONAL_WINDOW": "Ventana operativa",
+    "OPERATIONAL_WINDOW": "Ventana Operativa",
     "OPERATIONAL_WINDOW_HINT": "Introduzca intervalos diarios en formato HH:mm-HH:mm separados por ';' (ej.: 07:00-12:00;13:00-17:00)",
 
     "OP_CAP_KIND_HINT": "Tipo de capacidad utilizada por este recurso.",
@@ -155,13 +148,13 @@
   },
 
   "DOCKS": {
-    "DOCK_ID": "ID de la Muelle",
-    "DOCK_NAME": "Nombre de la Muelle",
+    "DOCK_ID": "ID del Muelle",
+    "DOCK_NAME": "Nombre del Muelle",
     "LOCATION": "Ubicación",
     "LENGTH": "Longitud (m)",
     "DEPTH": "Profundidad (m)",
     "MAX_DRAFT": "Calado máximo (m)",
-    "VESSEL_TYPES": "Tipos de embarcación",
+    "VESSEL_TYPES": "Tipos de Embarcación",
     "EDIT_DOCK": "Editar Muelle",
     "PLACEHOLDER_ID": "Buscar por ID...",
     "PLACEHOLDER_NAME": "Buscar por Nombre...",
@@ -169,15 +162,15 @@
     "ALL_TYPES": "Todos los Tipos de Embarcación",
     "LIST_TITLE": "Muelles",
 
-    "REGISTER_TITLE": "Agregar Muelle",
-    "REGISTER_HINT": "Complete los campos a continuación para agregar un nuevo muelle.",
+    "REGISTER_TITLE": "Añadir Muelle",
+    "REGISTER_HINT": "Complete los campos a continuación para añadir un nuevo muelle.",
     "CREATED": "Muelle creado",
     "UPDATED": "Muelle actualizado",
     "FAILED_CREATE": "Error al crear el muelle",
     "FAILED_LOAD_VESSEL_TYPES": "Error al cargar los tipos de embarcación",
     "NO_VESSEL_TYPES": "No hay tipos de embarcación disponibles",
-    "FILL_REQUIRED": "Por favor, complete todos los campos requeridos.",
-    "DOCK_ID_FORMAT": "El ID del muelle debe comenzar con 'D-' seguido de 5 dígitos (p. ej.: D12345).",
+    "FILL_REQUIRED": "Por favor, complete todos los campos obligatorios.",
+    "DOCK_ID_FORMAT": "El ID del muelle debe comenzar con 'D-' seguido de 5 números (ej.: D12345).",
 
     "UPDATE_TITLE": "Actualizar Muelle",
     "UPDATE_HINT": "Actualice los campos a continuación para modificar el muelle."
@@ -188,8 +181,8 @@
     "PLACEHOLDER_STORAGE_ID": "Buscar por ID...",
     "PLACEHOLDER_TYPE": "Buscar por Tipo...",
     "PLACEHOLDER_LOCATION": "Buscar por Ubicación...",
-    "REGISTER_TITLE": "Agregar Área",
-    "REGISTER_HINT": "Complete los campos a continuación para agregar un nuevo área.",
+    "REGISTER_TITLE": "Añadir Área",
+    "REGISTER_HINT": "Complete los campos a continuación para añadir una nueva área.",
     "SELECT_TYPE": "Seleccione un tipo de área",
     "ROWS": "Filas",
     "BAYS": "Bahías",
@@ -204,53 +197,77 @@
     "DOCKS": "Muelles",
     "EDIT": "Editar Área",
     "CREATED": "Área creada",
-    "ALL_TYPES": "Todos los Tipos de Área",
+    "ALL_TYPES": "Todos los Tipos de Áreas",
     "ALL_LOCATIONS": "Todas las Ubicaciones",
-
     "UPDATE_TITLE": "Actualizar Área",
     "UPDATE_HINT": "Actualice los campos a continuación para modificar el área de almacenamiento.",
 
-    "MENU_DISTANCE": "Distancias a los muelles",
-    "NO_DISTANCES": "Sin distancias configuradas",
+    "MENU_DISTANCE": "Distancias a los Muelles",
+    "NO_DISTANCES": "No hay distancias configuradas",
     "DOCK": "Muelle",
     "DISTANCE": "Distancia",
-    "ADD_DISTANCE": "Agregar distancia de muelle",
+    "ADD_DISTANCE": "Añadir distancia del muelle",
     "DOCK_NAME": "Nombre del muelle",
 
     "MENU_CONTAINER": "Contenedores",
-    "NO_CONTAINERS": "Sin contenedores asignados",
+    "NO_CONTAINERS": "No hay contenedores asignados",
     "CONTAINER": "Contenedor",
-    "ADD_CONTAINER": "Agregar contenedor",
-    "CONTAINER_ID": "ID del contenedor",
-    "PLEASE_SELECT": "Elija un ID de área para actualizar",
+    "ADD_CONTAINER": "Añadir contenedor",
+    "CONTAINER_ID": "ID del Contenedor",
+    "PLEASE_SELECT": "Seleccione un ID de área para actualizar",
     "UPDATED": "Área de almacenamiento actualizada",
     "CONFIRM_REMOVE_DISTANCE": "¿Eliminar distancia del muelle?",
-    "CONFIRM_REMOVE_CONTAINER": "¿Eliminar contenedor del área?",
-    "DOCK_NOT_FOUND": "Muelle no encontrado. Introduzca un nombre de muelle existente.",
-    "STORAGE_ID_EXISTS": "El área de almacenamiento '{storageId}' ya existe.",
-    "DISTANCE_SET_OK": "Distancia establecida con éxito",
-    "DISTANCE_UPDATED_OK": "Distancia actualizada con éxito",
-    "CONTAINER_ADDED_OK": "Contenedor agregado con éxito",
-    "CONTAINER_UPDATED_OK": "Contenedor actualizado con éxito",
-    "CONTAINER_REMOVED_OK": "Contenedor eliminado con éxito",
-    "DISTANCE_REMOVED_OK": "Distancia eliminada con éxito"
+    "CONFIRM_REMOVE_CONTAINER": "¿Eliminar contenedor del área?"
   },
 
   "VESSEL_VISIT_NOTIFICATIONS": {
-    "BY_REPRESENTATIVE": "Por representante",
-    "VESSEL_IMO": "IMO del buque",
+    "BY_REPRESENTATIVE": "Por Representante",
+    "VESSEL_IMO": "IMO de la Embarcación",
     "ARRIVAL": "Llegada",
     "DEPARTURE": "Salida",
+    "LOADING": "Carga",
+    "UNLOADING": "Descarga",
+    "CONTAINERS": "Contenedores",
+    "NO_CONTAINERS": "Ningún contenedor añadido",
     "STATUS": "Estado",
     "ASSIGNED_DOCK": "Muelle asignado",
     "FROM": "Desde",
     "TO": "Hasta",
     "REPRESENTATIVE_ID_PLACEHOLDER": "ID del Representante",
-    "ENTER_REP_ID_HELP": "Introduzca un id de representante (ej.: REP-123) y haga clic en Ver",
-    "LOADED": "Notificaciones de visitas de buques cargadas",
+    "ENTER_REP_ID_HELP": "Introduzca un ID de representante (ej.: REP-123) y haga clic en Ver",
+    "LOADED": "Notificaciones de visita cargadas",
     "NOT_FOUND": "Representante no encontrado. Verifique el ID proporcionado.",
     "SERVER_ERROR_REP": "El servidor encontró un error al buscar el representante. Verifique el ID y vuelva a intentarlo. Si el problema persiste, contacte con soporte.",
-    "INVALID_REQUEST": "Solicitud inválida. Verifique los parámetros e inténtelo de nuevo."
+    "INVALID_REQUEST": "Solicitud inválida. Verifique los parámetros e inténtelo de nuevo.",
+
+    "REGISTER_TITLE": "Enviar Visita de Embarcación",
+    "REGISTER_HINT": "Complete los campos a continuación para enviar una nueva notificación de visita.",
+    "SHIPPING_AGENT_REPRESENTATIVE": "Representante de la Agencia Marítima",
+
+    "VISIT_TYPE": "Tipo de Visita",
+    "VISIT_TYPE_HINT": "Seleccione si la visita implica carga, descarga, ambas o ninguna (mantenimiento).",
+    "ADD_CONTAINER": "Añadir Contenedor",
+    "MANIFEST_SELECT_FIRST": "Seleccione Carga o Descarga antes de añadir contenedores.",
+
+    "REASON": "Motivo",
+    "DECISIONS": "Decisiones",
+
+    "CREATED": "Notificación de visita creada",
+    "FAILED_CREATE": "Error al enviar la notificación",
+    "CREW_REQUIREMENT_ERROR": "Requisitos de tripulación no cumplidos.",
+
+    "CONTAINERS_REQUIRED": "Debe añadir al menos un contenedor para carga o descarga."
+  },
+
+  "VVN_ERRORS": {
+    "FAILED_CREATE": "No se pudo crear la notificación. Verifique los campos e inténtelo de nuevo.",
+    "VESSEL_NOT_FOUND": "La embarcación indicada no existe.",
+    "REP_NOT_FOUND": "El representante indicado no existe.",
+    "CONTAINER_CONFLICT": "Conflicto: el contenedor ya está asignado en otro intervalo.",
+    "CONTAINER_NOT_FOUND": "Contenedor no encontrado.",
+    "INVALID_DATE": "Fechas inválidas. Verifique llegada y salida.",
+    "REQUIRED_FIELDS": "Por favor, rellene los campos obligatorios.",
+    "NOT_FOUND": "Recurso no encontrado."
   },
 
   "NOT_FOUND": {
@@ -258,7 +275,7 @@
   },
 
   "VESSELS": {
-    "LIST_TITLE": "Buques",
+    "LIST_TITLE": "Embarcaciones",
     "PLACEHOLDER_ID": "Buscar por IMO...",
     "PLACEHOLDER_NAME": "Buscar por Nombre...",
     "ALL_TYPES": "Todos los Tipos",
@@ -270,16 +287,43 @@
     "TYPE": "Tipo",
     "OPERATOR": "Operador",
     "DOCK_ID": "ID del Muelle",
-    "REGISTER_TITLE": "Agregar Buque",
-    "REGISTER_HINT": "Complete los campos a continuación para agregar un nuevo buque.",
-    "EDIT_ACTION": "Editar Buque",
-    "UPDATE_TITLE": "Actualizar Buque",
-    "UPDATE_HINT": "Actualice los campos a continuación para modificar el buque.",
-    "CREATED": "Buque agregado",
-    "FAILED_CREATE": "Error al crear buque",
+    "REGISTER_TITLE": "Añadir Embarcación",
+    "REGISTER_HINT": "Complete los campos a continuación para añadir una nueva embarcación.",
+    "EDIT_ACTION": "Editar Embarcación",
+    "UPDATE_TITLE": "Actualizar Embarcación",
+    "UPDATE_HINT": "Actualice los campos a continuación para modificar la embarcación.",
+    "CREATED": "Embarcación creada",
+    "FAILED_CREATE": "Error al crear la embarcación",
     "NO_VESSEL_TYPES": "No hay tipos de embarcación disponibles",
     "FAILED_LOAD_VESSEL_TYPES": "Error al cargar los tipos de embarcación",
-    "EDIT_VESSEL": "Editar "
-  }
+    "EDIT_VESSEL": "Editar"
+  },
 
+  "CONTAINER": {
+    "CONTAINER_ID": "ID del Contenedor",
+    "CARGO_TEU": "Carga (TEU)",
+    "CARGO_TYPE": "Tipo de Carga",
+    "DESCRIPTION": "Descripción",
+    "ROW": "Fila",
+    "BAY": "Bahía",
+    "TIER": "Nivel",
+    "SIZE_TEU": "Tamaño (TEU)",
+    "TYPE_REGULAR": "Regular",
+    "TYPE_HAZARDOUS": "Peligrosa",
+    "TYPE_REFRIGERATED": "Refrigerada",
+    "TYPE_OVERSIZED": "Sobredimensionada"
+  },
+
+  "CREW": {
+    "CREW_MEMBERS": "Miembros de la Tripulación",
+    "NO_CREW_MEMBERS": "Ningún miembro añadido",
+    "ADD_CREW_MEMBER": "Añadir Miembro",
+    "CITIZEN_ID": "Número de Documento de Identidad",
+    "NATIONALITY_CODE": "Código de Nacionalidad",
+    "NATIONALITY_NAME": "Nacionalidad",
+    "NAME": "Nombre",
+    "HAZMAT_REQUIREMENT": "La carga peligrosa requiere oficiales de seguridad.",
+    "MIN_REQUIREMENT": "Se requiere al menos un miembro de tripulación.",
+    "HAZMAT_FLAG": "Oficial de Seguridad"
+  }
 }

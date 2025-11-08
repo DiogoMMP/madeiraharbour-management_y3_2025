@@ -272,7 +272,7 @@ public class DatabaseContext : DbContext
                 .OnDelete(DeleteBehavior.Restrict);
 
 
-            v.HasOne(e => e.ShippingAgentRepresentative)
+             v.HasOne(e => e.ShippingAgentRepresentative)
                 .WithMany()
                 .OnDelete(DeleteBehavior.Restrict);
 
@@ -322,9 +322,15 @@ public class DatabaseContext : DbContext
 
         modelBuilder.Entity<ContainerModel>(b =>
         {
-            // if ContainerId is a natural/string key, keep it; otherwise consider change to numeric PK
-            b.HasKey(e => e.ContainerId);
+            // switch to numeric Id primary key (DB-generated) and keep ContainerId as business identifier
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Id).ValueGeneratedOnAdd();
             b.ToTable("Container");
+
+            // ContainerId is business identifier but not the PK: allow duplicates across different manifests
+            b.Property(e => e.ContainerId).HasMaxLength(50);
+            // optional: non-unique index to speed lookups if needed
+            b.HasIndex(e => e.ContainerId).HasDatabaseName("IX_Container_ContainerId");
         });
 
         modelBuilder.Entity<CrewManifestModel>(b =>
