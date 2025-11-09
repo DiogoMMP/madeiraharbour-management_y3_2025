@@ -2,7 +2,7 @@
 import { of } from 'rxjs';
 import { StorageAreasListComponent} from './storage_areas-list.component';
 import { StorageAreasService } from '../data/storage_areas.service';
-import { TranslationService } from '../../../services/translation.service';
+import { TranslationService } from '../../../services/translation/translation.service';
 import { RouterTestingModule } from '@angular/router/testing';
 
 function dto(id: string, type: string, location: string) {

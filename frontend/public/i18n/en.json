@@ -1,44 +1,44 @@
 ﻿{
   "HEADER": {
-    "LOGIN": "Log in",
-    "LOGOUT": "Log out",
+    "LOGIN": "Login",
+    "LOGOUT": "Logout",
     "HELLO": "Hello"
   },
 
   "MENU": {
     "VESSELS": "Vessels",
-    "VESSELS_LIST": "Vessels List",
+    "VESSELS_LIST": "Vessel List",
     "ADD_VESSEL": "Add Vessel",
     "UPDATE_VESSEL": "Update Vessel",
 
     "DOCKS": "Docks",
-    "DOCKS_LIST": "Docks List",
+    "DOCKS_LIST": "Dock List",
     "ADD_DOCK": "Add Dock",
     "UPDATE_DOCK": "Update Dock",
 
     "STORAGE_AREAS": "Storage Areas",
-    "STORAGE_AREAS_LIST": "Storage Areas List",
-    "ADD_STORAGE_AREA": "Add Storage Area",
+    "STORAGE_AREAS_LIST": "Storage Area List",
+    "ADD_STORAGE_AREA": "Add Area",
 
-    "SHIPPING_AGENTS": "Shipping Agents",
-    "SHIPPING_AGENTS_LIST": "Agents List",
-    "ADD_SHIPPING_AGENT": "Add Agent",
+    "SHIPPING_AGENTS": "Shipping Agencies",
+    "SHIPPING_AGENTS_LIST": "Agency List",
+    "ADD_SHIPPING_AGENT": "Add Agency",
 
     "SHIPPING_AGENT_REPRESENTATIVES": "Shipping Agent Representatives",
-    "SHIPPING_AGENT_REPRESENTATIVES_LIST": "Representatives List",
+    "SHIPPING_AGENT_REPRESENTATIVES_LIST": "Representative List",
     "ADD_SHIPPING_AGENT_REPRESENTATIVE": "Add Representative",
     "UPDATE_SHIPPING_AGENT_REPRESENTATIVE": "Update Representative",
     "DEACTIVATE_SHIPPING_AGENT_REPRESENTATIVE": "Deactivate Representative",
 
     "VESSEL_VISIT_NOTIFICATIONS": "Vessel Visits",
-    "VESSEL_VISIT_NOTIFICATIONS_LIST": "Visits List",
+    "VESSEL_VISIT_NOTIFICATIONS_LIST": "Visit List",
     "REVIEW_VESSEL_VISIT_NOTIFICATION": "Review Visit",
     "SUBMIT_VESSEL_VISIT_NOTIFICATION": "Submit Visit",
     "UPDATE_VESSEL_VISIT_NOTIFICATION": "Update Visit",
     "VESSEL_VISIT_NOTIFICATIONS_BY_REPRESENTATIVE": "Visits by Representative",
 
     "PHYSICAL_RESOURCES": "Physical Resources",
-    "PHYSICAL_RESOURCES_LIST": "Resources List",
+    "PHYSICAL_RESOURCES_LIST": "Resource List",
     "ADD_PHYSICAL_RESOURCE": "Add Resource",
     "UPDATE_PHYSICAL_RESOURCE": "Update Resource",
     "DEACTIVATE_PHYSICAL_RESOURCE": "Deactivate Resource",
@@ -74,26 +74,18 @@
     "SET": "Set",
     "REMOVE": "Remove",
     "REQUIRED_FIELD": "Required field",
-    "MUST_BE_POSITIVE": "Must be a positive number"
+    "MUST_BE_POSITIVE": "Must be a positive number",
+    "REFRESH": "Refresh"
   },
 
   "ERRORS": {
-    "FILL_REQUIRED": "Please fill the required fields.",
-    "FAILED_CREATE": "Failed to create the resource.",
+    "FILL_REQUIRED": "Please fill in all required fields.",
+    "FAILED_CREATE": "Failed to create resource.",
     "FAILED_LOAD": "Failed to load data.",
-    "FAILED_DEACTIVATE": "Failed to deactivate the resource.",
-    "FAILED_ACTIVATE": "Failed to activate the resource.",
-    "MISSING_ID": "Missing id",
-    "MISSING_DATA": "Missing data to display this page.",
-    "INVALID_REQUEST": "Invalid request. Please check the inputs and try again.",
-    "SET_DISTANCE_FAILED": "Failed to set distance",
-    "ADD_CONTAINER_FAILED": "Failed to add container",
-    "REMOVE_CONTAINER_FAILED": "Failed to remove container",
-    "REMOVE_DISTANCE_FAILED": "Failed to remove distance",
-    "UNKNOWN_ERROR": "An unexpected error occurred",
-    "FAILED_LOOKUP": "Failed to lookup data.",
-    "NAVIGATION_FAILED": "Navigation failed.",
-    "NAVIGATION_BLOCKED": "Navigation blocked by route guard."
+    "FAILED_DEACTIVATE": "Failed to deactivate resource.",
+    "FAILED_ACTIVATE": "Failed to activate resource.",
+    "MISSING_ID": "Missing ID",
+    "MISSING_DATA": "Missing data to display this page."
   },
 
   "PHYSICAL_RESOURCES": {
@@ -105,36 +97,35 @@
     "ACTIVE": "Active",
     "EMPTY": "No resources found.",
     "SELECT_TO_DEACTIVATE": "Select a resource below to deactivate.",
-
-    "DEACTIVATE_NOTE": "When deactivating a resource, it will be unavailable for future operations until reactivated.",
+    "DEACTIVATE_NOTE": "When a resource is deactivated, it becomes unavailable for future operations until reactivated.",
     "REGISTER_TITLE": "Add Resource",
-    "REGISTER_HINT": "Fill the fields below to add a new physical resource.",
+    "REGISTER_HINT": "Fill in the fields below to add a new physical resource.",
     "DEACTIVATE_TITLE": "Deactivate Resource",
     "CONFIRM_DEACTIVATE": "Are you sure you want to deactivate this resource?",
     "DESCRIPTION": "Description",
-    "SETUP_MINUTES": "Setup time (minutes)",
+    "SETUP_MINUTES": "Setup time (min)",
 
-    "OPERATIONAL_CAPACITY": "Operational capacity",
-    "CAPACITY_KIND": "Capacity kind",
-    "GENERIC_VALUE": "Generic value",
+    "OPERATIONAL_CAPACITY": "Operational Capacity",
+    "CAPACITY_KIND": "Capacity Type",
+    "GENERIC_VALUE": "Generic Value",
     "CONTAINERS_PER_HOUR": "Containers per hour",
     "CONTAINERS_PER_TRIP": "Containers per trip",
     "AVERAGE_SPEED": "Average speed (km/h)",
 
     "ASSIGNED_DOCK": "Assigned dock (by name)",
-    "ASSIGNED_STORAGE_AREA": "Assigned storage area (business id)",
-    "STORAGE_AREA": "Storage area",
+    "ASSIGNED_STORAGE_AREA": "Assigned storage area (business ID)",
+    "STORAGE_AREA": "Storage Area",
 
     "QUALIFICATIONS": "Qualifications",
 
-    "OPERATIONAL_WINDOW": "Operational window",
-    "OPERATIONAL_WINDOW_HINT": "Enter daily intervals in HH:mm-HH:mm format separated by ';' (e.g.: 07:00-12:00;13:00-17:00)",
+    "OPERATIONAL_WINDOW": "Operational Window",
+    "OPERATIONAL_WINDOW_HINT": "Enter daily intervals in the format HH:mm-HH:mm separated by ';' (e.g., 07:00-12:00;13:00-17:00)",
 
-    "OP_CAP_KIND_HINT": "Type of capacity used for this resource.",
-    "OP_CAP_GENERIC_HINT": "Generic unitless capacity value.",
-    "OP_CAP_CPH_HINT": "Number of containers the resource can handle per hour.",
-    "OP_CAP_CPT_HINT": "Number of containers the resource can carry per trip.",
-    "OP_CAP_SPEED_HINT": "Average speed in kilometres per hour.",
+    "OP_CAP_KIND_HINT": "Type of capacity used by this resource.",
+    "OP_CAP_GENERIC_HINT": "Generic capacity value, without unit.",
+    "OP_CAP_CPH_HINT": "Number of containers the resource can process per hour.",
+    "OP_CAP_CPT_HINT": "Number of containers the resource carries per trip.",
+    "OP_CAP_SPEED_HINT": "Average speed in kilometers per hour.",
 
     "UPDATE_PHYSICAL_RESOURCE": "Update Resource",
 
@@ -162,8 +153,8 @@
     "LOCATION": "Location",
     "LENGTH": "Length (m)",
     "DEPTH": "Depth (m)",
-    "MAX_DRAFT": "Max draft (m)",
-    "VESSEL_TYPES": "Vessel types",
+    "MAX_DRAFT": "Maximum Draft (m)",
+    "VESSEL_TYPES": "Vessel Types",
     "EDIT_DOCK": "Edit Dock",
     "PLACEHOLDER_ID": "Search by ID...",
     "PLACEHOLDER_NAME": "Search by Name...",
@@ -172,14 +163,14 @@
     "LIST_TITLE": "Docks",
 
     "REGISTER_TITLE": "Add Dock",
-    "REGISTER_HINT": "Fill the fields below to add a new dock.",
+    "REGISTER_HINT": "Fill in the fields below to add a new dock.",
     "CREATED": "Dock created",
     "UPDATED": "Dock updated",
     "FAILED_CREATE": "Failed to create dock",
     "FAILED_LOAD_VESSEL_TYPES": "Failed to load vessel types",
     "NO_VESSEL_TYPES": "No vessel types available",
     "FILL_REQUIRED": "Please fill all required fields.",
-    "DOCK_ID_FORMAT": "Dock ID must start with 'D-' followed by 5 digits (e.g.: D12345).",
+    "DOCK_ID_FORMAT": "Dock ID must start with 'D-' followed by 5 numbers (e.g., D12345).",
 
     "UPDATE_TITLE": "Update Dock",
     "UPDATE_HINT": "Update the fields below to modify the dock."
@@ -190,14 +181,14 @@
     "PLACEHOLDER_STORAGE_ID": "Search by ID...",
     "PLACEHOLDER_TYPE": "Search by Type...",
     "PLACEHOLDER_LOCATION": "Search by Location...",
-    "REGISTER_TITLE": "Add Storage Area",
-    "REGISTER_HINT": "Fill the fields below to add a new storage area.",
-    "SELECT_TYPE": "Select a storage type",
+    "REGISTER_TITLE": "Add Area",
+    "REGISTER_HINT": "Fill in the fields below to add a new area.",
+    "SELECT_TYPE": "Select an area type",
     "ROWS": "Rows",
     "BAYS": "Bays",
     "TIERS": "Tiers",
-    "CAPACITY_HELP": "Automatically calculated from Rows × Bays × Tiers",
-    "STORAGE_ID": "Storage Area ID",
+    "CAPACITY_HELP": "Automatically calculated: Rows × Bays × Tiers",
+    "STORAGE_ID": "Area ID",
     "TYPE": "Type",
     "OCCUPANCY": "Occupancy",
     "CAPACITY": "Capacity",
@@ -205,51 +196,78 @@
     "ROWS_BAYS_TIERS": "Rows / Bays / Tiers",
     "DOCKS": "Docks",
     "EDIT": "Edit Area",
-    "CREATED": "Storage area created",
-    "ALL_TYPES": "All Storage Area Types",
+    "CREATED": "Area created",
+    "ALL_TYPES": "All Area Types",
     "ALL_LOCATIONS": "All Locations",
-
-    "UPDATE_TITLE": "Update Storage Area",
+    "UPDATE_TITLE": "Update Area",
     "UPDATE_HINT": "Update the fields below to modify the storage area.",
-    "MENU_DISTANCE": "Distances to docks",
+
+    "MENU_DISTANCE": "Distances to Docks",
     "NO_DISTANCES": "No distances configured",
     "DOCK": "Dock",
     "DISTANCE": "Distance",
     "ADD_DISTANCE": "Add dock distance",
     "DOCK_NAME": "Dock name",
+
     "MENU_CONTAINER": "Containers",
     "NO_CONTAINERS": "No containers assigned",
     "CONTAINER": "Container",
     "ADD_CONTAINER": "Add container",
-    "CONTAINER_ID": "Container id",
-    "PLEASE_SELECT": "Please choose a storage id to update",
+    "CONTAINER_ID": "Container ID",
+    "PLEASE_SELECT": "Please select an area ID to update",
     "UPDATED": "Storage area updated",
-    "CONFIRM_REMOVE_DISTANCE": "Remove distance to dock?",
-    "CONFIRM_REMOVE_CONTAINER": "Remove container from storage area?",
-    "DOCK_NOT_FOUND": "Dock not found. Please enter an existing dock name.",
-    "STORAGE_ID_EXISTS": "Storage area '{storageId}' already exists.",
-    "DISTANCE_SET_OK": "Distance set successfully",
-    "DISTANCE_UPDATED_OK": "Distance updated successfully",
-    "CONTAINER_ADDED_OK": "Container added successfully",
-    "CONTAINER_UPDATED_OK": "Container updated successfully",
-    "CONTAINER_REMOVED_OK": "Container removed successfully",
-    "DISTANCE_REMOVED_OK": "Distance removed successfully"
+    "CONFIRM_REMOVE_DISTANCE": "Remove dock distance?",
+    "CONFIRM_REMOVE_CONTAINER": "Remove container from area?"
   },
 
   "VESSEL_VISIT_NOTIFICATIONS": {
-    "BY_REPRESENTATIVE": "By representative",
+    "BY_REPRESENTATIVE": "By Representative",
     "VESSEL_IMO": "Vessel IMO",
     "ARRIVAL": "Arrival",
     "DEPARTURE": "Departure",
+    "LOADING": "Loading",
+    "UNLOADING": "Unloading",
+    "CONTAINERS": "Containers",
+    "NO_CONTAINERS": "No containers added",
     "STATUS": "Status",
-    "ASSIGNED_DOCK": "Assigned dock",
+    "ASSIGNED_DOCK": "Assigned Dock",
     "FROM": "From",
     "TO": "To",
     "REPRESENTATIVE_ID_PLACEHOLDER": "Representative ID",
-    "ENTER_REP_ID_HELP": "Enter a representative id (e.g. REP-123) and click View",
+    "ENTER_REP_ID_HELP": "Enter a representative ID (e.g., REP-123) and click View",
     "LOADED": "Vessel visit notifications loaded",
     "NOT_FOUND": "Representative not found. Please check the provided ID.",
-    "SERVER_ERROR_REP": "The server encountered an error while looking up the representative. Please check the ID and try again, or contact support if the problem persists."
+    "SERVER_ERROR_REP": "The server encountered an error while searching for the representative. Please check the ID and try again. If the issue persists, contact support.",
+    "INVALID_REQUEST": "Invalid request. Check parameters and try again.",
+
+    "REGISTER_TITLE": "Submit Vessel Visit",
+    "REGISTER_HINT": "Fill in the fields below to submit a new visit notification.",
+    "SHIPPING_AGENT_REPRESENTATIVE": "Shipping Agent Representative",
+
+    "VISIT_TYPE": "Visit Type",
+    "VISIT_TYPE_HINT": "Select whether the visit involves loading, unloading, both, or none (maintenance).",
+    "ADD_CONTAINER": "Add Container",
+    "MANIFEST_SELECT_FIRST": "Select Loading or Unloading before adding containers.",
+
+    "REASON": "Reason",
+    "DECISIONS": "Decisions",
+
+    "CREATED": "Visit notification created",
+    "FAILED_CREATE": "Failed to submit visit notification",
+    "CREW_REQUIREMENT_ERROR": "Crew requirements not satisfied.",
+
+    "CONTAINERS_REQUIRED": "You must add at least one container for loading or unloading."
+  },
+
+  "VVN_ERRORS": {
+    "FAILED_CREATE": "Could not create the notification. Check the fields and try again.",
+    "VESSEL_NOT_FOUND": "The specified vessel does not exist.",
+    "REP_NOT_FOUND": "The specified representative does not exist.",
+    "CONTAINER_CONFLICT": "Conflict: container already assigned in another interval.",
+    "CONTAINER_NOT_FOUND": "Container not found.",
+    "INVALID_DATE": "Invalid dates. Check arrival and departure.",
+    "REQUIRED_FIELDS": "Please fill all required fields.",
+    "NOT_FOUND": "Resource not found."
   },
 
   "NOT_FOUND": {
@@ -270,7 +288,7 @@
     "OPERATOR": "Operator",
     "DOCK_ID": "Dock ID",
     "REGISTER_TITLE": "Add Vessel",
-    "REGISTER_HINT": "Fill the fields below to add a new vessel.",
+    "REGISTER_HINT": "Fill in the fields below to add a new vessel.",
     "EDIT_ACTION": "Edit Vessel",
     "UPDATE_TITLE": "Update Vessel",
     "UPDATE_HINT": "Update the fields below to modify the vessel.",
@@ -279,6 +297,33 @@
     "NO_VESSEL_TYPES": "No vessel types available",
     "FAILED_LOAD_VESSEL_TYPES": "Failed to load vessel types",
     "EDIT_VESSEL": "Edit"
-  }
+  },
 
+  "CONTAINER": {
+    "CONTAINER_ID": "Container ID",
+    "CARGO_TEU": "Cargo (TEU)",
+    "CARGO_TYPE": "Cargo Type",
+    "DESCRIPTION": "Description",
+    "ROW": "Row",
+    "BAY": "Bay",
+    "TIER": "Tier",
+    "SIZE_TEU": "Size (TEU)",
+    "TYPE_REGULAR": "Regular",
+    "TYPE_HAZARDOUS": "Hazardous",
+    "TYPE_REFRIGERATED": "Refrigerated",
+    "TYPE_OVERSIZED": "Oversized"
+  },
+
+  "CREW": {
+    "CREW_MEMBERS": "Crew Members",
+    "NO_CREW_MEMBERS": "No members added",
+    "ADD_CREW_MEMBER": "Add Member",
+    "CITIZEN_ID": "Citizen ID Number",
+    "NATIONALITY_CODE": "Nationality Code",
+    "NATIONALITY_NAME": "Nationality",
+    "NAME": "Name",
+    "HAZMAT_REQUIREMENT": "Hazardous cargo requires safety officers.",
+    "MIN_REQUIREMENT": "At least one crew member required.",
+    "HAZMAT_FLAG": "Safety Officer"
+  }
 }

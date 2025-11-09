@@ -9,7 +9,12 @@ using Domain.Model.Container.Entities;
 public class ContainerModel
 {
     /// <summary>
-    /// Container ID.
+    /// Database-generated numeric Id (primary key)
+    /// </summary>
+    public long Id { get; set; }
+
+    /// <summary>
+    /// Container ID (business identifier)
     /// </summary>
     public string ContainerId { get; set; } = string.Empty;
     /// <summary>

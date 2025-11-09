@@ -7,6 +7,9 @@ import { RoleGuard } from './guards/role.guard';
  * Defines the main layout and lazy-loaded feature modules.
  */
 export const routes: Routes = [
+  // Make the login route available at top-level so it is reachable even when RoleGuard
+  // protects the children of AppLayout. The header's login link uses `/login`.
+  { path: 'login', loadChildren: () => import('./features/auth/auth.component').then(m => m.routes) },
   {
     path: '',
     component: AppLayoutComponent,
@@ -14,7 +17,6 @@ export const routes: Routes = [
     children: [
       { path: '', redirectTo: 'home', pathMatch: 'full' },
       { path: 'home', loadChildren: () => import('./features/home/home.component').then(m => m.routes) },
-      { path: 'login', loadChildren: () => import('./features/auth/auth.component').then(m => m.routes) },
 
       // Additional feature routes can be added here
       { path: 'docks', loadChildren: () => import('./features/docks/docks.routes').then(m => m.routes) },

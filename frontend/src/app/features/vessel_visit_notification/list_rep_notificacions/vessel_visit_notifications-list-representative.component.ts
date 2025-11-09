@@ -6,8 +6,8 @@ import { Subject, Subscription, combineLatest } from 'rxjs';
 import { debounceTime, distinctUntilChanged, startWith, map, tap } from 'rxjs/operators';
 import { VesselVisitNotificationsService } from '../data/vessel_visit_notifications.service';
 import { VesselVisitNotificationDTO } from '../data/vessel_visit_notifications.model';
-import { TranslationService } from '../../../services/translation.service';
-import { NotificationService } from '../../../services/notification.service';
+import { TranslationService } from '../../../services/translation/translation.service';
+import { NotificationService } from '../../../services/notification/notification.service';
 
 @Component({
   selector: 'app-vvn-list-representative',
@@ -126,8 +126,10 @@ export class VesselVisitNotificationsListRepresentativeComponent implements OnIn
     this.svc.getByRepresentative(this.representativeId).subscribe({
       next: data => {
         this.notifications = data || [];
-        this.uniqueVessels = Array.from(new Set(this.notifications.map(n => n.vesselIMO).filter(v => !!v))).sort();
-        this.uniqueStatuses = Array.from(new Set(this.notifications.map(n => n.vvnStatus).filter(s => !!s))).sort();
+        // filter non-empty strings with a type guard so TypeScript knows these are string[]
+        const asString = (v: string | null | undefined): v is string => typeof v === 'string' && v.length > 0;
+        this.uniqueVessels = Array.from(new Set(this.notifications.map(n => n.vesselIMO).filter(asString))).sort();
+        this.uniqueStatuses = Array.from(new Set(this.notifications.map(n => n.vvnStatus).filter(asString))).sort();
 
         // trigger filters pipeline with current values
         this.vesselInput$.next(this.vesselFilter);
@@ -190,14 +192,15 @@ export class VesselVisitNotificationsListRepresentativeComponent implements OnIn
   openView(item: VesselVisitNotificationDTO) { this.selectedItem = item; }
   closeView() { this.selectedItem = null; }
 
-  formatDate(value?: string): string {
-    if (!value) return '-';
+  formatDate(value?: unknown | null): string {
+    if (value === null || value === undefined || value === '') return '-';
     try {
-      const d = new Date(value);
-      if (isNaN(d.getTime())) return value;
+      const s = String(value);
+      const d = new Date(s);
+      if (isNaN(d.getTime())) return s;
       return d.toLocaleString();
     } catch {
-      return value;
+      return String(value);
     }
   }
 }

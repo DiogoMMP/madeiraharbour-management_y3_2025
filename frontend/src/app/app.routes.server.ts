@@ -7,6 +7,8 @@ import { RenderMode, ServerRoute } from '@angular/ssr';
 export const serverRoutes: ServerRoute[] = [
   {
     path: '**',
-    renderMode: RenderMode.Prerender
+    // Use server-side rendering for dynamic routes (routes with parameters). Prerendering all paths causes errors
+    // when the router contains parameterized routes (it expects getPrerenderParams to be defined).
+    renderMode: RenderMode.Server
   }
 ];

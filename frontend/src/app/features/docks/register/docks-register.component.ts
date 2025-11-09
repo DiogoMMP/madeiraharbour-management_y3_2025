@@ -1,12 +1,12 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators, FormGroup, AbstractControl } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { DocksService } from '../data/docks.service';
-import { TranslationService } from '../../../services/translation.service';
+import { TranslationService } from '../../../services/translation/translation.service';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { NotificationService } from '../../../services/notification.service';
+import { NotificationService } from '../../../services/notification/notification.service';
 import { ValidationErrors } from '@angular/forms';
 
 /**
@@ -64,6 +64,7 @@ export class DocksRegisterComponent implements OnInit {
    * @param t - TranslationService
    * @param http - HttpClient
    * @param notification - NotificationService
+   * @param cdr - ChangeDetectorRef (used to trigger change detection after async updates)
    */
   constructor(
     private fb: FormBuilder,
@@ -71,7 +72,8 @@ export class DocksRegisterComponent implements OnInit {
     private router: Router,
     public t: TranslationService,
     private http: HttpClient,
-    private notification: NotificationService
+    private notification: NotificationService,
+    private cdr: ChangeDetectorRef
   ) {}
 
   /**
@@ -126,11 +128,13 @@ export class DocksRegisterComponent implements OnInit {
         this.vesselTypesError = this.t.translate('DOCKS.NO_VESSEL_TYPES');
         this.notification.info(this.vesselTypesError);
       }
+      try { this.cdr.detectChanges(); } catch {}
     } catch (err: any) {
       console.warn('Failed to load vessel types', err);
       this.vesselTypesOptions = [];
       this.vesselTypesError = (err && err.message) ? String(err.message) : this.t.translate('DOCKS.FAILED_LOAD_VESSEL_TYPES');
       this.notification.error(this.vesselTypesError);
+      try { this.cdr.detectChanges(); } catch {}
     } finally {
       this.vesselTypesLoading = false;
     }
