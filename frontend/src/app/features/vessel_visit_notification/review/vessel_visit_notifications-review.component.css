@@ -1,0 +1,81 @@
+.table { width: 100%; border-collapse: collapse; }
+.table th, .table td { padding: 0.5rem; border-bottom: 1px solid #eee; text-align: left; }
+.action-group { display: flex; gap: 0.5rem; }
+.action-btn-view { background: #607D8B; color: #fff; border: none; padding: 0.35rem 0.6rem; border-radius: 16px; cursor: pointer; }
+.action-btn-approve { background: #2E7D32; color: #fff; border: none; padding: 0.35rem 0.6rem; border-radius: 16px; cursor: pointer; }
+.action-btn-reject { background: #C62828; color: #fff; border: none; padding: 0.35rem 0.6rem; border-radius: 16px; cursor: pointer; }
+.error { color: #b00020; margin: 0.5rem 0; }
+
+.modal-overlay { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.45); }
+.modal-window { background: white; color: #222; border-radius: 8px; width: min(900px, 95%); max-height: 85vh; overflow: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.3); padding: 0; }
+.modal-header { display: flex; justify-content: space-between; align-items: center; padding: 1rem; border-bottom: 1px solid #eee; }
+.modal-body { padding: 1rem; }
+.modal-footer { padding: 0.75rem; display: flex; justify-content: flex-end; border-top: 1px solid #eee; gap: 0.5rem; }
+.close-btn { background: transparent; border: none; font-size: 1rem; cursor: pointer; padding: 0.25rem 0.5rem; }
+.secondary { background: #607D8B; color: white; border: none; padding: 0.5rem 0.75rem; border-radius: 20px; }
+.primary { background: #1976D2; color: white; border: none; padding: 0.5rem 0.75rem; border-radius: 20px; }
+.danger { background: #D32F2F; color: white; border: none; padding: 0.5rem 0.75rem; border-radius: 20px; }
+.detail-table { width: 100%; border-collapse: collapse; }
+.detail-table th, .detail-table td { padding: 0.5rem; border-bottom: 1px solid #eee; width: 50%; }
+.form-group { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.75rem; }
+select, textarea { width: 100%; padding: 0.5rem; border: 1px solid #ccc; border-radius: 6px; }
+
+/* Popup (alias styles to match modal look & feel) */
+.popup-overlay { position: fixed; inset: 0; z-index: 2147483647; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.45); }
+.popup-overlay-top { align-items: flex-start; padding-top: 4vh; }
+.popup-dialog { background: #ffffff; color: #222; border-radius: 8px; width: min(900px, 95%); max-height: 85vh; overflow: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.3); padding: 0; display: flex; flex-direction: column; }
+.popup-header { display: flex; justify-content: space-between; align-items: center; padding: 1rem; border-bottom: 1px solid #eee; }
+.popup-title { margin: 0; font-size: 1.1rem; font-weight: 600; }
+.popup-body { padding: 1rem; }
+.popup-footer { padding: 0.75rem; display: flex; justify-content: flex-end; border-top: 1px solid #eee; gap: 0.5rem; }
+.popup-vertical { display: flex; flex-direction: column; gap: 0.8rem; }
+
+/* Base style for popup action buttons */
+.popup-action-btn { background: #607D8B; color: #fff; border: none; padding: 0.45rem 0.75rem; border-radius: 20px; cursor: pointer; font-size: 0.9rem; transition: background-color .12s ease, transform .06s ease; }
+.popup-action-btn:hover { background: #455A64; }
+.popup-action-btn:active { transform: translateY(1px); }
+.popup-action-btn.primary { background: #1976D2; }
+.popup-action-btn.primary:hover { background: #165fa8; }
+.popup-action-btn.danger { background: #D32F2F; }
+.popup-action-btn.danger:hover { background: #b71c1c; }
+.popup-action-btn.secondary-btn { background: #607D8B; }
+
+/* Ensure modal overlay also sits on top */
+.modal-overlay { z-index: 2147483647; }
+
+/* Button icons (applied via pseudo-elements) */
+.popup-action-btn::before,
+.action-btn-view::before,
+.action-btn-approve::before,
+.action-btn-reject::before {
+  content: '';
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 16px 16px;
+}
+
+/* Confirm (primary) = check icon */
+.popup-action-btn.primary::before,
+.action-btn-approve::before {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M20 6L9 17l-5-5'/></svg>");
+}
+
+/* Danger (reject) = cross icon */
+.popup-action-btn.danger::before,
+.action-btn-reject::before {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M18 6L6 18M6 6l12 12'/></svg>");
+}
+
+/* Secondary (cancel) = arrow-left icon */
+.popup-action-btn.secondary-btn::before {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M19 12H5'/><path d='M12 19l-7-7 7-7'/></svg>");
+}
+
+/* View button = eye icon */
+.action-btn-view::before {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z'/><circle cx='12' cy='12' r='3'/></svg>");
+}

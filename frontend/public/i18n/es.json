@@ -75,7 +75,11 @@
     "REMOVE": "Eliminar",
     "REQUIRED_FIELD": "Campo obligatorio",
     "MUST_BE_POSITIVE": "Debe ser un número positivo",
-    "REFRESH": "Actualizar"
+    "REFRESH": "Actualizar",
+    "APPROVE": "Aprobar",
+    "REJECT": "Rechazar",
+    "REASON_OPTIONAL": "Motivo (opcional)",
+    "REASON_PLACEHOLDER": "Ingrese motivo (opcional)"
   },
 
   "ERRORS": {
@@ -173,7 +177,11 @@
     "DOCK_ID_FORMAT": "El ID del muelle debe comenzar con 'D-' seguido de 5 números (ej.: D12345).",
 
     "UPDATE_TITLE": "Actualizar Muelle",
-    "UPDATE_HINT": "Actualice los campos a continuación para modificar el muelle."
+    "UPDATE_HINT": "Actualice los campos a continuación para modificar el muelle.",
+
+    "SELECT": "Seleccionar muelle",
+    "SELECT_REQUIRED": "Seleccione un muelle.",
+    "DOCK": "Muelle"
   },
 
   "STORAGE_AREAS": {
@@ -256,7 +264,21 @@
     "FAILED_CREATE": "Error al enviar la notificación",
     "CREW_REQUIREMENT_ERROR": "Requisitos de tripulación no cumplidos.",
 
-    "CONTAINERS_REQUIRED": "Debe añadir al menos un contenedor para carga o descarga."
+    "CONTAINERS_REQUIRED": "Debe añadir al menos un contenedor para carga o descarga.",
+
+    "REVIEW_TITLE": "Revisar Notificaciones de Visita",
+    "REVIEW_HELP": "Revise las notificaciones enviadas pendientes de decisión.",
+    "APPROVE_TITLE": "Aprobar Notificación",
+    "REJECT_TITLE": "Rechazar Notificación",
+    "PORT_AUTHORITY_OFFICER_ID": "ID del Oficial de la Autoridad Portuaria",
+    "PORT_AUTHORITY_OFFICER_ID_REQUIRED": "Ingrese el ID del Oficial de la Autoridad Portuaria.",
+    "CREW_MANIFEST": "Manifiesto de Tripulación",
+    "TOTAL_CREW": "Tripulación Total",
+    "CARGO_MANIFEST": "Manifiesto de Carga",
+    "APPROVED": "Notificación aprobada.",
+    "REJECTED": "Notificación rechazada.",
+
+    "NONE_SUBMITTED": "No hay notificaciones enviadas pendientes de revisión."
   },
 
   "VVN_ERRORS": {

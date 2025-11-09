@@ -28,8 +28,7 @@ public class ContainerMapper
 
         var containerId = ContainerId.Parse(containerModel.ContainerId);
         var cargo = Cargo.Create(containerModel.CargoTeu);
-        if (!Enum.TryParse<CargoType>(containerModel.CargoType, true, out var cargoType))
-            cargoType = default;
+        var cargoType = ParseCargoType(containerModel.CargoType);
 
         var description = new Description(containerModel.Description);
         var row = new Rows(containerModel.Row);
@@ -50,8 +49,7 @@ public class ContainerMapper
 
         var containerId = ContainerId.Parse(containerDto.ContainerId);
         var cargo = Cargo.Create(containerDto.CargoTeu);
-        if (!Enum.TryParse<CargoType>(containerDto.CargoType, true, out var cargoType))
-            cargoType = default;
+        var cargoType = ParseCargoType(containerDto.CargoType);
 
         var description = new Description(containerDto.Description);
         var row = new Rows(containerDto.Row);
@@ -74,8 +72,8 @@ public class ContainerMapper
         container.UpdateDescription(new Description(containerDto.Description));
 
         // Update cargo type
-        if (Enum.TryParse<CargoType>(containerDto.CargoType, true, out var ct))
-            container.UpdateCargoType(ct);
+        var parsedCt = ParseCargoType(containerDto.CargoType);
+        container.UpdateCargoType(parsedCt);
 
         // Update location
         container.UpdateLocation(new Rows(containerDto.Row), new Bays(containerDto.Bay), new Tiers(containerDto.Tier));
@@ -86,6 +84,42 @@ public class ContainerMapper
             throw new ArgumentException(error ?? "Failed to update cargo");
 
         return container;
+    }
+
+    /// <summary>
+    /// Parse a cargo type string to the CargoType enum using tolerant mappings for common synonyms.
+    /// Falls back to CargoType.Regular if parsing fails (to avoid 0/undefined enum values).
+    /// </summary>
+    private static CargoType ParseCargoType(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return CargoType.Regular;
+        // Try direct parse first
+        if (Enum.TryParse<CargoType>(raw, true, out var ct)) return ct;
+
+        // Normalize and map common synonyms
+        var s = raw.Trim().ToLowerInvariant();
+        return s switch
+        {
+            // general synonyms
+            "general" => CargoType.Regular,
+            "regular" => CargoType.Regular,
+            "std" => CargoType.Regular,
+
+            // refrigerated synonyms
+            "reefer" => CargoType.Refrigerated,
+            "refrigerated" => CargoType.Refrigerated,
+            "ref" => CargoType.Refrigerated,
+
+            // dangerous / hazmat
+            "dangerous" => CargoType.Dangerous,
+            "hazmat" => CargoType.Dangerous,
+            "hazardous" => CargoType.Dangerous,
+
+            // oversized
+            "oversized" => CargoType.Oversized,
+            "oversize" => CargoType.Oversized,
+            _ => CargoType.Regular
+        };
     }
 
     /// <summary>

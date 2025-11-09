@@ -75,7 +75,11 @@
     "REMOVE": "Remove",
     "REQUIRED_FIELD": "Required field",
     "MUST_BE_POSITIVE": "Must be a positive number",
-    "REFRESH": "Refresh"
+    "REFRESH": "Refresh",
+    "APPROVE": "Approve",
+    "REJECT": "Reject",
+    "REASON_OPTIONAL": "Reason (optional)",
+    "REASON_PLACEHOLDER": "Enter reason (optional)"
   },
 
   "ERRORS": {
@@ -173,7 +177,11 @@
     "DOCK_ID_FORMAT": "Dock ID must start with 'D-' followed by 5 numbers (e.g., D12345).",
 
     "UPDATE_TITLE": "Update Dock",
-    "UPDATE_HINT": "Update the fields below to modify the dock."
+    "UPDATE_HINT": "Update the fields below to modify the dock.",
+
+    "SELECT": "Select dock",
+    "SELECT_REQUIRED": "Please select a dock.",
+    "DOCK": "Dock"
   },
 
   "STORAGE_AREAS": {
@@ -256,7 +264,21 @@
     "FAILED_CREATE": "Failed to submit visit notification",
     "CREW_REQUIREMENT_ERROR": "Crew requirements not satisfied.",
 
-    "CONTAINERS_REQUIRED": "You must add at least one container for loading or unloading."
+    "CONTAINERS_REQUIRED": "You must add at least one container for loading or unloading.",
+
+    "REVIEW_TITLE": "Review Vessel Visit Notifications",
+    "REVIEW_HELP": "Review submitted notifications awaiting decision.",
+    "APPROVE_TITLE": "Approve Notification",
+    "REJECT_TITLE": "Reject Notification",
+    "PORT_AUTHORITY_OFFICER_ID": "Port Authority Officer ID",
+    "PORT_AUTHORITY_OFFICER_ID_REQUIRED": "Please enter the Port Authority Officer ID.",
+    "CREW_MANIFEST": "Crew Manifest",
+    "TOTAL_CREW": "Total Crew",
+    "CARGO_MANIFEST": "Cargo Manifest",
+    "APPROVED": "Notification approved.",
+    "REJECTED": "Notification rejected.",
+
+    "NONE_SUBMITTED": "No submitted notifications pending review."
   },
 
   "VVN_ERRORS": {

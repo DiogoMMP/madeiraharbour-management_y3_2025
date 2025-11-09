@@ -723,4 +723,15 @@ form .secondary-btn:hover { background:#455A64; }
 .grid-form .row .hint { color: rgba(255,255,255,0.7); }
 .popup-field .hint { color: #607D8B; }
 
+/* Ensure any modal overlay is always above fixed headers/toolbars */
+.modal-overlay {
+  z-index: 2147483647 !important; /* max 32-bit int, guarantees front-most */
+  position: fixed; /* enforce viewport-covering overlay globally */
+  inset: 0;
+}
+
+/* Variant overlay that aligns content to top */
+.popup-overlay-top { align-items: flex-start !important; padding-top: 4vh; }
+/* Vertical stacked form inside popup */
+.popup-vertical { display: flex; flex-direction: column; gap: 0.8rem; }
 

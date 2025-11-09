@@ -1,0 +1,286 @@
+import { Component, OnDestroy, OnInit, ChangeDetectorRef, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { VesselVisitNotificationsService } from '../data/vessel_visit_notifications.service';
+import { VesselVisitNotificationDTO, SimpleDateDTO } from '../data/vessel_visit_notifications.model';
+import { DocksService } from '../../docks/data/docks.service';
+import { DockDTO } from '../../docks/data/docks.model';
+import { TranslationService } from '../../../services/translation/translation.service';
+import { NotificationService } from '../../../services/notification/notification.service';
+import { Subscription } from 'rxjs';
+
+@Component({
+  selector: 'app-vvn-review',
+  standalone: true,
+  imports: [CommonModule, FormsModule],
+  templateUrl: './vessel_visit_notifications-review.component.html',
+  styleUrls: ['./vessel_visit_notifications-review.component.css']
+})
+export class VesselVisitNotificationsReviewComponent implements OnInit, OnDestroy {
+  // explicitly type injected services to avoid template unknown errors
+  public t: TranslationService = inject(TranslationService);
+  private notifier: NotificationService = inject(NotificationService);
+
+  private subs = new Subscription();
+
+  loading = false;
+  error: string | null = null;
+
+  // data
+  notifications: VesselVisitNotificationDTO[] = [];
+  filtered: VesselVisitNotificationDTO[] = [];
+
+  // selection + popups
+  selectedItem: VesselVisitNotificationDTO | null = null;
+  approveModalOpen = false;
+  rejectModalOpen = false;
+
+  // approve form
+  docks: DockDTO[] = [];
+  selectedDockId = '';
+  approveReason = '';
+
+  // reject form
+  rejectReason = '';
+
+  // officer
+  officerId = '';
+
+  constructor(
+    private vvnService: VesselVisitNotificationsService,
+    private docksService: DocksService,
+    private cdr: ChangeDetectorRef
+  ) {}
+
+  ngOnInit(): void {
+    void this.t.load(this.t.currentLang());
+    this.loadSubmitted();
+    this.loadDocks();
+  }
+
+  ngOnDestroy(): void {
+    this.subs.unsubscribe();
+  }
+
+  private loadSubmitted(): void {
+    this.loading = true;
+    this.error = null;
+    const s = this.vvnService.getByStatus('Submitted').subscribe({
+      next: list => {
+        // Only those explicitly in Submitted / Awaiting review
+        this.notifications = (list || []).filter(n => (n.vvnStatus || '').toLowerCase() === 'submitted');
+        this.filtered = [...this.notifications];
+        this.loading = false;
+        try { this.cdr.detectChanges(); } catch {}
+      },
+      error: err => {
+        console.error('Failed loading submitted VVNs', err);
+        this.error = this.t.translate('ERRORS.FAILED_LOAD') ?? 'Failed to load submitted notifications';
+        this.loading = false;
+        this.notifier.error(this.error);
+        try { this.cdr.detectChanges(); } catch {}
+      }
+    });
+    this.subs.add(s);
+  }
+
+  private loadDocks(): void {
+    const s = this.docksService.getAll().subscribe({
+      next: list => { this.docks = list || []; try { this.cdr.detectChanges(); } catch {} },
+      error: err => { console.error('Failed loading docks', err); this.docks = []; }
+    });
+    this.subs.add(s);
+  }
+
+  // popup view similar to representative list
+  openView(item: VesselVisitNotificationDTO) { this.selectedItem = item; }
+  closeView() { this.selectedItem = null; }
+
+  // Approve / Reject flow
+  openApprove(item: VesselVisitNotificationDTO) {
+    this.selectedItem = item;
+    this.selectedDockId = '';
+    this.approveReason = '';
+    this.approveModalOpen = true;
+  }
+  cancelApprove() { this.approveModalOpen = false; this.selectedItem = null; }
+
+  openReject(item: VesselVisitNotificationDTO) {
+    this.selectedItem = item;
+    this.rejectReason = '';
+    this.rejectModalOpen = true;
+  }
+  cancelReject() { this.rejectModalOpen = false; this.selectedItem = null; }
+
+  private normalizeOfficerId(id: string): string {
+    return (id || '').replace(/[^A-Za-z0-9]/g, '').trim();
+  }
+
+  confirmApprove() {
+    if (!this.selectedItem) return;
+    if (!this.officerId || !this.officerId.trim()) {
+      this.notifier.error(this.t.translate('VESSEL_VISIT_NOTIFICATIONS.PORT_AUTHORITY_OFFICER_ID_REQUIRED'));
+      return;
+    }
+    if (!this.selectedDockId) {
+      this.notifier.error(this.t.translate('DOCKS.SELECT_REQUIRED') ?? 'Please select a dock.');
+      return;
+    }
+    const vvnId = this.selectedItem.vesselVisitNotificationId || '';
+    const rawReason = (this.approveReason || '');
+    const sanitizedReason = rawReason.replace(/[\\/]/g, '-').replace(/\r?\n/g, ' ').trim();
+    const officer = this.normalizeOfficerId(this.officerId);
+    this.loading = true;
+    const s = this.vvnService.approve(vvnId, this.selectedDockId, officer, sanitizedReason || undefined).subscribe({
+      next: updated => {
+        this.notifier.success(this.t.translate('VESSEL_VISIT_NOTIFICATIONS.APPROVED') ?? 'Notification approved.');
+        // update list: remove from submitted
+        this.notifications = this.notifications.filter(n => n.vesselVisitNotificationId !== vvnId);
+        this.filtered = this.filtered.filter(n => n.vesselVisitNotificationId !== vvnId);
+        this.approveModalOpen = false;
+        this.selectedItem = null;
+        this.loading = false;
+        try { this.cdr.detectChanges(); } catch {}
+      },
+      error: err => {
+        console.error('Approve failed', err);
+        const msg = this.formatHttpError(err, 'Approve failed');
+        this.notifier.error(msg);
+        this.loading = false;
+        try { this.cdr.detectChanges(); } catch {}
+      }
+    });
+    this.subs.add(s);
+  }
+
+  confirmReject() {
+    if (!this.selectedItem) return;
+    if (!this.officerId || !this.officerId.trim()) {
+      this.notifier.error(this.t.translate('VESSEL_VISIT_NOTIFICATIONS.PORT_AUTHORITY_OFFICER_ID_REQUIRED'));
+      return;
+    }
+    const vvnId = this.selectedItem.vesselVisitNotificationId || '';
+    const rawReason = (this.rejectReason || '');
+    const sanitizedReason = rawReason.replace(/[\\/]/g, '-').replace(/\r?\n/g, ' ').trim();
+    const safeReason = sanitizedReason.length > 0 ? sanitizedReason : 'Disapproved!';
+    const officer = this.normalizeOfficerId(this.officerId);
+    this.loading = true;
+    const s = this.vvnService.reject(vvnId, officer, safeReason).subscribe({
+      next: updated => {
+        this.notifier.success(this.t.translate('VESSEL_VISIT_NOTIFICATIONS.REJECTED') ?? 'Notification rejected.');
+        // update list: remove from submitted
+        this.notifications = this.notifications.filter(n => n.vesselVisitNotificationId !== vvnId);
+        this.filtered = this.filtered.filter(n => n.vesselVisitNotificationId !== vvnId);
+        this.rejectModalOpen = false;
+        this.selectedItem = null;
+        this.loading = false;
+        try { this.cdr.detectChanges(); } catch {}
+      },
+      error: err => {
+        console.error('Reject failed', err);
+        const msg = this.formatHttpError(err, 'Reject failed');
+        this.notifier.error(msg);
+        this.loading = false;
+        try { this.cdr.detectChanges(); } catch {}
+      }
+    });
+    this.subs.add(s);
+  }
+
+  // Format Bay/Row/Tier like other UIs (avoid array filter/join in template)
+  formatBayRowTier(bay?: number | null, row?: number | null, tier?: number | null): string {
+    const vals: (number | string | null | undefined)[] = [bay, row, tier];
+    return vals.map(v => (v === null || v === undefined ? '-' : v)).join(' / ');
+  }
+
+  // Displays a date from either a provided ISO-like string or a DateDTO (day/month/year)
+  displayDate(d?: SimpleDateDTO | null): string {
+    if (!d) return '-';
+    const anyD: any = d as any;
+    if (anyD && typeof anyD.date === 'string' && anyD.date) {
+      return this.formatDate(anyD.date);
+    }
+    const day = (anyD?.day ?? null);
+    const month = (anyD?.month ?? null);
+    const year = (anyD?.year ?? null);
+    if (typeof day === 'number' && typeof month === 'number' && typeof year === 'number' && day && month && year) {
+      // Use UTC to avoid timezone shifts when formatting
+      const jsDate = new Date(Date.UTC(year, month - 1, day));
+      return jsDate.toLocaleDateString();
+    }
+    return '-';
+  }
+
+  formatDate(value?: unknown | null): string {
+    if (value === null || value === undefined || value === '') return '-';
+    try {
+      const s = String(value);
+      const d = new Date(s);
+      if (isNaN(d.getTime())) return s;
+      return d.toLocaleString();
+    } catch {
+      return String(value);
+    }
+  }
+
+  get isModalOpen(): boolean {
+    return !!(this.selectedItem || this.approveModalOpen || this.rejectModalOpen);
+  }
+
+  cargoTypeLabel(raw: string | null | undefined): string {
+    if (!raw) return '-';
+    const map: Record<string,string> = {
+      '1': this.t.translate('CONTAINER.TYPE_REGULAR') || 'Regular',
+      'Regular': this.t.translate('CONTAINER.TYPE_REGULAR') || 'Regular',
+      '2': this.t.translate('CONTAINER.TYPE_HAZARDOUS') || 'Hazardous',
+      'Hazardous': this.t.translate('CONTAINER.TYPE_HAZARDOUS') || 'Hazardous',
+      'Dangerous': this.t.translate('CONTAINER.TYPE_HAZARDOUS') || 'Hazardous',
+      '3': this.t.translate('CONTAINER.TYPE_REFRIGERATED') || 'Refrigerated',
+      'Refrigerated': this.t.translate('CONTAINER.TYPE_REFRIGERATED') || 'Refrigerated',
+      '4': this.t.translate('CONTAINER.TYPE_OVERSIZED') || 'Oversized',
+      'Oversized': this.t.translate('CONTAINER.TYPE_OVERSIZED') || 'Oversized'
+    };
+    return map[raw] ?? raw;
+  }
+
+  private formatHttpError(err: any, fallback: string): string {
+    const messages: string[] = [];
+    try {
+      if (err && typeof err === 'object') {
+        const status = err.status;
+        const statusText = err.statusText || '';
+        if (status) messages.push(`HTTP ${status} ${statusText}`.trim());
+        const body = err.error;
+        if (body) {
+          if (typeof body === 'string') {
+            messages.push(body);
+          } else if (Array.isArray(body)) {
+            messages.push(...body.map((x: any) => String(x)));
+          } else if (typeof body === 'object') {
+            const b: any = body;
+            if (Array.isArray(b.errorMessages)) messages.push(...b.errorMessages.map((x: any) => String(x)));
+            if (Array.isArray(b.Errors)) messages.push(...b.Errors.map((x: any) => String(x)));
+            if (b.errors && typeof b.errors === 'object') {
+              for (const [field, val] of Object.entries(b.errors)) {
+                const msg = Array.isArray(val) ? (val as any).join(' ') : String(val);
+                messages.push(`${field}: ${msg}`);
+              }
+            }
+            if (b.detail) messages.push(String(b.detail));
+            if (b.title) messages.push(String(b.title));
+            if (b.Message) messages.push(String(b.Message));
+            if (b.message && typeof b.message === 'string') messages.push(b.message);
+          }
+        } else if (err.message) {
+          messages.push(String(err.message));
+        }
+      }
+    } catch {
+      // ignore
+    }
+    if (messages.length === 0) messages.push(fallback);
+    // Deduplicate and join like register (use ' - ')
+    const uniq = Array.from(new Set(messages.filter(Boolean).map(m => String(m).trim())));
+    return uniq.join(' - ');
+  }
+}

@@ -75,7 +75,11 @@
     "REMOVE": "Remover",
     "REQUIRED_FIELD": "Campo obrigatório",
     "MUST_BE_POSITIVE": "Deve ser um número positivo",
-    "REFRESH": "Atualizar"
+    "REFRESH": "Atualizar",
+    "APPROVE": "Aprovar",
+    "REJECT": "Rejeitar",
+    "REASON_OPTIONAL": "Motivo (opcional)",
+    "REASON_PLACEHOLDER": "Introduza o motivo (opcional)"
   },
 
   "ERRORS": {
@@ -181,7 +185,11 @@
     "DOCK_ID_FORMAT": "O ID da doca deve começar com 'D-' seguido de 5 números (ex.: D12345).",
 
     "UPDATE_TITLE": "Atualizar Doca",
-    "UPDATE_HINT": "Atualize os campos abaixo para modificar a doca."
+    "UPDATE_HINT": "Atualize os campos abaixo para modificar a doca.",
+
+    "SELECT": "Selecionar doca",
+    "SELECT_REQUIRED": "Selecione uma doca.",
+    "DOCK": "Doca"
   },
 
   "STORAGE_AREAS": {
@@ -272,7 +280,21 @@
     "FAILED_CREATE": "Falha ao submeter a notificação",
     "CREW_REQUIREMENT_ERROR": "Requisitos de tripulação não satisfeitos.",
 
-    "CONTAINERS_REQUIRED": "Deve adicionar pelo menos um contentor para carga ou descarga."
+    "CONTAINERS_REQUIRED": "Deve adicionar pelo menos um contentor para carga ou descarga.",
+
+    "REVIEW_TITLE": "Rever Notificações de Visita",
+    "REVIEW_HELP": "Revise notificações submetidas a aguardar decisão.",
+    "APPROVE_TITLE": "Aprovar Notificação",
+    "REJECT_TITLE": "Rejeitar Notificação",
+    "PORT_AUTHORITY_OFFICER_ID": "ID do Oficial da Autoridade Portuária",
+    "PORT_AUTHORITY_OFFICER_ID_REQUIRED": "Introduza o ID do Oficial da Autoridade Portuária.",
+    "CREW_MANIFEST": "Manifesto de Tripulação",
+    "TOTAL_CREW": "Total de Tripulação",
+    "CARGO_MANIFEST": "Manifesto de Carga",
+    "APPROVED": "Notificação aprovada.",
+    "REJECTED": "Notificação rejeitada.",
+
+    "NONE_SUBMITTED": "Sem notificações submetidas pendentes de revisão."
   },
 
   "VVN_ERRORS": {
