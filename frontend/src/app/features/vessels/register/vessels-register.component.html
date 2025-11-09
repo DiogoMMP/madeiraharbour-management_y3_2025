@@ -45,10 +45,10 @@
               <button type="button" class="secondary-btn" (click)="refreshVesselTypes()">{{ t.translate('COMMON.REFRESH')}}</button>
             </div>
             <div *ngIf="!vesselTypesLoading && !vesselTypesError">
-              <div class="radio-list">
-                <label class="radio-item" *ngFor="let vt of vesselTypesOptions">
-                  <input type="radio" name="vesselType" [value]="vt" [checked]="form.get('vesselTypeName')?.value === vt" (change)="form.get('vesselTypeName')?.setValue(vt)" />
-                  <span class="radio-label">{{ vt }}</span>
+              <div class="checkbox-list">
+                <label class="checkbox-item" *ngFor="let vt of vesselTypesOptions">
+                  <input type="checkbox" name="vesselType" [value]="vt" [checked]="form.get('vesselTypeName')?.value === vt" (change)="form.get('vesselTypeName')?.setValue(vt)" />
+                  <span class="checkbox-label">{{ vt }}</span>
                 </label>
               </div>
               <div class="error" *ngIf="(form.get('vesselTypeName')?.invalid && (form.get('vesselTypeName')?.touched || formSubmitted))">

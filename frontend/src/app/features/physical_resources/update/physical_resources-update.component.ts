@@ -5,10 +5,10 @@ import { RouterModule, ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { PhysicalResourcesService } from '../data/physical_resources.service';
 import { PhysicalResourceDTO, PhysicalResourceUpdateDTO } from '../data/physical_resources.model';
-import { TranslationService } from '../../../services/translation.service';
+import { TranslationService } from '../../../services/translation/translation.service';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { NotificationService } from '../../../services/notification.service';
+import { NotificationService } from '../../../services/notification/notification.service';
 
 @Component({
   selector: 'app-physical-resources-update',

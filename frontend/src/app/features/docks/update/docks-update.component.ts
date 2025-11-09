@@ -4,10 +4,10 @@ import { CommonModule } from '@angular/common';
 import { RouterModule, ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { DocksService } from '../data/docks.service';
-import { TranslationService } from '../../../services/translation.service';
+import { TranslationService } from '../../../services/translation/translation.service';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { NotificationService } from '../../../services/notification.service';
+import { NotificationService } from '../../../services/notification/notification.service';
 
 /**
  * Component for updating an existing dock.

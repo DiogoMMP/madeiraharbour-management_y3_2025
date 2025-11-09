@@ -1,7 +1,7 @@
 ﻿import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NgOptimizedImage } from '@angular/common';
-import { TranslationService } from '../../services/translation.service';
+import { TranslationService } from '../../../services/translation/translation.service';
 
 /**
  * Language switcher component allowing users to change the application language.

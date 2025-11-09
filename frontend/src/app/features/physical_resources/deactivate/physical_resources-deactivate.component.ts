@@ -3,8 +3,8 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { PhysicalResourcesService } from '../data/physical_resources.service';
 import { PhysicalResourceDTO } from '../data/physical_resources.model';
-import { TranslationService } from '../../../services/translation.service';
-import { NotificationService } from '../../../services/notification.service';
+import { TranslationService } from '../../../services/translation/translation.service';
+import { NotificationService } from '../../../services/notification/notification.service';
 
 @Component({
   selector: 'app-physical-resources-deactivate',

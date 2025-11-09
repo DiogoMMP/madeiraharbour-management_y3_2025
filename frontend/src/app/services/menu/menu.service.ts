@@ -1,6 +1,6 @@
 import {Injectable, signal, computed, inject} from '@angular/core';
-import { Role } from './auth.service';
-import {TranslationService} from './translation.service';
+import { Role } from '../auth/auth.service';
+import {TranslationService} from '../translation/translation.service';
 
 /**
  * Menu item definition.
@@ -32,8 +32,11 @@ export class MenuService {
     {
       id: 'vessels',
       labelKey: 'MENU.VESSELS',
-      route: '/vessels',
-      roles: ['admin', 'user', 'guest']
+      roles: ['admin', 'user', 'guest'],
+      children: [
+        { id: 'vessels.list', labelKey: 'MENU.VESSELS_LIST', route: '/vessels', roles: ['admin', 'user', 'guest'] },
+        { id: 'vessels.add', labelKey: 'MENU.ADD_VESSEL', route: '/vessels/register', roles: ['admin', 'user', 'guest'] }
+      ]
     },
 
     // Docks
@@ -92,8 +95,8 @@ export class MenuService {
         { id: 'vessel-visit-notifications.list', labelKey: 'MENU.VESSEL_VISIT_NOTIFICATIONS_LIST', route: '/vessel-visit-notifications', roles: ['admin', 'user', 'guest'] },
         { id: 'vessel-visit-notifications.byRepresentative', labelKey: 'MENU.VESSEL_VISIT_NOTIFICATIONS_BY_REPRESENTATIVE', route: '/vessel-visit-notifications/representatives', roles: ['admin', 'user', 'guest'] },
         { id: 'vessel-visit-notifications.review', labelKey: 'MENU.REVIEW_VESSEL_VISIT_NOTIFICATION', route: '/vessel-visit-notifications', roles: ['admin', 'user', 'guest'] },
-        { id: 'vessel-visits-notification.submit', labelKey: 'MENU.SUBMIT_VESSEL_VISIT_NOTIFICATION', route: '/vessel-visits-notifications', roles: ['admin', 'user', 'guest'] },
-        { id: 'vessel-visits-notification.update', labelKey: 'MENU.UPDATE_VESSEL_VISIT_NOTIFICATION', route: '/vessel-visits-notifications', roles: ['admin', 'user', 'guest'] }
+        { id: 'vessel-visits-notification.submit', labelKey: 'MENU.SUBMIT_VESSEL_VISIT_NOTIFICATION', route: '/vessel-visit-notifications/submit', roles: ['admin', 'user', 'guest'] },
+        { id: 'vessel-visits-notification.update', labelKey: 'MENU.UPDATE_VESSEL_VISIT_NOTIFICATION', route: '/vessel-visit-notifications', roles: ['admin', 'user', 'guest'] }
       ]
     },
 

@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { CanActivateChild, Router, UrlTree, ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
-import { AuthService } from '../services/auth.service';
-import { MenuService } from '../services/menu.service';
+import { AuthService } from '../services/auth/auth.service';
+import { MenuService } from '../services/menu/menu.service';
 
 @Injectable({ providedIn: 'root' })
 export class RoleGuard implements CanActivateChild {

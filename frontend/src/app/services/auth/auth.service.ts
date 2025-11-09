@@ -1,6 +1,6 @@
 import { Injectable, signal, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { environment } from '../../environments/environment';
+import { environment } from '../../../environments/environment';
 import { firstValueFrom } from 'rxjs';
 
 // include logistics-operator role
@@ -36,5 +36,17 @@ export class AuthService {
 
   logout(): void {
     this.user.set(null);
+  }
+
+  // Sign in with a Google ID token (credential). Sends credential to backend for verification and
+  // backend should return a User object on success. Endpoint assumed: POST /auth/google
+  async signInWithGoogle(credential: string): Promise<void> {
+    try {
+      const u = await firstValueFrom(this.http.post<User>(`${environment.apiBaseUrl}/auth/google`, { credential }));
+      this.user.set(u);
+    } catch (err) {
+      // propagate the error so callers can show user-friendly messages
+      throw err;
+    }
   }
 }

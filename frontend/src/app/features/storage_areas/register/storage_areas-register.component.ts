@@ -10,8 +10,8 @@ import {
 import {Router, RouterModule} from '@angular/router';
 import {StorageAreasService} from '../data/storage_areas.service';
 import {StorageAreaCreateDto} from '../data/storage_areas.model';
-import {TranslationService} from '../../../services/translation.service';
-import {NotificationService} from '../../../services/notification.service';
+import {TranslationService} from '../../../services/translation/translation.service';
+import {NotificationService} from '../../../services/notification/notification.service';
 import {combineLatest, Subscription} from 'rxjs';
 import {startWith} from 'rxjs/operators';
 import { ValidationErrors } from '@angular/forms';

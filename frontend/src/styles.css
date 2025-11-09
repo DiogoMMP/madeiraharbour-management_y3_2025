@@ -252,6 +252,7 @@ form {
 /* Inputs inside the grid-form: white / off-white, rounded like filters */
 .grid-form input[type="text"],
 .grid-form input[type="number"],
+.grid-form input[type="date"],
 .grid-form textarea,
 .grid-form select {
   -webkit-appearance: none;
@@ -526,20 +527,6 @@ form button:hover {
   margin-bottom: 0.15rem;
 }
 
-/* Make the 3 columns fit nicely on small screens by wrapping into rows if needed */
-@media (max-width: 520px) {
-  .rbt-grid .rbt-label-row,
-  .rbt-grid .rbt-select-row {
-    flex-wrap: wrap;
-  }
-  .rbt-grid .rbt-col {
-    flex: 1 1 32%;
-  }
-  .rbt-three-cols {
-    flex-direction: column;
-  }
-}
-
 /* Form invalid UI helpers: make invalid controls and labels red when touched */
 /* Inputs, textareas and selects that are invalid and touched */
 input.ng-invalid.ng-touched,
@@ -576,8 +563,164 @@ select.ng-invalid.ng-touched {
 /* Ensure the small invalid hint isn't too large */
 .grid-form .error small { display: block; margin-top: 0.25rem; }
 
-/* End invalid UI helpers */
+/* Generic popup (modal) styles shared across features */
+.popup-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0,0,0,0.45);
+}
+.popup-dialog {
+  background: #ffffff;
+  color: #222;
+  border-radius: 8px;
+  width: min(900px,95%);
+  max-height: 85vh;
+  overflow: auto;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+  display: flex;
+  flex-direction: column;
+}
+.popup-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem;
+  border-bottom: 1px solid #eee;
+}
+.popup-title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.popup-close-btn {
+  background: transparent;
+  border: none;
+  font-size: 0.9rem;
+  cursor: pointer;
+  padding: 0.25rem 0.5rem;
+  color: #607D8B;
+  border-radius: 4px;
+  transition: background-color .12s ease;
+}
+.popup-close-btn:hover {
+  background: rgba(96,125,139,0.12);
+}
+.popup-body {
+  padding: 1rem 1rem 0.5rem 1rem;
+}
+.popup-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px,1fr));
+  gap: 0.85rem;
+}
+.popup-field label {
+  display: block;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+  margin-bottom: 0.3rem;
+  color: #607D8B;
+}
+.popup-field input[type="text"],
+.popup-field input[type="number"],
+.popup-field textarea, .popup-field select {
+  width: 100%;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid #cacaca;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  background: #fafafa;
+  color: #222;
+  font-family: 'Oswald', 'Lavishly Yours', Georgia, serif;
+  transition: border-color .12s ease, box-shadow .12s ease;
+}
+.popup-field input:focus, .popup-field textarea:focus, .popup-field select:focus {
+  outline: none;
+  border-color: #607D8B;
+  box-shadow: 0 0 0 3px rgba(96,125,139,0.2);
+  background:#ffffff;
+}
+.popup-footer {
+  padding: 0.75rem 1rem;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  border-top: 1px solid #eee;
+}
+.popup-action-btn {
+  background: #607D8B;
+  color: #ffffff;
+  border: none;
+  padding: 0.55rem 0.9rem;
+  font-size: 0.85rem;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: background-color .12s ease, transform .06s ease;
+  font-family: 'Oswald', 'Lavishly Yours', Georgia, serif;
+}
+.popup-action-btn:hover { background: #455A64; }
+.popup-action-btn:active { transform: translateY(1px); }
+.popup-action-btn.primary { background:#455A64; }
+.popup-action-btn.primary:hover { background:#37474F; }
 
+/* Smaller secondary buttons */
+.secondary-btn, .popup-action-btn.secondary-btn {
+  padding: 0.35rem 0.7rem;
+  font-size: 0.75rem;
+  border-radius: 16px;
+  line-height: 1.1;
+}
+.secondary-btn .icon { width: 14px; height: 14px; }
+.secondary-btn:hover { background-color: #455A64; }
+.secondary-btn:active { transform: translateY(1px); }
 
+/* Make secondary buttons inside forms not inherit the light form button override */
+form .secondary-btn { background:#607D8B; color:#fff; }
+form .secondary-btn:hover { background:#455A64; }
+
+.grid-form input[type="date"]:focus {
+  outline: none;
+  background-color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(96,125,139,0.18);
+}
+/* Calendar picker icon styling (WebKit) */
+.grid-form input[type="date"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  filter: invert(40%) sepia(8%) saturate(250%) hue-rotate(160deg) brightness(95%);
+}
+/* Placeholder-like text color for date when shown as empty */
+.grid-form input[type="date"]:invalid { color:#9b9b9b; }
+/* Remove inner spin buttons (Chrome) if any appear on date/time parts */
+.grid-form input[type="date"]::-webkit-inner-spin-button { display: none; }
+
+/* Crew & container inline item layout (ensure consistent single-line display) */
+.container-item, .crew-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.4rem 0.6rem;
+  background: rgba(255,255,255,0.06);
+  border-radius: 12px;
+  font-size: 0.85rem;
+}
+.container-item .cid, .crew-item .cid { min-width: 90px; }
+.container-item .actions, .crew-item .actions { margin-left: auto; display:flex; gap:0.4rem; }
+.container-item:hover, .crew-item:hover { background: rgba(255,255,255,0.1); }
+
+/* Hint text styling below inputs */
+.hint {
+  font-size: 0.65rem;
+  color: rgba(255,255,255,0.85);
+  margin-top: -0.15rem;
+  margin-bottom: 0.15rem;
+  line-height: 1.2;
+}
+.grid-form .row .hint { color: rgba(255,255,255,0.7); }
+.popup-field .hint { color: #607D8B; }
 
 
