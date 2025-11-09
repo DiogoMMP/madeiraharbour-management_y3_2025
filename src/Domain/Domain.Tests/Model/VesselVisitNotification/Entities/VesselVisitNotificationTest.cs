@@ -87,7 +87,7 @@ public class VesselVisitNotificationTest
         var cargo = new CargoManifest(Loading.Absent(), Unloading.Absent(), new List<Domain.Model.Container.Entities.Container>(), vvnId);
 
         var decisions = new List<Decision>();
-        var vvn = new VesselVisitNotification(vvnId, crew, arrival, departure, cargo, pao, vessel, shippingRep, decisions, VVNStatus.InProgress, null, null);
+        var vvn = new VesselVisitNotification(vvnId, crew, arrival, departure, cargo, pao, vessel, shippingRep, decisions, VVNStatus.InProgress, new Reason("Initial submission"), null);
 
         // Act - Approve
         vvn.Approve();
@@ -187,7 +187,7 @@ public class VesselVisitNotificationTest
 
         var decisions = new List<Decision>();
 
-        var vvn = new VesselVisitNotification(vvnId, crew, arrival, departure, cargo, pao, vessel, shippingRep, decisions, VVNStatus.InProgress, null, null);
+        var vvn = new VesselVisitNotification(vvnId, crew, arrival, departure, cargo, pao, vessel, shippingRep, decisions, VVNStatus.InProgress, new Reason("Init"), null);
 
         // Act: approve
         vvn.Approve();

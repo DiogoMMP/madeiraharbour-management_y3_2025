@@ -192,64 +192,19 @@ public class VesselVisitNotificationMapper
         if (dto.Decisions.Any())
         {
             var decisions = new List<Decision>();
-            var regex = new System.Text.RegularExpressions.Regex(@"OfficerId:\s*(?<off>[^,]+),\s*Timestamp:\s*(?<ts>[^,]+),\s*Status:\s*(?<st>[^,]+)(?:,\s*Reason:\s*(?<re>.*))?", System.Text.RegularExpressions.RegexOptions.Compiled);
-            foreach (var d in dto.Decisions)
+             foreach (var d in dto.Decisions)
             {
-                try
+                if (string.IsNullOrWhiteSpace(d)) continue;
+                if (Decision.TryParse(d, out var parsed) && parsed != null)
                 {
-                    if (string.IsNullOrWhiteSpace(d)) continue;
-                    var m = regex.Match(d);
-                    if (!m.Success)
-                    {
-                        Console.WriteLine($"VesselVisitNotificationMapper.DecisionsDtoToDomain: could not parse decision string '{d}', skipping.");
-                        continue;
-                    }
-
-                    var offText = m.Groups["off"].Value.Trim();
-                    var tsText = m.Groups["ts"].Value.Trim();
-                    var stText = m.Groups["st"].Value.Trim();
-                    var reText = m.Groups["re"].Success ? m.Groups["re"].Value.Trim() : null;
-
-                    // OfficerId: try to create value object
-                    var officerId = new PortAuthorityOfficerId(offText);
-
-                    // Timestamp: parse ISO 8601 using DateTimeOffset.TryParse
-                    if (!DateTimeOffset.TryParse(tsText, null, System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal, out var timestamp))
-                    {
-                        Console.WriteLine($"VesselVisitNotificationMapper.DecisionsDtoToDomain: invalid timestamp '{tsText}', using UtcNow.");
-                        timestamp = DateTimeOffset.UtcNow;
-                    }
-
-                    // Status: try parse to VVNStatus
-                    if (!Enum.TryParse<VVNStatus>(stText, true, out var status))
-                    {
-                        Console.WriteLine($"VesselVisitNotificationMapper.DecisionsDtoToDomain: invalid status '{stText}', skipping.");
-                        continue;
-                    }
-
-                    Reason? reason = null;
-                    if (!string.IsNullOrWhiteSpace(reText))
-                    {
-                        try
-                        {
-                            reason = new Reason(reText);
-                        }
-                        catch (Exception ex)
-                        {
-                            Console.WriteLine($"VesselVisitNotificationMapper.DecisionsDtoToDomain: invalid reason '{reText}': {ex.Message}, ignoring reason.");
-                        }
-                    }
-
-                    decisions.Add(new Decision(officerId, timestamp, status, reason));
+                    decisions.Add(parsed);
                 }
-                catch (Exception ex)
+                else
                 {
-                    Console.WriteLine($"VesselVisitNotificationMapper.DecisionsDtoToDomain: skipping invalid decision entry: {ex.Message}");
+                    Console.WriteLine($"VesselVisitNotificationMapper.DecisionsDtoToDomain: could not parse decision string '{d}', skipping.");
                 }
             }
-
-            if (decisions.Any())
-                vvn.UpdateDecisions(decisions);
+            if (decisions.Any()) vvn.UpdateDecisions(decisions);
         }
     }
 
@@ -452,72 +407,19 @@ public class VesselVisitNotificationMapper
         if (dto.Decisions.Any())
         {
             var decisions = new List<Decision>();
-            var regex = new System.Text.RegularExpressions.Regex(
-                @"OfficerId:\s*(?<off>[^,]+),\s*Timestamp:\s*(?<ts>[^,]+),\s*Status:\s*(?<st>[^,]+)(?:,\s*Reason:\s*(?<re>.*))?",
-                System.Text.RegularExpressions.RegexOptions.Compiled);
             foreach (var d in dto.Decisions)
             {
-                try
+                if (string.IsNullOrWhiteSpace(d)) continue;
+                if (Decision.TryParse(d, out var parsed) && parsed != null)
                 {
-                    if (string.IsNullOrWhiteSpace(d)) continue;
-                    var m = regex.Match(d);
-                    if (!m.Success)
-                    {
-                        Console.WriteLine(
-                            $"VesselVisitNotificationMapper.UpdateToDomain: could not parse decision string '{d}', skipping.");
-                        continue;
-                    }
-
-                    var offText = m.Groups["off"].Value.Trim();
-                    var tsText = m.Groups["ts"].Value.Trim();
-                    var stText = m.Groups["st"].Value.Trim();
-                    var reText = m.Groups["re"].Success ? m.Groups["re"].Value.Trim() : null;
-
-                    // OfficerId: try to create value object
-                    var officerId = new PortAuthorityOfficerId(offText);
-
-                    // Timestamp: parse ISO 8601 using DateTimeOffset.TryParse
-                    if (!DateTimeOffset.TryParse(tsText, null,
-                            System.Globalization.DateTimeStyles.AssumeUniversal |
-                            System.Globalization.DateTimeStyles.AdjustToUniversal, out var timestamp))
-                    {
-                        Console.WriteLine(
-                            $"VesselVisitNotificationMapper.UpdateToDomain: invalid timestamp '{tsText}', using UtcNow.");
-                        timestamp = DateTimeOffset.UtcNow;
-                    }
-
-                    // Status: try parse to VVNStatus
-                    if (!Enum.TryParse<VVNStatus>(stText, true, out var status))
-                    {
-                        Console.WriteLine(
-                            $"VesselVisitNotificationMapper.UpdateToDomain: invalid status '{stText}', skipping.");
-                        continue;
-                    }
-
-                    Reason? reason = null;
-                    if (!string.IsNullOrWhiteSpace(reText))
-                    {
-                        try
-                        {
-                            reason = new Reason(reText);
-                        }
-                        catch (Exception ex)
-                        {
-                            Console.WriteLine(
-                                $"VesselVisitNotificationMapper.UpdateToDomain: invalid reason '{reText}': {ex.Message}, ignoring reason.");
-                        }
-                    }
-
-                    decisions.Add(new Decision(officerId, timestamp, status, reason));
+                    decisions.Add(parsed);
                 }
-                catch (Exception ex)
+                else
                 {
-                    Console.WriteLine(
-                        $"VesselVisitNotificationMapper.UpdateToDomain: skipping invalid decision entry: {ex.Message}");
+                    Console.WriteLine($"VesselVisitNotificationMapper.UpdateToDomain: could not parse decision string '{d}', skipping.");
                 }
             }
-            if (decisions.Any())
-                vvn.UpdateDecisions(decisions);
+            if (decisions.Any()) vvn.UpdateDecisions(decisions);
         }
     }
 
@@ -645,28 +547,14 @@ public class VesselVisitNotificationMapper
 
             // decisions: parse stored strings
             var decisions = new List<Decision>();
-            var regex = new System.Text.RegularExpressions.Regex(@"OfficerId:\s*(?<off>[^,]+),\s*Timestamp:\s*(?<ts>[^,]+),\s*Status:\s*(?<st>[^,]+)(?:,\s*Reason:\s*(?<re>.*))?", System.Text.RegularExpressions.RegexOptions.Compiled);
             foreach (var d in model.Decisions)
             {
-                try
+                if (string.IsNullOrWhiteSpace(d)) continue;
+                if (Decision.TryParse(d, out var parsed) && parsed != null)
                 {
-                    if (string.IsNullOrWhiteSpace(d)) continue;
-                    var m = regex.Match(d);
-                    if (!m.Success) continue;
-                    var offText = m.Groups["off"].Value.Trim();
-                    var tsText = m.Groups["ts"].Value.Trim();
-                    var stText = m.Groups["st"].Value.Trim();
-                    var reText = m.Groups["re"].Success ? m.Groups["re"].Value.Trim() : null;
-
-                    var officerId = new PortAuthorityOfficerId(offText);
-                    if (!DateTimeOffset.TryParse(tsText, null, System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal, out var timestamp))
-                        timestamp = DateTimeOffset.UtcNow;
-                    if (!Enum.TryParse<VVNStatus>(stText, true, out var status)) continue;
-                    Reason? reason = null;
-                    if (!string.IsNullOrWhiteSpace(reText)) reason = new Reason(reText);
-                    decisions.Add(new Decision(officerId, timestamp, status, reason));
+                    decisions.Add(parsed);
                 }
-                catch { /* ignore malformed entries */ }
+                // silently skip malformed entries to keep mapper robust
             }
 
             // vvn status
