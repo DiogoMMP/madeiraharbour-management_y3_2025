@@ -12,6 +12,12 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Prevent the job from running forever in case something still hangs
+    timeout-minutes: 20
+
+    # Set CI=true so test runners (jest, react-scripts, etc.) don't enter interactive/watch mode
+    env:
+      CI: true
 
     strategy:
       matrix:
@@ -35,7 +41,8 @@ jobs:
         working-directory: ./frontend
         run: npm run build --if-present
 
-      - name: Run tests
+      - name: Run tests (CI mode, no watch)
         working-directory: ./frontend
-        run: npm test
-
+        # Some test setups (create-react-app, jest) run in watch mode by default; 
+        # pass the flag to disable watch mode and ensure tests run once in CI.
+        run: npm test -- --watchAll=false --runInBand --silent
