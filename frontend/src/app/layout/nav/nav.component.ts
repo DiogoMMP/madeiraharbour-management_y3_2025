@@ -1,9 +1,9 @@
 import { Component, ChangeDetectionStrategy, inject, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
-import { MenuService } from '../../services/menu.service';
-import { AuthService } from '../../services/auth.service';
-import { TranslationService } from '../../services/translation.service';
+import { MenuService } from '../../services/menu/menu.service';
+import { AuthService } from '../../services/auth/auth.service';
+import { TranslationService } from '../../services/translation/translation.service';
 
 /**
  * Navigation component displaying the menu based on user role.

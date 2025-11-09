@@ -6,8 +6,8 @@ import { Subject, Subscription, combineLatest } from 'rxjs';
 import { debounceTime, distinctUntilChanged, startWith, map, tap } from 'rxjs/operators';
 import { VesselVisitNotificationsService } from '../data/vessel_visit_notifications.service';
 import { VesselVisitNotificationDTO } from '../data/vessel_visit_notifications.model';
-import { TranslationService } from '../../../services/translation.service';
-import { NotificationService } from '../../../services/notification.service';
+import { TranslationService } from '../../../services/translation/translation.service';
+import { NotificationService } from '../../../services/notification/notification.service';
 
 @Component({
   selector: 'app-vvn-list-representative',

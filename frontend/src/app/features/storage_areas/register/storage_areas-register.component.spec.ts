@@ -4,8 +4,8 @@ import { StorageAreasRegisterComponent } from './storage_areas-register.componen
 import { StorageAreasService } from '../data/storage_areas.service';
 import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
-import { TranslationService } from '../../../services/translation.service';
-import { NotificationService } from '../../../services/notification.service';
+import { TranslationService } from '../../../services/translation/translation.service';
+import { NotificationService } from '../../../services/notification/notification.service';
 
 describe('StorageAreasRegisterComponent', () => {
   let fixture: ComponentFixture<StorageAreasRegisterComponent>;

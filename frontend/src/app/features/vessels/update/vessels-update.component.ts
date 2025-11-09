@@ -3,8 +3,8 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators, FormGroup, ValidationErrors } from '@angular/forms';
 import { Router, RouterModule, ActivatedRoute } from '@angular/router';
 import { VesselsService } from '../data/vessels.service';
-import { TranslationService } from '../../../services/translation.service';
-import { NotificationService } from '../../../services/notification.service';
+import { TranslationService } from '../../../services/translation/translation.service';
+import { NotificationService } from '../../../services/notification/notification.service';
 import { HttpErrorResponse } from '@angular/common/http';
 
 @Component({

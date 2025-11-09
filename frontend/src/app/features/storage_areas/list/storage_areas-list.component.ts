@@ -5,9 +5,9 @@ import { RouterModule, Router } from '@angular/router';
 import { StorageAreasService } from '../data/storage_areas.service';
 import { StorageAreaDto } from '../data/storage_areas.model';
 import { combineLatest, forkJoin, of, Subject, Subscription, from } from 'rxjs';
-import { TranslationService } from '../../../services/translation.service';
+import { TranslationService } from '../../../services/translation/translation.service';
 import { catchError, distinctUntilChanged, map, startWith, switchMap, tap } from 'rxjs/operators';
-import { NotificationService } from '../../../services/notification.service';
+import { NotificationService } from '../../../services/notification/notification.service';
 import { HttpErrorResponse } from '@angular/common/http';
 
 @Component({

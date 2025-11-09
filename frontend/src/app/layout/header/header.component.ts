@@ -1,9 +1,9 @@
 import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
-import { AuthService } from '../../services/auth.service';
-import {LanguageSwitcherComponent} from './language-switcher.component';
-import {TranslationService} from '../../services/translation.service';
+import { AuthService } from '../../services/auth/auth.service';
+import {LanguageSwitcherComponent} from './language-switcher/language-switcher.component';
+import {TranslationService} from '../../services/translation/translation.service';
 
 /**
  * Header component displaying the application header with user info and logout functionality.
@@ -27,9 +27,8 @@ export class HeaderComponent {
   private router = inject(Router);
 
   /**
-   * Translation service instance for localization.
+   * Translation service instance.
    */
-  // translation helper (use inject() directly)
   t = inject(TranslationService);
 
   /**

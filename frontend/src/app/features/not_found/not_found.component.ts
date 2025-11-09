@@ -1,7 +1,7 @@
 import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {RouterModule, Routes} from '@angular/router';
-import { TranslationService } from '../../services/translation.service';
+import { TranslationService } from '../../services/translation/translation.service';
 
 /**
  * Not Found component displaying the 404 page content.

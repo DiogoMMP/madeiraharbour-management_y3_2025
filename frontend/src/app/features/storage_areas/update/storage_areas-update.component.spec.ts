@@ -3,8 +3,8 @@ import { of, throwError } from 'rxjs';
 import { StorageAreasUpdateComponent } from './storage_areas-update.component';
 import { StorageAreasService } from '../data/storage_areas.service';
 import { ActivatedRoute, Router } from '@angular/router';
-import { TranslationService } from '../../../services/translation.service';
-import { NotificationService } from '../../../services/notification.service';
+import { TranslationService } from '../../../services/translation/translation.service';
+import { NotificationService } from '../../../services/notification/notification.service';
 import { DocksService } from '../../docks/data/docks.service';
 
 describe('StorageAreasUpdateComponent', () => {

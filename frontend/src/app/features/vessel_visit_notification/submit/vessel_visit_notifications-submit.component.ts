@@ -3,8 +3,8 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators, FormGroup, FormArray } from '@angular/forms';
 import { RouterModule, Router } from '@angular/router';
 import { VesselVisitNotificationsService } from '../data/vessel_visit_notifications.service';
-import { TranslationService } from '../../../services/translation.service';
-import { NotificationService } from '../../../services/notification.service';
+import { TranslationService } from '../../../services/translation/translation.service';
+import { NotificationService } from '../../../services/notification/notification.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { VesselsService } from '../../vessels/data/vessels.service';
 import { VesselDTO } from '../../vessels/data/vessels.model';
@@ -82,7 +82,8 @@ export class VesselVisitNotificationsSubmitComponent implements OnInit {
     { pattern: /container assignment conflict|container.*conflict|container already assigned|container.*already assigned/i, key: 'VVN_ERRORS.CONTAINER_CONFLICT' },
     { pattern: /container not found|no such container/i, key: 'VVN_ERRORS.CONTAINER_NOT_FOUND' },
     { pattern: /invalid arrival|invalid departure|invalid date|date.*invalid/i, key: 'VVN_ERRORS.INVALID_DATE' },
-    { pattern: /must be provided|required field/i, key: 'VVN_ERRORS.REQUIRED_FIELDS' },
+    // match common 'required' variants (e.g. 'is required', 'required field', 'must be provided')
+    { pattern: /must be provided|\brequired\b|required field/i, key: 'VVN_ERRORS.REQUIRED_FIELDS' },
     { pattern: /not found/i, key: 'VVN_ERRORS.NOT_FOUND' }
   ];
 

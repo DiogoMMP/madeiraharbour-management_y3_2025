@@ -1,6 +1,6 @@
 import {Injectable, signal, computed, inject} from '@angular/core';
-import { Role } from './auth.service';
-import {TranslationService} from './translation.service';
+import { Role } from '../auth/auth.service';
+import {TranslationService} from '../translation/translation.service';
 
 /**
  * Menu item definition.

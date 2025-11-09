@@ -3,6 +3,9 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { VesselVisitNotificationDTO, CreateVesselVisitNotificationDTO } from './vessel_visit_notifications.model';
 
+/**
+ * Service for interacting with Vessel Visit Notification API endpoints.
+ */
 @Injectable({ providedIn: 'root' })
 export class VesselVisitNotificationsService {
   private baseUrl = '/api/VesselVisitNotification';

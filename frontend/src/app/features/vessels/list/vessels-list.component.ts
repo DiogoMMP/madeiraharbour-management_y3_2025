@@ -5,7 +5,7 @@ import { Subject, Subscription, of, combineLatest } from 'rxjs';
 import { debounceTime, distinctUntilChanged, catchError, switchMap, startWith, map, tap } from 'rxjs/operators';
 import { VesselsService } from '../data/vessels.service';
 import { VesselDTO } from '../data/vessels.model';
-import { TranslationService } from '../../../services/translation.service';
+import { TranslationService } from '../../../services/translation/translation.service';
 import { RouterLink } from '@angular/router';
 
 @Component({
