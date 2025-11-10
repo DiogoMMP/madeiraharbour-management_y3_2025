@@ -324,7 +324,7 @@ describe('VesselVisitNotificationsSubmitComponent', () => {
     expect(mockVvn.create).toHaveBeenCalled();
     expect(payload).toBeTruthy();
     // allow multiple casings from server/client
-    expect((payload as any).vvnStatus || (payload as any).VVNStatus || (payload as any).vVNStatus).toBe('Draft');
+    expect((payload as any).vvnStatus || (payload as any).VVNStatus || (payload as any).vVNStatus).toBe('InProgress');
     expect(mockNotif.success).toHaveBeenCalled();
   }));
 
