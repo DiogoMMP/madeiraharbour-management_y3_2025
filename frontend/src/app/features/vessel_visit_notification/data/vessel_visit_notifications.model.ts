@@ -51,11 +51,10 @@ export interface VesselVisitNotificationDTO {
   dateArrival?: SimpleDateDTO | null;
   dateDeparture?: SimpleDateDTO | null;
   reason?: string | null;
-  decisions?: string | null;
+  decisions?: string[] | null; // corrected type to array
   cargoManifest?: CargoManifestDTO | null;
-  portAuthorityOfficer?: string | null;
+  portAuthorityOfficerId?: string | null; // align with backend naming
   vesselIMO?: string | null;
-  shippingAgentRepresentative?: string | null;
   shippingAgentRepresentativeId?: string | null;
   assignedDock?: string | null;
 }

@@ -1,0 +1,180 @@
+<section class="vvn-review" [class.modal-open]="isModalOpen">
+  <h1>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.REVIEW_TITLE') }}</h1>
+  <p>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.REVIEW_HELP') }}</p>
+
+  <div *ngIf="loading">{{ t.translate('COMMON.LOADING') }}</div>
+  <div *ngIf="error" class="error">{{ error }}</div>
+
+  <table *ngIf="!loading && filtered.length > 0" class="table">
+    <thead>
+      <tr>
+        <th>{{ t.translate('PHYSICAL_RESOURCES.ID') }}</th>
+        <th>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.VESSEL_IMO') }}</th>
+        <th>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.ARRIVAL') }}</th>
+        <th>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.DEPARTURE') }}</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let n of filtered">
+        <td>{{ n.vesselVisitNotificationId }}</td>
+        <td>{{ n.vesselIMO }}</td>
+        <td>{{ displayDate(n.dateArrival) }}</td>
+        <td>{{ displayDate(n.dateDeparture) }}</td>
+        <td>
+          <div class="action-group">
+            <button class="action-btn-view" (click)="openView(n)">{{ t.translate('COMMON.VIEW') }}</button>
+            <button class="action-btn-approve" (click)="openApprove(n)">{{ t.translate('COMMON.APPROVE') || 'Approve' }}</button>
+            <button class="action-btn-reject" (click)="openReject(n)">{{ t.translate('COMMON.REJECT') || 'Reject' }}</button>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  <div *ngIf="!loading && filtered.length === 0">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.NONE_SUBMITTED') || 'No submitted notifications pending review.' }}</div>
+
+  <!-- Detail popup (enhanced) -->
+  <div *ngIf="selectedItem && !approveModalOpen && !rejectModalOpen" class="modal-overlay">
+    <div class="modal-window" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h2>{{ selectedItem.vesselVisitNotificationId }}</h2>
+        <button (click)="closeView()" class="close-btn">{{ t.translate('COMMON.CLOSE') }}</button>
+      </div>
+      <div class="modal-body">
+        <table class="detail-table">
+          <tbody>
+            <tr><th>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.VESSEL_IMO') }}</th><td>{{ selectedItem.vesselIMO }}</td></tr>
+            <tr><th>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.ARRIVAL') }}</th><td>{{ displayDate(selectedItem.dateArrival) }}</td></tr>
+            <tr><th>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.DEPARTURE') }}</th><td>{{ displayDate(selectedItem.dateDeparture) }}</td></tr>
+            <tr *ngIf="selectedItem.decisions?.length">
+              <th>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.DECISIONS') }}</th>
+              <td>
+                <ul style="margin:0;padding-left:1.2rem">
+                  <li *ngFor="let d of selectedItem.decisions">{{ d }}</li>
+                </ul>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- Crew Manifest -->
+        <div style="margin-top:1rem">
+          <h3 style="margin:0 0 0.5rem 0">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.CREW_MANIFEST') }}</h3>
+          <div>
+            <strong>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.TOTAL_CREW') }}:</strong>
+            {{ selectedItem.crewManifest?.crewMembers?.length ?? 0 }}
+          </div>
+          <table class="detail-table" *ngIf="(selectedItem.crewManifest?.crewMembers?.length || 0) > 0" style="margin-top:0.5rem">
+            <thead>
+              <tr>
+                <th>{{ t.translate('CREW.NAME') }}</th>
+                <th>{{ t.translate('CREW.CITIZEN_ID') }}</th>
+                <th>{{ t.translate('CREW.NATIONALITY_NAME') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let cm of selectedItem.crewManifest?.crewMembers">
+                <td>{{ cm.name || '-' }}</td>
+                <td>{{ cm.citizenId || '-' }}</td>
+                <td>{{ cm.nationalityName || cm.nationalityCode || '-' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Cargo Manifest -->
+        <div style="margin-top:1rem">
+          <h3 style="margin:0 0 0.5rem 0">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.CARGO_MANIFEST') }}</h3>
+          <div style="display:flex;gap:1rem;flex-wrap:wrap">
+            <div><strong>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.LOADING') }}:</strong> {{ selectedItem.cargoManifest?.loading ? t.translate('COMMON.YES') : t.translate('COMMON.NO') }}</div>
+            <div><strong>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.UNLOADING') }}:</strong> {{ selectedItem.cargoManifest?.unloading ? t.translate('COMMON.YES') : t.translate('COMMON.NO') }}</div>
+            <div><strong>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.CONTAINERS') }}:</strong> {{ selectedItem.cargoManifest?.containers?.length ?? 0 }}</div>
+          </div>
+
+          <table class="detail-table" *ngIf="(selectedItem.cargoManifest?.containers?.length || 0) > 0" style="margin-top:0.5rem">
+            <thead>
+              <tr>
+                <th>{{ t.translate('CONTAINER.CONTAINER_ID') }}</th>
+                <th>{{ t.translate('CONTAINER.SIZE_TEU') }}</th>
+                <th>{{ t.translate('CONTAINER.CARGO_TEU') }}</th>
+                <th>{{ t.translate('CONTAINER.CARGO_TYPE') }}</th>
+                <th>{{ t.translate('CONTAINER.DESCRIPTION') }}</th>
+                <th>{{ t.translate('STORAGE_AREAS.ROWS_BAYS_TIERS') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let c of selectedItem.cargoManifest?.containers">
+                <td>{{ c.containerId || '-' }}</td>
+                <td>{{ c.sizeTeu ?? '-' }}</td>
+                <td>{{ c.cargoTeu ?? '-' }}</td>
+                <td>{{ cargoTypeLabel(c.cargoType) }}</td>
+                <td>{{ c.description || '-' }}</td>
+                <td>{{ formatBayRowTier(c.bay, c.row, c.tier) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button (click)="closeView()" class="secondary">{{ t.translate('COMMON.CLOSE') }}</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Approve modal -->
+  <div *ngIf="approveModalOpen" class="modal-overlay popup-overlay popup-overlay-top">
+    <div class="popup-dialog" role="dialog" aria-modal="true" aria-labelledby="approveTitle">
+      <div class="popup-header">
+        <h2 id="approveTitle" class="popup-title">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.APPROVE_TITLE') }}</h2>
+      </div>
+      <div class="popup-body">
+        <div *ngIf="selectedItem" class="popup-vertical">
+          <div class="popup-field">
+            <label for="approveDock">{{ t.translate('DOCKS.DOCK') }}</label>
+            <select id="approveDock" [(ngModel)]="selectedDockId" required>
+              <option value="">{{ t.translate('DOCKS.SELECT') }}</option>
+              <option *ngFor="let d of docks" [value]="d.dockId">{{ d.dockId }} - {{ d.dockName }}</option>
+            </select>
+          </div>
+          <div class="popup-field">
+            <label for="officerIdApprove">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.PORT_AUTHORITY_OFFICER_ID') }}</label>
+            <input id="officerIdApprove" type="text" [(ngModel)]="officerId" placeholder="PAOXXX" required />
+          </div>
+          <div class="popup-field">
+            <label for="approveReasonArea">{{ t.translate('COMMON.REASON_OPTIONAL') }}</label>
+            <textarea id="approveReasonArea" [(ngModel)]="approveReason" rows="3" placeholder="{{ t.translate('COMMON.REASON_PLACEHOLDER') }}"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="popup-footer">
+        <button type="button" (click)="cancelApprove()" class="popup-action-btn secondary-btn">{{ t.translate('COMMON.CANCEL') }}</button>
+        <button type="button" (click)="confirmApprove()" class="popup-action-btn primary">{{ t.translate('COMMON.CONFIRM') }}</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reject modal -->
+  <div *ngIf="rejectModalOpen" class="modal-overlay popup-overlay popup-overlay-top">
+    <div class="popup-dialog" role="dialog" aria-modal="true" aria-labelledby="rejectTitle">
+      <div class="popup-header">
+        <h2 id="rejectTitle" class="popup-title">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.REJECT_TITLE') }}</h2>
+      </div>
+      <div class="popup-body">
+        <div *ngIf="selectedItem" class="popup-vertical">
+          <div class="popup-field">
+            <label for="officerIdReject">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.PORT_AUTHORITY_OFFICER_ID') }}</label>
+            <input id="officerIdReject" type="text" [(ngModel)]="officerId" placeholder="PAOXXX" required />
+          </div>
+          <div class="popup-field">
+            <label for="rejectReasonArea">{{ t.translate('COMMON.REASON_OPTIONAL') }}</label>
+            <textarea id="rejectReasonArea" [(ngModel)]="rejectReason" rows="3" placeholder="{{ t.translate('COMMON.REASON_PLACEHOLDER') }}"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="popup-footer">
+        <button type="button" (click)="cancelReject()" class="popup-action-btn secondary-btn">{{ t.translate('COMMON.CANCEL') }}</button>
+        <button type="button" (click)="confirmReject()" class="popup-action-btn danger">{{ t.translate('COMMON.CONFIRM') }}</button>
+      </div>
+    </div>
+  </div>
+</section>

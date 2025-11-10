@@ -36,4 +36,22 @@ export class VesselVisitNotificationsService {
   create(createDto: CreateVesselVisitNotificationDTO): Observable<VesselVisitNotificationDTO> {
     return this.http.post<VesselVisitNotificationDTO>(this.baseUrl, createDto);
   }
+
+  // Retrieve a VVN by id
+  getById(vvnId: string): Observable<VesselVisitNotificationDTO> {
+    return this.http.get<VesselVisitNotificationDTO>(`${this.baseUrl}/${encodeURIComponent(vvnId)}`);
+  }
+
+  // Approve a VVN. Reason is optional; if empty, omit the segment to match backend route {reason?}
+  approve(vvnId: string, dockId: string, officerId: string, reason?: string): Observable<VesselVisitNotificationDTO> {
+    const base = `${this.baseUrl}/approve/${encodeURIComponent(vvnId)}/${encodeURIComponent(dockId)}/${encodeURIComponent(officerId)}`;
+    const url = (reason && reason.trim().length > 0) ? `${base}/${encodeURIComponent(reason)}` : base;
+    return this.http.put<VesselVisitNotificationDTO>(url, {});
+  }
+
+  // Reject a VVN using body payload (safer for arbitrary reason strings)
+  reject(vvnId: string, officerId: string, reason: string): Observable<VesselVisitNotificationDTO> {
+    const url = `${this.baseUrl}/reject/${encodeURIComponent(vvnId)}/${encodeURIComponent(officerId)}/${encodeURIComponent(reason)}`;
+    return this.http.put<VesselVisitNotificationDTO>(url, {});
+  }
 }
