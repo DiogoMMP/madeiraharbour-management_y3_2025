@@ -296,6 +296,16 @@
     "NOT_FOUND": "Resource not found."
   },
 
+  "DOCK_ERRORS": {
+    "FAILED_CREATE": "Failed to create dock.",
+    "DOCK_ID_EXISTS": "Dock ID {dockId} already exists.",
+    "VESSEL_TYPE_NOT_FOUND": "One or more vessel types were not found.",
+    "INVALID_LENGTH": "Invalid length value.",
+    "INVALID_DEPTH": "Invalid depth value.",
+    "INVALID_MAX_DRAFT": "Invalid max draft value.",
+    "REQUIRED_FIELDS": "Please fill all required fields."
+  },
+
   "NOT_FOUND": {
     "ERROR": "The page you are looking for was not found."
   },

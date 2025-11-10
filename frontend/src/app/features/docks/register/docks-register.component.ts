@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, NgZone } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators, FormGroup, AbstractControl } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
@@ -65,6 +65,7 @@ export class DocksRegisterComponent implements OnInit {
    * @param http - HttpClient
    * @param notification - NotificationService
    * @param cdr - ChangeDetectorRef (used to trigger change detection after async updates)
+   * @param zone - NgZone used to run UI updates inside Angular zone so change detection runs
    */
   constructor(
     private fb: FormBuilder,
@@ -73,7 +74,8 @@ export class DocksRegisterComponent implements OnInit {
     public t: TranslationService,
     private http: HttpClient,
     private notification: NotificationService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private zone: NgZone
   ) {}
 
   /**
@@ -111,6 +113,7 @@ export class DocksRegisterComponent implements OnInit {
    * @private
    */
   private async loadVesselTypes() {
+    // Load vessel types with explicit NgZone.run to ensure change detection updates immediately
     this.vesselTypesLoading = true;
     this.vesselTypesError = null;
     try {
@@ -121,22 +124,30 @@ export class DocksRegisterComponent implements OnInit {
         if (!i) return undefined;
         return i.VesselTypeName ?? i.vesselTypeName ?? i.name ?? i.Name ?? i.vtName ?? i.VesselType?.VesselTypeName;
       }).filter((n: any) => typeof n === 'string' && n.trim().length > 0).map((s: string) => s.trim());
-      // unique & sort
-      this.vesselTypesOptions = Array.from(new Set(names)).sort((a, b) => a.localeCompare(b));
-      if (this.vesselTypesOptions.length === 0) {
-        // no types found
-        this.vesselTypesError = this.t.translate('DOCKS.NO_VESSEL_TYPES');
-        this.notification.info(this.vesselTypesError);
-      }
-      try { this.cdr.detectChanges(); } catch {}
+      const uniqueSorted = Array.from(new Set(names)).sort((a, b) => a.localeCompare(b));
+
+      // assign inside zone to ensure Angular picks up changes immediately
+      this.zone.run(() => {
+        this.vesselTypesOptions = uniqueSorted;
+        if (this.vesselTypesOptions.length === 0) {
+          this.vesselTypesError = this.t.translate('DOCKS.NO_VESSEL_TYPES');
+          this.notification.info(this.vesselTypesError);
+        } else {
+          this.vesselTypesError = null;
+        }
+        this.vesselTypesLoading = false;
+        try { this.cdr.markForCheck(); } catch {}
+      });
     } catch (err: any) {
       console.warn('Failed to load vessel types', err);
-      this.vesselTypesOptions = [];
-      this.vesselTypesError = (err && err.message) ? String(err.message) : this.t.translate('DOCKS.FAILED_LOAD_VESSEL_TYPES');
-      this.notification.error(this.vesselTypesError);
-      try { this.cdr.detectChanges(); } catch {}
-    } finally {
-      this.vesselTypesLoading = false;
+      const message = (err && err.message) ? String(err.message) : this.t.translate('DOCKS.FAILED_LOAD_VESSEL_TYPES');
+      this.zone.run(() => {
+        this.vesselTypesOptions = [];
+        this.vesselTypesError = message;
+        this.vesselTypesLoading = false;
+        this.notification.error(this.vesselTypesError);
+        try { this.cdr.markForCheck(); } catch {}
+      });
     }
   }
 
@@ -284,66 +295,94 @@ export class DocksRegisterComponent implements OnInit {
    */
   private handleServerError(err: any) {
     const messages: string[] = [];
+    const addGlobal = (m: string | null | undefined) => { if (m) messages.push(m); };
+
+    const translateOrRaw = (key: string | null, raw?: string) => {
+      if (key) return this.t.translate(key) ?? raw ?? '';
+      return raw ?? '';
+    };
+
+    // helper to map a single server message to a friendly translated message
+    const mapMessage = (rawMsg: string | null | undefined) => {
+      if (!rawMsg) return null;
+      const msg = String(rawMsg);
+      // duplicate dock id
+      const dupMatch = msg.match(/DockId\s*'?([^'\s]+)'?\s*(already exists|exists|duplicate)/i) || msg.match(/duplicate\s+dock\s+id\s*[:=]?\s*('?)([^'\s]+)\1/i);
+      if (dupMatch) {
+        const id = dupMatch[1] || dupMatch[2];
+        const tpl = this.t.translate('DOCK_ERRORS.DOCK_ID_EXISTS') || this.t.translate('DOCKS.DOCK_ID_EXISTS') || 'Dock ID {dockId} already exists.';
+        return tpl.replace('{dockId}', id);
+      }
+      // vessel type not found
+      if (/vessel\s*type/i.test(msg) && /not\s*found|does not exist/i.test(msg)) {
+        return this.t.translate('DOCK_ERRORS.VESSEL_TYPE_NOT_FOUND') || 'One or more vessel types were not found.';
+      }
+      // invalid numeric fields
+      if (/length/i.test(msg) && /(invalid|must|min|positive)/i.test(msg)) return this.t.translate('DOCK_ERRORS.INVALID_LENGTH') || 'Invalid length value.';
+      if (/depth/i.test(msg) && /(invalid|must|min|positive)/i.test(msg)) return this.t.translate('DOCK_ERRORS.INVALID_DEPTH') || 'Invalid depth value.';
+      if (/maxdraft|draft/i.test(msg) && /(invalid|must|min|positive)/i.test(msg)) return this.t.translate('DOCK_ERRORS.INVALID_MAX_DRAFT') || 'Invalid max draft value.';
+      // missing / required
+      if (/required/i.test(msg) || /is required/.test(msg)) return this.t.translate('DOCK_ERRORS.REQUIRED_FIELDS') || 'Please fill all required fields.';
+
+      // fallback to raw message
+      return msg;
+    };
+
     if (err instanceof HttpErrorResponse) {
       const statusLine = `HTTP ${err.status} ${err.statusText || ''}`.trim();
-      if (err.status) messages.push(statusLine);
+      if (err.status) addGlobal(statusLine);
       const body = err.error;
       if (body) {
         if (typeof body === 'string') {
-          // try to detect well-known server message: duplicate DockId
-          // detect DockId in message regardless of surrounding text
-          const dupMatch = body.match(/DockId\s*'([^']+)'/i);
-           if (dupMatch) {
-             const id = dupMatch[1];
-             const tpl = this.t.translate('DOCKS.DOCK_ID_EXISTS');
-             const friendly = tpl.replace('{dockId}', id);
-             messages.push(friendly);
-             // attach to dockId control
-             const ctrl = this.form.get('dockId');
-             if (ctrl) {
-               const prev = ctrl.errors || {};
-               ctrl.setErrors({ ...prev, server: friendly });
-               ctrl.markAsTouched();
-             }
-           } else {
-             messages.push(body);
-           }
+          const friendly = mapMessage(body);
+          addGlobal(friendly || body);
+          // attach to dockId if duplicate
+          const dupMatch = body.match(/DockId\s*'([^']+)'/i) || body.match(/DockId\s*:?\s*(D\d{5})/i);
+          if (dupMatch) {
+            const ctrl = this.form.get('dockId');
+            if (ctrl) {
+              const prev = ctrl.errors || {};
+              ctrl.setErrors({ ...prev, server: friendly || body });
+              ctrl.markAsTouched();
+            }
+          }
         } else if (Array.isArray(body)) {
-          messages.push(...body.map(String));
+          body.forEach((b: any) => addGlobal(mapMessage(String(b)) || String(b)));
         } else {
-          // common ASP.NET Core problem details / validation response shapes
           if (body.Errors && Array.isArray(body.Errors)) {
-            messages.push(...body.Errors.map(String));
+            (body.Errors as any[]).forEach(e => addGlobal(mapMessage(String(e)) || String(e)));
           }
           if (body.errors && typeof body.errors === 'object') {
             for (const [field, val] of Object.entries(body.errors)) {
-              const msg = Array.isArray(val) ? val.join(' ') : String(val);
-              messages.push(`${field}: ${msg}`);
+              const raw = Array.isArray(val) ? val.join(' ') : String(val);
+              const friendly = mapMessage(raw);
+              // attach to control if possible
               const controlName = this.mapServerFieldToControl(field);
               if (controlName) {
                 const ctrl = this.form.get(controlName);
                 if (ctrl) {
                   const prev = ctrl.errors || {};
-                  ctrl.setErrors({ ...prev, server: msg });
+                  ctrl.setErrors({ ...prev, server: friendly || raw });
                   ctrl.markAsTouched();
                 }
               }
+              addGlobal(friendly || `${field}: ${raw}`);
             }
-            if (body.detail) messages.push(body.detail);
-            if (body.title) messages.push(body.title);
-            if (body.Message) messages.push(body.Message);
+            if (body.detail) addGlobal(String(body.detail));
+            if (body.title) addGlobal(String(body.title));
+            if (body.Message) addGlobal(String(body.Message));
           }
         }
       } else {
-        messages.push(err.message || 'Unknown server error');
+        addGlobal(err.message || translateOrRaw('DOCK_ERRORS.FAILED_CREATE', 'Failed to create dock'));
       }
     } else {
-      messages.push(err?.message ?? String(err));
+      addGlobal(err?.message ?? String(err));
     }
 
     const final = messages.filter(Boolean).join(' - ');
-    this.errorMessage = final || (this.t.translate('ERRORS.FAILED_CREATE'));
-    this.notification.error(this.errorMessage);
+    this.errorMessage = final || this.t.translate('DOCK_ERRORS.FAILED_CREATE') || this.t.translate('DOCKS.FAILED_CREATE') || this.t.translate('ERRORS.FAILED_CREATE');
+    this.notification.error(this.errorMessage || 'Failed to create dock');
   }
 
   /**
@@ -374,4 +413,5 @@ export class DocksRegisterComponent implements OnInit {
     control?.setValue(arr);
   }
 }
+
 

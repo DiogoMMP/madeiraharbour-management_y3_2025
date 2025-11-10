@@ -184,6 +184,16 @@
     "DOCK": "Muelle"
   },
 
+  "DOCK_ERRORS": {
+    "FAILED_CREATE": "Error al crear el muelle.",
+    "DOCK_ID_EXISTS": "El ID del muelle {dockId} ya existe.",
+    "VESSEL_TYPE_NOT_FOUND": "Uno o más tipos de embarcación no se encontraron.",
+    "INVALID_LENGTH": "Valor de longitud inválido.",
+    "INVALID_DEPTH": "Valor de profundidad inválido.",
+    "INVALID_MAX_DRAFT": "Valor de calado máximo inválido.",
+    "REQUIRED_FIELDS": "Por favor, rellene los campos obligatorios."
+  },
+
   "STORAGE_AREAS": {
     "LIST_TITLE": "Áreas de Almacenamiento",
     "PLACEHOLDER_STORAGE_ID": "Buscar por ID...",
