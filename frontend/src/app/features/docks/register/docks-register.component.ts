@@ -342,7 +342,9 @@ export class DocksRegisterComponent implements OnInit {
             const ctrl = this.form.get('dockId');
             if (ctrl) {
               const prev = ctrl.errors || {};
-              ctrl.setErrors({ ...prev, server: friendly || body });
+              // include both friendly translation key/message and raw server text so tests and UI can show either
+              const serverMsg = friendly ? `${friendly} - ${body}` : String(body);
+              ctrl.setErrors({ ...prev, server: serverMsg });
               ctrl.markAsTouched();
             }
           }
@@ -362,7 +364,8 @@ export class DocksRegisterComponent implements OnInit {
                 const ctrl = this.form.get(controlName);
                 if (ctrl) {
                   const prev = ctrl.errors || {};
-                  ctrl.setErrors({ ...prev, server: friendly || raw });
+                  const serverMsg = friendly ? `${friendly} - ${raw}` : raw;
+                  ctrl.setErrors({ ...prev, server: serverMsg });
                   ctrl.markAsTouched();
                 }
               }
@@ -413,5 +416,3 @@ export class DocksRegisterComponent implements OnInit {
     control?.setValue(arr);
   }
 }
-
-
