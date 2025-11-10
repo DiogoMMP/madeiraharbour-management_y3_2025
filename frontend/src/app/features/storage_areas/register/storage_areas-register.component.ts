@@ -17,28 +17,59 @@ import {startWith} from 'rxjs/operators';
 import { ValidationErrors } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 
-
+/**
+ * Component for registering a new Storage Area.
+ */
 @Component({
   selector: 'app-storage-areas-register',
   standalone: true,
   imports: [CommonModule, RouterModule, FormsModule, ReactiveFormsModule],
   templateUrl: 'storage_areas-register.component.html',
 })
+/**
+ * StorageAreasRegisterComponent class handles the registration of new storage areas.
+ */
 export class StorageAreasRegisterComponent implements OnInit, OnDestroy{
+  /**
+   * The form group for the storage area registration form.
+   */
   form!: FormGroup;
 
+  /**
+   * Indicates whether the form is currently being submitted.
+   * @private
+   */
   private _submitting = false;
 
+  /**
+   * Holds any error message that occurs during form submission.
+   */
   errorMessage: string | null = null;
 
+  /**
+   * Indicates whether the form has been submitted.
+   */
   formSubmitted = false;
 
-  // services
-
+  /**
+   * List of unique storage types for the storage type select input.
+   */
   public uniqueTypes: string[] = [];
 
+  /**
+   * Subscription container for managing subscriptions.
+   * @private
+   */
   private subs = new Subscription();
 
+  /**
+   * Constructor for StorageAreasRegisterComponent.
+   * @param fb The FormBuilder service.
+   * @param service The StorageAreasService for API interactions.
+   * @param router The Router service for navigation.
+   * @param t The TranslationService for translations.
+   * @param notification The NotificationService for user notifications.
+   */
   constructor(
     private fb: FormBuilder,
     private service: StorageAreasService,
@@ -48,7 +79,9 @@ export class StorageAreasRegisterComponent implements OnInit, OnDestroy{
   ) {
   }
 
-
+  /**
+   * Initializes the component and builds the registration form.
+   */
   ngOnInit() {
     // build the form matching StorageAreaCreateDto
     this.form = this.fb.group({
@@ -65,7 +98,12 @@ export class StorageAreasRegisterComponent implements OnInit, OnDestroy{
     const capacityCtrl = this.form.get('capacity');
     capacityCtrl?.disable({emitEvent: false});
 
-    // helper to compute capacity from rows*bays*tiers
+    /**
+     * Computes and sets the capacity based on rows, bays, and tiers.
+     * @param r The number of rows.
+     * @param b The number of bays.
+     * @param t The number of tiers.
+     */
     const computeAndSetCapacity = (r?: any, b?: any, t?: any) => {
       const rowsVal = Number(r ?? this.form.get('rows')?.value) || 0;
       const baysVal = Number(b ?? this.form.get('bays')?.value) || 0;
@@ -74,7 +112,9 @@ export class StorageAreasRegisterComponent implements OnInit, OnDestroy{
       capacityCtrl?.setValue(cap, {emitEvent: false});
     };
 
-    // initial compute
+    /**
+     * Initial computation of capacity.
+     */
     computeAndSetCapacity();
 
     // subscribe to rows/bays/tiers changes and recompute capacity
@@ -82,13 +122,18 @@ export class StorageAreasRegisterComponent implements OnInit, OnDestroy{
     const bays$ = this.form.get('bays')!.valueChanges.pipe(startWith(this.form.get('bays')!.value));
     const tiers$ = this.form.get('tiers')!.valueChanges.pipe(startWith(this.form.get('tiers')!.value));
 
+    /**
+     * Subscription to changes in rows, bays, and tiers to update capacity.
+     */
     this.subs.add(
       combineLatest([rows$, bays$, tiers$]).subscribe(([r, b, t]) => {
         computeAndSetCapacity(r, b, t);
       })
     );
 
-    // load existing storage areas to populate unique types for the select
+    /**
+     * Loads unique storage area types for the storage type select input.
+     */
     this.subs.add(
       this.service.getAll().subscribe({
         next: (all) => {
@@ -103,14 +148,23 @@ export class StorageAreasRegisterComponent implements OnInit, OnDestroy{
     );
   }
 
+  /**
+   * Indicates whether the form is currently being submitted.
+   */
   submitting() {
     return this._submitting;
   }
 
+  /**
+   * Returns the current error message, if any.
+   */
   error() {
     return this.errorMessage;
   }
 
+  /**
+   * Submits the storage area registration form.
+   */
   submit() {
     this.formSubmitted = true;
     this.form.markAllAsTouched();
@@ -166,6 +220,10 @@ export class StorageAreasRegisterComponent implements OnInit, OnDestroy{
     );
   }
 
+  /**
+   * Clears server-side validation errors from the form controls.
+   * @private
+   */
   private clearServerErrors() {
     Object.keys(this.form.controls).forEach(k => {
       const ctrl = this.form.get(k);
@@ -193,6 +251,11 @@ export class StorageAreasRegisterComponent implements OnInit, OnDestroy{
     return null;
   }
 
+  /**
+   * Handles server errors and maps them to form controls if applicable.
+   * @param err The error object received from the server.
+   * @private
+   */
   private handleServerError(err: any) {
     const messages: string[] = [];
     if (err instanceof HttpErrorResponse) {
@@ -298,6 +361,9 @@ export class StorageAreasRegisterComponent implements OnInit, OnDestroy{
     this.notification.error(this.errorMessage ?? this.t.translate('ERRORS.FAILED_CREATE'));
   }
 
+  /**
+   * Cleans up subscriptions when the component is destroyed.
+   */
   ngOnDestroy(): void {
     try { this.subs.unsubscribe(); } catch {}
   }

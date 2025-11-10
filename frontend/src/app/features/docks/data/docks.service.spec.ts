@@ -4,7 +4,7 @@ import { DocksService } from './docks.service';
 import { DockDTO } from './docks.model';
 
 /**
- * Unit tests for DocksService.
+ * Integration tests for DocksService using HttpTestingController
  */
 describe('DocksService', () => {
   let service: DocksService;

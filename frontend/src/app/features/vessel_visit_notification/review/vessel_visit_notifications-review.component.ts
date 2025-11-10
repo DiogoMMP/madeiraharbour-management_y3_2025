@@ -9,6 +9,10 @@ import { TranslationService } from '../../../services/translation/translation.se
 import { NotificationService } from '../../../services/notification/notification.service';
 import { Subscription } from 'rxjs';
 
+/**
+ * Component for reviewing submitted Vessel Visit Notifications (VVNs).
+ * Allows port authority officers to approve or reject VVNs.
+ */
 @Component({
   selector: 'app-vvn-review',
   standalone: true,
@@ -16,52 +20,113 @@ import { Subscription } from 'rxjs';
   templateUrl: './vessel_visit_notifications-review.component.html',
   styleUrls: ['./vessel_visit_notifications-review.component.css']
 })
+
+/**
+ * VesselVisitNotificationsReviewComponent class handles the review process of Vessel Visit Notifications (VVNs).
+ */
 export class VesselVisitNotificationsReviewComponent implements OnInit, OnDestroy {
   // explicitly type injected services to avoid template unknown errors
+  /**
+   * Translation service for handling multilingual support.
+   */
   public t: TranslationService = inject(TranslationService);
+  /**
+   * Notification service for displaying messages to the user.
+   * @private
+   */
   private notifier: NotificationService = inject(NotificationService);
 
+  /**
+   * Subscription container for managing multiple subscriptions.
+   * @private
+   */
   private subs = new Subscription();
 
+  /**
+   * Loading state indicator.
+   */
   loading = false;
+  /**
+   * Error message holder.
+   */
   error: string | null = null;
 
-  // data
+
+  /**
+   * List of submitted Vessel Visit Notifications (VVNs).
+   */
   notifications: VesselVisitNotificationDTO[] = [];
+  /**
+   * Filtered list of VVNs based on search criteria. (send for submission)
+   */
   filtered: VesselVisitNotificationDTO[] = [];
 
-  // selection + popups
+  /**
+   * Currently selected VVN for viewing or action.
+   */
   selectedItem: VesselVisitNotificationDTO | null = null;
+  /**
+   * Indicator for approve modal visibility.
+   */
   approveModalOpen = false;
+  /**
+   * Indicator for reject modal visibility.
+   */
   rejectModalOpen = false;
 
-  // approve form
+  /**
+   * List of available docks for assignment upon approval.
+   */
   docks: DockDTO[] = [];
+  /**
+   * Selected dock ID for approval.
+   */
   selectedDockId = '';
+  /**
+   * Reason provided for approval.
+   */
   approveReason = '';
-
-  // reject form
+  /**
+   * Reason provided for rejection.
+   */
   rejectReason = '';
-
-  // officer
+  /**
+   * Port authority officer ID. (Temporarily stored here for both approve/reject it will be automatic when auth is added)
+   */
   officerId = '';
 
+  /**
+   * Constructor for VesselVisitNotificationsReviewComponent.
+   * @param vvnService The service for handling Vessel Visit Notifications.
+   * @param docksService The service for handling dock data.
+   * @param cdr ChangeDetectorRef for manual change detection.
+   */
   constructor(
     private vvnService: VesselVisitNotificationsService,
     private docksService: DocksService,
     private cdr: ChangeDetectorRef
   ) {}
 
+  /**
+   * Initializes the component by loading translations, submitted VVNs, and docks.
+   */
   ngOnInit(): void {
     void this.t.load(this.t.currentLang());
     this.loadSubmitted();
     this.loadDocks();
   }
 
+  /**
+   * Cleans up subscriptions when the component is destroyed.
+   */
   ngOnDestroy(): void {
     this.subs.unsubscribe();
   }
 
+  /**
+   * Loads submitted Vessel Visit Notifications (VVNs) from the service.
+   * @private
+   */
   private loadSubmitted(): void {
     this.loading = true;
     this.error = null;
@@ -84,6 +149,10 @@ export class VesselVisitNotificationsReviewComponent implements OnInit, OnDestro
     this.subs.add(s);
   }
 
+  /**
+   * Loads available docks from the service.
+   * @private
+   */
   private loadDocks(): void {
     const s = this.docksService.getAll().subscribe({
       next: list => { this.docks = list || []; try { this.cdr.detectChanges(); } catch {} },
@@ -92,30 +161,60 @@ export class VesselVisitNotificationsReviewComponent implements OnInit, OnDestro
     this.subs.add(s);
   }
 
-  // popup view similar to representative list
+  /**
+   * Opens the detailed view for a selected Vessel Visit Notification (VVN).
+   * @param item The selected VVN item to view.
+   */
   openView(item: VesselVisitNotificationDTO) { this.selectedItem = item; }
+
+  /**
+   * Closes the detailed view of the selected Vessel Visit Notification (VVN).
+   */
   closeView() { this.selectedItem = null; }
 
-  // Approve / Reject flow
+  /**
+   * Opens the approval modal for a selected Vessel Visit Notification (VVN).
+   * @param item The selected VVN item to approve.
+   */
   openApprove(item: VesselVisitNotificationDTO) {
     this.selectedItem = item;
     this.selectedDockId = '';
     this.approveReason = '';
     this.approveModalOpen = true;
   }
+
+  /**
+   * Closes the approval modal.
+   */
   cancelApprove() { this.approveModalOpen = false; this.selectedItem = null; }
 
+  /**
+   * Opens the rejection modal for a selected Vessel Visit Notification (VVN).
+   * @param item The selected VVN item to reject.
+   */
   openReject(item: VesselVisitNotificationDTO) {
     this.selectedItem = item;
     this.rejectReason = '';
     this.rejectModalOpen = true;
   }
+
+  /**
+   * Closes the rejection modal.
+   */
   cancelReject() { this.rejectModalOpen = false; this.selectedItem = null; }
 
+  /**
+   * Normalizes the officer ID by removing non-alphanumeric characters and trimming whitespace.
+   * @param id The raw officer ID input.
+   * @private
+   */
   private normalizeOfficerId(id: string): string {
     return (id || '').replace(/[^A-Za-z0-9]/g, '').trim();
   }
 
+  /**
+   * Confirms the approval of the selected Vessel Visit Notification (VVN).
+   */
   confirmApprove() {
     if (!this.selectedItem) return;
     if (!this.officerId || !this.officerId.trim()) {
@@ -153,6 +252,9 @@ export class VesselVisitNotificationsReviewComponent implements OnInit, OnDestro
     this.subs.add(s);
   }
 
+  /**
+   * Confirms the rejection of the selected Vessel Visit Notification (VVN).
+   */
   confirmReject() {
     if (!this.selectedItem) return;
     if (!this.officerId || !this.officerId.trim()) {
@@ -187,13 +289,21 @@ export class VesselVisitNotificationsReviewComponent implements OnInit, OnDestro
     this.subs.add(s);
   }
 
-  // Format Bay/Row/Tier like other UIs (avoid array filter/join in template)
+  /**
+   * Formats Bay/Row/Tier values into a standardized string representation.
+   * @param bay The bay number. Represents the bay position of a container on a vessel.
+   * @param row The row number. Represents the row position of a container on a vessel.
+   * @param tier The tier number. Represents the tier position of a container on a vessel.
+   */
   formatBayRowTier(bay?: number | null, row?: number | null, tier?: number | null): string {
     const vals: (number | string | null | undefined)[] = [bay, row, tier];
     return vals.map(v => (v === null || v === undefined ? '-' : v)).join(' / ');
   }
 
-  // Displays a date from either a provided ISO-like string or a DateDTO (day/month/year)
+  /**
+   * Displays a date from either a provided ISO-like string or a DateDTO (day/month/year).
+   * @param d The date to display, either as a string or a SimpleDateDTO object.
+   */
   displayDate(d?: SimpleDateDTO | null): string {
     if (!d) return '-';
     const anyD: any = d as any;
@@ -206,27 +316,51 @@ export class VesselVisitNotificationsReviewComponent implements OnInit, OnDestro
     if (typeof day === 'number' && typeof month === 'number' && typeof year === 'number' && day && month && year) {
       // Use UTC to avoid timezone shifts when formatting
       const jsDate = new Date(Date.UTC(year, month - 1, day));
-      return jsDate.toLocaleDateString();
+      // Format explicitly as day-month-year (DD/MM/YYYY)
+      return this.formatToDMY(jsDate);
     }
     return '-';
   }
 
+  /**
+   * Formats a date value into a localized string representation.
+   * @param value The date value to format, which can be of any type.
+   */
   formatDate(value?: unknown | null): string {
     if (value === null || value === undefined || value === '') return '-';
     try {
       const s = String(value);
       const d = new Date(s);
       if (isNaN(d.getTime())) return s;
-      return d.toLocaleString();
+      // Return only the date portion formatted as DD/MM/YYYY
+      return this.formatToDMY(d);
     } catch {
       return String(value);
     }
   }
 
+  /**
+   * Helper to format a Date object as DD/MM/YYYY (day-month-year) consistently.
+   * @param date Date instance to format
+   */
+  private formatToDMY(date: Date): string {
+    const dd = String(date.getDate()).padStart(2, '0');
+    const mm = String(date.getMonth() + 1).padStart(2, '0');
+    const yyyy = String(date.getFullYear());
+    return `${dd}/${mm}/${yyyy}`;
+  }
+
+  /**
+   * Indicates whether any modal (view, approve, reject) is currently open.
+   */
   get isModalOpen(): boolean {
     return !!(this.selectedItem || this.approveModalOpen || this.rejectModalOpen);
   }
 
+  /**
+   * Converts cargo type codes to human-readable labels.
+   * @param raw The raw cargo type code or label.
+   */
   cargoTypeLabel(raw: string | null | undefined): string {
     if (!raw) return '-';
     const map: Record<string,string> = {
@@ -243,6 +377,12 @@ export class VesselVisitNotificationsReviewComponent implements OnInit, OnDestro
     return map[raw] ?? raw;
   }
 
+  /**
+   * Formats HTTP error responses into user-friendly messages.
+   * @param err The error object received from an HTTP request.
+   * @param fallback The fallback message to use if no specific details are found.
+   * @private
+   */
   private formatHttpError(err: any, fallback: string): string {
     const messages: string[] = [];
     try {

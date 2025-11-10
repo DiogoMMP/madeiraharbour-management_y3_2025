@@ -10,43 +10,99 @@ import { catchError, distinctUntilChanged, map, startWith, switchMap, tap } from
 import { NotificationService } from '../../../services/notification/notification.service';
 import { HttpErrorResponse } from '@angular/common/http';
 
+/**
+ * Component for listing and filtering storage areas.
+ */
 @Component({
   selector: 'app-storage-areas-list',
   standalone: true,
   imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: 'storage_areas-list.component.html',
 })
+
+/**
+ * StorageAreasListComponent class - displays and filters a list of storage areas.
+ */
 export class StorageAreasListComponent implements OnInit, OnDestroy {
+  /**
+   * List of all storage areas (cached).
+   */
   storageAreas: StorageAreaDto[] = [];
+  /**
+   * List of storage areas after applying filters.
+   */
   filteredStorageAreas: StorageAreaDto[] = [];
+  /**
+   * Loading state indicator.
+   */
   loading = false;
+  /**
+   * Error message, if any.
+   */
   error: string | null = null;
 
-  // filter fields (bound to template)
+  /**
+   * Current filter values.
+   */
   storageIdFilter = '';
+  /**
+   * Type filter value.
+   */
   typeFilter = '';
+  /**
+   * Location filter value.
+   */
   locationFilter = '';
-
+  /**
+   *
+   */
   uniqueTypes: string[] = [];
+  /**
+   * Unique locations for filter dropdown.
+   */
   uniqueLocations: string[] = [];
 
-  // reactive Subjects for inputs (public so template can call next)
+  /**
+   * Subjects for reactive filter inputs.
+   */
   storageIdInput$ = new Subject<string>();
   typeInput$ = new Subject<string>();
   locationInput$ = new Subject<string>();
-  // Trigger to force recomputation even if filters didn't change
+
+  /**
+   * Subject to trigger refresh of the list.
+   * @private
+   */
   private refresh$ = new Subject<void>();
 
+  /**
+   *
+   * @private
+   */
   private subs = new Subscription();
 
-  // translation service (used in template)
+  /**
+   * Translation service injection.
+   */
   public t = inject(TranslationService);
 
-  // add router injection
+  /**
+   * Router injection.
+   * @private
+   */
   private router = inject(Router);
 
+  /**
+   * Constructor.
+   * @param service The storage areas service.
+   * @param cdr Change detector reference.
+   * @param notification Notification service.
+   */
   constructor(private service: StorageAreasService, private cdr: ChangeDetectorRef, private notification: NotificationService) {}
 
+  /**
+   * OnInit lifecycle hook - sets up reactive filtering and loads initial data.
+   */
   ngOnInit(): void {
     // ensure translations are loaded so placeholder text appears
     void this.t.load(this.t.currentLang()).then(() => { try { this.cdr.detectChanges(); } catch {} });
@@ -150,10 +206,16 @@ export class StorageAreasListComponent implements OnInit, OnDestroy {
     );
   }
 
+  /**
+   * OnDestroy lifecycle hook - cleans up subscriptions.
+   */
   ngOnDestroy(): void {
     this.subs.unsubscribe();
   }
 
+  /**
+   * Loads all storage areas from the backend.
+   */
   load(): void {
     this.loading = true;
     this.error = null;
@@ -182,21 +244,36 @@ export class StorageAreasListComponent implements OnInit, OnDestroy {
     });
   }
 
+  /**
+   * Handles input changes for storage ID filter.
+   * @param value The new storage ID filter value.
+   */
   onStorageIdInput(value: string) {
     try { console.debug('StorageAreasList.onStorageIdInput', value); } catch {}
     this.storageIdInput$.next(value);
   }
 
+  /**
+   * Handles type filter changes.
+   * @param value The new type filter value.
+   */
   onTypeChange(value: string) {
     try { console.debug('StorageAreasList.onTypeChange', value); } catch {}
     this.typeInput$.next(value);
   }
 
+  /**
+   * Handles location filter changes.
+   * @param value The new location filter value.
+   */
   onLocationChange(value: string) {
     try { console.debug('StorageAreasList.onLocationChange', value); } catch {}
     this.locationInput$.next(value);
   }
 
+  /**
+   * Clears all filters.
+   */
   clearFilters() {
     this.storageIdFilter = '';
     this.typeFilter = '';
@@ -206,7 +283,10 @@ export class StorageAreasListComponent implements OnInit, OnDestroy {
     this.locationInput$.next(this.locationFilter);
   }
 
-  // Programmatic navigation for edit action so we can detect failures immediately
+  /**
+   * Navigates to the update page for a specific storage area.
+   * @param storageId The ID of the storage area to update.
+   */
   public async goToUpdate(storageId: string) {
     try {
       console.debug('Navigating to update for', storageId);
@@ -226,7 +306,12 @@ export class StorageAreasListComponent implements OnInit, OnDestroy {
     }
   }
 
-  // Helper to show backend errors with robust parsing similar to register component
+  /**
+   * Displays backend error messages in a user-friendly way.
+   * @param err The error object from the backend.
+   * @param translationKey Optional translation key for a prefix message.
+   * @private
+   */
   private showBackendError(err: any, translationKey?: string) {
     const parts: string[] = [];
 
