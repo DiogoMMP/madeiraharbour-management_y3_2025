@@ -123,6 +123,4 @@ if "!EXIT_CODE!"=="0" (
     exit /b !EXIT_CODE!
 )
 
-REM Keep the main script window open until manually closed
-pause
 endlocal

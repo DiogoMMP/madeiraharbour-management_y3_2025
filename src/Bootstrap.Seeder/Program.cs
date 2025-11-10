@@ -68,6 +68,8 @@ internal static class Program
         VesselTypeInjector.Seed(ctx);
         DockInjector.Seed(ctx);
         ShippingAgentInjector.Seed(ctx);
+        ShippingAgentRepresentativeInjector.Seed(ctx);
+        PortAuthorityOfficerInjector.Seed(ctx);
         VesselInjector.Seed(ctx);
         StorageAreaInjector.Seed(ctx);
         VesselVisitNotificationInjector.Seed(ctx);
