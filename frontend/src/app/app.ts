@@ -22,7 +22,7 @@ export class App implements OnDestroy {
   // Indicates whether the Google Identity SDK has been initialized.
   protected googleInitialized = false;
   // Holds the interval id when polling for the GSI script to load so we can clear it.
-  private initInterval: any | null = null;
+  private initInterval: ReturnType<typeof setInterval> | null = null;
   private readonly isBrowser: boolean;
 
   constructor(@Inject(PLATFORM_ID) private platformId: Object) {
@@ -36,7 +36,7 @@ export class App implements OnDestroy {
   // Initialize Google Identity Services. Replace the CLIENT_ID placeholder below with your actual client ID.
   private initGoogleIdentity() {
     // Extra guard: ensure we are in the browser. The constructor already checks this, but keep a safeguard.
-    if (!this.isBrowser) {
+    if (!this.isBrowser || typeof window === 'undefined') {
       return;
     }
 
@@ -52,7 +52,8 @@ export class App implements OnDestroy {
       }
     };
 
-    if ((window as any).google && (window as any).google.accounts) {
+    // Guarded access to `window` so SSR won't throw.
+    if (typeof window !== 'undefined' && (window as any).google && (window as any).google.accounts) {
       onLoad();
       return;
     }
@@ -66,15 +67,15 @@ export class App implements OnDestroy {
       attempts++;
       // eslint-disable-next-line @typescript-eslint/ban-ts-comment
       // @ts-ignore
-      if ((window as any).google && (window as any).google.accounts) {
+      if (typeof window !== 'undefined' && (window as any).google && (window as any).google.accounts) {
         if (this.initInterval) {
-          clearInterval(this.initInterval);
+          clearInterval(this.initInterval as unknown as number);
           this.initInterval = null;
         }
         onLoad();
       } else if (attempts >= maxAttempts) {
         if (this.initInterval) {
-          clearInterval(this.initInterval);
+          clearInterval(this.initInterval as unknown as number);
           this.initInterval = null;
         }
         console.warn('Google Identity SDK failed to load in time.');
@@ -105,13 +106,17 @@ export class App implements OnDestroy {
 
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-ignore
-    (window as any).google.accounts.id.prompt();
+    if (typeof window !== 'undefined' && (window as any).google && (window as any).google.accounts && (window as any).google.accounts.id) {
+      (window as any).google.accounts.id.prompt();
+    } else {
+      console.warn('Google SDK not available at prompt time.');
+    }
   }
 
   ngOnDestroy(): void {
     // Clear the interval if component is destroyed before GSI loads.
     if (this.initInterval) {
-      clearInterval(this.initInterval);
+      clearInterval(this.initInterval as unknown as number);
       this.initInterval = null;
     }
   }

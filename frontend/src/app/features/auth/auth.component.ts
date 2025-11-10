@@ -2,6 +2,7 @@ import { Component, ChangeDetectionStrategy, signal, Inject, OnInit, PLATFORM_ID
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { RouterModule, Routes, Router } from '@angular/router';
 import { AuthService } from '../../services/auth/auth.service';
+import { NotificationService } from '../../services/notification/notification.service';
 import { environment } from '../../../environments/environment';
 
 @Component({
@@ -36,7 +37,7 @@ export class AuthComponent implements OnInit, OnDestroy {
   private isBrowser = false;
   private intervalId: any | null = null;
 
-  constructor(@Inject(PLATFORM_ID) private platformId: Object, private auth: AuthService, private router: Router) {
+  constructor(@Inject(PLATFORM_ID) private platformId: Object, private auth: AuthService, private router: Router, private notification: NotificationService) {
     this.isBrowser = isPlatformBrowser(this.platformId as Object);
   }
 
@@ -87,18 +88,27 @@ export class AuthComponent implements OnInit, OnDestroy {
   private async onCredential(res: any) {
     const credential = res?.credential;
     if (!credential) {
-      this.error.set('Não foi possível obter as credenciais do Google.');
+      const errMsg = 'Não foi possível obter as credenciais do Google.';
+      this.error.set(errMsg);
+      this.notification.error(errMsg);
       return;
     }
 
     try {
       await this.auth.signInWithGoogle(credential);
       this.error.set(null);
+      // Show success notification: prefer backend user id, fallback to Google credential
+      const user = this.auth.user?.() ?? null;
+      const idToShow = user?.id ?? credential;
+      this.notification.success(`Login bem sucedido. ID: ${idToShow}`);
+
       // login successful — redirect to home
       this.router.navigateByUrl('/home');
     } catch (err: any) {
       console.error('Google sign-in failed', err);
-      this.error.set(err?.message || 'Erro ao autenticar.');
+      const msg = err?.message || 'Erro ao autenticar.';
+      this.error.set(msg);
+      this.notification.error(msg);
     }
   }
 
