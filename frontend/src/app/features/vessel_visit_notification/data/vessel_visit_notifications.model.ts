@@ -32,6 +32,8 @@ export interface CargoManifestDTO {
   loading: boolean;
   unloading: boolean;
   containers: ContainerDTO[];
+  // convenience items list used in templates
+  items?: Array<{ description?: string | null; weightKg?: number | null }>;
 }
 
 // DTO used by clients to create a new VVN (matches server CreateVesselVisitNotificationDTO)
