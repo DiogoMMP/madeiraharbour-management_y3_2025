@@ -48,4 +48,4 @@ jobs:
         working-directory: ./frontend
         # Angular CLI / Karma does not accept Jest flags (--watchAll, --runInBand, --silent).
         # Use ng-compatible flags: disable watch and run headless browser.
-        run: npm test
+        run: npm test -- --watch=false --browsers=ChromeHeadless --no-progress

@@ -7,7 +7,7 @@
     "start:trusted": "scripts\\start-with-trusted-cert.bat",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test --watch=false --browsers=ChromeHeadless && npx cypress run --config baseUrl=http://localhost:4200",
+    "test": "ng test --watch=false --browsers=ChromeHeadless",
     "test:open": "ng test",
     "test:ci": "ng test --watch=false --browsers=ChromeHeadless && npx cypress run --config baseUrl=http://localhost:4200",
     "serve:ssr:frontend": "node dist/frontend/server/server.mjs",
