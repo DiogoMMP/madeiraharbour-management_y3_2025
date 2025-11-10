@@ -9,6 +9,9 @@ import { NotificationService } from '../../../services/notification/notification
 import { firstValueFrom } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 
+/**
+ * Component for updating an existing storage area.
+ */
 @Component({
   selector: 'app-storage-areas-update',
   standalone: true,
@@ -18,13 +21,44 @@ import { HttpErrorResponse } from '@angular/common/http';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'page-storage-areas-update' }
 })
+
+/**
+ * StorageAreasUpdateComponent allows users to update existing storage areas.
+ */
 export class StorageAreasUpdateComponent implements OnInit {
+  /**
+   * Injected dependencies
+   * @private
+   */
   private route = inject(ActivatedRoute);
+  /**
+   * Injected dependencies
+   * @private
+   */
   private router = inject(Router);
+  /**
+   * Injected dependencies
+   * @private
+   */
   private service = inject(StorageAreasService);
+  /**
+   * Injected dependencies
+   * @private
+   */
   private fb = inject(FormBuilder);
+  /**
+   * Injected dependencies
+   */
   public t = inject(TranslationService);
+  /**
+   * Injected dependencies
+   * @private
+   */
   private notification = inject(NotificationService);
+  /**
+   * Injected dependencies
+   * @private
+   */
   private cdr = inject(ChangeDetectorRef);
 
   // local signals (matches docks pattern)
@@ -40,7 +74,9 @@ export class StorageAreasUpdateComponent implements OnInit {
   allItems: any[] = [];
   uniqueTypes: string[] = [];
 
-  // reactive form
+  /**
+   * Form group for storage area update
+   */
   form = this.fb.group({
     storageId: [''],
     storageType: ['', [Validators.required]],
@@ -52,7 +88,7 @@ export class StorageAreasUpdateComponent implements OnInit {
     capacity: [{ value: 0, disabled: true }, [Validators.min(0)]],
   });
 
-  // UI lists
+  // distances and containers management
   containers: string[] = [];
   distances: { dock: string; meters: number }[] = [];
   distanceDock = '';
@@ -80,20 +116,32 @@ export class StorageAreasUpdateComponent implements OnInit {
   // expose storageId to the template
   public get storageId() { return this.form.get('storageId')?.value; }
 
+  /**
+   * Determines if the form can be saved.
+   */
   public canSave(): boolean {
     const id = this.form.get('storageId')?.value;
     return !!id && this.computeCapacity() > 0 && this.form.valid;
   }
 
-  // keep parity with other components that expose "submitting()"
+  /**
+   * Indicates if the form is currently being submitted.
+   */
   public submitting(): boolean {
     return this.formSubmitted || this.loadingSignal();
   }
 
+  /**
+   * Constructor for StorageAreasUpdateComponent.
+   */
   constructor() {
     void this.init();
   }
 
+  /**
+   * Initializes the component by loading necessary data.
+   * @private
+   */
   private async init() {
     const provided = this.id();
     // preload list and types
@@ -106,9 +154,20 @@ export class StorageAreasUpdateComponent implements OnInit {
     this.pleaseSelectMessage = this.t.translate('STORAGE_AREAS.PLEASE_SELECT') || 'Please choose a storage id to update';
   }
 
+  /**
+   * Indicates if data is currently loading.
+   */
   public loading(): boolean { return this.loadingSignal(); }
+
+  /**
+   * Retrieves the current error message, if any.
+   */
   public error(): string | null { return this.errorSignal() ?? null; }
 
+  /**
+   * Computes the storage capacity based on rows, bays, and tiers.
+   * @private
+   */
   private computeCapacity(): number {
     const rows = Number(this.form.get('rows')?.value) || 0;
     const bays = Number(this.form.get('bays')?.value) || 0;
@@ -117,11 +176,17 @@ export class StorageAreasUpdateComponent implements OnInit {
     return Number.isFinite(cap) ? cap : 0;
   }
 
+  /**
+   * Refreshes the capacity field based on current rows, bays, and tiers.
+   */
   refreshCapacity() {
     const val = this.computeCapacity();
     this.form.get('capacity')?.setValue(val, { emitEvent: false });
   }
 
+  /**
+   * Lifecycle hook that is called after data-bound properties are initialized.
+   */
   ngOnInit(): void {
     // recompute capacity when rows/bays/tiers change
     this.form.get('rows')!.valueChanges.subscribe(() => this.refreshCapacity());
@@ -142,6 +207,9 @@ export class StorageAreasUpdateComponent implements OnInit {
     }
   }
 
+  /**
+   * Loads the list of storage areas.
+   */
   async loadList(): Promise<void> {
     this.loadingSignal.set(true);
     try {
@@ -160,6 +228,11 @@ export class StorageAreasUpdateComponent implements OnInit {
     }
   }
 
+  /**
+   * Applies the loaded storage area item to the form.
+   * @param it The storage area item to apply.
+   * @private
+   */
   private applyItem(it: any) {
     if (!it) return;
     this.itemSignal.set(it);
@@ -202,6 +275,10 @@ export class StorageAreasUpdateComponent implements OnInit {
     }
   }
 
+  /**
+   * Loads a specific storage area item by its ID.
+   * @param id The ID of the storage area to load.
+   */
   async loadItem(id: string): Promise<void> {
     this.loadingSignal.set(true);
     try {
@@ -223,6 +300,9 @@ export class StorageAreasUpdateComponent implements OnInit {
     }
   }
 
+  /**
+   * Submits the updated storage area data.
+   */
   public async submit(): Promise<void> {
     // Use route param id when available as authoritative storageId to avoid changing primary key
     const id = this.id() ?? this.form.get('storageId')?.value;
@@ -266,6 +346,10 @@ export class StorageAreasUpdateComponent implements OnInit {
     }
   }
 
+  /**
+   * Clears server-side errors from the form controls.
+   * @private
+   */
   private clearServerErrors() {
     Object.keys(this.form.controls).forEach(k => {
       const ctrl = this.form.get(k);
@@ -279,6 +363,11 @@ export class StorageAreasUpdateComponent implements OnInit {
     });
   }
 
+  /**
+   * Maps server field names to form control names.
+   * @param field The server field name.
+   * @private
+   */
   private mapServerFieldToControl(field: string | undefined | null): string | null {
     if (!field) return null;
     const f = String(field).toLowerCase();
@@ -293,6 +382,11 @@ export class StorageAreasUpdateComponent implements OnInit {
     return null;
   }
 
+  /**
+   * Handles server errors by parsing and displaying them appropriately.
+   * @param err The error object received from the server.
+   * @private
+   */
   private handleServerError(err: any) {
     // Revised: separate field errors from general errors; suppress global error for pure validation cases
     const fieldErrors: { field: string; msg: string }[] = [];
@@ -378,6 +472,11 @@ export class StorageAreasUpdateComponent implements OnInit {
     try { this.cdr.markForCheck(); } catch {}
   }
 
+  /**
+   * Extracts a user-friendly error message from a server error object.
+   * @param err The error object received from the server.
+   * @private
+   */
   private extractServerMessage(err: any): string {
     if (!err) return '';
     const parts: string[] = [];
@@ -431,6 +530,9 @@ export class StorageAreasUpdateComponent implements OnInit {
     return parts.filter(p => { if (seen.has(p)) return false; seen.add(p); return true; }).join(' - ');
   }
 
+  /**
+   * Handles the addition of a new distance entry.
+   */
   public async onSetDistance() {
     const id = this.form.get('storageId')?.value;
     if (!id) return;
@@ -465,6 +567,10 @@ export class StorageAreasUpdateComponent implements OnInit {
     }
   }
 
+  /**
+   * Handles the update of an existing distance entry.
+   * @param dock The dock name for which the distance is being updated.
+   */
   public async onUpdateDistance(dock: string) {
     const id = this.form.get('storageId')?.value;
     if (!id) return;
@@ -489,6 +595,9 @@ export class StorageAreasUpdateComponent implements OnInit {
     }
   }
 
+  /**
+   * Handles the addition of a new container ID.
+   */
   public async onAddContainer() {
     const id = this.form.get('storageId')?.value;
     if (!id) return;
@@ -518,7 +627,10 @@ export class StorageAreasUpdateComponent implements OnInit {
     }
   }
 
-  // Replace an existing container id with a new value (remove then add)
+  /**
+   * Handles the update of an existing container ID.
+   * @param oldId The old container ID to be updated.
+   */
   public async onUpdateContainer(oldId: string) {
     const id = this.form.get('storageId')?.value;
     if (!id) return;
@@ -539,6 +651,10 @@ export class StorageAreasUpdateComponent implements OnInit {
     }
   }
 
+  /**
+   * Handles the removal of a container ID.
+   * @param containerId
+   */
   public async onRemoveContainer(containerId: string) {
     const id = this.form.get('storageId')?.value;
     if (!id || !containerId) return;
@@ -559,6 +675,10 @@ export class StorageAreasUpdateComponent implements OnInit {
     }
   }
 
+  /**
+   * Handles the removal of a distance entry.
+   * @param dockName The dock name for which the distance is being removed.
+   */
   public async onRemoveDistance(dockName: string) {
     const id = this.form.get('storageId')?.value;
     if (!id || !dockName) return;
@@ -583,8 +703,15 @@ export class StorageAreasUpdateComponent implements OnInit {
     }
   }
 
+  /**
+   * Navigates back to the storage areas list.
+   */
   public back() { void this.router.navigate(['/storage-areas/list']); }
 
+  /**
+   * Toggles the edit mode for a specific distance entry.
+   * @param dock The dock name for which to toggle edit mode.
+   */
   public toggleEditDistance(dock: string) {
     const curr = this.editingDistance[dock];
     this.editingDistance[dock] = !curr;
@@ -596,6 +723,10 @@ export class StorageAreasUpdateComponent implements OnInit {
     try { this.cdr.markForCheck(); } catch {}
   }
 
+  /**
+   * Toggles the edit mode for a specific container entry.
+   * @param oldId
+   */
   public toggleEditContainer(oldId: string) {
     const curr = this.editingContainer[oldId];
     this.editingContainer[oldId] = !curr;

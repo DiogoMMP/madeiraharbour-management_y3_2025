@@ -1,5 +1,6 @@
 ﻿using DataModel.DTO;
 using DataModel.Mapper;
+using Domain.Model.Dock.Entities;
 using Domain.Model.Dock.ValueObjects;
 using Domain.Model.PortAuthorityOfficer.Entities;
 using Domain.Model.ShippingAgentRepresentative.ValueObjects;
@@ -402,23 +403,29 @@ public class VesselVisitNotificationService
             errorMessages.Add($"Dock '{dockId}' not found.");
             return false;
         }
+
         var found = false;
         // Find if the vessel as a compatible type for the dock
         foreach (var vesselType in dock.VesselTypes)
         {
-            if (vesselType.VesselTypeName.Value.Equals(existing.GetVessel().GetVesselType().VesselTypeName.Value, StringComparison.OrdinalIgnoreCase))
+            if (vesselType.VesselTypeName.Value.Equals(existing.GetVessel().GetVesselType().VesselTypeName.Value,
+                    StringComparison.OrdinalIgnoreCase))
             {
                 found = true;
                 break;
             }
-            
         }
 
         if (!found)
         {
-            errorMessages.Add($"Dock '{dockId}' is not compatible with vessel type '{existing.GetVessel().GetVesselType().VesselTypeName.Value}'.");
+            errorMessages.Add(
+                $"Dock '{dockId}' is not compatible with vessel type '{existing.GetVessel().GetVesselType().VesselTypeName.Value}'.");
             return false;
         }
+
+        // NEW: Check if the dock is already attributed to another VVN and if dates overlap
+        if (!await CheckVvnDatesDock(dockId, errorMessages, existing, dock)) return false;
+
         // Validate officer
         var officer = await _portAuthorityOfficerRepository.GetOfficerByIdAsync(officerId);
         if (officer == null)
@@ -468,6 +475,116 @@ public class VesselVisitNotificationService
 
         var updated = await _vvnRepository.Update(idVo, existing, errorMessages);
         return updated != null;
+    }
+
+    /// <summary>
+    /// Checks for overlapping Vessel Visit Notifications assigned to the same dock.
+    /// </summary>
+    /// <param name="dockId">
+    /// The ID of the dock to check for overlapping VVNs
+    /// </param>
+    /// <param name="errorMessages">
+    /// A list to populate with error messages if overlaps are found
+    /// </param>
+    /// <param name="existing">
+    /// The existing Vessel Visit Notification being approved
+    /// </param>
+    /// <param name="dock">
+    /// The dock entity being assigned
+    /// </param>
+    /// <returns></returns>
+    private async Task<bool> CheckVvnDatesDock(string dockId, List<string> errorMessages, VesselVisitNotification existing, Dock dock)
+    {
+        try
+        {
+            var allVvns = await _vvnRepository.GetAllAsync();
+
+            var newArrival = new DateTime(existing.GetDateArrival().Year, existing.GetDateArrival().Month,
+                existing.GetDateArrival().Day);
+            var newDeparture = new DateTime(existing.GetDateDeparture().Year, existing.GetDateDeparture().Month,
+                existing.GetDateDeparture().Day);
+
+            var overlappingVvns = new List<string>();
+
+            foreach (var v in allVvns)
+            {
+                // Only consider VVNs that are in Submitted status
+                try
+                {
+                    if (v.GetStatus() != VVNStatus.Approved)
+                        continue;
+                }
+                catch
+                {
+                    // defensive: if status not accessible, skip
+                    continue;
+                }
+
+                // Skip the VVN we are approving (it may already be in the list)
+                try
+                {
+                    if (v.GetVesselVisitNotificationId().Value == existing.GetVesselVisitNotificationId().Value)
+                        continue;
+                }
+                catch
+                {
+                    // defensive: if id not accessible, skip
+                    continue;
+                }
+
+                var assigned = v.GetDock();
+                if (assigned == null) continue;
+
+                // Compare dock ids (case-insensitive)
+                try
+                {
+                    if (!string.Equals(assigned.GetDockId().Value, dock.GetDockId().Value,
+                            StringComparison.OrdinalIgnoreCase))
+                        continue;
+                }
+                catch
+                {
+                    continue;
+                }
+
+                // Convert existing VVN dates
+                DateTime existArrival;
+                DateTime existDeparture;
+                try
+                {
+                    existArrival = new DateTime(v.GetDateArrival().Year, v.GetDateArrival().Month,
+                        v.GetDateArrival().Day);
+                    existDeparture = new DateTime(v.GetDateDeparture().Year, v.GetDateDeparture().Month,
+                        v.GetDateDeparture().Day);
+                }
+                catch
+                {
+                    // If dates are invalid/unreadable, skip this VVN (defensive)
+                    continue;
+                }
+
+                // Check overlap: NOT (existingDeparture < newArrival || newDeparture < existingArrival)
+                if (!(existDeparture < newArrival || newDeparture < existArrival))
+                {
+                    overlappingVvns.Add(
+                        $"{v.GetVesselVisitNotificationId().Value} ({existArrival:yyyy-MM-dd} to {existDeparture:yyyy-MM-dd})");
+                }
+            }
+
+            if (overlappingVvns.Any())
+            {
+                errorMessages.Add(
+                    $"Dock '{dockId}' is already assigned to overlapping VVN(s): {string.Join(", ", overlappingVvns)}");
+                return false;
+            }
+        }
+        catch (Exception ex)
+        {
+            // Non-fatal: if repository query fails, add a warning and continue to avoid blocking approval for unrelated failures
+            errorMessages.Add($"Warning: failed to validate dock availability: {ex.Message}");
+        }
+
+        return true;
     }
 
     /// <summary>
