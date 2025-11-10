@@ -15,6 +15,8 @@ public class CreateVesselVisitNotificationDTO
     // Creation-only required identifiers
     public string VesselIMO { get; set; } = string.Empty;
     public string ShippingAgentRepresentativeId { get; set; } = string.Empty;
+    // Initial status requested by the client (e.g. "InProgress" or "Submitted"). If not provided, server will default to Submitted.
+    public string VvnStatus { get; set; } = string.Empty;
 
     /// <summary>
     /// Parameterless constructor for model binding/serialization.
@@ -31,7 +33,8 @@ public class CreateVesselVisitNotificationDTO
         CrewManifestDTO crewManifest,
         DateDTO dateArrival,
         DateDTO dateDeparture,
-        CargoManifestDTO cargoManifest)
+        CargoManifestDTO cargoManifest,
+        string vvnStatus)
     {
         VesselIMO = vesselImo;
         ShippingAgentRepresentativeId = shippingAgentRepresentativeId;
@@ -39,5 +42,6 @@ public class CreateVesselVisitNotificationDTO
         DateArrival = dateArrival;
         DateDeparture = dateDeparture;
         CargoManifest = cargoManifest;
+        VvnStatus = vvnStatus;
     }
 }

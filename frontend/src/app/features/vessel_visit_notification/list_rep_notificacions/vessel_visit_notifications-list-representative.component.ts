@@ -192,6 +192,58 @@ export class VesselVisitNotificationsListRepresentativeComponent implements OnIn
   openView(item: VesselVisitNotificationDTO) { this.selectedItem = item; }
   closeView() { this.selectedItem = null; }
 
+  // prefer showing the officer ID first (if present), then the officer name (if object), then the raw string or '-'
+  getPortOfficerDisplay(item?: VesselVisitNotificationDTO | null): string {
+    if (!item) return '-';
+    if (item.portAuthorityOfficerId) return String(item.portAuthorityOfficerId);
+    // access via any to avoid strict typing issues when DTO does not declare portAuthorityOfficer
+    const officer: any = (item as any).portAuthorityOfficer;
+    if (!officer) return '-';
+    if (typeof officer === 'string') return officer;
+    if (officer.name) return officer.name;
+    try { return JSON.stringify(officer); } catch { return '-'; }
+  }
+
+  // Format Bay / Row / Tier like review component
+  formatBayRowTier(bay?: number | null, row?: number | null, tier?: number | null): string {
+    const vals: (number | string | null | undefined)[] = [bay, row, tier];
+    return vals.map(v => (v === null || v === undefined ? '-' : v)).join(' / ');
+  }
+
+  // Display a date from either a SimpleDateDTO or an ISO-like string
+  displayDate(d?: any | null): string {
+    if (!d) return '-';
+    const anyD: any = d as any;
+    if (anyD && typeof anyD.date === 'string' && anyD.date) {
+      return this.formatDate(anyD.date);
+    }
+    const day = (anyD?.day ?? null);
+    const month = (anyD?.month ?? null);
+    const year = (anyD?.year ?? null);
+    if (typeof day === 'number' && typeof month === 'number' && typeof year === 'number' && day && month && year) {
+      const jsDate = new Date(Date.UTC(year, month - 1, day));
+      return jsDate.toLocaleDateString();
+    }
+    return '-';
+  }
+
+  // Map cargo type codes/names to friendly labels
+  cargoTypeLabel(raw: string | null | undefined): string {
+    if (!raw) return '-';
+    const map: Record<string,string> = {
+      '1': this.t.translate('CONTAINER.TYPE_REGULAR') || 'Regular',
+      'Regular': this.t.translate('CONTAINER.TYPE_REGULAR') || 'Regular',
+      '2': this.t.translate('CONTAINER.TYPE_HAZARDOUS') || 'Hazardous',
+      'Hazardous': this.t.translate('CONTAINER.TYPE_HAZARDOUS') || 'Hazardous',
+      'Dangerous': this.t.translate('CONTAINER.TYPE_HAZARDOUS') || 'Hazardous',
+      '3': this.t.translate('CONTAINER.TYPE_REFRIGERATED') || 'Refrigerated',
+      'Refrigerated': this.t.translate('CONTAINER.TYPE_REFRIGERATED') || 'Refrigerated',
+      '4': this.t.translate('CONTAINER.TYPE_OVERSIZED') || 'Oversized',
+      'Oversized': this.t.translate('CONTAINER.TYPE_OVERSIZED') || 'Oversized'
+    };
+    return map[raw] ?? raw;
+  }
+
   formatDate(value?: unknown | null): string {
     if (value === null || value === undefined || value === '') return '-';
     try {

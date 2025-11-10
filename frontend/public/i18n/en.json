@@ -257,6 +257,10 @@
     "ADD_CONTAINER": "Add Container",
     "MANIFEST_SELECT_FIRST": "Select Loading or Unloading before adding containers.",
 
+    "SUBMIT": "Submit",
+    "SAVE_DRAFT": "Save as draft",
+    "SAVED_DRAFT": "Saved as draft",
+
     "REASON": "Reason",
     "DECISIONS": "Decisions",
 

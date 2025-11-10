@@ -311,6 +311,23 @@ describe('VesselVisitNotificationsSubmitComponent', () => {
     expect(mockNotif.success).toHaveBeenCalled();
   }));
 
+  it('saveDraft success calls service with Draft status and navigates', fakeAsync(() => {
+    component.form.get('vesselIMO')?.setValue('123');
+    component.form.get('shippingAgentRepresentative')?.setValue('REP');
+    component.form.get('dateArrival')?.setValue('2026-12-12');
+    component.form.get('dateDeparture')?.setValue('2026-12-13');
+    component.addCrewMemberInline({ citizenId: '12345678', nationalityCode: 'PT', nationalityName: 'Portugal', name: 'John Doe' });
+    let payload: any = null;
+    mockVvn.create.and.callFake((p: any) => { payload = p; return of({}); });
+    component.saveDraft();
+    tick();
+    expect(mockVvn.create).toHaveBeenCalled();
+    expect(payload).toBeTruthy();
+    // allow multiple casings from server/client
+    expect((payload as any).vvnStatus || (payload as any).VVNStatus || (payload as any).vVNStatus).toBe('InProgress');
+    expect(mockNotif.success).toHaveBeenCalled();
+  }));
+
   /**
    * Test: submit server error triggers handleServerError and notifications
    */

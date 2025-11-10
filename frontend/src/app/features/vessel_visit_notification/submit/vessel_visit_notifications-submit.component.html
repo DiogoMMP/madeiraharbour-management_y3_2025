@@ -149,7 +149,11 @@
         <div class="card-actions">
           <button type="submit" class="primary-btn resource-save-btn" [disabled]="submitting()">
             <svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 4h14v2H5V4zm3 6h8v8H8v-8z" fill="currentColor"/></svg>
-            <span>{{ t.translate('COMMON.SAVE') }}</span>
+            <span>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.SUBMIT') }}</span>
+          </button>
+          <button type="button" class="secondary-btn" (click)="saveDraft()" [disabled]="submitting()">
+            <svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h7l2 2h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2z" fill="currentColor"/></svg>
+            <span>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.SAVE_DRAFT')}}</span>
           </button>
           <button routerLink="/vessel-visit-notifications" class="resource-cancel-btn">
             <svg class="icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>

@@ -32,6 +32,8 @@ export interface CargoManifestDTO {
   loading: boolean;
   unloading: boolean;
   containers: ContainerDTO[];
+  // convenience items list used in templates
+  items?: Array<{ description?: string | null; weightKg?: number | null }>;
 }
 
 // DTO used by clients to create a new VVN (matches server CreateVesselVisitNotificationDTO)
@@ -42,6 +44,8 @@ export interface CreateVesselVisitNotificationDTO {
   cargoManifest: CargoManifestDTO;
   vesselIMO: string;
   shippingAgentRepresentativeId: string;
+  // Initial status for the VVN when created from client (e.g. 'InProgress' or 'Submitted')
+  vvnStatus: string;
 }
 
 export interface VesselVisitNotificationDTO {

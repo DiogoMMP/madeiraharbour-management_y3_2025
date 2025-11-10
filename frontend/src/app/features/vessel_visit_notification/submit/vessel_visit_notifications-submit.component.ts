@@ -410,7 +410,9 @@ export class VesselVisitNotificationsSubmitComponent implements OnInit {
         }))
       },
       vesselIMO: raw.vesselIMO ?? '',
-      shippingAgentRepresentativeId: raw.shippingAgentRepresentative ?? ''
+      shippingAgentRepresentativeId: raw.shippingAgentRepresentative ?? '',
+      // default initial status: Submitted
+      vvnStatus: 'Submitted'
     };
 
     // send creation DTO to service (service.create accepts CreateVesselVisitNotificationDTO)
@@ -473,6 +475,106 @@ export class VesselVisitNotificationsSubmitComponent implements OnInit {
     this.containers().push(group);
     this.newContainerForm.reset();
     this.closeContainerModal();
+  }
+
+  saveDraft() {
+    this.formSubmitted = true;
+    this.form.markAllAsTouched();
+    this.clearServerErrors();
+
+    if (this.form.invalid) {
+      this.errorMessage = this.t.translate('ERRORS.FILL_REQUIRED');
+      this.notification.error(this.errorMessage);
+      return;
+    }
+
+    if (!this.crewRequirementSatisfied()) {
+      this.notification.error(this.t.translate('VESSEL_VISIT_NOTIFICATIONS.CREW_REQUIREMENT_ERROR'));
+      return;
+    }
+
+    this._submitting = true;
+    this.errorMessage = null;
+
+    const raw = this.form.value;
+
+    const parseDateParts = (d: any): SimpleDateDTO | null => {
+      if (!d) return null;
+      const asStr = String(d);
+      const hyphenParts = asStr.split('-').map(x => parseInt(x, 10));
+      if (hyphenParts.length === 3 && hyphenParts.every(n => Number.isInteger(n) && !isNaN(n))) {
+        const [year, month, day] = hyphenParts;
+        if (year > 1900 && month >= 1 && month <= 12 && day >= 1 && day <= 31)
+          return { day, month, year } as SimpleDateDTO;
+      }
+      try {
+        const dt = new Date(d);
+        if (!isNaN(dt.getTime())) {
+          const day = dt.getUTCDate();
+          const month = dt.getUTCMonth() + 1;
+          const year = dt.getUTCFullYear();
+          return { day, month, year } as SimpleDateDTO;
+        }
+      } catch { }
+      return null;
+    };
+
+    const parsedArrival = parseDateParts(raw.dateArrival);
+    const parsedDeparture = parseDateParts(raw.dateDeparture);
+    if (!parsedArrival || !parsedDeparture) {
+      const msg = this.t.translate('VESSEL_VISIT_NOTIFICATIONS.INVALID_DATES');
+      this.errorMessage = msg;
+      this.notification.error(msg);
+      this._submitting = false;
+      return;
+    }
+
+    const cargoTypeMapping: Record<string,string> = { 'Regular':'1','Hazardous':'2','Refrigerated':'3','Oversized':'4' };
+    const mapCargoType = (v: string) => cargoTypeMapping[v] ?? v;
+
+    const createDto: CreateVesselVisitNotificationDTO = {
+      crewManifest: { crewMembers: (raw.crewMembers || []).map((m: any) : CrewMemberDTO => ({
+          citizenId: (m?.citizenId ?? null),
+          nationalityCode: (m?.nationalityCode ?? null),
+          nationalityName: (m?.nationalityName ?? null),
+          name: (m?.name ?? null)
+        }))},
+      dateArrival: parsedArrival,
+      dateDeparture: parsedDeparture,
+      cargoManifest: { loading: !!(raw.cargoManifest?.loading), unloading: !!(raw.cargoManifest?.unloading), containers: (raw.cargoManifest?.containers || []).map((c: any) : ContainerDTO => ({
+          containerId: c?.containerId ?? null,
+          cargoTeu: (typeof c?.cargoTeu === 'number') ? c.cargoTeu : (c?.cargoTeu ? Number(c.cargoTeu) : null),
+          cargoType: c?.cargoType ? mapCargoType(c.cargoType) : null,
+          description: c?.description ?? null,
+          row: (typeof c?.row === 'number') ? c.row : (c?.row ? Number(c.row) : null),
+          bay: (typeof c?.bay === 'number') ? c.bay : (c?.bay ? Number(c.bay) : null),
+          tier: (typeof c?.tier === 'number') ? c.tier : (c?.tier ? Number(c.tier) : null),
+          sizeTeu: (typeof c?.sizeTeu === 'number') ? c.sizeTeu : (c?.sizeTeu ? Number(c.sizeTeu) : null)
+        }))},
+      vesselIMO: raw.vesselIMO ?? '',
+      shippingAgentRepresentativeId: raw.shippingAgentRepresentative ?? '',
+      vvnStatus: 'InProgress'
+    };
+
+    const incomingContainers = createDto.cargoManifest?.containers || [];
+    const invalidContainers = incomingContainers.filter(c => !c.containerId || !String(c.containerId).trim());
+    if (incomingContainers.length > 0 && invalidContainers.length > 0) {
+      const ids = invalidContainers.map((c, i) => `#${i + 1}`).join(', ');
+      const msg = this.t.translate('CONTAINER.MISSING_ID') || `One or more containers are missing an id (${ids}). Please provide container ids.`;
+      this.errorMessage = msg;
+      this.notification.error(msg);
+      this._submitting = false;
+      return;
+    }
+
+    this.vvnService.create(createDto as any).subscribe({
+      next: (_res: any) => {
+        this._submitting = false;
+        this.notification.success(this.t.translate('VESSEL_VISIT_NOTIFICATIONS.SAVED_DRAFT') || 'Saved as draft');
+        this.router.navigate(['/vessel-visit-notifications']);
+      },
+      error: (err: any) => { console.error('save draft failed', err); this._submitting = false; this.handleServerError(err); }
+    });
   }
 
   /**
