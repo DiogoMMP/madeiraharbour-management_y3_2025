@@ -42,6 +42,8 @@ export interface CreateVesselVisitNotificationDTO {
   cargoManifest: CargoManifestDTO;
   vesselIMO: string;
   shippingAgentRepresentativeId: string;
+  // Initial status for the VVN when created from client (e.g. 'InProgress' or 'Submitted')
+  vvnStatus: string;
 }
 
 export interface VesselVisitNotificationDTO {

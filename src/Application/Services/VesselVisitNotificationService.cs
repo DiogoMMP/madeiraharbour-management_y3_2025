@@ -343,7 +343,8 @@ public class VesselVisitNotificationService
         return new VesselVisitNotificationDTO
         {
             VesselVisitNotificationId = string.Empty,
-            VVNStatus = "Submitted",
+            // allow client-requested initial status, otherwise default to Submitted
+            VVNStatus = createDto.VvnStatus,
             CrewManifest = createDto.CrewManifest,
             DateArrival = createDto.DateArrival,
             DateDeparture = createDto.DateDeparture,

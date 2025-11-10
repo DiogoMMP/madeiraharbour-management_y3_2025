@@ -257,6 +257,10 @@
     "ADD_CONTAINER": "Añadir Contenedor",
     "MANIFEST_SELECT_FIRST": "Seleccione Carga o Descarga antes de añadir contenedores.",
 
+    "SUBMIT": "Enviar",
+    "SAVE_DRAFT": "Guardar borrador",
+    "SAVED_DRAFT": "Borrador guardado",
+
     "REASON": "Motivo",
     "DECISIONS": "Decisiones",
 
