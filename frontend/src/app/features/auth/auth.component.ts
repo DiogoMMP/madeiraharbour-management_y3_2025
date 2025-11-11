@@ -4,27 +4,14 @@ import { RouterModule, Routes, Router } from '@angular/router';
 import { AuthService } from '../../services/auth/auth.service';
 import { NotificationService } from '../../services/notification/notification.service';
 import { environment } from '../../../environments/environment';
+import { TranslationService } from '../../services/translation/translation.service';
 
 @Component({
   selector: 'app-auth',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, RouterModule],
-  template: `
-    <section class="auth">
-      <h1 *ngIf="message()">{{ message() }}</h1>
-      <p class="lead">Bem-vindo ao login.</p>
-
-      <!-- Google button placeholder; will be rendered by Google Identity SDK on the browser -->
-      <div id="googleButtonDiv" style="margin-top:1rem;"></div>
-
-      <div *ngIf="errorMessage()" class="error">{{ errorMessage() }}</div>
-    </section>
-  `,
-  styles: [`
-    .auth { padding: 1rem }
-    .lead { color: #555 }
-    .error { color: #c00; margin-top: 0.5rem }
-  `],
+  templateUrl: './auth.component.html',
+  styleUrls: ['./auth.component.css'],
   host: { class: 'page-auth' }
 })
 export class AuthComponent implements OnInit, OnDestroy {
@@ -34,51 +21,72 @@ export class AuthComponent implements OnInit, OnDestroy {
   private error = signal<string | null>(null);
   errorMessage = this.error;
 
+  // public signal exposing SDK readiness to the template
+  sdkReady = signal(false);
+
   private isBrowser = false;
   private intervalId: any | null = null;
 
-  constructor(@Inject(PLATFORM_ID) private platformId: Object, private auth: AuthService, private router: Router, private notification: NotificationService) {
+  // expose translation service for template use
+  constructor(@Inject(PLATFORM_ID) private platformId: Object, private auth: AuthService, private router: Router, private notification: NotificationService, public t: TranslationService) {
     this.isBrowser = isPlatformBrowser(this.platformId as Object);
   }
 
   ngOnInit(): void {
     if (!this.isBrowser) return;
 
-    // If google.accounts is already available, render button, otherwise poll briefly.
-    const render = () => {
+    // Keep init minimal: do not touch global DOM or remove elements. Overlay is local via CSS.
+
+    // attach escape key handler
+    const keyHandler = (e: KeyboardEvent) => { if (e.key === 'Escape') this.close(); };
+    window.addEventListener('keydown', keyHandler);
+    (this as any).__authKeyHandler = keyHandler;
+
+    const initSdk = () => {
       // eslint-disable-next-line @typescript-eslint/ban-ts-comment
       // @ts-ignore
-      if ((window as any).google && (window as any).google.accounts && (window as any).google.accounts.id) {
-        // render the official Google button
-        try {
-          // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-          // @ts-ignore
-          (window as any).google.accounts.id.renderButton(
-            document.getElementById('googleButtonDiv'),
-            { theme: 'outline', size: 'large' }
-          );
+      const win = (window as any);
+      if (!win.google || !win.google.accounts || !win.google.accounts.id) return false;
 
-          // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-          // @ts-ignore
+      try {
+        // Initialize the SDK (only once)
+        if (!win.__gsi_initialized_by_app) {
           const initOptions: any = { client_id: environment.googleClientId };
           initOptions['callback'] = (res: any) => this.onCredential(res);
           // eslint-disable-next-line @typescript-eslint/ban-ts-comment
           // @ts-ignore
-          (window as any).google.accounts.id.initialize(initOptions);
-        } catch (err) {
-          console.error('Failed to render Google button', err);
-          this.error.set('Erro ao carregar o botão de login.');
+          win.google.accounts.id.initialize(initOptions);
+          win.__gsi_initialized_by_app = true;
         }
+
+        // Render the official Google button in our placeholder (if present)
+        const container = document.getElementById('googleButtonDiv');
+        if (container) {
+          try {
+            // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+            // @ts-ignore
+            win.google.accounts.id.renderButton(container, { theme: 'outline', size: 'large' });
+          } catch (err) {
+            console.warn('Google renderButton failed, will still mark SDK ready', err);
+          }
+        }
+
+        // Mark SDK as ready so the template can reflect state
+        this.sdkReady.set(true);
         return true;
+      } catch (err) {
+        console.error('Failed to initialize Google SDK', err);
+        this.error.set('Erro ao carregar o botão de login.');
+        return true; // stop polling on error
       }
-      return false;
     };
 
-    if (!render()) {
+    // Try once immediately, otherwise poll until the SDK loads or hits the max attempts
+    if (!initSdk()) {
       let attempts = 0;
       this.intervalId = setInterval(() => {
         attempts++;
-        if (render() || attempts >= 20) {
+        if (initSdk() || attempts >= 20) {
           if (this.intervalId) { clearInterval(this.intervalId); this.intervalId = null; }
         }
       }, 200);
@@ -116,6 +124,20 @@ export class AuthComponent implements OnInit, OnDestroy {
     if (this.intervalId) {
       clearInterval(this.intervalId);
       this.intervalId = null;
+    }
+    // remove keyboard handler
+    try { if ((this as any).__authKeyHandler) window.removeEventListener('keydown',(this as any).__authKeyHandler); } catch (e) {}
+
+    // no global cleanup required
+  }
+
+  // close the modal (navigate back to home or previous route)
+  close(): void {
+    try {
+      // try to navigate back if possible
+      void this.router.navigateByUrl('/home');
+    } catch (err) {
+      window.history.back();
     }
   }
 }

@@ -735,3 +735,77 @@ form .secondary-btn:hover { background:#455A64; }
 /* Vertical stacked form inside popup */
 .popup-vertical { display: flex; flex-direction: column; gap: 0.8rem; }
 
+/* Responsive adjustments: tablet */
+@media (max-width: 1024px) {
+  :root {
+    --header-height: 80px;
+    --nav-height: 44px;
+    --footer-height: 44px;
+  }
+
+  /* Make filters and search stack more naturally on medium screens */
+  .filters {
+    gap: 0.75rem;
+    padding: 0 0.5rem;
+  }
+
+  /* Reduce button size a bit on tablets */
+  button {
+    padding: 0.45em 0.9em;
+    font-size: 14px;
+  }
+
+  /* Make tables and cards breathe less on tablet */
+  table { width: 100%; max-width: 100%; }
+  form { width: 95%; max-width: 720px; }
+
+  /* Popup/dialog sizing for tablet */
+  .popup-dialog { width: min(760px, 95%); }
+
+  /* Auth / home adjustments */
+  .auth-card { max-width: 560px; }
+  .home-bg { background-position: center top; }
+}
+
+/* Responsive adjustments: mobile */
+@media (max-width: 520px) {
+  :root {
+    --header-height: 72px;
+    --nav-height: 44px;
+    --footer-height: 56px;
+  }
+
+  /* Stack filters into a column to fit narrow screens */
+  .filters { flex-direction: column; gap: 0.5rem; align-items: stretch; }
+
+  /* Make buttons and inputs touch-friendly */
+  button { padding: 0.5em 0.8em; font-size: 14px; border-radius: 16px; }
+  .filters select, .filters input { width: 100%; max-width: 100%; }
+
+  /* Prevent flex-driven growth of filter inputs on very narrow screens */
+  .filters input, .filters select {
+    flex: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+  }
+
+  /* Compact forms and popups */
+  form { width: 100%; padding: 0.75rem; }
+  .popup-dialog { width: 95%; max-height: 92vh; }
+
+  /* Auth card sizing for mobile */
+  .auth-card { max-width: 96%; padding: 1rem; border-radius: 10px; }
+  .auth { padding: 0.5rem; }
+
+  /* Home background tweak for small screens */
+  .home-bg { object-position: center top; background-size: cover; }
+
+  /* Touch-size table cells */
+  th, td { padding: 6px; font-size: 13px; }
+
+  /* Checkbox/labels more compact but keep left padding to avoid overlap with absolute checkbox */
+  .checkbox-label { padding: 0.5rem 0.6rem 0.5rem 40px; font-size: 14px; }
+}
+
+/* End of responsive blocks */

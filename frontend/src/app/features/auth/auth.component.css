@@ -1,0 +1,166 @@
+:root{--auth-card-bg:#ffffff;--auth-bg:transparent;--accent:#1a73e8;--muted:#6b7280}
+
+/* Auth component styles based on home.component.css */
+
+.auth {
+  position: fixed;
+  top: var(--header-height);
+  bottom: var(--footer-height);
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  box-sizing: border-box;
+  overflow: auto;
+  z-index: 1; /* keep page content below header/nav/footer */
+  padding: 1rem;
+}
+
+/* Background image placed behind everything in this area */
+.home-bg {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 1;
+}
+
+/* Subtle gradient overlay to improve contrast */
+.auth::before {
+  content: '';
+  position: absolute; /* local to .auth */
+  inset: 0; /* cover only the .auth area (between header/footer) */
+  background: rgba(0,0,0,0.45);
+  z-index: 1; /* behind the card */
+  pointer-events: none; /* allow clicks to pass to the card (card has higher z-index) */
+}
+
+/* Modal overlay area (keeps it above page content but below header/footer) */
+.auth-overlay{
+  position: relative; /* inside the auth area */
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  height:100%;
+  z-index: 1;
+  pointer-events: auto;
+  background: transparent;
+}
+
+.auth-backdrop{
+  position:absolute;
+  inset:0;
+  background: transparent; /* keep visible page behind */
+  z-index:1;
+}
+
+/* The card is centered by the flex container. Use max-height and overflow to avoid clipping */
+.auth-card{
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 16px; /* small horizontal gap on narrow viewports */
+  background: linear-gradient(180deg, #f7fbff 0%, #e9f4fb 100%); /* soft site tones */
+  color: #073b4c; /* darker teal for text */
+  border-radius: 12px;
+  box-shadow: 0 12px 40px rgba(16,24,40,0.18);
+  padding: 1.5rem;
+  display:flex;
+  flex-direction:column;
+  gap:0.75rem;
+  text-align:center;
+  z-index: 2; /* above the backdrop and background */
+  max-height: calc(100vh - var(--header-height) - var(--footer-height) - 40px);
+  overflow:auto;
+}
+
+/* close button */
+.close-btn{
+  position:absolute;
+  right:10px;
+  top:8px;
+  border:0;
+  background:transparent;
+  font-size:22px;
+  line-height:1;
+  cursor:pointer;
+  color:#607D8A;
+}
+
+.auth-title{ margin:0; font-family: 'Oswald', sans-serif; font-size:1.4rem; color:#607D8A }
+.auth-sub{ margin:0; color:#6b7280; font-size:0.95rem }
+
+.auth-actions{ display:flex; flex-direction:column; gap:0.75rem; align-items:center; margin-top:1rem }
+
+/* ensure the google button wrapper doesn't stretch weirdly */
+.google-btn-wrap{ width:100%; display:flex; justify-content:center; align-items:center; padding:0.25rem 0 }
+
+/* Styling for the official Google button container (SDK injects markup) */
+#googleButtonDiv > div, #googleButtonDiv button, #googleButtonDiv > div > div {
+  width: 100% !important;
+  max-width: 420px;
+  border-radius: 8px !important;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(16,24,40,0.06) !important;
+  border: 1px solid rgba(0,0,0,0.06) !important;
+}
+
+#googleButtonDiv button { padding: 0.6rem 0.8rem !important; font-weight:600 !important; }
+
+#googleButtonDiv .abcRioButtonContents { display:flex; align-items:center; justify-content:center; gap:0.6rem }
+
+.helper-text{ color: rgba(7,59,76,0.85); }
+
+.error{ color:#fff; background:#b91c1c; padding:0.5rem 0.75rem; border-radius:8px; width:100%; text-align:center }
+
+.auth-foot{ color:#6b7280; font-size:0.8rem; margin-top:0.5rem }
+
+@media (max-width:520px){
+  .auth-card{ max-width:92%; padding:1rem; }
+}
+
+@media (max-width:420px){ .auth-card{ padding:1rem } }
+
+/* Ensure the auth container sits between header and footer and forms a stacking context */
+.auth { position: fixed; top: var(--header-height); bottom: var(--footer-height); left:0; right:0; z-index: 1; }
+
+/* The overlay is now local to .auth: use absolute positioning so it doesn't cover header/footer */
+.auth::before {
+  content: '';
+  position: absolute; /* local to .auth */
+  inset: 0; /* cover only the .auth area (between header/footer) */
+  background: rgba(0,0,0,0.45);
+  z-index: 1; /* behind the card */
+  pointer-events: none; /* allow clicks to pass to the card (card has higher z-index) */
+}
+
+/* Make the card above the local overlay but below header/footer (header has z-index ~10000) */
+.auth-card { z-index: 2 !important; }
+
+/* Non-blocking overlays that align with header/footer heights and darken them visually */
+.auth-bar-overlay {
+  position: fixed;
+  left: 0;
+  right: 0;
+  height: var(--header-height);
+  background: rgba(0,0,0,0.45);
+  pointer-events: none; /* allow clicks through */
+  z-index: 2147483646; /* ensure it's above almost everything visually */
+}
+.auth-bar-overlay--top { top: 0; }
+.auth-bar-overlay--bottom { bottom: 0; height: var(--footer-height); }
+
+/* Hide the old UI overlay if present */
+.auth-ui-overlay { display:none !important; }
+
+/* Ensure the auth local overlay remains confined between header/footer and the card is above */
+.auth { position: fixed; top: var(--header-height); bottom: var(--footer-height); left:0; right:0; }
+.auth::before { position: absolute; inset:0; background: rgba(0,0,0,0.45); z-index:1; pointer-events:none }
+.auth-card { z-index: 2 }
