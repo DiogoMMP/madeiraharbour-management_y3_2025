@@ -1,4 +1,10 @@
 ﻿{
+  "AUTH": {
+    "TITLE": "Iniciar sessão na sua conta",
+    "SUBTITLE": "Por favor, inicie sessão com a sua conta Google.",
+    "FOOTER": "Ao iniciar sessão concorda com os nossos Termos de Serviço e Política de Privacidade."
+  },
+
   "HEADER": {
     "LOGIN": "Iniciar sessão",
     "LOGOUT": "Terminar sessão",

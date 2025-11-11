@@ -9,7 +9,11 @@ import { RoleGuard } from './guards/role.guard';
 export const routes: Routes = [
   // Make the login route available at top-level so it is reachable even when RoleGuard
   // protects the children of AppLayout. The header's login link uses `/login`.
-  { path: 'login', loadChildren: () => import('./features/auth/auth.component').then(m => m.routes) },
+  {
+    path: 'login',
+    component: AppLayoutComponent,
+    loadChildren: () => import('./features/auth/auth.component').then(m => m.routes)
+  },
   {
     path: '',
     component: AppLayoutComponent,

@@ -1,4 +1,10 @@
 ﻿{
+  "AUTH": {
+    "TITLE": "Sign in to your account",
+    "SUBTITLE": "Please sign in using your Google account.",
+    "FOOTER": "By signing in you agree to our Terms of Service and Privacy Policy."
+  },
+
   "HEADER": {
     "LOGIN": "Login",
     "LOGOUT": "Logout",
