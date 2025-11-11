@@ -258,33 +258,47 @@ export class StorageAreasRegisterComponent implements OnInit, OnDestroy{
    */
   private handleServerError(err: any) {
     const messages: string[] = [];
+    const setDuplicateError = (id: string) => {
+      const tpl = this.t.translate('STORAGE_AREAS.STORAGE_ID_EXISTS');
+      const friendly = (tpl && tpl.includes('{storageId}')) ? tpl.replace('{storageId}', id) : `Storage ID ${id} already exists.`;
+      messages.push(friendly);
+      const ctrl = this.form.get('storageId');
+      if (ctrl) {
+        const prev = ctrl.errors || {};
+        ctrl.setErrors({ ...prev, server: friendly });
+        ctrl.markAsTouched();
+      }
+    };
+
     if (err instanceof HttpErrorResponse) {
       const statusLine = `HTTP ${err.status} ${err.statusText || ''}`.trim();
       if (err.status) messages.push(statusLine);
       const body = err.error;
       if (body) {
         if (typeof body === 'string') {
-          // Detect duplicate StorageId like docks does for DockId
           const dupMatch = body.match(/StorageId\s*'([^']+)'/i);
           if (dupMatch) {
-            const id = dupMatch[1];
-            const tpl = this.t.translate('STORAGE_AREAS.STORAGE_ID_EXISTS');
-            const friendly = tpl.replace('{storageId}', id);
-            messages.push(friendly);
-            const ctrl = this.form.get('storageId');
-            if (ctrl) {
-              const prev = ctrl.errors || {};
-              ctrl.setErrors({ ...prev, server: friendly });
-              ctrl.markAsTouched();
-            }
+            setDuplicateError(dupMatch[1]);
           } else {
             messages.push(body);
           }
         } else if (Array.isArray(body)) {
-          messages.push(...body.map(String));
+          // scan array items for duplicate pattern
+          let dupHandled = false;
+          for (const item of body) {
+            const msg = String(item);
+            const m = msg.match(/StorageId\s*'([^']+)'/i);
+            if (m && !dupHandled) { setDuplicateError(m[1]); dupHandled = true; }
+            messages.push(msg);
+          }
         } else {
           if (body.Errors && Array.isArray(body.Errors)) {
-            messages.push(...body.Errors.map(String));
+            for (const x of body.Errors) {
+              const msg = String(x);
+              const m = msg.match(/StorageId\s*'([^']+)'/i);
+              if (m) setDuplicateError(m[1]);
+              messages.push(msg);
+            }
           }
           if (body.errors && typeof body.errors === 'object') {
             for (const [field, val] of Object.entries(body.errors)) {
@@ -311,26 +325,22 @@ export class StorageAreasRegisterComponent implements OnInit, OnDestroy{
     } else if (err && err.error) {
       const body = err.error;
       if (typeof body === 'string') {
-        // Duplicate id pattern fallback
         const dupMatch = body.match?.(/StorageId\s*'([^']+)'/i);
         if (dupMatch) {
-          const id = dupMatch[1];
-          const tpl = this.t.translate('STORAGE_AREAS.STORAGE_ID_EXISTS');
-          const friendly = tpl.replace('{storageId}', id);
-          messages.push(friendly);
-          const ctrl = this.form.get('storageId');
-          if (ctrl) {
-            const prev = ctrl.errors || {};
-            ctrl.setErrors({ ...prev, server: friendly });
-            ctrl.markAsTouched();
-          }
+          setDuplicateError(dupMatch[1]);
         } else {
           messages.push(body);
         }
       } else if (Array.isArray(body)) {
-        messages.push(...body.map(String));
+        let dupHandled = false;
+        for (const item of body) {
+          const msg = String(item);
+          const m = msg.match(/StorageId\s*'([^']+)'/i);
+          if (m && !dupHandled) { setDuplicateError(m[1]); dupHandled = true; }
+          messages.push(msg);
+        }
       } else {
-        if (body.Errors && Array.isArray(body.Errors)) messages.push(...body.Errors.map(String));
+        if (body.Errors && Array.isArray(body.Errors)) body.Errors.forEach((x: any) => messages.push(String(x)));
         if (body.errors && typeof body.errors === 'object') {
           for (const [field, val] of Object.entries(body.errors)) {
             const msg = Array.isArray(val) ? val.join(' ') : String(val);
@@ -345,10 +355,10 @@ export class StorageAreasRegisterComponent implements OnInit, OnDestroy{
               }
             }
           }
+          if ((body as any).detail) messages.push((body as any).detail);
+          if ((body as any).title) messages.push((body as any).title);
+          if ((body as any).Message) messages.push((body as any).Message);
         }
-        if (body.detail) messages.push(body.detail);
-        if (body.title) messages.push(body.title);
-        if (body.Message) messages.push(body.Message);
       }
     } else if (err?.message) {
       messages.push(err.message);
@@ -368,3 +378,4 @@ export class StorageAreasRegisterComponent implements OnInit, OnDestroy{
     try { this.subs.unsubscribe(); } catch {}
   }
 }
+

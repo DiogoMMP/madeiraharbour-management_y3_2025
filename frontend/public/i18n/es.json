@@ -235,7 +235,9 @@
     "PLEASE_SELECT": "Seleccione un ID de área para actualizar",
     "UPDATED": "Área de almacenamiento actualizada",
     "CONFIRM_REMOVE_DISTANCE": "¿Eliminar distancia del muelle?",
-    "CONFIRM_REMOVE_CONTAINER": "¿Eliminar contenedor del área?"
+    "CONFIRM_REMOVE_CONTAINER": "¿Eliminar contenedor del área?",
+    "STORAGE_ID_EXISTS": "ID de almacenamiento {storageId} ya existe.",
+    "STORAGE_ID_FORMAT": "El ID del área debe empezar con 'SA' seguido de 5 dígitos (ej.: SA00001)"
   },
 
   "VESSEL_VISIT_NOTIFICATIONS": {

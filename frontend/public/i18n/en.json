@@ -209,6 +209,8 @@
     "ALL_LOCATIONS": "All Locations",
     "UPDATE_TITLE": "Update Area",
     "UPDATE_HINT": "Update the fields below to modify the storage area.",
+    "STORAGE_ID_EXISTS": "Storage ID {storageId} already exists.",
+    "STORAGE_ID_FORMAT": "Area ID must start with 'SA' followed by 5 digits (e.g., SA00001)",
 
     "MENU_DISTANCE": "Distances to Docks",
     "NO_DISTANCES": "No distances configured",
