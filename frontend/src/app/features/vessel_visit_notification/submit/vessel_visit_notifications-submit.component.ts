@@ -437,7 +437,7 @@ export class VesselVisitNotificationsSubmitComponent implements OnInit {
        next: (_res: any) => {
          this._submitting = false;
          this.notification.success(this.t.translate('VESSEL_VISIT_NOTIFICATIONS.CREATED'));
-         this.router.navigate(['/vessel-visit-notifications']);
+         this.router.navigate(['/vessel-visit-notifications/representatives']);
        },
        error: (err: any) => {
          console.error('create vvn failed', err); // keep full error in console for developers
@@ -571,7 +571,7 @@ export class VesselVisitNotificationsSubmitComponent implements OnInit {
       next: (_res: any) => {
         this._submitting = false;
         this.notification.success(this.t.translate('VESSEL_VISIT_NOTIFICATIONS.SAVED_DRAFT') || 'Saved as draft');
-        this.router.navigate(['/vessel-visit-notifications']);
+        this.router.navigate(['/vessel-visit-notifications/representatives']);
       },
       error: (err: any) => { console.error('save draft failed', err); this._submitting = false; this.handleServerError(err); }
     });

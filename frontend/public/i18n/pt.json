@@ -192,6 +192,16 @@
     "DOCK": "Doca"
   },
 
+  "DOCK_ERRORS": {
+    "FAILED_CREATE": "Falha ao criar a doca.",
+    "DOCK_ID_EXISTS": "O ID da doca {dockId} já existe.",
+    "VESSEL_TYPE_NOT_FOUND": "Um ou mais tipos de embarcação não foram encontrados.",
+    "INVALID_LENGTH": "Valor de comprimento inválido.",
+    "INVALID_DEPTH": "Valor de profundidade inválido.",
+    "INVALID_MAX_DRAFT": "Valor de calado máximo inválido.",
+    "REQUIRED_FIELDS": "Por favor preencha todos os campos obrigatórios."
+  },
+
   "STORAGE_AREAS": {
     "LIST_TITLE": "Áreas de Armazenamento",
     "PLACEHOLDER_STORAGE_ID": "Pesquisar por ID...",
