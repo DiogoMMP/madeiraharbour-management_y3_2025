@@ -12,9 +12,16 @@
         <div class="row">
           <label>{{ t.translate('STORAGE_AREAS.STORAGE_ID') }}</label>
           <input type="text" formControlName="storageId" placeholder="SAXXXXX" [ngClass]="{'field-invalid': form.get('storageId')?.invalid && (form.get('storageId')?.dirty || form.get('storageId')?.touched || formSubmitted)}" />
+          <small class="help-text">{{ t.translate('STORAGE_AREAS.STORAGE_ID_FORMAT') || 'Area ID must start with "SA" followed by 5 digits (e.g., SA00001).' }}</small>
+
+          <!-- server-side error displayed in its own block to avoid overlap with other messages -->
+          <div class="error" *ngIf="form.get('storageId')?.errors?.['server']">
+            <small>{{ form.get('storageId')?.errors?.['server'] }}</small>
+          </div>
+
           <div class="error" *ngIf="(form.get('storageId')?.invalid && (form.get('storageId')?.dirty || form.get('storageId')?.touched || formSubmitted))">
             <small *ngIf="form.get('storageId')?.errors?.['required']">{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
-            <small *ngIf="form.get('storageId')?.errors?.['server']">{{ form.get('storageId')?.errors?.['server'] }}</small>
+            <!-- server message moved to its own block above to avoid overlapping the required field message -->
           </div>
         </div>
 

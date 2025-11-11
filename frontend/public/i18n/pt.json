@@ -203,6 +203,7 @@
   },
 
   "STORAGE_AREAS": {
+    "STORAGE_ID_FORMAT": "O ID da área deve começar com 'SA' seguido de 5 dígitos (ex.: SA00001)",
     "LIST_TITLE": "Áreas de Armazenamento",
     "PLACEHOLDER_STORAGE_ID": "Pesquisar por ID...",
     "PLACEHOLDER_TYPE": "Pesquisar por Tipo...",
@@ -245,7 +246,7 @@
     "CONFIRM_REMOVE_DISTANCE": "Remover distância da doca?",
     "CONFIRM_REMOVE_CONTAINER": "Remover contentor da área?",
     "DOCK_NOT_FOUND": "Doca não encontrada. Introduza um nome de doca existente.",
-    "STORAGE_ID_EXISTS": "A área de armazenamento '{storageId}' já existe.",
+    "STORAGE_ID_EXISTS": "ID de Armazenamento {storageId} já existe.",
     "DISTANCE_SET_OK": "Distância definida com sucesso",
     "DISTANCE_UPDATED_OK": "Distância atualizada com sucesso",
     "CONTAINER_ADDED_OK": "Contentor adicionado com sucesso",
