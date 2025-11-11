@@ -4,6 +4,7 @@ import { AuthService, User } from '../../services/auth/auth.service';
 import { NotificationService } from '../../services/notification/notification.service';
 import { Router } from '@angular/router';
 import { PLATFORM_ID } from '@angular/core';
+import { HttpClientTestingModule } from '@angular/common/http/testing';
 
 class MockAuthService {
   user = jasmine.createSpy('user').and.returnValue(null);
@@ -32,7 +33,8 @@ describe('AuthComponent', () => {
     router = new MockRouter();
 
     await TestBed.configureTestingModule({
-      imports: [AuthComponent],
+      // AuthComponent is standalone; HttpClientTestingModule provides the HttpClient
+      imports: [AuthComponent, HttpClientTestingModule],
       providers: [
         { provide: AuthService, useValue: auth },
         { provide: NotificationService, useValue: notification },
