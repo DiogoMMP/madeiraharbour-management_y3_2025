@@ -11,5 +11,10 @@ export const routes: Routes = [
   { path: 'submit', loadComponent: () => import('./submit/vessel_visit_notifications-submit.component').then(m => m.VesselVisitNotificationsSubmitComponent) },
 
   // review pending submitted VVNs (Port Authority Officer)
-  { path: 'review', loadComponent: () => import('./review/vessel_visit_notifications-review.component').then(m => m.VesselVisitNotificationsReviewComponent) }
+  { path: 'review', loadComponent: () => import('./review/vessel_visit_notifications-review.component').then(m => m.VesselVisitNotificationsReviewComponent) },
+
+  // redirect bare 'update' to list to avoid intermediate pages
+  { path: 'update', redirectTo: '', pathMatch: 'full' },
+  { path: 'update/:id', loadComponent: () => import('./update/vessel_visit_notifications.update.component').then(m => m.VesselVisitNotificationsUpdateComponent) }
+
 ];

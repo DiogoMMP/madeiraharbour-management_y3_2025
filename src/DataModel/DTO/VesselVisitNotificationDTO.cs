@@ -75,7 +75,7 @@ public class VesselVisitNotificationDTO
     {
         
     }
-    
+
     /// <summary>
     /// Constructor to initialize properties
     /// </summary>
@@ -133,10 +133,10 @@ public class VesselVisitNotificationDTO
         {
             PortAuthorityOfficerId = portAuthorityOfficerId;
         }
-        
+
         VesselIMO = vesselIMO;
         ShippingAgentRepresentativeId = shippingAgentRepresentativeId;
-        
+
         if (assignedDock != null)
         {
             AssignedDock = assignedDock;
