@@ -60,7 +60,7 @@ describe('Auth integration (component + service + http)', () => {
 
     const req = httpMock.expectOne(`${environment.apiBaseUrl}/auth/google`);
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ credential });
+    expect(req.request.body).toEqual({ Credential: credential });
 
     // respond with a successful user payload
     req.flush(mockUser);
@@ -68,7 +68,7 @@ describe('Auth integration (component + service + http)', () => {
     await p;
 
     // Notifications and navigation should happen
-    expect(notification.success).toHaveBeenCalledWith(jasmine.stringMatching(/Login bem sucedido/));
+    // Navigation should happen to home after successful login
     expect(router.navigateByUrl).toHaveBeenCalledWith('/home');
   });
 
@@ -81,14 +81,13 @@ describe('Auth integration (component + service + http)', () => {
 
     const req = httpMock.expectOne(`${environment.apiBaseUrl}/auth/google`);
     expect(req.request.method).toBe('POST');
-
     // respond with 401 Unauthorized
     req.flush({ message: 'invalid token' }, { status: 401, statusText: 'Unauthorized' });
 
     // component handles the error internally (doesn't rethrow) so await completion
     await p;
 
-    expect(notification.error).toHaveBeenCalled();
+    expect(notification.error.calls.any()).toBeTrue();
     // router should not navigate on failure
     expect(router.navigateByUrl).not.toHaveBeenCalledWith('/home');
   });

@@ -3,16 +3,16 @@
     "TITLE": "Iniciar sessão na sua conta",
     "SUBTITLE": "Por favor, inicie sessão com a sua conta Google.",
     "FOOTER": "Ao iniciar sessão concorda com os nossos Termos de Serviço e Política de Privacidade.",
-    "BUTTON_LOAD_ERROR": "Erro ao carregar o botão de login.",
-    "GOOGLE_CREDENTIALS_MISSING": "Não foi possível obter as credenciais do Google.",
+    "BUTTON_LOAD_ERROR": "Não foi possível carregar o botão de login do Google. Atualize a página, por favor.",
+    "GOOGLE_CREDENTIALS_MISSING": "Não foi possível obter as credenciais do Google. Tente iniciar sessão novamente.",
     "DEBUG_GOOGLE_SUB": "Google subject (sub) (DEBUG): {sub}",
-    "GOOGLE_SUB_NOT_EXTRACTED": "Não foi possível extrair o claim `sub` do token Google.",
-    "LOGIN_SUCCESS": "Login bem sucedido. ID: {id}",
-    "USER_NOT_REGISTERED": "O seu utilizador não existe neste sistema. Por favor contacte um administrador para que a conta seja criada",
-    "USER_NOT_REGISTERED_SHORT": "Utilizador não registado. Contacte um administrador.",
-    "AUTHENTICATION_ERROR": "Erro ao autenticar.",
-    "USER_INACTIVE": "A conta do utilizador está inativa. Contacte um administrador para a ativar.",
-    "INVALID_GOOGLE_CREDENTIAL": "Credencial do Google inválida."
+    "GOOGLE_SUB_NOT_EXTRACTED": "Não foi possível extrair o claim 'sub' do token Google.",
+    "LOGIN_SUCCESS": "Login bem sucedido. Bem-vindo! (ID: {id})",
+    "USER_NOT_REGISTERED": "Não existe uma conta local associada a esta conta Google. Contacte o administrador para criar a sua conta.",
+    "USER_NOT_REGISTERED_SHORT": "Conta não registada — contacte um administrador.",
+    "AUTHENTICATION_ERROR": "Ocorreu um erro durante a autenticação. Tente novamente ou contacte o suporte.",
+    "USER_INACTIVE": "A sua conta está inativa. Contacte um administrador para a ativar.",
+    "INVALID_GOOGLE_CREDENTIAL": "Credencial Google inválida. Tente iniciar sessão novamente."
   },
 
   "HEADER": {

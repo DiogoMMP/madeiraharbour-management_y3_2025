@@ -74,7 +74,7 @@ namespace Api.routes
                 if (!string.IsNullOrWhiteSpace(clientId))
                     settings.Audience = new[] { clientId };
 
-                var payload = await Google.Apis.Auth.GoogleJsonWebSignature.ValidateAsync(request.Credential, settings);
+                var payload = await ValidateGooglePayloadAsync(request.Credential);
 
                 var email = payload.Email ?? string.Empty;
                 var name = payload.Name ?? email;
@@ -353,6 +353,17 @@ namespace Api.routes
 
                 return Conflict(new { Message = "Failed to link external identity due to a database error." });
             }
+        }
+
+        // Protected virtual so tests can override token validation and inject a fake payload
+        protected virtual Task<Google.Apis.Auth.GoogleJsonWebSignature.Payload> ValidateGooglePayloadAsync(string credential)
+        {
+            var settings = new Google.Apis.Auth.GoogleJsonWebSignature.ValidationSettings();
+            var clientId = _configuration["Google:ClientId"];
+            if (!string.IsNullOrWhiteSpace(clientId))
+                settings.Audience = new[] { clientId };
+
+            return Google.Apis.Auth.GoogleJsonWebSignature.ValidateAsync(credential, settings);
         }
     }
 }

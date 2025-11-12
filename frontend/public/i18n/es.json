@@ -3,16 +3,16 @@
     "TITLE": "Inicie sesión en su cuenta",
     "SUBTITLE": "Por favor, inicie sesión con su cuenta de Google.",
     "FOOTER": "Al iniciar sesión acepta nuestros Términos de Servicio y la Política de Privacidad.",
-    "BUTTON_LOAD_ERROR": "Error al cargar el botón de inicio de sesión.",
-    "GOOGLE_CREDENTIALS_MISSING": "No fue posible obtener las credenciales de Google.",
+     "BUTTON_LOAD_ERROR": "No se pudo cargar el botón de inicio de sesión de Google. Por favor actualice la página.",
+    "GOOGLE_CREDENTIALS_MISSING": "No se han podido obtener las credenciales de Google. Intente iniciar sesión de nuevo.",
     "DEBUG_GOOGLE_SUB": "Google subject (sub) (DEBUG): {sub}",
-    "GOOGLE_SUB_NOT_EXTRACTED": "No fue posible extraer el claim `sub` del token de Google.",
-    "LOGIN_SUCCESS": "Inicio de sesión correcto. ID: {id}",
-    "USER_NOT_REGISTERED": "Su usuario no existe en este sistema. Por favor contacte con un administrador para que se cree la cuenta",
-    "USER_NOT_REGISTERED_SHORT": "Usuario no registrado. Contacte con un administrador.",
-    "AUTHENTICATION_ERROR": "Error de autenticación.",
-    "USER_INACTIVE": "La cuenta de usuario está inactiva. Contacte con un administrador para activarla.",
-    "INVALID_GOOGLE_CREDENTIAL": "Credencial de Google inválida."
+    "GOOGLE_SUB_NOT_EXTRACTED": "No se pudo extraer el claim 'sub' del token de Google.",
+    "LOGIN_SUCCESS": "Inicio de sesión correcto. ¡Bienvenido! (ID: {id})",
+    "USER_NOT_REGISTERED": "No existe una cuenta local asociada a esta cuenta de Google. Por favor, contacte a un administrador para crear su cuenta.",
+    "USER_NOT_REGISTERED_SHORT": "Cuenta no registrada — contacte a un administrador.",
+    "AUTHENTICATION_ERROR": "Se produjo un error durante la autenticación. Inténtelo de nuevo o contacte con soporte.",
+    "USER_INACTIVE": "Su cuenta está inactiva. Contacte con un administrador para activarla.",
+    "INVALID_GOOGLE_CREDENTIAL": "Credencial de Google inválida. Intente iniciar sesión de nuevo."
   },
 
   "HEADER": {
