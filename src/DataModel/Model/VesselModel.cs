@@ -40,14 +40,14 @@ namespace DataModel.Model
         public VesselTypeModel VesselType { get; set; } = null!;
 
         /// <summary>
-        /// Foreign key to Dock.
+        /// Foreign key to Dock (nullable when vessel is not at a dock).
         /// </summary>
-        public long DockId { get; set; }
+        public long? DockId { get; set; }
 
         /// <summary>
-        /// Dock associated with this vessel.
+        /// Dock associated with this vessel (nullable).
         /// </summary>
-        public DockDataModel Dock { get; set; } = null!;
+        public DockDataModel? Dock { get; set; }
         
         public long OwnerId { get; set; }
         public ShippingAgentModel ShippingAgent { get; set; } = null!;
@@ -68,7 +68,8 @@ namespace DataModel.Model
             Size = vessel.Size.teuValue;
             VesselTypeId = vesselTypeModel.Id;
             VesselType = vesselTypeModel;
-            DockId = dockDataModel.Id;
+            // Assign dock when available; otherwise leave null
+            DockId = dockDataModel?.Id;
             Dock = dockDataModel;
             OwnerId = shippingAgent.Id;
             ShippingAgent = shippingAgent;

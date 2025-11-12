@@ -19,7 +19,9 @@ public static class VesselTypeInjector
 
             var vt3 = new VesselTypeModel("Post-Panamax", "Post-Panamax container vessel", 18000, 30, 60, 10);
 
-            ctx.VesselTypes.AddRange(vt1, vt2, vt3);
+            var vt4 = new VesselTypeModel("ULCVs", "Ultra Large Container Vessels", 29400, 35, 70, 12);
+            
+            ctx.VesselTypes.AddRange(vt1, vt2, vt3, vt4);
             ctx.SaveChanges();
         }
     }
