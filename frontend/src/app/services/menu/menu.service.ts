@@ -121,6 +121,16 @@ export class MenuService {
       children: [
         { id: '3d-modules.cube', labelKey: 'MENU.CUBE_MODULE', route: '/cube', roles: ['admin', 'user', 'guest', 'logistics-operator'] }
       ]
+    },
+
+    // Admin: Create user (visible to admin, and temporarily to guest for testing)
+    {
+      id: 'admin',
+      labelKey: 'MENU.ADMIN',
+      roles: ['admin', 'guest'],
+      children: [
+        { id: 'admin.create-user', labelKey: 'MENU.CREATE_USER', route: '/admin/create-user', roles: ['admin', 'guest'] }
+      ]
     }
   ]);
 

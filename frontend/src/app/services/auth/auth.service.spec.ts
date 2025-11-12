@@ -47,7 +47,14 @@ describe('AuthService', () => {
   it('logout should clear user', () => {
     service.user.set({ id: '2', name: 'Bob', role: 'admin' });
     service.logout();
+
+    // user should be cleared synchronously
     expect(service.user()).toBeNull();
+
+    // backend request should still be made - fetch it and flush
+    const req = httpMock.expectOne(`${environment.apiBaseUrl}/auth/logout`);
+    expect(req.request.method).toBe('POST');
+    req.flush({ message: 'Logged out' });
   });
 
   it('signInWithGoogle should post credential and set user on success', async () => {

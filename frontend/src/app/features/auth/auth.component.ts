@@ -24,6 +24,10 @@ export class AuthComponent implements OnInit, OnDestroy {
   // public signal exposing SDK readiness to the template
   sdkReady = signal(false);
 
+  // NOTE: creation of users must be performed by administrators. We no longer show
+  // an in-SPA create-user modal. When the backend reports the user doesn't exist
+  // we'll show an inline error instructing the user to contact an administrator.
+
   private isBrowser = false;
   private intervalId: any | null = null;
 
@@ -76,7 +80,8 @@ export class AuthComponent implements OnInit, OnDestroy {
         return true;
       } catch (err) {
         console.error('Failed to initialize Google SDK', err);
-        this.error.set('Erro ao carregar o botão de login.');
+        // set translated error message
+        this.error.set(this.t.translate('AUTH.BUTTON_LOAD_ERROR'));
         return true; // stop polling on error
       }
     };
@@ -96,25 +101,99 @@ export class AuthComponent implements OnInit, OnDestroy {
   private async onCredential(res: any) {
     const credential = res?.credential;
     if (!credential) {
-      const errMsg = 'Não foi possível obter as credenciais do Google.';
+      const errMsg = this.t.translate('AUTH.GOOGLE_CREDENTIALS_MISSING');
       this.error.set(errMsg);
       this.notification.error(errMsg);
       return;
     }
 
-    try {
-      await this.auth.signInWithGoogle(credential);
-      this.error.set(null);
-      // Show success notification: prefer backend user id, fallback to Google credential
-      const user = this.auth.user?.() ?? null;
-      const idToShow = user?.id ?? credential;
-      this.notification.success(`Login bem sucedido. ID: ${idToShow}`);
+    // Helper to parse JWT (base64url) safely in browser
+    const parseJwt = (token: string): Record<string, any> | null => {
+      try {
+        const parts = token.split('.');
+        if (parts.length < 2) return null;
+        let payload = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+        // add padding
+        const pad = payload.length % 4;
+        if (pad) payload += '='.repeat(4 - pad);
+        const json = atob(payload);
+        return JSON.parse(json);
+      } catch (e) {
+        console.warn('Failed to parse JWT', e);
+        return null;
+      }
+    };
 
-      // login successful — redirect to home
-      this.router.navigateByUrl('/home');
+    // parse token early so we can prefill modal fields if needed
+    const parsedToken = parseJwt(credential);
+    const tokenEmail = parsedToken?.['email'] ?? null;
+
+    // DEBUG: show the raw Google ID token immediately so it's visible even if backend fails
+    // Remove this in production.
+    try {
+      const parsed = parseJwt(credential);
+      const googleSub = parsed ? parsed['sub'] ?? null : null;
+      if (googleSub) {
+        // translated debug message with placeholder
+        const tpl = this.t.translate('AUTH.DEBUG_GOOGLE_SUB');
+        const text = tpl.replace('{sub}', googleSub);
+        this.notification.success(text);
+      } else {
+        this.notification.info(this.t.translate('AUTH.GOOGLE_SUB_NOT_EXTRACTED'));
+      }
+      // Still keep the full token in the console for deeper debugging (not shown in UI)
+      console.debug('Google ID token (DEBUG):', credential);
+    } catch (e) {
+      // swallow notification errors to avoid breaking auth flow
+      console.warn('Failed to show debug notification for Google credential', e);
+    }
+
+    try {
+      const result = await this.auth.signInWithGoogle(credential);
+      if (result.status === 200 && result.user) {
+        this.error.set(null);
+        // localized success message with id placeholder
+        const successTpl = this.t.translate('AUTH.LOGIN_SUCCESS');
+        this.notification.success(successTpl.replace('{id}', `${result.user.id}`));
+        // login successful — redirect to home
+        void this.router.navigateByUrl('/home');
+      } else if (result.status === 404 && result.notFoundPayload) {
+        // The backend reports this Google identity does not map to a registered user.
+        // Creation of accounts is restricted to administrators. Inform the end user
+        // to contact an administrator instead of opening a create-user modal.
+        const payload = result.notFoundPayload;
+        const suggestedEmail = payload?.Email ?? tokenEmail ?? null;
+        const extra = suggestedEmail ? ` (${suggestedEmail})` : '';
+        // base translated message, append suggested email if available
+        const base = this.t.translate('AUTH.USER_NOT_REGISTERED');
+        this.error.set(base + extra);
+        // Also show a non-intrusive notification (short)
+        this.notification.error(this.t.translate('AUTH.USER_NOT_REGISTERED_SHORT'));
+      }
     } catch (err: any) {
       console.error('Google sign-in failed', err);
-      const msg = err?.message || 'Erro ao autenticar.';
+      // Prefer to show localized messages; fall back to a generic translated text.
+      let msg = this.t.translate('AUTH.AUTHENTICATION_ERROR');
+
+      // Inspect the backend response body (if any) to pick a localized mapping.
+      const body = err?.error;
+      const raw = (body && typeof body === 'string') ? body : (body?.Message ?? (Array.isArray(body?.Errors) ? (body.Errors as any[]).join(' | ') : (Array.isArray(body?.errors) ? (body.errors as any[]).join(' | ') : null)));
+
+      if (raw && /inactive/i.test(String(raw))) {
+        msg = this.t.translate('AUTH.USER_INACTIVE');
+      } else if (raw && /invalid\s*google/i.test(String(raw))) {
+        msg = this.t.translate('AUTH.INVALID_GOOGLE_CREDENTIAL');
+      } else if (body && (body?.errors || body?.Errors)) {
+        // Prefer a translated generic error plus optional short info
+        msg = this.t.translate('AUTH.AUTHENTICATION_ERROR');
+      } else if (err?.message) {
+        // some network-level errors
+        msg = this.t.translate('AUTH.AUTHENTICATION_ERROR');
+      }
+
+      // Keep full server body in console for debugging but avoid showing raw server text to users
+      console.debug('Auth backend raw error body:', body);
+
       this.error.set(msg);
       this.notification.error(msg);
     }

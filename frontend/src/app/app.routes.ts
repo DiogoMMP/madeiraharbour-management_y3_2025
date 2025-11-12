@@ -31,6 +31,9 @@ export const routes: Routes = [
 
       { path: 'cube', loadChildren: () => import('./features/3d_modules/cube/cube.routes').then(m => m.routes) },
 
+      // Admin user creation (lazy-loaded feature)
+      { path: 'admin', loadChildren: () => import('./features/admin_create_user/admin_create_user.routes').then(m => m.routes) },
+
       { path: '**', loadChildren: () => import('./features/not_found/not_found.component').then(m => m.routes) }
     ]
   }

@@ -2,7 +2,17 @@
   "AUTH": {
     "TITLE": "Iniciar sessão na sua conta",
     "SUBTITLE": "Por favor, inicie sessão com a sua conta Google.",
-    "FOOTER": "Ao iniciar sessão concorda com os nossos Termos de Serviço e Política de Privacidade."
+    "FOOTER": "Ao iniciar sessão concorda com os nossos Termos de Serviço e Política de Privacidade.",
+    "BUTTON_LOAD_ERROR": "Erro ao carregar o botão de login.",
+    "GOOGLE_CREDENTIALS_MISSING": "Não foi possível obter as credenciais do Google.",
+    "DEBUG_GOOGLE_SUB": "Google subject (sub) (DEBUG): {sub}",
+    "GOOGLE_SUB_NOT_EXTRACTED": "Não foi possível extrair o claim `sub` do token Google.",
+    "LOGIN_SUCCESS": "Login bem sucedido. ID: {id}",
+    "USER_NOT_REGISTERED": "O seu utilizador não existe neste sistema. Por favor contacte um administrador para que a conta seja criada",
+    "USER_NOT_REGISTERED_SHORT": "Utilizador não registado. Contacte um administrador.",
+    "AUTHENTICATION_ERROR": "Erro ao autenticar.",
+    "USER_INACTIVE": "A conta do utilizador está inativa. Contacte um administrador para a ativar.",
+    "INVALID_GOOGLE_CREDENTIAL": "Credencial do Google inválida."
   },
 
   "HEADER": {
@@ -12,6 +22,8 @@
   },
 
   "MENU": {
+    "ADMIN": "Admin",
+    "CREATE_USER": "Criar Utilizador",
     "VESSELS": "Embarcações",
     "VESSELS_LIST": "Lista de Embarcações",
     "ADD_VESSEL": "Adicionar Embarcação",
@@ -385,6 +397,20 @@
     "HAZMAT_REQUIREMENT": "Carga perigosa requer oficiais de segurança.",
     "MIN_REQUIREMENT": "Necessário pelo menos um membro de tripulação.",
     "HAZMAT_FLAG": "Oficial de Segurança"
+  },
+
+  "ADMIN_CREATE_USER": {
+    "TITLE": "Criar Utilizador",
+    "DESCRIPTION": "Preencha os campos abaixo para criar um novo utilizador (administrador).",
+    "NAME": "Nome",
+    "EMAIL": "Email",
+    "EMAIL_EXISTS": "Já existe um utilizador com este email.",
+    "USERID_EXISTS": "Já existe um utilizador com este ID.",
+    "EXTERNAL_AUTH_EXISTS": "Já existe um utilizador com este identificador de autenticação externa.",
+    "EMAIL_REQUIRED": "É necessário um email.",
+    "INVALID_EMAIL": "Endereço de email inválido.",
+    "CREATED": "Utilizador criado com sucesso.",
+    "FAILED": "Falha ao criar utilizador."
   }
 
 }
