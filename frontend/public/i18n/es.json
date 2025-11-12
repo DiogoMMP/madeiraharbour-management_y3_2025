@@ -2,7 +2,17 @@
   "AUTH": {
     "TITLE": "Inicie sesión en su cuenta",
     "SUBTITLE": "Por favor, inicie sesión con su cuenta de Google.",
-    "FOOTER": "Al iniciar sesión acepta nuestros Términos de Servicio y la Política de Privacidad."
+    "FOOTER": "Al iniciar sesión acepta nuestros Términos de Servicio y la Política de Privacidad.",
+    "BUTTON_LOAD_ERROR": "Error al cargar el botón de inicio de sesión.",
+    "GOOGLE_CREDENTIALS_MISSING": "No fue posible obtener las credenciales de Google.",
+    "DEBUG_GOOGLE_SUB": "Google subject (sub) (DEBUG): {sub}",
+    "GOOGLE_SUB_NOT_EXTRACTED": "No fue posible extraer el claim `sub` del token de Google.",
+    "LOGIN_SUCCESS": "Inicio de sesión correcto. ID: {id}",
+    "USER_NOT_REGISTERED": "Su usuario no existe en este sistema. Por favor contacte con un administrador para que se cree la cuenta",
+    "USER_NOT_REGISTERED_SHORT": "Usuario no registrado. Contacte con un administrador.",
+    "AUTHENTICATION_ERROR": "Error de autenticación.",
+    "USER_INACTIVE": "La cuenta de usuario está inactiva. Contacte con un administrador para activarla.",
+    "INVALID_GOOGLE_CREDENTIAL": "Credencial de Google inválida."
   },
 
   "HEADER": {
@@ -12,6 +22,8 @@
   },
 
   "MENU": {
+    "ADMIN": "Admin",
+    "CREATE_USER": "Crear Usuario",
     "VESSELS": "Embarcaciones",
     "VESSELS_LIST": "Lista de Embarcaciones",
     "ADD_VESSEL": "Añadir Embarcación",
@@ -369,5 +381,19 @@
     "HAZMAT_REQUIREMENT": "La carga peligrosa requiere oficiales de seguridad.",
     "MIN_REQUIREMENT": "Se requiere al menos un miembro de tripulación.",
     "HAZMAT_FLAG": "Oficial de Seguridad"
+  },
+
+  "ADMIN_CREATE_USER": {
+    "TITLE": "Crear Usuario",
+    "DESCRIPTION": "Complete los campos a continuación para crear un nuevo usuario (administrador).",
+    "NAME": "Nombre",
+    "EMAIL": "Correo electrónico",
+    "EMAIL_EXISTS": "Ya existe un usuario con este correo.",
+    "USERID_EXISTS": "Ya existe un usuario con este ID.",
+    "EXTERNAL_AUTH_EXISTS": "Ya existe un usuario con este identificador de autenticación externa.",
+    "EMAIL_REQUIRED": "Se requiere correo electrónico.",
+    "INVALID_EMAIL": "Dirección de correo electrónico inválida.",
+    "CREATED": "Usuario creado con éxito.",
+    "FAILED": "Error al crear el usuario."
   }
 }

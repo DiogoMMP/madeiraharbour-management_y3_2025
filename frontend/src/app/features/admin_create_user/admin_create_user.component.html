@@ -1,0 +1,18 @@
+<div class="admin-create-user page">
+  <h2>{{ t.translate('ADMIN_CREATE_USER.TITLE') }}</h2>
+  <p>{{ t.translate('ADMIN_CREATE_USER.DESCRIPTION') }}</p>
+
+  <div class="form-row">
+    <label>{{ t.translate('ADMIN_CREATE_USER.NAME') }}</label>
+    <input type="text" [(ngModel)]="name" />
+  </div>
+
+  <div class="form-row">
+    <label>{{ t.translate('ADMIN_CREATE_USER.EMAIL') }}</label>
+    <input type="email" [(ngModel)]="email" />
+  </div>
+
+  <div class="actions">
+    <button (click)="submit()">{{ t.translate('COMMON.SAVE') }}</button>
+  </div>
+</div>

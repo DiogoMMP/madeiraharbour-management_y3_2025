@@ -2,7 +2,17 @@
   "AUTH": {
     "TITLE": "Sign in to your account",
     "SUBTITLE": "Please sign in using your Google account.",
-    "FOOTER": "By signing in you agree to our Terms of Service and Privacy Policy."
+    "FOOTER": "By signing in you agree to our Terms of Service and Privacy Policy.",
+    "BUTTON_LOAD_ERROR": "Failed to load login button.",
+    "GOOGLE_CREDENTIALS_MISSING": "Could not obtain Google credentials.",
+    "DEBUG_GOOGLE_SUB": "Google subject (sub) (DEBUG): {sub}",
+    "GOOGLE_SUB_NOT_EXTRACTED": "Could not extract the `sub` claim from the Google token.",
+    "LOGIN_SUCCESS": "Login successful. ID: {id}",
+    "USER_NOT_REGISTERED": "Your user does not exist in this system. Please contact an administrator to have the account created",
+    "USER_NOT_REGISTERED_SHORT": "User not registered. Contact an administrator.",
+    "AUTHENTICATION_ERROR": "Authentication error.",
+    "USER_INACTIVE": "User account is inactive. Contact an administrator to activate the account.",
+    "INVALID_GOOGLE_CREDENTIAL": "Invalid Google credential."
   },
 
   "HEADER": {
@@ -12,6 +22,8 @@
   },
 
   "MENU": {
+    "ADMIN": "Admin",
+    "CREATE_USER": "Create User",
     "VESSELS": "Vessels",
     "VESSELS_LIST": "Vessel List",
     "ADD_VESSEL": "Add Vessel",
@@ -369,5 +381,19 @@
     "HAZMAT_REQUIREMENT": "Hazardous cargo requires safety officers.",
     "MIN_REQUIREMENT": "At least one crew member required.",
     "HAZMAT_FLAG": "Safety Officer"
+  },
+
+  "ADMIN_CREATE_USER": {
+    "TITLE": "Create User",
+    "DESCRIPTION": "Fill in the fields below to create a new user (admin).",
+    "NAME": "Name",
+    "EMAIL": "Email",
+    "EMAIL_EXISTS": "A user with this email already exists.",
+    "USERID_EXISTS": "A user with this user id already exists.",
+    "EXTERNAL_AUTH_EXISTS": "A user with this external auth id already exists.",
+    "EMAIL_REQUIRED": "Email is required.",
+    "INVALID_EMAIL": "Invalid email address.",
+    "CREATED": "User created successfully.",
+    "FAILED": "Failed to create user."
   }
 }
