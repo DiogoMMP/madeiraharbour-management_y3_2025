@@ -1,7 +1,7 @@
 import { Component, OnInit, OnDestroy, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { Subject, Subscription, combineLatest } from 'rxjs';
 import { debounceTime, distinctUntilChanged, startWith, map, tap } from 'rxjs/operators';
 import { VesselVisitNotificationsService } from '../data/vessel_visit_notifications.service';
@@ -12,7 +12,7 @@ import { NotificationService } from '../../../services/notification/notification
 @Component({
   selector: 'app-vvn-list-representative',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './vessel_visit_notifications-list-representative.component.html'
 })
 export class VesselVisitNotificationsListRepresentativeComponent implements OnInit, OnDestroy {
@@ -41,7 +41,7 @@ export class VesselVisitNotificationsListRepresentativeComponent implements OnIn
   private subs = new Subscription();
   selectedItem: VesselVisitNotificationDTO | null = null;
 
-  constructor(private route: ActivatedRoute, private svc: VesselVisitNotificationsService, private cdr: ChangeDetectorRef) {}
+  constructor(private route: ActivatedRoute, private svc: VesselVisitNotificationsService, private cdr: ChangeDetectorRef, private router: Router) {}
 
   ngOnInit(): void {
     // ensure translations loaded
@@ -125,24 +125,26 @@ export class VesselVisitNotificationsListRepresentativeComponent implements OnIn
 
     this.svc.getByRepresentative(this.representativeId).subscribe({
       next: data => {
+        // keep all notifications — the UI will show Edit only for specific statuses
         this.notifications = data || [];
         // filter non-empty strings with a type guard so TypeScript knows these are string[]
         const asString = (v: string | null | undefined): v is string => typeof v === 'string' && v.length > 0;
         this.uniqueVessels = Array.from(new Set(this.notifications.map(n => n.vesselIMO).filter(asString))).sort();
+        // compute all unique statuses from the loaded notifications
         this.uniqueStatuses = Array.from(new Set(this.notifications.map(n => n.vvnStatus).filter(asString))).sort();
 
-        // trigger filters pipeline with current values
-        this.vesselInput$.next(this.vesselFilter);
-        this.statusInput$.next(this.statusFilter);
-        this.dateRangeInput$.next((this.startDate || '') + '|' + (this.endDate || ''));
+         // trigger filters pipeline with current values
+         this.vesselInput$.next(this.vesselFilter);
+         this.statusInput$.next(this.statusFilter);
+         this.dateRangeInput$.next((this.startDate || '') + '|' + (this.endDate || ''));
 
-        this.loading = false;
-        try { this.cdr.detectChanges(); } catch {}
+         this.loading = false;
+         try { this.cdr.detectChanges(); } catch {}
 
-        // show success notification
-        const msg = this.t.translate('VESSEL_VISIT_NOTIFICATIONS.LOADED') ?? `${this.notifications.length} notifications loaded`;
-        this.notifier.success(msg);
-      },
+         // show success notification
+         const msg = this.t.translate('VESSEL_VISIT_NOTIFICATIONS.LOADED') ?? `${this.notifications.length} notifications loaded`;
+         this.notifier.success(msg);
+       },
       error: err => {
         // Log technical details for troubleshooting
         console.error('Failed to load notifications for representative', err);
@@ -242,6 +244,18 @@ export class VesselVisitNotificationsListRepresentativeComponent implements OnIn
       'Oversized': this.t.translate('CONTAINER.TYPE_OVERSIZED') || 'Oversized'
     };
     return map[raw] ?? raw;
+  }
+
+  // navigate to the update page for a VVN, with defensive checks
+  goToUpdate(item: VesselVisitNotificationDTO | null | undefined): void {
+    const id = item?.vesselVisitNotificationId;
+    if (!id) {
+      const msg = this.t.translate('ERRORS.MISSING_ID') ?? 'Missing ID';
+      this.notifier.error(msg);
+      return;
+    }
+    // use router.navigate to ensure proper encoding
+    void this.router.navigate(['/vessel-visit-notifications', 'update', id]);
   }
 
   formatDate(value?: unknown | null): string {
