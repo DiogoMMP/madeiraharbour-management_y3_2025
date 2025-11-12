@@ -130,6 +130,9 @@ public class DatabaseContext : DbContext
     {
         ConfigureVesselTypeEntity(modelBuilder);
 
+        // Ensure ShippingAgent mapping is configured (was defined but not called previously)
+        ConfigureShippingAgentEntity(modelBuilder);
+
         ConfigureQualificationEntity(modelBuilder);
 
         ConfigureDockEntity(modelBuilder);

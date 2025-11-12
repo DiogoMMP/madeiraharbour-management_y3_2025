@@ -16,9 +16,9 @@ public static class ShippingAgentRepresentativeInjector
 
         var reps = new[]
         {
-            new { Id = "REP001", AgentId = "SA001", Name = "Rep 1" },
-            new { Id = "REP002", AgentId = "SA002", Name = "Rep 2" },
-            new { Id = "REP003", AgentId = "SA003", Name = "Rep 3" }
+            new { Id = "REP001", AgentId = "SA001", Name = "Rep A" },
+            new { Id = "REP002", AgentId = "SA002", Name = "Rep B" },
+            new { Id = "REP003", AgentId = "SA003", Name = "Rep C" }
         };
 
         foreach (var r in reps)

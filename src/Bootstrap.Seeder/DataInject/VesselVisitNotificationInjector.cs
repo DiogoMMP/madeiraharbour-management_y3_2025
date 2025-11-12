@@ -75,7 +75,7 @@ public static class VesselVisitNotificationInjector
         cargoManifestA.Unloading = false;
         cargoManifestA.Containers = new List<ContainerModel>();
         var containerA = (ContainerModel?)Activator.CreateInstance(typeof(ContainerModel), true);
-        containerA!.ContainerId = "MSKU3881445";
+        containerA!.ContainerId = "MSKU3881447";
         containerA.CargoTeu = 1m;
         containerA.CargoType = "General";
         containerA.Description = "Draft container";
@@ -129,7 +129,7 @@ public static class VesselVisitNotificationInjector
         cargoManifestB.Unloading = true;
         cargoManifestB.Containers = new List<ContainerModel>();
         var containerB = (ContainerModel?)Activator.CreateInstance(typeof(ContainerModel), true);
-        containerB!.ContainerId = "CMAU1234567";
+        containerB!.ContainerId = "CMAU1234564";
         containerB.CargoTeu = 2m;
         containerB.CargoType = "Reefer";
         containerB.Description = "Submitted container";
@@ -192,7 +192,7 @@ public static class VesselVisitNotificationInjector
         cargoManifestC.Unloading = true;
         cargoManifestC.Containers = new List<ContainerModel>();
         var containerC = (ContainerModel?)Activator.CreateInstance(typeof(ContainerModel), true);
-        containerC!.ContainerId = "TEMU7654321";
+        containerC!.ContainerId = "TGHU9101257";
         containerC.CargoTeu = 1m;
         containerC.CargoType = "General";
         containerC.Description = "Approved with history container";
@@ -258,7 +258,7 @@ public static class VesselVisitNotificationInjector
         cargoManifestD.Unloading = true;
         cargoManifestD.Containers = new List<ContainerModel>();
         var containerD = (ContainerModel?)Activator.CreateInstance(typeof(ContainerModel), true);
-        containerD!.ContainerId = "TGHU9876540";
+        containerD!.ContainerId = "TRIU2028458";
         containerD.CargoTeu = 1m;
         containerD.CargoType = "General";
         containerD.Description = "Refused container";
@@ -315,7 +315,7 @@ public static class VesselVisitNotificationInjector
         cargoManifestE.Unloading = false;
         cargoManifestE.Containers = new List<ContainerModel>();
         var containerE = (ContainerModel?)Activator.CreateInstance(typeof(ContainerModel), true);
-        containerE!.ContainerId = "APZU2468103";
+        containerE!.ContainerId = "HLXU8003456";
         containerE.CargoTeu = 2m;
         containerE.CargoType = "General";
         containerE.Description = "Approved no history container";
