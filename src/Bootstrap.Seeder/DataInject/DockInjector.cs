@@ -16,7 +16,7 @@ public static class DockInjector
             var vesselTypes = ctx.VesselTypes.ToList();
             var docksToAdd = new List<DockDataModel>();
 
-            for (int i = 1; i <= 3; i++)
+            for (int i = 1; i <= 4; i++)
             {
                 var dock = (DockDataModel?)Activator.CreateInstance(typeof(DockDataModel), true);
                 if (dock == null)
