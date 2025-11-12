@@ -1,6 +1,4 @@
 ﻿using DataModel.Mapper;
-using Domain.Model.Dock.Entities;
-using Domain.Model.Dock.ValueObjects;
 using Domain.Model.ShippingAgent.Entities;
 using Domain.Model.ShippingAgent.ValueObjects;
 using Domain.Model.Vessel.Entities;
@@ -17,7 +15,6 @@ public class VesselService {
 
     private readonly IVesselRepository _vesselRepository;
     private readonly VesselMapper _vesselMapper;
-    private readonly IDockRepository _dockRepository;
     private readonly IVesselTypeRepository _vesselTypeRepository;
     private readonly IShippingAgentRepository _shippingAgentRepository;
 
@@ -26,12 +23,11 @@ public class VesselService {
     /// </summary>
     /// <param name="vesselRepository">Repository used to access vessel data.</param>
     /// <param name="vesselMapper">Mapper used to convert between domain and DTO vessels.</param>
-    /// <param name="dockRepository"></param>
     /// <param name="vesselTypeRepository"></param>
-    public VesselService(IVesselRepository vesselRepository, VesselMapper vesselMapper, IDockRepository dockRepository, IVesselTypeRepository vesselTypeRepository, IShippingAgentRepository shippingAgentRepository) {
+    /// <param name="shippingAgentRepository"></param>
+    public VesselService(IVesselRepository vesselRepository, VesselMapper vesselMapper, IVesselTypeRepository vesselTypeRepository, IShippingAgentRepository shippingAgentRepository) {
         _vesselRepository = vesselRepository;
         _vesselMapper = vesselMapper;
-        _dockRepository = dockRepository;
         _vesselTypeRepository = vesselTypeRepository;
         _shippingAgentRepository = shippingAgentRepository;
     }
@@ -132,7 +128,7 @@ public class VesselService {
             ShippingAgent? shippingAgent = await _shippingAgentRepository.FindById(new ShippingAgentId(vesselDto.ShippingAgentId)); // Assuming ShippingAgent is not updated here
             Vessel? existing = await _vesselRepository.QueriesVesselByImo(new IMO(vesselImo));
             
-            Vessel vessel = _vesselMapper.DtoToDomain(vesselDto, vesselType, existing.Dock ,shippingAgent);
+            Vessel vessel = _vesselMapper.DtoToDomain(vesselDto, vesselType, existing?.Dock ,shippingAgent);
             Vessel? vesselUpd = (await _vesselRepository.UpdateVessel(vessel, new IMO(vesselImo), errorMessages));
             return vesselUpd != null;
     }
@@ -208,7 +204,6 @@ public class VesselService {
     /// Validates a vessel creation to ensure uniqueness.
     /// </summary>
     /// <param name="vesselDto">DTO containing vessel data.</param>
-    /// <param name="dock"></param>
     /// <param name="errorMessages">List to collect validation errors.</param>
     /// <param name="vesselType"></param>
     public async Task ValidateVesselCreate(VesselDto? vesselDto, VesselType? vesselType, List<string> errorMessages)

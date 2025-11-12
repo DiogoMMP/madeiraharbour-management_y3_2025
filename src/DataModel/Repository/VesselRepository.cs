@@ -42,7 +42,6 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
         {
             var vesselModel = await _context.Set<VesselModel>()
                 .Include(v => v.VesselType)
-                .Include(v => v.Dock)
                 .Include(v => v.ShippingAgent)
                 .ToListAsync();
             if (vesselModel.Count == 0)

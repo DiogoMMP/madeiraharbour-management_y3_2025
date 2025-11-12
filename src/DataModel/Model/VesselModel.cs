@@ -60,7 +60,7 @@ namespace DataModel.Model
         /// <summary>
         /// Copy constructor (rarely used, safe to keep).
         /// </summary>
-        public VesselModel(Vessel vessel, VesselTypeModel vesselTypeModel, DockDataModel dockDataModel, ShippingAgentModel shippingAgent)
+        public VesselModel(Vessel vessel, VesselTypeModel vesselTypeModel, DockDataModel? dockDataModel, ShippingAgentModel shippingAgent)
         {
             Id = vessel.Id;
             IMO = vessel.IMO.Value;
