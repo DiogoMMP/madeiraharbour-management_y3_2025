@@ -410,6 +410,8 @@
     "INVALID_EMAIL": "Endereço de email inválido.",
     "CREATED": "Utilizador criado com sucesso.",
     "FAILED": "Falha ao criar utilizador."
-  }
+  },
+
+  "MISSING_FIELDS": "Campos obrigatórios em falta: UserId, Provider, ProviderId"
 
 }

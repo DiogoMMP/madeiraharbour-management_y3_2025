@@ -107,7 +107,8 @@
     "FAILED_DEACTIVATE": "Error al desactivar el recurso.",
     "FAILED_ACTIVATE": "Error al activar el recurso.",
     "MISSING_ID": "ID faltante",
-    "MISSING_DATA": "Datos faltantes para mostrar esta página."
+    "MISSING_DATA": "Datos faltantes para mostrar esta página.",
+    "MISSING_FIELDS": "Campos obligatorios faltantes: UserId, Provider, ProviderId"
   },
 
   "PHYSICAL_RESOURCES": {

@@ -107,7 +107,8 @@
     "FAILED_DEACTIVATE": "Failed to deactivate resource.",
     "FAILED_ACTIVATE": "Failed to activate resource.",
     "MISSING_ID": "Missing ID",
-    "MISSING_DATA": "Missing data to display this page."
+    "MISSING_DATA": "Missing data to display this page.",
+    "MISSING_FIELDS": "Missing required fields: UserId, Provider, ProviderId"
   },
 
   "PHYSICAL_RESOURCES": {

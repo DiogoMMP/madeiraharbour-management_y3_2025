@@ -95,13 +95,13 @@ namespace Api.routes
                         {
                             // Link exists but user missing: treat as not found
                             await tx.RollbackAsync();
-                            return NotFound(new { Message = "Linked user not found. Please contact support." });
+                            return NotFound(new { Message = "AUTH.USER_NOT_REGISTERED" });
                         }
 
                         if (appUser.GetStatus() != Status.Active)
                         {
                             await tx.RollbackAsync();
-                            return Unauthorized(new { Errors = new[] { "User account is inactive. Contact an administrator to activate the account." } });
+                            return Unauthorized(new { Errors = new[] { "AUTH.USER_INACTIVE" } });
                         }
 
                         // commit transaction (read-only) and sign-in
@@ -148,7 +148,7 @@ namespace Api.routes
                                     // Sign in the existing user
                                     if (existingUserByEmail.GetStatus() != Status.Active)
                                     {
-                                        return Unauthorized(new { Errors = new[] { "User account is inactive. Contact an administrator to activate the account." } });
+                                        return Unauthorized(new { Errors = new[] { "AUTH.USER_INACTIVE" } });
                                     }
 
                                     var cookieOptions = new CookieOptions
@@ -204,7 +204,7 @@ namespace Api.routes
             }
             catch (Google.Apis.Auth.InvalidJwtException)
             {
-                return Unauthorized(new { Errors = new[] { "Invalid Google credential" } });
+                return Unauthorized(new { Errors = new[] { "AUTH.INVALID_GOOGLE_CREDENTIAL" } });
             }
             catch (Exception ex)
             {
