@@ -260,10 +260,11 @@
     "NO_CONTAINERS": "No containers added",
     "STATUS": "Status",
     "ASSIGNED_DOCK": "Assigned Dock",
+    "VESSEL_VISIT_NOTIFICATIONS.REASON": "Reason",
     "FROM": "From",
     "TO": "To",
     "REPRESENTATIVE_ID_PLACEHOLDER": "Representative ID",
-    "ENTER_REP_ID_HELP": "Enter a representative ID (e.g., REP-123) and click View",
+    "ENTER_REP_ID_HELP": "Enter a representative ID (e.g., REP123) and click View",
     "LOADED": "Vessel visit notifications loaded",
     "NOT_FOUND": "Representative not found. Please check the provided ID.",
     "SERVER_ERROR_REP": "The server encountered an error while searching for the representative. Please check the ID and try again. If the issue persists, contact support.",
@@ -329,6 +330,10 @@
 
   "NOT_FOUND": {
     "ERROR": "The page you are looking for was not found."
+  },
+
+  "NOT_AUTHORIZED": {
+    "ERROR": "You are not authorized to view this page."
   },
 
   "VESSELS": {

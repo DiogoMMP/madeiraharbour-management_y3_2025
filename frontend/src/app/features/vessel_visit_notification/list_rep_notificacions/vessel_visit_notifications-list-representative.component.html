@@ -1,6 +1,7 @@
 <section class="vvn-list-representative">
   <h1>{{ t.translate('MENU.VESSEL_VISIT_NOTIFICATIONS') || 'Vessel Visit Notifications' }}</h1>
 
+  <!-- Filters: moved above the table -->
   <div class="filters">
     <select [(ngModel)]="vesselFilter" (ngModelChange)="onVesselInput($event)">
       <option value="">{{ t.translate('COMMON.ALL') }}</option>
@@ -23,38 +24,56 @@
     </label>
 
     <button type="button" (click)="clearFilters()">{{ t.translate('COMMON.CLEAR') }}</button>
+    <div *ngIf="loading" style="margin-left:0.5rem">{{ t.translate('COMMON.LOADING') }}</div>
+    <div *ngIf="error" class="error" style="margin-left:0.5rem">{{ error }}</div>
   </div>
 
-  <div *ngIf="loading">{{ t.translate('COMMON.LOADING') }}</div>
-  <div *ngIf="error" class="error">{{ error }}</div>
+  <!-- Table column (full width) -->
+  <div class="table-column" style="width:100%;">
+    <table *ngIf="!loading && filtered.length > 0" class="table" style="width:100%;">
+      <thead>
+        <tr>
+          <th>{{ t.translate('PHYSICAL_RESOURCES.ID') || 'ID' }}</th>
+          <th>{{ 'Vessel IMO' }}</th>
+          <th>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.REASON') || 'Razão' }}</th>
+          <th>{{ 'Status' }}</th>
+          <th>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.ASSIGNED_DOCK') || 'Assigned Dock' }}</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let n of filtered">
+          <td>{{ n.vesselVisitNotificationId }}</td>
+          <td>{{ n.vesselIMO }}</td>
+          <td>{{ (n.vvnStatus === 'Rejected' || n.vvnStatus === 'InProgress') ? (n.reason ?? '-') : '-' }}</td>
+          <td>{{ n.vvnStatus }}</td>
+          <td>{{ n.assignedDock ?? '-' }}</td>
+          <td>
+            <div class="action-group">
+              <button class="action-btn-view" (click)="openView(n)">
+                <svg class="icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 5c-7 0-11 6-11 7s4 7 11 7 11-6 11-7-4-7-11-7zm0 12a5 5 0 1 1 0-10 5 5 0 0 1 0 10z" fill="currentColor" />
+                  <path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" fill="currentColor" />
+                </svg>
+                <span class="label">{{ t.translate('COMMON.VIEW') }}</span>
+              </button>
 
-  <!-- simplified table: show primary fields only -->
-  <table *ngIf="!loading && filtered.length > 0" class="table">
-    <thead>
-      <tr>
-        <th>{{ t.translate('PHYSICAL_RESOURCES.ID') || 'ID' }}</th>
-        <th>{{ 'Vessel IMO' }}</th>
-        <th>{{ 'Description' }}</th>
-        <th>{{ 'Status' }}</th>
-        <th></th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr *ngFor="let n of filtered">
-        <td>{{ n.vesselVisitNotificationId }}</td>
-        <td>{{ n.vesselIMO }}</td>
-        <td>{{ n.reason ?? '-' }}</td>
-        <td>{{ n.vvnStatus }}</td>
-        <td>
-          <div class="action-group">
-            <button class="action-btn-view" (click)="openView(n)">{{ t.translate('COMMON.VIEW') }}</button>
-          </div>
-        </td>
-      </tr>
-    </tbody>
-  </table>
+              <!-- Edit / Update button: navigates to update route for this VVN -->
+              <button *ngIf="n.vvnStatus === 'InProgress' || n.vvnStatus === 'Rejected'" class="action-btn" [routerLink]="['/vessel-visit-notifications','update', n.vesselVisitNotificationId]">
+                 <svg class="icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+                   <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25z" fill="currentColor" />
+                   <path d="M20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" fill="currentColor" />
+                 </svg>
+                 <span class="label">{{ t.translate('COMMON.EDIT') }}</span>
+               </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
 
   <div *ngIf="!loading && filtered.length === 0">{{ t.translate('ERRORS.MISSING_DATA') }}</div>
+  </div>
 
   <!-- inline popup: keep the full details but ensure backdrop and dialog are above other UI elements -->
   <div *ngIf="selectedItem" style="position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;">
