@@ -3,16 +3,16 @@
     "TITLE": "Sign in to your account",
     "SUBTITLE": "Please sign in using your Google account.",
     "FOOTER": "By signing in you agree to our Terms of Service and Privacy Policy.",
-    "BUTTON_LOAD_ERROR": "Failed to load login button.",
-    "GOOGLE_CREDENTIALS_MISSING": "Could not obtain Google credentials.",
+    "BUTTON_LOAD_ERROR": "Could not load the Google login button. Please refresh the page.",
+    "GOOGLE_CREDENTIALS_MISSING": "Unable to obtain Google credentials. Please try signing in again.",
     "DEBUG_GOOGLE_SUB": "Google subject (sub) (DEBUG): {sub}",
-    "GOOGLE_SUB_NOT_EXTRACTED": "Could not extract the `sub` claim from the Google token.",
-    "LOGIN_SUCCESS": "Login successful. ID: {id}",
-    "USER_NOT_REGISTERED": "Your user does not exist in this system. Please contact an administrator to have the account created",
-    "USER_NOT_REGISTERED_SHORT": "User not registered. Contact an administrator.",
-    "AUTHENTICATION_ERROR": "Authentication error.",
-    "USER_INACTIVE": "User account is inactive. Contact an administrator to activate the account.",
-    "INVALID_GOOGLE_CREDENTIAL": "Invalid Google credential."
+    "GOOGLE_SUB_NOT_EXTRACTED": "Unable to extract the 'sub' claim from the Google token.",
+    "LOGIN_SUCCESS": "Login successful. Welcome! (ID: {id})",
+    "USER_NOT_REGISTERED": "No local account is associated with this Google account. Please contact an administrator to create your account.",
+    "USER_NOT_REGISTERED_SHORT": "Account not registered — contact an administrator.",
+    "AUTHENTICATION_ERROR": "An error occurred during authentication. Please try again or contact support.",
+    "USER_INACTIVE": "Your account is inactive. Contact an administrator to activate it.",
+    "INVALID_GOOGLE_CREDENTIAL": "Invalid Google credential. Please try signing in again."
   },
 
   "HEADER": {

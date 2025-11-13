@@ -17,13 +17,6 @@ namespace DataModel.Repository
             _mapper = mapper;
         }
 
-        public async Task<User?> GetByExternalAuthIdAsync(string externalAuthId)
-        {
-            if (string.IsNullOrWhiteSpace(externalAuthId)) return null;
-            var model = await _context.Set<UserModel>().FirstOrDefaultAsync(u => u.ExternalAuthId == externalAuthId);
-            return _mapper.ToDomain(model);
-        }
-
         public async Task<User?> GetByUserIdAsync(string userId)
         {
             if (string.IsNullOrWhiteSpace(userId)) return null;

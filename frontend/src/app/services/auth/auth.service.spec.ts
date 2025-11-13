@@ -64,11 +64,42 @@ describe('AuthService', () => {
     const p = service.signInWithGoogle(credential);
     const req = httpMock.expectOne(`${environment.apiBaseUrl}/auth/google`);
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ credential });
+    expect(req.request.body).toEqual({ Credential: credential });
     req.flush(mockUser);
 
     await p;
     expect(service.user()!.id).toBe('3');
+  });
+
+  it('signInWithGoogle should set the role from backend response', async () => {
+    const credential = 'tok-role';
+    const mockUser: User = { id: '4', name: 'Dana', role: 'admin' };
+
+    const p = service.signInWithGoogle(credential);
+    const req = httpMock.expectOne(`${environment.apiBaseUrl}/auth/google`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ Credential: credential });
+    req.flush(mockUser);
+
+    await p;
+    expect(service.user()!.role).toBe('admin');
+    expect(service.role).toBe('admin');
+  });
+
+  it('signInWithGoogle should return notFoundPayload on 404 and not set user', async () => {
+    const credential = 'tok-notfound';
+
+    const p = service.signInWithGoogle(credential);
+    const req = httpMock.expectOne(`${environment.apiBaseUrl}/auth/google`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ Credential: credential });
+    const payload = { Message: 'No user found', Email: 'x@y.com' };
+    req.flush(payload, { status: 404, statusText: 'Not Found' });
+
+    const result = await p;
+    expect(result.status).toBe(404);
+    expect(result.notFoundPayload).toBeTruthy();
+    expect(service.user()).toBeNull();
   });
 
   it('signInWithGoogle should propagate error on failure', async () => {

@@ -15,7 +15,7 @@ import { TranslationService } from '../../services/translation/translation.servi
   host: { class: 'page-auth' }
 })
 export class AuthComponent implements OnInit, OnDestroy {
-  private msg = signal('Inicia sessão');
+  private msg = signal('');
   message = this.msg;
 
   private error = signal<string | null>(null);
@@ -34,6 +34,13 @@ export class AuthComponent implements OnInit, OnDestroy {
   // expose translation service for template use
   constructor(@Inject(PLATFORM_ID) private platformId: Object, private auth: AuthService, private router: Router, private notification: NotificationService, public t: TranslationService) {
     this.isBrowser = isPlatformBrowser(this.platformId as Object);
+    // initialize the displayed title using the translation service (fallbacks to key if not loaded)
+    try {
+      this.msg.set(this.t.translate('AUTH.TITLE'));
+    } catch (e) {
+      // safe fallback
+      this.msg.set('AUTH.TITLE');
+    }
   }
 
   ngOnInit(): void {
