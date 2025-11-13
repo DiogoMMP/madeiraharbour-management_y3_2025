@@ -68,7 +68,7 @@ public class VesselMapper
 
             // Use null-forgiving because we've checked vesselModel.VesselType and vesselModel.Dock above
             VesselType? vesselType = _vesselTypeMapper.ToDomain(vesselModel.VesselType);
-            Dock? dock = _dockMapper.ToDomaiN(vesselModel.Dock);
+            Dock dock = vesselModel.Dock != null ? _dockMapper.ToDomain(vesselModel.Dock) : null!;
             ShippingAgent shippingAgent = _shippingAgentMapper.ToDomain(vesselModel.ShippingAgent);
             Vessel vesselDomain = _vesselFactory.NewVessel(vesselModel.IMO, vesselModel.VesselName, vesselModel.Size, vesselType ?? throw new InvalidOperationException(), dock, shippingAgent);
             vesselDomain.Id = vesselModel.Id;
@@ -149,6 +149,7 @@ public class VesselMapper
     {
         vesselModel.VesselName = vesselDomain.VesselName;
         vesselModel.IMO = vesselDomain.IMO;
+        vesselModel.Dock = vesselDomain.Dock;
         vesselModel.Size = vesselDomain.Size;
         vesselModel.VesselType = vesselDomain.VesselType;
         return true;
