@@ -1,0 +1,69 @@
+﻿@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+actor "User" as User
+participant "SPA (3DViewComponent)" as SPA
+participant "LayoutService (FE)" as FE
+participant "Web API" as API
+participant "LayoutsController" as C
+participant "File System (public/layouts)" as FS
+participant "Three.js Renderer" as Renderer
+
+activate User
+User -> SPA : Open 3D View
+
+activate SPA
+SPA -> FE : init() / loadLayout(selectedLayoutName)
+
+activate FE
+FE -> API : GET /api/layouts/{name}\nAccept: application/json
+
+activate API
+API -> C : route request
+
+activate C
+C -> FS : Read {name}.json
+
+activate FS
+FS --> C : JSON layout or error
+deactivate FS
+
+alt File found and valid
+  C --> API : 200 OK + JSON
+else Not found
+  C --> API : 404 Not Found
+else Invalid
+  C --> API : 400/500 Error
+end
+
+deactivate C
+
+API --> FE : HTTP Response
+deactivate API
+
+alt 200 OK
+  FE -> FE : parse + validate layout
+  FE -> Renderer : buildScene(layout)\n(create docks, yards, warehouses)
+  activate Renderer
+  Renderer --> SPA : scene ready
+  deactivate Renderer
+  SPA --> User : 3D port rendered
+else 4xx/5xx
+  FE --> SPA : show error ("Layout not available")
+  SPA --> User : Error message
+end
+deactivate User
+deactivate FE
+deactivate SPA
+
+@enduml
