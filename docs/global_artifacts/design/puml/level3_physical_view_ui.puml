@@ -1,0 +1,42 @@
+﻿@startuml
+
+skinparam database {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam node {
+    BackgroundColor #7ACFF5
+    BorderColor #000000
+}
+
+skinparam component {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam folder {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+
+
+node "System APRAM:WEB API (UI)" as system_apram_UI {
+
+    component "User Interface Layer\n(Pages)" as ui_pages
+    component "UI Components\n(Models, Actions)" as ui_components
+    component "UI Services\n(Application Services)" as ui_services
+    
+    ui_pages -down-> ui_components
+    ui_components -down-> ui_services
+    ui_services -down-> ui_pages
+    
+
+
+}
+
+
+
+@enduml
+

@@ -8,9 +8,11 @@ skinparam folder {
 folder "System APRAM" {
     folder "UI"
     folder "Backend" 
+    folder "OAUTH2"
 
     UI ..> Backend
-
+    UI ..> OAUTH2
+    Backend ..> OAUTH2
 
 }
 
