@@ -332,6 +332,7 @@
     "TYPE": "Type",
     "OPERATOR": "Operator",
     "DOCK_ID": "Dock ID",
+    "NO_DOCK_ASSIGNED": "No dock assigned",
     "REGISTER_TITLE": "Add Vessel",
     "REGISTER_HINT": "Fill in the fields below to add a new vessel.",
     "EDIT_ACTION": "Edit Vessel",

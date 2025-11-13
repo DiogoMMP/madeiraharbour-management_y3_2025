@@ -347,6 +347,7 @@
     "TYPE": "Tipo",
     "OPERATOR": "Operador",
     "DOCK_ID": "ID da Doca",
+    "NO_DOCK_ASSIGNED": "Sem doca atribuída",
     "REGISTER_TITLE": "Adicionar Embarcação",
     "REGISTER_HINT": "Preencha os campos abaixo para adicionar uma nova embarcação.",
     "EDIT_ACTION": "Editar Embarcação",

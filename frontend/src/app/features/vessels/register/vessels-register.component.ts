@@ -45,7 +45,6 @@ export class VesselsRegisterComponent implements OnInit {
       vesselName: ['', [Validators.required]],
       size: [null, [Validators.min(0)]],
       vesselTypeName: ['', [Validators.required]],
-      dockId: [''],
       shippingAgentId: ['']
     });
 
@@ -108,7 +107,7 @@ export class VesselsRegisterComponent implements OnInit {
       vesselName: raw.vesselName,
       size: Number(raw.size) || 0,
       vesselTypeName: raw.vesselTypeName || null,
-      dockId: raw.dockId || null,
+      dockId: undefined as string | undefined,
       shippingAgentId: raw.shippingAgentId || null
     };
 

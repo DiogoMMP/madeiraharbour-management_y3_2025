@@ -59,14 +59,6 @@
         </div>
 
         <div class="row">
-          <label>{{ t.translate('VESSELS.DOCK_ID') }}</label>
-          <input type="text" formControlName="dockId" placeholder="" />
-          <div class="error" *ngIf="(form.get('dockId')?.errors?.['server'] && (form.get('dockId')?.touched || formSubmitted))">
-            <small>{{ form.get('dockId')?.errors?.['server'] }}</small>
-          </div>
-        </div>
-
-        <div class="row">
           <label>{{ t.translate('VESSELS.OPERATOR') }}</label>
           <input type="text" formControlName="shippingAgentId" placeholder="" />
           <div class="error" *ngIf="(form.get('shippingAgentId')?.errors?.['server'] && (form.get('shippingAgentId')?.touched || formSubmitted))">
