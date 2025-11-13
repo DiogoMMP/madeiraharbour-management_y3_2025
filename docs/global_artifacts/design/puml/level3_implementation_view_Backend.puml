@@ -41,14 +41,11 @@ folder "Backend" as System {
         folder "Value Objects" as Value_Objects {
             
         }
-        folder "Services" as Services {
-            
-        }
+        
     }
 
     Routes .down.> Controllers
     Controllers .down.> App_Services
-    App_Services .down.> Services
     App_Services .down.> Value_Objects
     App_Services .down.> Aggregates
     Repositories .down.> App_Services
