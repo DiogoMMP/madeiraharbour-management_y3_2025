@@ -331,6 +331,10 @@
     "ERROR": "La página que busca no fue encontrada."
   },
 
+  "NOT_AUTHORIZED": {
+    "ERROR": "No está autorizado para ver esta página."
+  },
+
   "VESSELS": {
     "LIST_TITLE": "Embarcaciones",
     "PLACEHOLDER_ID": "Buscar por IMO...",

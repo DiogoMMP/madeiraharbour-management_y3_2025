@@ -34,6 +34,9 @@ export const routes: Routes = [
       // Admin user creation (lazy-loaded feature)
       { path: 'admin', loadChildren: () => import('./features/admin_create_user/admin_create_user.routes').then(m => m.routes) },
 
+      // Not authorized route (accessible without matching other feature routes)
+      { path: 'not-authorized', loadChildren: () => import('./features/not_authorized/not_authorized.component').then(m => m.routes) },
+
       { path: '**', loadChildren: () => import('./features/not_found/not_found.component').then(m => m.routes) }
     ]
   }

@@ -331,6 +331,10 @@
     "ERROR": "The page you are looking for was not found."
   },
 
+  "NOT_AUTHORIZED": {
+    "ERROR": "You are not authorized to view this page."
+  },
+
   "VESSELS": {
     "LIST_TITLE": "Vessels",
     "PLACEHOLDER_ID": "Search by IMO...",
