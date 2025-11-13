@@ -7,8 +7,9 @@ namespace Domain.Model.User.ValueObjects
     {
         Guest,
         Pending,
-        User,
         Admin,
-        LogisticsOperator
-    }
+        LogisticsOperator,
+        PortAuthority,
+        ShippingAgentRepresentative
+    }   
 }

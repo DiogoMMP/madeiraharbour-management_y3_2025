@@ -164,11 +164,14 @@ builder.Services.AddScoped<StorageAreaMapper>();
 builder.Services.AddScoped<StorageAreaService>();
 
 // User mapper and repository for application users
-builder.Services.AddScoped<DataModel.Mapper.UserMapper>();
-builder.Services.AddScoped<Domain.Repository.IUserRepository, DataModel.Repository.UserRepository>();
+builder.Services.AddScoped<UserMapper>();
+builder.Services.AddScoped<IUserRepository, UserRepository>();
 
 // External identity repository for provider account linking
-builder.Services.AddScoped<DataModel.Repository.ExternalIdentityRepository>();
+builder.Services.AddScoped<ExternalIdentityRepository>();
+
+// Auth service for authentication and external identity linking
+builder.Services.AddScoped<AuthService>();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();

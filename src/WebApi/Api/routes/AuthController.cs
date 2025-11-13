@@ -1,14 +1,8 @@
 // filepath: src/WebApi/Api/routes/AuthController.cs
-using System;
-using System.Linq;
-using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration;
+using Application.Services;
+using DataModel.DTO; // added
 using Google.Apis.Auth;
-using Domain.Repository;
-using Domain.Model.User.Entities;
-using Domain.Model.User.ValueObjects;
-using Microsoft.AspNetCore.Http;
 
 namespace Api.routes
 {
@@ -16,44 +10,15 @@ namespace Api.routes
     [ApiController]
     public class AuthController : ControllerBase
     {
-        private readonly IConfiguration _configuration;
-        private readonly IStaffRepository _staffRepository;
-        private readonly Domain.Repository.IUserRepository _userRepository;
-        private readonly DataModel.Repository.ExternalIdentityRepository _externalIdentityRepository;
-        private readonly Microsoft.EntityFrameworkCore.DbContext _dbContext;
+        private readonly AuthService _authService; 
+        private readonly IConfiguration _configuration; // added back
 
-        public AuthController(IConfiguration configuration, IStaffRepository staffRepository, Domain.Repository.IUserRepository userRepository, DataModel.Repository.ExternalIdentityRepository externalIdentityRepository, Microsoft.EntityFrameworkCore.DbContext dbContext)
+        public AuthController(AuthService authService, IConfiguration configuration)
         {
+            _authService = authService;
             _configuration = configuration;
-            _staffRepository = staffRepository;
-            _userRepository = userRepository;
-            _externalIdentityRepository = externalIdentityRepository;
-            _dbContext = dbContext;
         }
-
-        public class GoogleSignInRequest
-        {
-            public string Credential { get; set; } = string.Empty;
-        }
-
-        public class UserResponse
-        {
-            public string Id { get; set; } = string.Empty;
-            public string Name { get; set; } = string.Empty;
-            public string Role { get; set; } = "guest";
-            public bool IsActive { get; set; } = false;
-            public string? Locale { get; set; }
-
-            public UserResponse(string id, string name, string role, string? locale)
-            {
-                Id = id;
-                Name = name;
-                Role = role;
-                Locale = locale;
-                IsActive = false;
-            }
-        }
-
+        
         /// <summary>
         /// Sign in using a Google ID token (credential). The frontend posts { credential }.
         /// The method validates the token, extracts user info and attempts to map to an existing staff
@@ -62,55 +27,30 @@ namespace Api.routes
         /// GET /api/me calls to return the current user.
         /// </summary>
         [HttpPost("google")]
-        public async Task<IActionResult> SignInWithGoogle([FromBody] GoogleSignInRequest request)
+        public async Task<IActionResult> SignInWithGoogle([FromBody] GoogleSignInRequestDto? request)
         {
             if (request == null || string.IsNullOrWhiteSpace(request.Credential))
                 return BadRequest(new { Errors = new[] { "Missing credential" } });
 
             try
             {
-                var settings = new Google.Apis.Auth.GoogleJsonWebSignature.ValidationSettings();
-                var clientId = _configuration["Google:ClientId"];
-                if (!string.IsNullOrWhiteSpace(clientId))
-                    settings.Audience = new[] { clientId };
-
                 var payload = await ValidateGooglePayloadAsync(request.Credential);
 
-                var email = payload.Email ?? string.Empty;
-                var name = payload.Name ?? email;
-                var subject = payload.Subject ?? string.Empty; // provider stable id
-                var emailVerified = payload.EmailVerified;
-                var provider = "google";
-
-                // Secure flow: check ExternalIdentity table first inside a transaction to avoid races
-                using (var tx = await _dbContext.Database.BeginTransactionAsync())
+                var servicePayload = new GooglePayloadDto
                 {
-                    // 1) Try to find an external identity linking this provider+id
-                    var existingExt = await _externalIdentityRepository.FindAsync(provider, subject);
-                    if (existingExt != null)
+                    Email = payload.Email ?? string.Empty,
+                    Name = payload.Name ?? payload.Email ?? string.Empty,
+                    Subject = payload.Subject ?? string.Empty,
+                    EmailVerified = payload.EmailVerified,
+                    Locale = payload.Locale
+                };
+
+                var result = await _authService.SignInWithGoogleAsync(servicePayload);
+                if (result.Status == AuthResultStatus.Ok && result.Payload != null)
+                {
+                    // set cookie if provided
+                    if (!string.IsNullOrWhiteSpace(result.UserIdCookie))
                     {
-                        // Load the application user by the linked user id
-                        var appUser = await _userRepository.GetByUserIdAsync(existingExt.UserId);
-                        if (appUser == null)
-                        {
-                            // Link exists but user missing: treat as not found
-                            await tx.RollbackAsync();
-                            return NotFound(new { Message = "AUTH.USER_NOT_REGISTERED" });
-                        }
-
-                        if (appUser.GetStatus() != Status.Active)
-                        {
-                            await tx.RollbackAsync();
-                            return Unauthorized(new { Errors = new[] { "AUTH.USER_INACTIVE" } });
-                        }
-
-                        // commit transaction (read-only) and sign-in
-                        await tx.CommitAsync();
-
-                        var userId = appUser.GetUserId();
-                        var displayName = appUser.GetName();
-                        var role = appUser.GetRole().ToString();
-
                         var cookieOptions = new CookieOptions
                         {
                             HttpOnly = true,
@@ -118,91 +58,22 @@ namespace Api.routes
                             SameSite = SameSiteMode.Lax,
                             Expires = DateTimeOffset.UtcNow.AddDays(7)
                         };
-                        Response.Cookies.Append("user-id", userId, cookieOptions);
-
-                        return Ok(new UserResponse(userId, displayName, role, payload.Locale) { IsActive = true });
+                        Response.Cookies.Append("user-id", result.UserIdCookie, cookieOptions);
                     }
-
-                    // 2) No external identity: if email present, try to find a local user by email
-                    if (!string.IsNullOrWhiteSpace(email))
-                    {
-                        var existingUserByEmail = await _userRepository.GetByEmailAsync(email);
-
-                        if (existingUserByEmail != null)
-                        {
-                            // Only auto-link if provider asserts the email is verified
-                            if (emailVerified)
-                            {
-                                // Create external identity linking the provider id to this user
-                                try
-                                {
-                                    await _externalIdentityRepository.CreateAsync(new DataModel.Model.ExternalIdentityModel
-                                    {
-                                        Provider = provider,
-                                        ProviderId = subject,
-                                        UserId = existingUserByEmail.GetUserId()
-                                    });
-
-                                    await tx.CommitAsync();
-
-                                    // Sign in the existing user
-                                    if (existingUserByEmail.GetStatus() != Status.Active)
-                                    {
-                                        return Unauthorized(new { Errors = new[] { "AUTH.USER_INACTIVE" } });
-                                    }
-
-                                    var cookieOptions = new CookieOptions
-                                    {
-                                        HttpOnly = true,
-                                        Secure = false,
-                                        SameSite = SameSiteMode.Lax,
-                                        Expires = DateTimeOffset.UtcNow.AddDays(7)
-                                    };
-                                    Response.Cookies.Append("user-id", existingUserByEmail.GetUserId(), cookieOptions);
-
-                                    return Ok(new UserResponse(existingUserByEmail.GetUserId(), existingUserByEmail.GetName(), existingUserByEmail.GetRole().ToString(), payload.Locale) { IsActive = true });
-                                }
-                                catch (Microsoft.EntityFrameworkCore.DbUpdateException dbEx)
-                                {
-                                    // Unique constraint may have been violated due to race; attempt to lookup again
-                                    await tx.RollbackAsync();
-                                    var extRetry = await _externalIdentityRepository.FindAsync(provider, subject);
-                                    if (extRetry != null)
-                                    {
-                                        var appUser2 = await _userRepository.GetByUserIdAsync(extRetry.UserId);
-                                        if (appUser2 != null && appUser2.GetStatus() == Status.Active)
-                                        {
-                                            var cookieOptions = new CookieOptions
-                                            {
-                                                HttpOnly = true,
-                                                Secure = false,
-                                                SameSite = SameSiteMode.Lax,
-                                                Expires = DateTimeOffset.UtcNow.AddDays(7)
-                                            };
-                                            Response.Cookies.Append("user-id", appUser2.GetUserId(), cookieOptions);
-                                            return Ok(new UserResponse(appUser2.GetUserId(), appUser2.GetName(), appUser2.GetRole().ToString(), payload.Locale) { IsActive = true });
-                                        }
-                                    }
-
-                                    return Conflict(new { Message = "Failed to link external account due to concurrent operation. Try signing in again." });
-                                }
-                            }
-                            else
-                            {
-                                // Email not verified by provider: do not auto-link. Client should prompt the user to confirm linking.
-                                await tx.RollbackAsync();
-                                return Unauthorized(new { Message = "Email not verified by provider; confirm linking on the client.", SuggestLink = true, Email = email });
-                            }
-                        }
-                    }
-
-                    // 3) No local user found: do NOT auto-create user. Admin must create the user first.
-                    // Roll back and inform the client that the account must be provisioned by an administrator.
-                    await tx.RollbackAsync();
-                    return NotFound(new { Message = "No local user found for this email. The account must be created by an administrator.", Email = email, Name = name });
+                    var u = result.Payload;
+                    return Ok(new UserResponseDto(u.Id, u.Name, u.Role, u.Locale) { IsActive = u.IsActive });
                 }
+
+                return result.Status switch
+                {
+                    AuthResultStatus.Unauthorized => Unauthorized(result.Extra),
+                    AuthResultStatus.NotFound => NotFound(result.Extra),
+                    AuthResultStatus.Conflict => Conflict(result.Extra),
+                    AuthResultStatus.BadRequest => BadRequest(result.Extra),
+                    _ => BadRequest(new { Errors = new[] { "Unknown error" } })
+                };
             }
-            catch (Google.Apis.Auth.InvalidJwtException)
+            catch (InvalidJwtException)
             {
                 return Unauthorized(new { Errors = new[] { "AUTH.INVALID_GOOGLE_CREDENTIAL" } });
             }
@@ -224,18 +95,12 @@ namespace Api.routes
                 return Unauthorized();
             }
 
-            var staffs = await _staffRepository.GetStaffsAsync();
-            var staff = staffs.FirstOrDefault(s => string.Equals(s.GetStaffMemberId().Value, userId, StringComparison.OrdinalIgnoreCase)
-                                                  || string.Equals(s.GetEmail().Value, userId, StringComparison.OrdinalIgnoreCase));
-
-            if (staff != null)
+            var result = await _authService.MeAsync(userId);
+            if (result.Status == AuthResultStatus.Ok && result.Payload != null)
             {
-                var id = staff.GetStaffMemberId().Value;
-                var name = staff.GetName().Value ?? string.Empty;
-                var role = "user";
-                return Ok(new UserResponse(id, name, role, null));
+                var u = result.Payload;
+                return Ok(new UserResponseDto(u.Id, u.Name, u.Role, u.Locale) { IsActive = u.IsActive });
             }
-
             return Unauthorized();
         }
 
@@ -245,24 +110,20 @@ namespace Api.routes
         [HttpPost("logout")]
         public IActionResult Logout()
         {
-            // Remove the cookie set during login. Using Delete ensures the browser removes it.
-            try
+            var result = _authService.Logout();
+            if (result.DeleteUserIdCookie)
             {
-                Response.Cookies.Delete("user-id");
-            }
-            catch
-            {
-                // ignore any cookie deletion errors; still return OK for idempotency
+                try
+                {
+                    Response.Cookies.Delete("user-id");
+                }
+                catch
+                {
+                    // ignored
+                }
             }
 
             return Ok(new { Message = "Logged out" });
-        }
-
-        public class CreateUserRequest
-        {
-            public string UserId { get; set; } = string.Empty;
-            public string Name { get; set; } = string.Empty;
-            public string Email { get; set; } = string.Empty;
         }
 
         /// <summary>
@@ -270,36 +131,22 @@ namespace Api.routes
         /// when the user confirms account creation after Google sign-in.
         /// </summary>
         [HttpPost("create-user")]
-        public async Task<IActionResult> CreateUser([FromBody] CreateUserRequest req)
+        public async Task<IActionResult> CreateUser([FromBody] CreateUserRequestDto req)
         {
-            // Require at least an email. UserId may be omitted and will be generated by the server.
-            if (req == null || string.IsNullOrWhiteSpace(req.Email))
-                return BadRequest(new { Errors = new[] { "Missing required fields: Email is required" } });
+            var dto = new CreateUserRequestDto { UserId = req.UserId, Name = req.Name, Email = req.Email };
+            var result = await _authService.CreateUserAsync(dto);
 
-            // Normalize and validate email
-            var emailNormalized = (req.Email ?? string.Empty).Trim().ToLowerInvariant();
-            if (string.IsNullOrWhiteSpace(emailNormalized))
-                return BadRequest(new { Errors = new[] { "Missing required fields: Email is required" } });
+            if (result.Status == AuthResultStatus.Ok && result.Payload != null)
+            {
+                var u = result.Payload;
+                return CreatedAtAction(nameof(Me), new { id = u.Id }, new UserResponseDto(u.Id, u.Name, u.Role, u.Locale) { IsActive = u.IsActive });
+            }
 
-            // If no UserId provided, generate one here so the backend controls IDs.
-            var userId = string.IsNullOrWhiteSpace(req.UserId) ? Guid.NewGuid().ToString() : req.UserId;
-
-            // Prevent duplicates by UserId
-            var existingByUserId = await _userRepository.GetByUserIdAsync(userId);
-            if (existingByUserId != null)
-                return Conflict(new { Message = "A user with this user id already exists." });
-
-            // Prevent duplicate emails across users (case-insensitive)
-            var existingByEmail = await _userRepository.GetByEmailAsync(emailNormalized);
-            if (existingByEmail != null)
-                return Conflict(new { Message = "A user with this email already exists." });
-
-            // Create user storing normalized email
-            var userEmailToStore = emailNormalized;
-            var newUser = new User(userId, req.Name ?? string.Empty, userEmailToStore, Role.Pending, Status.Inactive);
-            var created = await _userRepository.AddAsync(newUser);
-
-            return CreatedAtAction(nameof(Me), new { id = created?.GetUserId() }, new UserResponse(created?.GetUserId() ?? string.Empty, created?.GetName() ?? string.Empty, created?.GetRole().ToString() ?? "Pending", null) { IsActive = false });
+            return result.Status switch
+            {
+                AuthResultStatus.Conflict => Conflict(result.Extra),
+                _ => BadRequest(result.Extra)
+            };
         }
 
         public class LinkExternalRequest
@@ -309,14 +156,13 @@ namespace Api.routes
             public string ProviderId { get; set; } = string.Empty;
         }
 
-        /// <summary>
+        /// <summary key=".">
         /// Admin-only: link an external identity to an existing user. Protected by X-Admin-Key header matching configuration.
-        /// Usage: set configuration key "AdminApiKey" and send header X-Admin-Key: <key>.
+        /// Usage: set configuration key "AdminApiKey" and send header X-Admin-Key:
         /// </summary>
         [HttpPost("admin/link-external")]
-        public async Task<IActionResult> LinkExternal([FromBody] LinkExternalRequest req)
+        public async Task<IActionResult> LinkExternal([FromBody] LinkExternalRequest? req)
         {
-            // Simple admin auth using a configured admin API key (adjust to your project's auth model)
             if (req == null || string.IsNullOrWhiteSpace(req.UserId) || string.IsNullOrWhiteSpace(req.Provider) || string.IsNullOrWhiteSpace(req.ProviderId))
                 return BadRequest(new { Errors = new[] { "Missing required fields: UserId, Provider, ProviderId" } });
 
@@ -327,43 +173,26 @@ namespace Api.routes
             if (!Request.Headers.TryGetValue("X-Admin-Key", out var providedKey) || providedKey != configuredKey)
                 return Unauthorized(new { Message = "Invalid admin key" });
 
-            // Ensure user exists
-            var user = await _userRepository.GetByUserIdAsync(req.UserId);
-            if (user == null)
-                return NotFound(new { Message = "User not found" });
-
-            // Create external identity linking
-            try
+            var dto = new LinkExternalRequestDto { UserId = req.UserId, Provider = req.Provider, ProviderId = req.ProviderId };
+            var result = await _authService.LinkExternalAsync(dto);
+            return result.Status switch
             {
-                await _externalIdentityRepository.CreateAsync(new DataModel.Model.ExternalIdentityModel
-                {
-                    Provider = req.Provider,
-                    ProviderId = req.ProviderId,
-                    UserId = req.UserId
-                });
-
-                return Ok(new { Message = "External identity linked" });
-            }
-            catch (Microsoft.EntityFrameworkCore.DbUpdateException)
-            {
-                // Likely a unique constraint violation or concurrent creation
-                var existing = await _externalIdentityRepository.FindAsync(req.Provider, req.ProviderId);
-                if (existing != null)
-                    return Conflict(new { Message = "This external identity is already linked to a user." });
-
-                return Conflict(new { Message = "Failed to link external identity due to a database error." });
-            }
+                AuthResultStatus.Ok => Ok(result.Extra),
+                AuthResultStatus.BadRequest => StatusCode(500, result.Extra),
+                AuthResultStatus.NotFound => NotFound(result.Extra),
+                AuthResultStatus.Conflict => Conflict(result.Extra),
+                _ => BadRequest(result.Extra)
+            };
         }
 
         // Protected virtual so tests can override token validation and inject a fake payload
-        protected virtual Task<Google.Apis.Auth.GoogleJsonWebSignature.Payload> ValidateGooglePayloadAsync(string credential)
+        protected virtual Task<GoogleJsonWebSignature.Payload> ValidateGooglePayloadAsync(string credential)
         {
-            var settings = new Google.Apis.Auth.GoogleJsonWebSignature.ValidationSettings();
+            var settings = new GoogleJsonWebSignature.ValidationSettings();
             var clientId = _configuration["Google:ClientId"];
             if (!string.IsNullOrWhiteSpace(clientId))
                 settings.Audience = new[] { clientId };
-
-            return Google.Apis.Auth.GoogleJsonWebSignature.ValidateAsync(credential, settings);
+            return GoogleJsonWebSignature.ValidateAsync(credential, settings);
         }
     }
 }
