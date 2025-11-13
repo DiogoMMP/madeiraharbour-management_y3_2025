@@ -20,17 +20,27 @@ component "System APRAM" as System <<component>> <<system (C4)>> {
     component "Visualization (UI)" as UI <<component>> <<container (C4)>> {
         port " " as pUI1
         port " " as pUI2
+        port " " as pUI3
     }
 
     component "Backend" as Backend <<component>> <<container (C4)>> {
         port " " as pB1
+        port " " as pB2
     }
-
+    
+    component "OAuth2 " as OAuth2 <<component>> <<container (C4)>> {
+        port " " as pO1
+    }
     interface "Backend API" as API 
+    interface "OAuth2 Provider" as OAuth2API
 
     pUI2 --( API
     pB1 -- API
     pUI1 -- p1
+    pB2 --( OAuth2API
+    pO1 -- OAuth2API
+    pUI3 --( OAuth2API
+    
 }
 
 

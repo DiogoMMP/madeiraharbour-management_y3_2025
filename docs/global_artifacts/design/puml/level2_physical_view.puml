@@ -26,20 +26,24 @@ node "localhost:??" as localhost {
 
 node "System APRAM:WEB API" as system_apram {
 
+    component "UI" as UI <<component>>
     component "Backend" as Backend <<component>>
 
-
+    
+    UI -- Backend
+    
+    
     localhost -down-> system_apram : "http/s"
 }
 
-node "System APRAM:HTTP/S" as system_apram_http {
+node "OAUTH2 provider" as system_apram_http {
 
-    component "HTTP/S Server" as http <<component>>
+    folder "GOOGLE" as google 
 
-    folder "UI" as UI {
-
-    }
-    localhost -down- system_apram_http : "http/s"
+    
+    localhost -down- system_apram_http : "redirect"
 }
+
+system_apram ---> system_apram_http : "autorization"
 
 @enduml

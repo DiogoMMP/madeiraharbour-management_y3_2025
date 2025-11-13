@@ -5,7 +5,7 @@ skinparam folder {
   BorderColor #000000
 }
 
-folder "System APRAM" as System {
+folder "Backend" as System {
 
     folder "Infrastructure" as Infrastructure {
         folder "Routes" as Routes {
