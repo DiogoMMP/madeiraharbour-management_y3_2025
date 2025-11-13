@@ -44,7 +44,8 @@ export class VesselVisitNotificationsService {
 
   // Update an existing VVN by id using a PUT payload (payload shape depends on backend)
   update(vvnId: string, payload: any): Observable<VesselVisitNotificationDTO> {
-    return this.http.put<VesselVisitNotificationDTO>(`${this.baseUrl}/${encodeURIComponent(vvnId)}`, payload);
+    // backend route defined as PUT api/VesselVisitNotification/update/{vesselVisitNotificationId}
+    return this.http.put<VesselVisitNotificationDTO>(`${this.baseUrl}/update/${encodeURIComponent(vvnId)}`, payload);
   }
 
   // Approve a VVN. Reason is optional; if empty, omit the segment to match backend route {reason?}

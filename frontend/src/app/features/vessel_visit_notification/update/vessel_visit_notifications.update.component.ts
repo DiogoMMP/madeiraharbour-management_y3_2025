@@ -90,7 +90,23 @@ export class VesselVisitNotificationsUpdateComponent implements OnInit {
   closeCrewModal() { this.showCrewModal = false; try { document.body.classList.remove('no-scroll'); } catch {} }
 
   // navigate back to the VVN list
-  cancel() { void this.router.navigate(['/vessel-visit-notifications']); }
+  cancel() {
+    const rep = this.getRepresentativeIdFromForm();
+    if (rep) void this.router.navigate(['/vessel-visit-notifications', 'representatives', rep, 'notifications']);
+    else void this.router.navigate(['/vessel-visit-notifications']);
+  }
+
+  private getRepresentativeIdFromForm(): string | null {
+    // try control value (works even if disabled), then fallback to rawValue
+    const ctrlVal = this.form.get('shippingAgentRepresentative')?.value;
+    if (ctrlVal && String(ctrlVal).trim().length) return String(ctrlVal).trim();
+    try {
+      const raw = (this.form.getRawValue ? this.form.getRawValue() : this.form.value) as any;
+      const rv = raw?.shippingAgentRepresentative || raw?.shippingAgentRepresentativeId || raw?.shippingAgentRepresentativeId;
+      if (rv && String(rv).trim().length) return String(rv).trim();
+    } catch {}
+    return null;
+  }
 
   containers(): FormArray { return (this.form.get('cargoManifest') as FormGroup).get('containers') as FormArray; }
   crewMembers(): FormArray { return this.form.get('crewMembers') as FormArray; }
@@ -245,7 +261,9 @@ export class VesselVisitNotificationsUpdateComponent implements OnInit {
     try {
       await firstValueFrom(this.vvnService.update(String(id), payload));
       this.notification.success(this.t.translate('VESSEL_VISIT_NOTIFICATIONS.UPDATED') || 'Updated');
-      await this.router.navigate(['/vessel-visit-notifications']);
+      const rep = this.getRepresentativeIdFromForm();
+      if (rep) await this.router.navigate(['/vessel-visit-notifications', 'representatives', rep, 'notifications']);
+      else await this.router.navigate(['/vessel-visit-notifications']);
     } catch (err:any) {
       console.error('VVN update failed', err);
       this.handleServerError(err);
@@ -280,31 +298,41 @@ export class VesselVisitNotificationsUpdateComponent implements OnInit {
     const messages: string[] = [];
     if (err && err.status) messages.push(`HTTP ${err.status} ${err.statusText || ''}`.trim());
     const body = err && (err.error || err);
+
     if (body) {
-      if (typeof body === 'string') { messages.push(body); }
-      else if (Array.isArray(body)) { messages.push(...body.map(String)); }
-      else {
+      if (typeof body === 'string') {
+        messages.push(body);
+      } else if (Array.isArray(body)) {
+        messages.push(...body.map(String));
+      } else {
         if (body.Errors && Array.isArray(body.Errors)) messages.push(...body.Errors.map(String));
         if (body.errors && typeof body.errors === 'object') {
           for (const [field, val] of Object.entries(body.errors)) {
             const msg = Array.isArray(val) ? (val as any[]).join(' ') : String(val);
-            messages.push(`${field}: ${msg}`);
-            const controlName = this.mapServerFieldToControl(field);
+            // attempt to attach server validation to a matching control
+            const controlName = this.mapServerFieldToControl(field as string);
             if (controlName) {
               const ctrl = this.form.get(controlName);
-              if (ctrl) { const prev = ctrl.errors || {}; ctrl.setErrors({ ...prev, server: msg }); ctrl.markAsTouched(); }
+              if (ctrl) {
+                const existing = { ...(ctrl.errors || {}) } as any;
+                existing['server'] = (existing['server'] ? `${existing['server']} ` : '') + msg;
+                ctrl.setErrors(existing);
+                // do not duplicate message in top-level messages
+                continue;
+              }
             }
+            messages.push(`${field}: ${msg}`);
           }
-          if (body.detail) messages.push(body.detail);
-          if (body.title) messages.push(body.title);
-          if (body.Message) messages.push(body.Message);
         }
+        // fallback: if API returned a message property
+        if (body.message && typeof body.message === 'string') messages.push(body.message);
       }
-    } else { messages.push(err?.message ?? String(err)); }
+    }
 
-    const final = messages.filter(Boolean).join(' - ');
-    this.errorMessage = final || (this.t.translate('VESSEL_VISIT_NOTIFICATIONS.FAILED_UPDATE') || this.t.translate('ERRORS.FAILED_LOAD'));
-    this.notification.error(this.errorMessage);
+    // assemble a friendly error summary
+    this.errorMessage = messages.length ? messages.join(' | ') : this.t.translate('VESSEL_VISIT_NOTIFICATIONS.FAILED_UPDATE') || 'Failed to update';
+    try { this.notification.error(this.errorMessage); } catch {};
+    try { this.cdr.detectChanges(); } catch {}
   }
 
- }
+}
