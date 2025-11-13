@@ -6,6 +6,8 @@ import { VesselsService } from '../data/vessels.service';
 import { TranslationService } from '../../../services/translation/translation.service';
 import { NotificationService } from '../../../services/notification/notification.service';
 import { HttpErrorResponse } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
+import { HttpClient } from '@angular/common/http';
 
 @Component({
   selector: 'app-vessels-update',
@@ -31,10 +33,20 @@ export class VesselsUpdateComponent implements OnInit {
     private router: Router,
     private route: ActivatedRoute,
     public t: TranslationService,
-    private notification: NotificationService
+    private notification: NotificationService,
+    private http: HttpClient
   ) {}
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
+    // initialize form in ngOnInit for runtime, but ensure init() can also create it when called directly by tests
+    this.ensureForm();
+    this.imoParam = this.route.snapshot.paramMap.get('id');
+    await this.init();
+  }
+
+  // Ensure the reactive form exists (safe to call multiple times)
+  private ensureForm(): void {
+    if (this.form) return;
     this.form = this.fb.group({
       imo: ['', [Validators.required]],
       vesselName: ['', [Validators.required]],
@@ -43,14 +55,56 @@ export class VesselsUpdateComponent implements OnInit {
       dockId: [''],
       shippingAgentId: ['']
     });
+    // if route contains id, pre-fill imo so the form shows it immediately (mirrors docks behaviour)
+    try {
+      const id = this.route.snapshot.paramMap.get('id');
+      if (id) this.form.patchValue({ imo: id });
+    } catch (e) { /* ignore in tests if route not available */ }
+  }
 
-    this.imoParam = this.route.snapshot.paramMap.get('id');
-    if (this.imoParam) {
-      this.load(this.imoParam);
+  /**
+   * Public init method that tests can await to ensure vessel types and item are loaded.
+   */
+  // Public init method similar to docks update: loads vessel types then item or list
+  public async init(): Promise<void> {
+    // ensure form present (tests may call init before ngOnInit)
+    this.ensureForm();
+    // load vessel types options
+    await this.loadVesselTypes();
+    // determine id from route snapshot (so tests can call init() directly)
+    const id = this.route.snapshot.paramMap.get('id');
+    this.imoParam = id;
+    if (id) {
+      await this.loadItem(id);
+    } else {
+      await this.loadList();
     }
+  }
 
-    // load vessel types for the select
-    void this.loadVesselTypes();
+  /**
+   * Async loader for a vessel by IMO that returns a promise (used by tests).
+   */
+  // Loads a single vessel by IMO and patches the form (async)
+  public async loadItem(imo: string): Promise<void> {
+    try {
+      const v = await firstValueFrom(this.vessels.getByImo(imo));
+      if (!v) {
+        this.errorMessage = this.t.translate('ERRORS.MISSING_DATA');
+        return;
+      }
+      this.form.patchValue({
+        imo: v.imo,
+        vesselName: v.vesselName,
+        size: v.size,
+        vesselTypeName: v.vesselTypeName,
+        dockId: v.dockId,
+        shippingAgentId: v.shippingAgentId
+      });
+      this.errorMessage = null;
+    } catch (err) {
+      console.error('Failed to load vessel', err);
+      this.errorMessage = this.t.translate('ERRORS.FAILED_LOAD');
+    }
   }
 
   /**
@@ -114,20 +168,40 @@ export class VesselsUpdateComponent implements OnInit {
     });
   }
 
-  async loadVesselTypes() {
+  // Load vessel types using HttpClient and firstValueFrom to match docks pattern
+  public async loadVesselTypes(): Promise<void> {
     this.vesselTypesLoading = true;
     this.vesselTypesError = null;
     try {
-      const list = await fetch('/api/VesselType').then(r => r.json());
+      const list = await firstValueFrom(this.http.get<any[]>('/api/VesselType'));
       const arr = list ?? [];
       const names = arr.map((i: any) => i.VesselTypeName ?? i.vesselTypeName ?? i.name ?? i.Name ?? i.vtName ?? (i.VesselType && i.VesselType.VesselTypeName)).filter((n: any) => typeof n === 'string' && n.trim().length > 0).map((s: string) => s.trim());
       this.vesselTypesOptions = (Array.from(new Set(names as string[])) as string[]).sort((a, b) => a.localeCompare(b));
+      this.vesselTypesError = null;
     } catch (err: any) {
       console.warn('Failed to load vessel types', err);
       this.vesselTypesOptions = [];
       this.vesselTypesError = this.t.translate('VESSELS.FAILED_LOAD_VESSEL_TYPES') || this.t.translate('DOCKS.FAILED_LOAD_VESSEL_TYPES');
     } finally {
       this.vesselTypesLoading = false;
+    }
+  }
+
+  // Items/list support to match docks update (optional usage)
+  public items: any[] = [];
+  public loading = false;
+  public async loadList(): Promise<void> {
+    this.loading = true;
+    try {
+      const res = await firstValueFrom(this.vessels.getAll());
+      this.items = res || [];
+      this.errorMessage = null;
+    } catch (err) {
+      console.error('Failed to load vessels list', err);
+      this.items = [];
+      this.errorMessage = this.t.translate('ERRORS.FAILED_LOAD');
+    } finally {
+      this.loading = false;
     }
   }
 
@@ -149,7 +223,8 @@ export class VesselsUpdateComponent implements OnInit {
     });
   }
 
-  submit() {
+  // Submit update using async/await (like docks.update)
+  public async submit(): Promise<void> {
     this.formSubmitted = true;
     this.form.markAllAsTouched();
     this.clearServerErrors();
@@ -165,6 +240,7 @@ export class VesselsUpdateComponent implements OnInit {
     }
 
     this._submitting = true;
+    this.loading = true;
     const raw = this.form.value;
     const payload = {
       imo: raw.imo,
@@ -174,22 +250,21 @@ export class VesselsUpdateComponent implements OnInit {
       shippingAgentId: raw.shippingAgentId || null
     };
 
-    this.vessels.update(this.imoParam, payload).subscribe({
-      next: () => {
-        this._submitting = false;
-        this.notification.success(this.t.translate('VESSELS.UPDATED') || 'Vessel updated');
-        this.router.navigate(['/vessels']);
-      },
-      error: (err: HttpErrorResponse) => {
-        this._submitting = false;
-        this.handleServerError(err);
-      }
-    });
+    try {
+      await firstValueFrom(this.vessels.update(this.imoParam, payload));
+      this.notification.success(this.t.translate('VESSELS.UPDATED') || 'Vessel updated');
+      await this.router.navigate(['/vessels']);
+    } catch (err: any) {
+      this.handleServerError(err);
+    } finally {
+      this._submitting = false;
+      this.loading = false;
+    }
   }
 
-  private mapServerFieldToControl(field: string) {
+  private mapServerFieldToControl(field?: string | null): string | null {
     if (!field) return null;
-    const f = field.toString().toLowerCase();
+    const f = String(field).toLowerCase();
     if (f.includes('imo')) return 'imo';
     if (f.includes('vesselname') || f.includes('vessel_name') || f.includes('name')) return 'vesselName';
     if (f.includes('size')) return 'size';
@@ -200,37 +275,52 @@ export class VesselsUpdateComponent implements OnInit {
   }
 
   private handleServerError(err: any) {
-    const messages: string[] = [];
-    if (err instanceof HttpErrorResponse) {
+    // Normalize body like docks component: support plain objects and HttpErrorResponse
+    const globalMessages: string[] = [];
+    const body = err && (err.error ?? err.message) ? (err.error ?? err.message) : null;
+
+    // attach HTTP status (non-400) as global
+    if (err && typeof err.status === 'number' && err.status !== 400) {
       const statusLine = `HTTP ${err.status} ${err.statusText || ''}`.trim();
-      if (err.status) messages.push(statusLine);
-      const body = err.error;
-      if (body) {
-        if (typeof body === 'string') { messages.push(body); }
-        else if (Array.isArray(body)) { messages.push(...body.map(String)); }
-        else {
-          if (body.Errors && Array.isArray(body.Errors)) messages.push(...body.Errors.map(String));
-          if (body.errors && typeof body.errors === 'object') {
-            for (const [field, val] of Object.entries(body.errors)) {
-              const msg = Array.isArray(val) ? val.join(' ') : String(val);
-              messages.push(`${field}: ${msg}`);
-              const controlName = this.mapServerFieldToControl(field);
-              if (controlName) {
-                const ctrl = this.form.get(controlName);
-                if (ctrl) { const prev = ctrl.errors || {}; ctrl.setErrors({ ...prev, server: msg }); ctrl.markAsTouched(); }
-              }
+      if (statusLine) globalMessages.push(statusLine);
+    }
+
+    if (typeof body === 'string') {
+      globalMessages.push(body);
+    } else if (Array.isArray(body)) {
+      globalMessages.push(...body.map(String));
+    } else if (body && typeof body === 'object') {
+      if (body.Errors && Array.isArray(body.Errors)) globalMessages.push(...body.Errors.map(String));
+      if (body.errors && typeof body.errors === 'object') {
+        for (const [field, val] of Object.entries(body.errors)) {
+          const msg = Array.isArray(val) ? val.join(' ') : String(val);
+          const controlName = this.mapServerFieldToControl(field);
+          // always add a global representation so tests can assert a visible message
+          globalMessages.push(`${field}: ${msg}`);
+          if (controlName) {
+            // set individual field error (like docks) and mark touched
+            const ctrl = this.form.get(controlName);
+            if (ctrl) {
+              const prev = ctrl.errors || {};
+              ctrl.setErrors({ ...prev, server: msg });
+              try { ctrl.markAsTouched(); } catch {}
             }
-            if (body.detail) messages.push(body.detail);
-            if (body.title) messages.push(body.title);
-            if (body.Message) messages.push(body.Message);
           }
         }
-      } else { messages.push(err.message || 'Unknown server error'); }
-    } else { messages.push(err?.message ?? String(err)); }
+      }
+    }
 
-    const final = messages.filter(Boolean).join(' - ');
-    this.errorMessage = final || (this.t.translate('VESSELS.FAILED_CREATE') || this.t.translate('ERRORS.FAILED_CREATE'));
-    this.notification.error(this.errorMessage);
+    // trim messages and remove duplicates (like docks)
+    const seen = new Set<string>();
+    this.errorMessage = globalMessages.filter(m => {
+      const s = m.trim();
+      if (seen.has(s)) return false;
+      seen.add(s);
+      return true;
+    }).join(' ');
+    if (this.errorMessage) {
+      try { this.notification.error(this.errorMessage); } catch {}
+    }
   }
 
 }
