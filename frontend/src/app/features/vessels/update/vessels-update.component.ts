@@ -133,6 +133,9 @@ export class VesselsUpdateComponent implements OnInit {
 
   submitting() { return this._submitting; }
 
+  // expose error accessor for tests and templates
+  error() { return this.errorMessage; }
+
   clearServerErrors() {
     Object.keys(this.form.controls).forEach(k => {
       const ctrl = this.form.get(k);
@@ -168,7 +171,6 @@ export class VesselsUpdateComponent implements OnInit {
       vesselName: raw.vesselName,
       size: Number(raw.size) || 0,
       vesselTypeName: raw.vesselTypeName || null,
-      dockId: raw.dockId || null,
       shippingAgentId: raw.shippingAgentId || null
     };
 

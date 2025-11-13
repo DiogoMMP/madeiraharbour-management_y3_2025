@@ -332,6 +332,7 @@
     "TYPE": "Tipo",
     "OPERATOR": "Operador",
     "DOCK_ID": "ID del Muelle",
+    "NO_DOCK_ASSIGNED": "Sin muelle asignado",
     "REGISTER_TITLE": "Añadir Embarcación",
     "REGISTER_HINT": "Complete los campos a continuación para añadir una nueva embarcación.",
     "EDIT_ACTION": "Editar Embarcación",
