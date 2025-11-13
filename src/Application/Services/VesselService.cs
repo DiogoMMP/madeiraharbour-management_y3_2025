@@ -183,7 +183,7 @@ public class VesselService {
 
         if (existing.Dock != null)
         {
-            List<VesselType> docks = existing.Dock.VesselTypes.ToList();
+            List<VesselType> docks = existing.Dock.VesselTypes;
             int check = 0;
             foreach (var dockVesselType in docks)
             {
@@ -195,7 +195,7 @@ public class VesselService {
 
             if (check == 0)
             {
-                errorMessages.Add($"The dock with id '{existing.Dock}' does not support vessels of type '{vesselDto.VesselTypeName}'.");
+                errorMessages.Add($"The dock with id '{existing.Dock.DockId.Value}' does not support vessels of type '{vesselDto.VesselTypeName}'.");
             }
         }
     }
