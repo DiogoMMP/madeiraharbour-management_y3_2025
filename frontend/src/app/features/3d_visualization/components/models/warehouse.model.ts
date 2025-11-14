@@ -1,0 +1,92 @@
+import * as THREE from 'three';
+import { LayoutEntity } from '../../3d-data.service';
+import { ModelLoaderService } from './model-loader.service';
+import { createLabelSprite } from '../../three-helpers';
+
+/**
+ * Scale a 3D object uniformly so that it fits within the target width and length footprint.
+ * @param obj - THREE.Object3D to scale
+ * @param targetW - target width
+ * @param targetL - target length
+ */
+function scaleToFootprint(obj: THREE.Object3D, targetW: number, targetL: number) {
+  const box = new THREE.Box3().setFromObject(obj);
+  const size = new THREE.Vector3(); box.getSize(size);
+  const sx = size.x ? targetW / size.x : 1;
+  const sz = size.z ? targetL / size.z : 1;
+  const s = Math.min(sx, sz);
+  obj.scale.setScalar(s);
+}
+
+/**
+ * Create a warehouse as a THREE.Group using a GLB model when available.
+ * The model is scaled to match the width/length footprint and vertically aligned so its base sits on Y=entity.y.
+ * If 'rotationY' is provided in the LayoutEntity (degrees), the model is rotated around the Y axis accordingly.
+ * A text label is added above the warehouse. When loading fails, a box mesh fallback is used.
+ *
+ * Parameters:
+ * - entity: LayoutEntity with position/footprint and optional rotationY (degrees).
+ * - models: Optional ModelLoaderService for loading the GLB.
+ *
+ * Returns:
+ * - Promise resolving to a THREE.Object3D containing the warehouse and label.
+ */
+export async function createWarehouse(entity: LayoutEntity, models?: ModelLoaderService): Promise<THREE.Object3D> {
+  const path = '/glb/warehouses.glb';
+
+  if (models) {
+
+    try {
+      const obj = await models.loadModel(path, 1);
+
+      scaleToFootprint(obj, entity.width, entity.length);
+
+      const box = new THREE.Box3().setFromObject(obj);
+      const minY = box.min.y;
+      const size = new THREE.Vector3(); box.getSize(size);
+      obj.position.set(entity.x, entity.y - minY, entity.z);
+
+      if (entity.rotationY !== undefined) {
+        obj.rotation.y = THREE.MathUtils.degToRad(entity.rotationY);
+      }
+
+      const group = new THREE.Group();
+
+      group.add(obj);
+
+      const label = createLabelSprite(entity.id);
+
+      label.position.set(entity.x, entity.y + size.y + 40, entity.z);
+
+      group.add(label);
+
+      return group;
+
+    } catch {}
+
+  }
+
+  // Fallback box when GLB cannot be loaded
+  const geom = new THREE.BoxGeometry(entity.width, entity.height, entity.length);
+  const mat = new THREE.MeshStandardMaterial({ color: 0x8b4513 });
+  const mesh = new THREE.Mesh(geom, mat);
+
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  mesh.position.set(entity.x, entity.y + entity.height / 2, entity.z);
+
+  if (entity.rotationY !== undefined) {
+    mesh.rotation.y = THREE.MathUtils.degToRad(entity.rotationY);
+  }
+
+  const group = new THREE.Group();
+
+  group.add(mesh);
+
+  const label = createLabelSprite(entity.id);
+
+  label.position.set(entity.x, entity.y + entity.height + 40, entity.z);
+
+  group.add(label);
+
+  return group;
+}

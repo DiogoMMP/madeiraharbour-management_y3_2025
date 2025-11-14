@@ -113,14 +113,12 @@ export class MenuService {
       ]
     },
 
-    // 3D Modules can be added here
+    // 3D Visualization
     {
-      id: '3d-modules',
-      labelKey: 'MENU.3D_MODULES',
+      id: 'port-3d',
+      labelKey: 'MENU.PORT_VISUALIZATION',
       roles: ['admin', 'user', 'guest', 'logistics-operator'],
-      children: [
-        { id: '3d-modules.cube', labelKey: 'MENU.CUBE_MODULE', route: '/cube', roles: ['admin', 'user', 'guest', 'logistics-operator'] }
-      ]
+      route: '/port-3d'
     }
   ]);
 

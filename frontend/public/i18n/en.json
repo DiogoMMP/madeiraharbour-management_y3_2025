@@ -49,8 +49,7 @@
     "UPDATE_PHYSICAL_RESOURCE": "Update Resource",
     "DEACTIVATE_PHYSICAL_RESOURCE": "Deactivate Resource",
 
-    "3D_MODULES": "3D Modules",
-    "CUBE_MODULE": "Cube Module"
+    "PORT_VISUALIZATION": "Port Visualization"
   },
 
   "HOME": {
@@ -371,5 +370,11 @@
     "HAZMAT_REQUIREMENT": "Hazardous cargo requires safety officers.",
     "MIN_REQUIREMENT": "At least one crew member required.",
     "HAZMAT_FLAG": "Safety Officer"
+  },
+
+  "PORT_VISUALIZATION": {
+    "TITLE": "Port Visualization",
+    "HINT": "Visualize the current arrangement of vessels, docks, physical resources, and storage areas in the port.",
+    "CHOOSE_LAYOUT": "Choose a Layout"
   }
 }

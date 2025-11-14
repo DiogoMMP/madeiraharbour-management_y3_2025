@@ -49,8 +49,7 @@
     "UPDATE_PHYSICAL_RESOURCE": "Actualizar Recurso",
     "DEACTIVATE_PHYSICAL_RESOURCE": "Desactivar Recurso",
 
-    "3D_MODULES": "Módulos 3D",
-    "CUBE_MODULE": "Módulo Cube"
+    "PORT_VISUALIZATION": "Visualización del Puerto"
   },
 
   "HOME": {
@@ -371,5 +370,11 @@
     "HAZMAT_REQUIREMENT": "La carga peligrosa requiere oficiales de seguridad.",
     "MIN_REQUIREMENT": "Se requiere al menos un miembro de tripulación.",
     "HAZMAT_FLAG": "Oficial de Seguridad"
+  },
+
+  "PORT_VISUALIZATION": {
+    "TITLE": "Visualización del Puerto",
+    "HINT": "Visualice la disposición actual de embarcaciones, muelles, recursos físicos y áreas de almacenamiento en el puerto.",
+    "CHOOSE_LAYOUT": "Elija un Layout"
   }
 }

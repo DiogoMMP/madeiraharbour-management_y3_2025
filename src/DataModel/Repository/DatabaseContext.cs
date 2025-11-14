@@ -208,8 +208,7 @@ public class DatabaseContext : DbContext
             b.HasOne(v => v.Dock)
                 .WithMany()
                 .HasForeignKey(v => v.DockId)
-                .IsRequired(false)
-                .OnDelete(DeleteBehavior.SetNull);
+                .IsRequired();
             
             b.HasOne(v => v.ShippingAgent)
                 .WithMany()

@@ -1,0 +1,20 @@
+﻿{
+  "name": "Port Layout A",
+  "dimensions": { "width": 800, "length": 800, "height": 200 },
+
+  "docks": [
+    { "id": "Dock A", "x": -520, "y": 0, "z": 280, "width": 220, "length": 260, "height": 20 },
+    { "id": "Dock B", "x": -520, "y": 0, "z": 540,  "width": 220, "length": 260, "height": 20 }
+  ],
+
+  "yards": [
+    { "id": "Yard 1", "x": 20, "y": 0, "z": 200, "width": 320, "length": 260, "height": 18 },
+    { "id": "Yard 2", "x": 420, "y": 0, "z": 200, "width": 280, "length": 220, "height": 16 },
+    { "id": "Yard 3", "x": 480, "y": 0, "z": 520, "width": 300, "length": 240, "height": 18 },
+    { "id": "Yard 4", "x": 80, "y": 0, "z": 520, "width": 260, "length": 200, "height": 16 }
+  ],
+
+  "warehouses": [
+    { "id": "WH1", "x": 180, "y": 0, "z": -440, "width": 1000, "length": 500, "height": 80 }
+  ]
+}
