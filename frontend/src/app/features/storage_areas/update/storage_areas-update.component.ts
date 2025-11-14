@@ -337,7 +337,7 @@ export class StorageAreasUpdateComponent implements OnInit {
       // service.update returns Observable -> use firstValueFrom
       await firstValueFrom(this.service.update(id, payload));
       try { this.notification.success(this.t.translate('STORAGE_AREAS.UPDATED') || 'Storage area updated'); } catch {}
-      await this.router.navigate(['/storage-areas/list']);
+      await this.router.navigate(['/storage-areas']);
     } catch (err: any) {
       console.error('Failed to update storage area', err);
       this.handleServerError(err);
@@ -706,7 +706,7 @@ export class StorageAreasUpdateComponent implements OnInit {
   /**
    * Navigates back to the storage areas list.
    */
-  public back() { void this.router.navigate(['/storage-areas/list']); }
+  public back() { void this.router.navigate(['/storage-areas']); }
 
   /**
    * Toggles the edit mode for a specific distance entry.

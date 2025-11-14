@@ -32,7 +32,7 @@ export const routes: Routes = [
       { path: 'cube', loadChildren: () => import('./features/3d_modules/cube/cube.routes').then(m => m.routes) },
 
       // Admin user creation (lazy-loaded feature)
-      { path: 'admin', loadChildren: () => import('./features/admin_create_user/admin_create_user.routes').then(m => m.routes) },
+      { path: 'admin', loadChildren: () => import('./features/admin/admin.routes').then(m => m.routes) },
 
       // Not authorized route (accessible without matching other feature routes)
       { path: 'not-authorized', loadChildren: () => import('./features/not_authorized/not_authorized.component').then(m => m.routes) },

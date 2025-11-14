@@ -2,6 +2,7 @@ using DataModel.Model;
 using Domain.Model.User.Entities;
 using Microsoft.EntityFrameworkCore;
 using DataModel.Mapper;
+using Domain.Model.User.ValueObjects;
 using Domain.Repository;
 
 namespace DataModel.Repository
@@ -15,6 +16,13 @@ namespace DataModel.Repository
         {
             _context = context;
             _mapper = mapper;
+        }
+        
+        public async Task<IEnumerable<User>> GetAllAsync()
+        {
+            var models = await _context.Set<UserModel>().ToListAsync();
+            IEnumerable<User?> users = models.Select(m => _mapper.ToDomain(m));
+            return users.Where(u => u != null)!;
         }
 
         public async Task<User?> GetByUserIdAsync(string userId)
@@ -39,6 +47,21 @@ namespace DataModel.Repository
             var entry = _context.Set<UserModel>().Add(model);
             await _context.SaveChangesAsync();
             return _mapper.ToDomain(entry.Entity);
+        }
+        
+        public async Task<User?> AddRoleAsync(string userId, Role role)
+        {
+            var model = await _context.Set<UserModel>().FirstOrDefaultAsync(u => u.UserId == userId);
+            
+            if (model == null) return null;
+
+            model.Role = role.ToString();
+            
+            _context.Entry(model).State = EntityState.Modified;
+            
+            await _context.SaveChangesAsync();
+            
+            return _mapper.ToDomain(model);
         }
     }
 }

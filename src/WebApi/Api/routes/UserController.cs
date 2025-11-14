@@ -1,0 +1,95 @@
+﻿using Application.Services;
+using DataModel.DTO;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Api.routes;
+[Route("api/[controller]")]
+[ApiController]
+public class UserController : ControllerBase
+{
+    private readonly UserService _userService; 
+
+    public UserController(UserService userService)
+    {
+        _userService = userService;
+    }
+    
+    [HttpGet]
+    public async Task<ActionResult<IEnumerable<UserDto>>> GetAllUsers()
+    {
+        var users = await _userService.GetAllUsersAsync();
+        return Ok(users);
+        
+    }
+    
+    /// <summary>
+    /// Create a new application user in Pending/Inactive state. This is called by the frontend
+    /// when the user confirms account creation after Google sign-in.
+    /// </summary>
+    [HttpPost("create-user")]
+    public async Task<IActionResult> CreateUser([FromBody] CreateUserRequestDto req)
+    {
+        var dto = new CreateUserRequestDto { UserId = req.UserId, Name = req.Name, Email = req.Email };
+        var result = await _userService.CreateUserAsync(dto);
+
+        if (result.Status == AuthResultStatus.Ok && result.Payload != null)
+        {
+            var u = result.Payload;
+            var response = new UserResponseDto(u.Id, u.Name, u.Role, u.Locale) { IsActive = u.IsActive };
+            return Created($"/api/me", response);
+        }
+
+        return result.Status switch
+        {
+            AuthResultStatus.Conflict => Conflict(result.Extra),
+            _ => BadRequest(result.Extra)
+        };
+    }
+
+    /// <summary>
+    /// Get a user by its unique identifier.
+    /// </summary>
+    /// <param name="userId">The user's unique id.</param>
+    [HttpGet("{userId}")]
+    public async Task<ActionResult<UserDto>> GetUserById(string userId)
+    {
+        var user = await _userService.GetUserByIdAsync(userId);
+        if (user == null)
+        {
+            return NotFound();
+        }
+        return Ok(user);
+    }
+
+    /// <summary>
+    /// Adds a role to an existing user
+    /// </summary>
+    /// <param name="userId">
+    /// The ID of the user to whom the role will be added
+    /// </param>
+    /// <param name="role">
+    /// The role to be added to the user
+    /// </param>
+    /// <returns>
+    /// The updated UserDto if successful, otherwise NotFound if the user does not exist
+    /// </returns>
+    [HttpPut("{userId}/add-role")]
+    public async Task<ActionResult<UserDto>> AddRoleToUser(string userId, [FromBody] string role)
+    {
+        var result = await _userService.AddRoleToUserAsync(userId, role);
+        if (result == false )
+        {
+            return BadRequest("Failed to add role to user.");
+        }
+        var updatedUser = await _userService.GetUserByIdAsync(userId);
+        if (updatedUser == null)
+        {
+            return NotFound("User not found.");
+        }
+
+        return Ok(updatedUser);
+    }
+    
+    
+    
+}

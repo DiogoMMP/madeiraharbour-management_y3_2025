@@ -103,33 +103,7 @@ namespace Application.Tests.Services
             var result = await _service.MeAsync("zed@example.com");
             Assert.Equal(AuthResultStatus.Unauthorized, result.Status);
         }
-
-        [Fact]
-        public async Task CreateUser_DuplicateEmail_Conflict()
-        {
-            _userRepoMock.Setup(r => r.GetByEmailAsync("dup@example.com")).ReturnsAsync(Active("u-dup", "Dup", "dup@example.com", Role.Guest));
-            var result = await _service.CreateUserAsync(new CreateUserRequestDto { Email = "dup@example.com", Name = "Dup" });
-            Assert.Equal(AuthResultStatus.Conflict, result.Status);
-        }
-
-        [Fact]
-        public async Task CreateUser_MissingEmail_BadRequest()
-        {
-            var result = await _service.CreateUserAsync(new CreateUserRequestDto { Email = "", Name = "X" });
-            Assert.Equal(AuthResultStatus.BadRequest, result.Status);
-        }
-
-        [Fact]
-        public async Task CreateUser_Success_PendingInactive()
-        {
-            _userRepoMock.Setup(r => r.GetByEmailAsync("new@example.com")).ReturnsAsync((User)null);
-            _userRepoMock.Setup(r => r.GetByUserIdAsync(It.IsAny<string>())).ReturnsAsync((User)null);
-            _userRepoMock.Setup(r => r.AddAsync(It.IsAny<User>())).ReturnsAsync((User u) => u);
-            var result = await _service.CreateUserAsync(new CreateUserRequestDto { Email = "new@example.com", Name = "New" });
-            Assert.Equal(AuthResultStatus.Ok, result.Status);
-            Assert.False(result.Payload.IsActive);
-            Assert.Equal("Pending", result.Payload.Role);
-        }
+        
 
         [Fact]
         public async Task LinkExternal_UserNotFound_NotFound()

@@ -173,6 +173,9 @@ builder.Services.AddScoped<ExternalIdentityRepository>();
 // Auth service for authentication and external identity linking
 builder.Services.AddScoped<AuthService>();
 
+// User service for admin user management
+builder.Services.AddScoped<UserService>();
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 

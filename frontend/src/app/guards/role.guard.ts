@@ -40,7 +40,6 @@ export class RoleGuard implements CanActivateChild {
 
     // hidden allowlist (routes we allow even if not visible in menu)
     const hiddenAllowed: string[] = [
-      '/storage-areas/update',
       // allow direct access to the not-authorized page even when it's not in the menu
       '/not-authorized'
     ];

@@ -210,38 +210,6 @@ namespace Application.Services
             // TODO: NEED TO CLEAN TOKEN/SESSION STORE
             return AuthResult<object>.DeleteCookieOk(new { Message = "Logged out" });
         }
-
-        public async Task<AuthResult<AuthUserDto>> CreateUserAsync(CreateUserRequestDto? req)
-        {
-            if (req == null || string.IsNullOrWhiteSpace(req.Email))
-                return AuthResult<AuthUserDto>.BadRequest(new { Errors = new[] { "Missing required fields: Email is required" } });
-
-            var emailNormalized = req.Email.Trim().ToLowerInvariant();
-            if (string.IsNullOrWhiteSpace(emailNormalized))
-                return AuthResult<AuthUserDto>.BadRequest(new { Errors = new[] { "Missing required fields: Email is required" } });
-
-            var userId = string.IsNullOrWhiteSpace(req.UserId) ? Guid.NewGuid().ToString() : req.UserId;
-
-            var existingByUserId = await _userRepository.GetByUserIdAsync(userId);
-            if (existingByUserId != null)
-                return AuthResult<AuthUserDto>.Conflict(new { Message = "A user with this user id already exists." });
-
-            var existingByEmail = await _userRepository.GetByEmailAsync(emailNormalized);
-            if (existingByEmail != null)
-                return AuthResult<AuthUserDto>.Conflict(new { Message = "A user with this email already exists." });
-
-            var newUser = new Domain.Model.User.Entities.User(userId, req.Name, emailNormalized, Domain.Model.User.ValueObjects.Role.Pending);
-            var created = await _userRepository.AddAsync(newUser);
-
-            var dto = new AuthUserDto
-            {
-                Id = created?.GetUserId() ?? string.Empty,
-                Name = created?.GetName() ?? string.Empty,
-                Role = created?.GetRole().ToString() ?? "Pending",
-                IsActive = false
-            };
-            return AuthResult<AuthUserDto>.Ok(dto);
-        }
         
         /// <summary>
         /// Links an external identity to an existing user account.

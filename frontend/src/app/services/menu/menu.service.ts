@@ -56,7 +56,7 @@ export class MenuService {
       labelKey: 'MENU.STORAGE_AREAS',
       roles: ['admin', 'user', 'guest'],
       children: [
-        { id: 'storage-areas.list', labelKey: 'MENU.STORAGE_AREAS_LIST', route: '/storage-areas/list', roles: ['admin', 'user', 'guest'] },
+        { id: 'storage-areas.list', labelKey: 'MENU.STORAGE_AREAS_LIST', route: '/storage-areas', roles: ['admin', 'user', 'guest'] },
         { id: 'storage-areas.add', labelKey: 'MENU.ADD_STORAGE_AREA', route: '/storage-areas/register', roles: ['admin', 'user', 'guest'] },
         // update route intentionally omitted from menu; access handled by RoleGuard hidden allowlist
       ]
@@ -127,9 +127,10 @@ export class MenuService {
     {
       id: 'admin',
       labelKey: 'MENU.ADMIN',
-      roles: ['admin', 'guest'],
+      roles: ['admin', 'user', 'guest'],
       children: [
-        { id: 'admin.create-user', labelKey: 'MENU.CREATE_USER', route: '/admin/create-user', roles: ['admin', 'guest'] }
+        { id: 'admin.create-user', labelKey: 'MENU.CREATE_USER', route: '/admin/create-user', roles: ['admin', 'guest'] },
+        { id: 'admin.list-users', labelKey: 'MENU.LIST_USERS', route: '/admin', roles: ['admin', 'guest' ] }
       ]
     }
   ]);

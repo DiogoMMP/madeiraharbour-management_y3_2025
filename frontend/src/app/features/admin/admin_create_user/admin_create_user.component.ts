@@ -1,9 +1,9 @@
 import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import { AuthService } from '../../services/auth/auth.service';
-import { NotificationService } from '../../services/notification/notification.service';
-import { TranslationService } from '../../services/translation/translation.service';
+import { UsersService } from '../data/users.service';
+import { NotificationService } from '../../../services/notification/notification.service';
+import { TranslationService } from '../../../services/translation/translation.service';
 import { FormsModule } from '@angular/forms';
 
 @Component({
@@ -15,7 +15,7 @@ import { FormsModule } from '@angular/forms';
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AdminCreateUserComponent {
-  private auth = inject(AuthService);
+  private users = inject(UsersService);
   private notifier = inject(NotificationService);
   public t = inject(TranslationService);
   private router = inject(Router);
@@ -39,7 +39,7 @@ export class AdminCreateUserComponent {
     // no restriction on spaces: multi-word names allowed
 
     try {
-      await this.auth.createUser(name, email);
+      await this.users.createUser({ name, email }).toPromise();
       this.notifier.success(this.t.translate('ADMIN_CREATE_USER.CREATED'));
       void this.router.navigateByUrl('/home');
     } catch (err: any) {

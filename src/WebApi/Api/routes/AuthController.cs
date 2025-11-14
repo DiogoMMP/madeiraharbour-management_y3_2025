@@ -125,43 +125,13 @@ namespace Api.routes
 
             return Ok(new { Message = "Logged out" });
         }
-
-        /// <summary>
-        /// Create a new application user in Pending/Inactive state. This is called by the frontend
-        /// when the user confirms account creation after Google sign-in.
-        /// </summary>
-        [HttpPost("create-user")]
-        public async Task<IActionResult> CreateUser([FromBody] CreateUserRequestDto req)
-        {
-            var dto = new CreateUserRequestDto { UserId = req.UserId, Name = req.Name, Email = req.Email };
-            var result = await _authService.CreateUserAsync(dto);
-
-            if (result.Status == AuthResultStatus.Ok && result.Payload != null)
-            {
-                var u = result.Payload;
-                return CreatedAtAction(nameof(Me), new { id = u.Id }, new UserResponseDto(u.Id, u.Name, u.Role, u.Locale) { IsActive = u.IsActive });
-            }
-
-            return result.Status switch
-            {
-                AuthResultStatus.Conflict => Conflict(result.Extra),
-                _ => BadRequest(result.Extra)
-            };
-        }
-
-        public class LinkExternalRequest
-        {
-            public string UserId { get; set; } = string.Empty;
-            public string Provider { get; set; } = string.Empty;
-            public string ProviderId { get; set; } = string.Empty;
-        }
-
+        
         /// <summary key=".">
         /// Admin-only: link an external identity to an existing user. Protected by X-Admin-Key header matching configuration.
         /// Usage: set configuration key "AdminApiKey" and send header X-Admin-Key:
         /// </summary>
         [HttpPost("admin/link-external")]
-        public async Task<IActionResult> LinkExternal([FromBody] LinkExternalRequest? req)
+        public async Task<IActionResult> LinkExternal([FromBody] LinkExternalRequestDto? req)
         {
             if (req == null || string.IsNullOrWhiteSpace(req.UserId) || string.IsNullOrWhiteSpace(req.Provider) || string.IsNullOrWhiteSpace(req.ProviderId))
                 return BadRequest(new { Errors = new[] { "Missing required fields: UserId, Provider, ProviderId" } });
