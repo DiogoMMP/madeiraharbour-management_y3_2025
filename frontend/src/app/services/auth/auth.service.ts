@@ -3,8 +3,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { firstValueFrom } from 'rxjs';
 
-// include logistics-operator role
-export type Role = 'admin' | 'user' | 'guest' | 'logistics-operator';
+export type Role = 'Admin'  | 'Guest' | 'LogisticsOperator' | 'PortAuthority' | 'ShippingAgentRepresentative'
 
 export interface User {
   id: string;
@@ -37,7 +36,7 @@ export class AuthService {
 
   // safe getter for role
   get role(): Role {
-    return this.user()?.role ?? 'guest';
+    return this.user()?.role ?? 'Guest';
   }
 
   logout(): void {
@@ -77,17 +76,4 @@ export class AuthService {
     }
   }
 
-  /**
-   * Create a new user. If userId is omitted, the backend should generate it.
-   * ExternalAuthId is optional (e.g., the Google `sub`).
-   */
-  async createUser(name: string, email: string, externalAuthId?: string): Promise<any> {
-    try {
-      const payload: any = { Name: name, Email: email };
-      if (externalAuthId) payload.ExternalAuthId = externalAuthId;
-      return await firstValueFrom(this.http.post(`${environment.apiBaseUrl}/auth/create-user`, payload));
-    } catch (err) {
-      throw err;
-    }
-  }
 }

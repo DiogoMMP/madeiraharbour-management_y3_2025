@@ -65,6 +65,7 @@ internal static class Program
 
     private static void SeedData(DatabaseContext ctx)
     {
+        UserInjector.Seed(ctx);
         VesselTypeInjector.Seed(ctx);
         DockInjector.Seed(ctx);
         ShippingAgentInjector.Seed(ctx);
@@ -84,25 +85,47 @@ internal static class Program
             throw new ArgumentException("Connection string is null or empty", nameof(connectionString));
 
         var sql = @"
-            DROP TABLE IF EXISTS physicalresource_qualifications CASCADE;
-            DROP TABLE IF EXISTS physical_resources CASCADE;
-            DROP TABLE IF EXISTS staff_qualifications CASCADE;
-            DROP TABLE IF EXISTS ""Qualification"" CASCADE;
-            DROP TABLE IF EXISTS staff CASCADE;
-            DROP TABLE IF EXISTS dock_vesseltypes CASCADE;
-            DROP TABLE IF EXISTS ""Container"" CASCADE;
-            DROP TABLE IF EXISTS storage_areas CASCADE;
-            DROP TABLE IF EXISTS ""CargoManifest"" CASCADE;
-            DROP TABLE IF EXISTS manifest_crewmembers CASCADE;
-            DROP TABLE IF EXISTS ""CrewMember"" CASCADE;
-            DROP TABLE IF EXISTS ""CrewManifest"" CASCADE;
-            DROP TABLE IF EXISTS ""VesselVisitNotification"" CASCADE;
-            DROP TABLE IF EXISTS ""PortAuthorityOfficer"" CASCADE;
-            DROP TABLE IF EXISTS ""ShippingAgentRepresentative"" CASCADE;
-            DROP TABLE IF EXISTS ""Vessel"" CASCADE;
-            DROP TABLE IF EXISTS ""Dock"" CASCADE;
-            DROP TABLE IF EXISTS ""ShippingAgent"" CASCADE;
-            DROP TABLE IF EXISTS ""VesselType"" CASCADE;
+            drop table if exists ""ExternalIdentity"" cascade;
+
+drop table if exists ""Users"" cascade;
+
+drop table if exists physicalresource_qualifications cascade;
+
+drop table if exists physical_resources cascade;
+
+drop table if exists staff_qualifications cascade;
+
+drop table if exists ""Qualification"" cascade;
+
+drop table if exists staff cascade;
+
+drop table if exists dock_vesseltypes cascade;
+
+drop table if exists ""Container"" cascade;
+
+drop table if exists storage_areas cascade;
+
+drop table if exists ""CargoManifest"" cascade;
+
+drop table if exists manifest_crewmembers cascade;
+
+drop table if exists ""CrewMember"" cascade;
+
+drop table if exists ""CrewManifest"" cascade;
+
+drop table if exists ""VesselVisitNotification"" cascade;
+
+drop table if exists ""PortAuthorityOfficer"" cascade;
+
+drop table if exists ""ShippingAgentRepresentative"" cascade;
+
+drop table if exists ""Vessel"" cascade;
+
+drop table if exists ""Dock"" cascade;
+
+drop table if exists ""ShippingAgent"" cascade;
+
+drop table if exists ""VesselType"" cascade;
         ";
 
         using var conn = new NpgsqlConnection(connectionString);
