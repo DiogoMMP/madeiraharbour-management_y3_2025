@@ -25,7 +25,7 @@ Analysis: ✅ Done
 
 Design: ✅ Done
 
-Implement: 📝 To Do
+Implement: ✅ Done
 
 Test: 📝 To Do
 
@@ -122,17 +122,26 @@ Each layout follows a predefined schema that contains the elements required for 
 
 ```json
 {
-  "name": "Port Layout A",
-  "dimensions": { "width": 1000, "length": 600, "height": 200 },
+  "name": "Port Layout B",
+  "dimensions": { "width": 1000, "length": 1000, "height": 250 },
+
   "docks": [
-    { "id": "Dock A", "x": -400, "y": 0, "z": 0, "width": 150, "length": 300, "height": 20 },
-    { "id": "Dock B", "x": -200, "y": 0, "z": 0, "width": 150, "length": 300, "height": 20 }
+    { "id": "Dock 1", "x": -700, "y": 0, "z": -150, "width": 240, "length": 300, "height": 22 },
+    { "id": "Dock 2", "x": -700, "y": 0, "z": 150,  "width": 240, "length": 300, "height": 22 },
+    { "id": "Dock 3", "x": -700, "y": 0, "z": 450,  "width": 240, "length": 300, "height": 22 }
   ],
+
   "yards": [
-    { "id": "Yard 1", "x": 400, "y": 100, "z": 0, "width": 200, "length": 200, "height": 10 }
+    { "id": "Yard A", "x": 100, "y": 0, "z": -60,  "width": 340, "length": 260, "height": 20 },
+    { "id": "Yard B", "x": 520, "y": 0, "z": -30,  "width": 300, "length": 240, "height": 18 },
+    { "id": "Yard C", "x": 260, "y": 0, "z": 240,  "width": 320, "length": 260, "height": 20 },
+    { "id": "Yard D", "x": 560, "y": 0, "z": 300,  "width": 280, "length": 220, "height": 18 },
+    { "id": "Yard E", "x": 0, "y": 0, "z": 200,  "width": 300, "length": 240, "height": 20 }
   ],
+
   "warehouses": [
-    { "id": "WH1", "x": 350, "y": -200, "z": 10, "width": 100, "length": 150, "height": 40 }
+    { "id": "Warehouse North", "x": 350, "y": 0, "z": -600, "width": 1000, "length": 500, "height": 80 },
+    { "id": "Warehouse South", "x": 350, "y": 0, "z": 600,  "width": 1000, "length": 500, "height": 80, "rotationY": 180 }
   ]
 }
 ```
@@ -142,7 +151,31 @@ All coordinates are relative to a fixed origin and use consistent units (e.g., m
 
 ## 5. Implementation
 
-Todo
+A very simple implementation was done focusing on the front-end 3D module. The layout data is fetched dynamically and rendered with Three.js.
+
+Steps implemented:
+1. Data Service (`ThreeDataService`):
+   - `listLayouts()` calls `GET /api/PortLayout` to obtain available layout file names, then fetches each layout to build a metadata list (fileName + displayName).
+   - `getLayout(name)` calls `GET /api/PortLayout/{name}` to retrieve a single JSON layout (docks, yards, warehouses, dimensions).
+2. Routing: Added a lazy route `port-3d` that loads `SceneComponent` (`scene.routes.ts`).
+3. Scene Component (`SceneComponent`):
+   - Initializes renderer, scene, camera, and lighting on `ngOnInit`.
+   - Provides a `<select>` for choosing a layout; upon selection invokes `getLayout` and calls `renderLayout`.
+   - Builds ground plane, optional water surface sized to dock bounding box, and adds docks, container yards, and warehouses.
+   - Fits the camera to all loaded objects (`CameraControlService.fitToObjects`).
+4. Model Creation Helpers:
+   - `createDock`, `createContainerYard`, `createWarehouse` load GLB models (fallback to simple geometries if loading fails) and attach label sprites for identification.
+   - Uniform scaling functions ensure models respect footprint dimensions defined in JSON (`width`, `length`, `height`).
+5. Interaction:
+   - Label sprites created via `createLabelSprite`; a raycaster enlarges label under cursor for a simple hover effect.
+6. Adaptability:
+   - Any JSON following the specified schema (dimensions + arrays of entity objects with positions and sizes) can be rendered without code changes.
+   - Optional `rotationY` (in warehouses) is applied when present.
+
+Notes:
+- Endpoint path differs from initial design example (`/api/layouts/{layoutName}`) and was implemented as `/api/PortLayout/{layoutName}`; service abstracts this detail so future alignment only requires changing `baseUrl`.
+- Error handling: failures fall back to empty layout or simple geometry; console logging assists debugging.
+- Performance kept simple: single render loop (`requestAnimationFrame`) without heavy controls; could extend later with orbit controls or caching.
 
 ## 6. Observations
 

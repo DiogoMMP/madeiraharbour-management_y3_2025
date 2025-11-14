@@ -148,7 +148,7 @@ export class SceneComponent implements OnInit, OnDestroy {
 
     const canvas = this.canvasRef.nativeElement;
 
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    this.renderer = this.createRenderer(canvas);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
 
@@ -348,4 +348,8 @@ export class SceneComponent implements OnInit, OnDestroy {
       this.hoveredLabel.scale.set(base.x * 1.25, base.y * 1.25, 1);
     }
   };
+
+  private createRenderer(canvas: HTMLCanvasElement): THREE.WebGLRenderer {
+    return new THREE.WebGLRenderer({ canvas, antialias: true });
+  }
 }
