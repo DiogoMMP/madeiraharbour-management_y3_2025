@@ -231,6 +231,7 @@ export class SceneComponent implements OnInit, OnDestroy {
     );
     ground.rotation.x = -Math.PI / 2;
     ground.position.set(0, 0, 0);
+    (ground as any).userData.kind = 'ground';
     this.rootGroup.add(ground);
 
     const all: THREE.Object3D[] = [];
@@ -269,6 +270,7 @@ export class SceneComponent implements OnInit, OnDestroy {
 
       water.rotation.x = -Math.PI / 2;
       water.position.set(center.x, -0.05, center.z);
+      (water as any).userData.kind = 'water';
 
       this.rootGroup.add(water);
     }
@@ -286,6 +288,21 @@ export class SceneComponent implements OnInit, OnDestroy {
     }
 
     this.fitCamera(all);
+
+    // Expose minimal stats for e2e tests (safe in browser only)
+    try {
+      const w = (window as any);
+      const stats = { objectCount: this.rootGroup.children.length } as any;
+      let groundCount = 0, waterCount = 0;
+      this.rootGroup.traverse(o => {
+        const k = (o as any).userData?.kind;
+        if (k === 'ground') groundCount++;
+        if (k === 'water') waterCount++;
+      });
+      stats.groundCount = groundCount;
+      stats.waterCount = waterCount;
+      w.__sceneStats = stats;
+    } catch {}
   }
 
   /**
