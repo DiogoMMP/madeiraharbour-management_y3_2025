@@ -24,6 +24,10 @@ export class VesselVisitNotificationsUpdateComponent implements OnInit {
   private _submitting = false;
   errorMessage: string | null = null;
 
+  // store originals to prevent disabled controls from being used to change identifiers
+  private _originalVesselIMO: string | null = null;
+  private _originalRepresentativeId: string | null = null;
+
   // modal flags (used by template popups)
   showContainerModal = false;
   showCrewModal = false;
@@ -143,6 +147,10 @@ export class VesselVisitNotificationsUpdateComponent implements OnInit {
         dateDeparture: it.dateDeparture?.date ?? ''
       });
 
+      // preserve originals so disabled controls cannot modify them in payload
+      this._originalVesselIMO = it.vesselIMO ?? null;
+      this._originalRepresentativeId = it.shippingAgentRepresentativeId ?? null;
+
       // clear arrays then populate
       const ca = this.containers(); while (ca.length) ca.removeAt(0);
       const cms = (it.cargoManifest?.containers || []);
@@ -245,9 +253,9 @@ export class VesselVisitNotificationsUpdateComponent implements OnInit {
       dateArrival: parsedArrival,
       dateDeparture: parsedDeparture,
       cargoManifest: { loading: !!(raw.cargoManifest?.loading), unloading: !!(raw.cargoManifest?.unloading), containers: (raw.cargoManifest?.containers || []).map((c: any): ContainerDTO => ({ containerId: c?.containerId ?? null, cargoTeu: (typeof c?.cargoTeu==='number')?c.cargoTeu:(c?.cargoTeu?Number(c.cargoTeu):null), cargoType: c?.cargoType?mapCargoType(c.cargoType):null, description: c?.description ?? null, row: (typeof c?.row==='number')?c.row:(c?.row?Number(c.row):null), bay: (typeof c?.bay==='number')?c.bay:(c?.bay?Number(c.bay):null), tier: (typeof c?.tier==='number')?c.tier:(c?.tier?Number(c.tier):null), sizeTeu: (typeof c?.sizeTeu==='number')?c.sizeTeu:(c?.sizeTeu?Number(c.sizeTeu):null) })) },
-      // vesselIMO and shippingAgentRepresentative are read-only here but include them for completeness
-      vesselIMO: raw.vesselIMO ?? '',
-      shippingAgentRepresentativeId: raw.shippingAgentRepresentative ?? ''
+      // always use preserved originals if present (disabled controls shouldn't override)
+      vesselIMO: this._originalVesselIMO ?? (raw.vesselIMO ?? ''),
+      shippingAgentRepresentativeId: this._originalRepresentativeId ?? (raw.shippingAgentRepresentative ?? '')
     };
 
     // basic container validation
@@ -286,8 +294,12 @@ export class VesselVisitNotificationsUpdateComponent implements OnInit {
   private mapServerFieldToControl(field: string) {
     if (!field) return null;
     const f = field.toString().toLowerCase();
+    // if field mentions vessel and imo -> vessel IMO control
     if (f.includes('vessel') && f.includes('imo')) return 'vesselIMO';
-    if (f.includes('shippingagent') || f.includes('representative')) return 'shippingAgentRepresentative';
+    // some APIs return just 'vessel' as the field key
+    if (f === 'vessel' || f.includes('vessel ' ) || f.includes(' vessel') ) return 'vesselIMO';
+    // shipping agent / representative
+    if (f.includes('shippingagent') || f.includes('shipping_agent') || f.includes('representative') || f.includes('representant')) return 'shippingAgentRepresentative';
     if (f.includes('arrival')) return 'dateArrival';
     if (f.includes('departure')) return 'dateDeparture';
     if (f.includes('container')) return 'cargoManifest';
