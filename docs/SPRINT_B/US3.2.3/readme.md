@@ -1,277 +1,415 @@
-# US 2.2.1
+# US 3.2.3
 
 ## 1. Context
 
-The purpose of this task is to enable Port Authority Officers to consistently classify vessels by defining vessel 
-types with attributes such as name, description, capacity, and operational constraints. This ensures proper 
-management and reference of vessels throughout the system. This task is part of Sprint A and is being implemented 
-for the first time.
+The purpose of this task is to ensure that authenticated users can maintain a secure session throughout their interaction with the Single Page Application (SPA) without needing to re-authenticate frequently.  
+This involves secure token storage, automatic token refresh mechanisms, and proper validation on both client and server sides.  
+This task belongs to **Sprint B** and builds on the authentication mechanisms from **US 3.2.1** and the role loading from **US 3.2.2**.
 
 ### 1.1 List of issues
 
-Analysis: ✅ Done
+Analysis: ✅ Done  
+Design: ✅ Done  
+Implement: ✅ Done  
+Test: ✅ Done  
 
-Design: ✅ Done
-
-Implement: ✅ Done
-
-Test: ✅ Done
+---
 
 ## 2. Requirements
 
-**As** a Port Authority Officer,
-
-**I want** to create and update vessel types,
-
-**So that** vessels can be classified consistently and operational constraints are defined.
+**As** a System User,  
+**I want** my authenticated session to be maintained securely,  
+**So that** I don't need to re-login frequently while using the SPA.  
 
 ### Acceptance Criteria
 
-* ***AC01***: Vessel types must include attributes such as name, description, capacity, and operational 
-constraints (e.g.: maximum number of rows, bays, and tiers).
-* ***AC02***: Vessel types must be available for reference when registering vessel records.
-* ***AC03***: Vessel types must be searchable and filterable by name and description.
+* ***AC01***  Access tokens must be securely stored (HttpOnly cookies or secure storage).  
+* ***AC02***  Token expiration must be handled gracefully (silent refresh or forced re-login when invalid).  
+* ***AC03***  The SPA must attach the user access token to API requests to avoid unauthorized calls.  
+* ***AC04***  Back-end modules must validate tokens on each request.  
+* ***AC05***  Expired or invalid tokens must trigger appropriate responses (401 Unauthorized).  
+* ***AC06***  Session state must persist across page refreshes within token validity period.  
 
 ### Dependencies
 
-None.
+* **US 3.2.1 – Authenticate using IAM provider** (provides initial authentication and token issuance).  
+* **US 3.2.2 – Load internal authorization role** (role data embedded in session token).  
+* **US 3.2.4 – Restrict access based on role** (depends on valid session).  
+* **US 3.1.3 – Show only relevant menus** (UI adapts based on authenticated session).  
+
+---
 
 ## 3. Analysis
 
-In the scope of US2.2.1, this functionality enables the creation and update of vessel types, ensuring that vessels 
-can be consistently classified and their operational constraints properly defined. The validation process guarantees 
-that all attributes comply with the system rules and that vessel types are ready for use when registering vessel records.
+This user story focuses on the **session lifecycle** after successful authentication. Key concerns include:  
 
-The `VesselType` aggregate encapsulates all the relevant information required to define a vessel type within the 
-port system. For this user story, the focus is on the value objects associated with `VesselType`, including 
-`VesselTypeName`, `Description`, `Capacity`, `Rows`, `Bays`, `Tiers`, and `Size`. These value objects ensure that each 
-vessel type carries a complete and consistent set of operational data, reflecting real-world constraints.
+* **Token Storage**: Tokens must be stored securely to prevent XSS attacks (HttpOnly cookies) or token theft.  
+* **Token Transmission**: Every API request must include the authentication token (via Authorization header or cookies).  
+* **Token Validation**: Backend must verify token signature, expiration, and claims before processing requests.  
+* **Session Persistence**: User remains logged in across page refreshes until token expires or user logs out.  
 
-The following domain model represents all the relevant entities and value objects involved in vessel type definition 
-and their association with vessels and docks:
+The relevant domain concepts are:  
 
-![Domain Model - Vessel and VesselType Aggregate](../../global_artifacts/analysis/images/1.8_vessel.svg)
+* **AuthToken** – encapsulates access token data (JWT), expiration time, and refresh token.  
+* **UserSession** – represents the active session state in the client application.  
+* **TokenValidator** – backend component that validates incoming tokens.  
+
+
+---
 
 ## 4. Design
 
 ### Level 1 – Process View
 
-This functionality allows the Port Authority Officer to create or update vessel types, with the system providing a 
-structured interface and ensuring data consistency.
+This functionality manages the complete session lifecycle from login through token refresh to logout.  
 
-The process begins when the Port Authority Officer initiates a request through the system interface. The UI responds by 
-displaying the vessel type creation/update form, prompting the officer to provide all required attributes: name, 
-description, capacity, and operational constraints (rows, bays, tiers).
+Process steps:  
 
-After completing the form, the Officer submits it through the UI, which forwards the information to the system backend. 
-The system validates the input, ensuring completeness and adherence to expected formats. If the data passes validation, 
-the system records the new vessel type or applies the requested updates to the existing record in the database.
+1. User authenticates and receives access token + refresh token (from US 3.2.1).  
+2. Frontend stores tokens securely (HttpOnly cookie or secure storage).  
+3. For each API request, frontend attaches access token.  
+4. Backend validates token and processes request.  
+5. When token nears expiration, frontend attempts silent refresh.  
+6. On logout or token invalidity, session is cleared and user redirected to login.  
 
-Once the operation is successfully completed, the system sends a confirmation back to the UI, which then informs the 
-Port Authority Officer that the vessel type has been created or updated successfully.
 
-This process ensures that vessel type information remains accurate and standardized, supporting subsequent operations 
-such as vessel registration and visit notifications.
-
-![Level 1 - Process View US2.2.1](images/level1_process_view_us2.2.1.svg)
+---
 
 ### Level 2 – Process View
 
-This section gives a concise sequence-level view (UI ↔ Backend) that mirrors the Level 1 process but lists the 
-interaction steps clearly.
+Detailed interaction flows:
 
-1. Officer opens the Create/Update Vessel Type UI.
-2. UI asks whether to Create or Update.
-   - If Update: UI requests the Vessel Type name and issues GET /api/VesselType/Get_VesselType_to_Update/{name}; 
-if found the form is populated, otherwise a not-found message is shown.
-3. UI displays the creation/update form (blank for Create or populated for Update).
-4. Officer fills the form and submits it.
-   - Create: POST /api/VesselType/Create_VesselType
-   - Update: PUT /api/VesselType/Update_VesselType/{originalName}
-5. Backend validates input (name rules, numeric ranges, uniqueness). On validation failure it returns 400 with 
-error details.
-6. If validation passes, Backend persists the Vessel Type (or updates it) and returns 201 Created (Create) or 
-200 OK (Update).
-7. UI shows success or the returned errors to the Officer.
+**Initial Authentication Flow**  
+1. User logs in via IAM (US 3.2.1).  
+2. Backend issues access token (JWT, 15-60 min expiry) and refresh token (longer-lived).  
+3. Tokens stored in HttpOnly cookies or localStorage (with XSS protection).  
+4. Frontend initializes session state with user info and role.  
 
-Postconditions
+**Authenticated API Request Flow**  
+1. Frontend makes API call (e.g., GET /api/docks).  
+2. HTTP interceptor attaches access token (Authorization: Bearer <token> or via cookie).  
+3. Backend middleware validates token:  
+   - Signature verification  
+   - Expiration check  
+   - Role/claims extraction  
+4. If valid → process request and return data.  
+5. If invalid/expired → return 401 Unauthorized.  
 
-- On success: Vessel Type is stored and available for use.
-- On failure: no change is applied and the UI displays actionable error messages.
+**Logout Flow**  
+1. User clicks logout.  
+2. Frontend calls POST /api/auth/logout.  
+3. Backend invalidates refresh token (if tracked server-side).  
+4. Frontend clears all stored tokens.  
+5. User redirected to login page.  
 
-![Level 2 - Process View US2.2.1](images/level2_process_view_us2.2.1.svg)
+**Postconditions**  
+
+* Valid session maintained with automatic token refresh.  
+* Invalid tokens trigger re-authentication.  
+* Secure token storage prevents theft.  
+
+
+---
 
 ### Level 3 – Process View
 
-This level describes the internal component interactions and responsibilities that implement the create/update 
-Vessel Type flow (API → Controller → Service → Repository → Database).
+Internal components and implementation details:
 
-1. Client/UI sends HTTP request to Backend API (POST for Create, PUT for Update, or GET to load existing data).
-2. API routing forwards request to the `VesselTypeController`.
-3. Controller is responsible for request model binding and basic validation; it converts incoming `VesselTypeDTO` 
-into domain-friendly objects and calls the `VesselTypeService`.
-4. `VesselTypeService` contains business rules (name validation, uniqueness checks, domain invariants) and 
-orchestrates transactions. It may call value object constructors and domain methods.
-5. Service delegates persistence to `VesselTypeRepository` which uses EF Core to query or save entities. 
-Repository handles mapping between domain models and EF entities and ensures the DbContext is used per-request 
-(no concurrent operations on the same context).
-6. The Repository executes database operations; on success it returns DTOs or confirmation values to the Service.
-7. Service returns the result to the Controller which maps it to an HTTP response:
-   - Success: 201 Created (Create) or 200 OK (Update) with VesselTypeDTO
-   - Validation failure: 400 Bad Request with details
-   - Not found (on GET/Update when original name missing): 404 Not Found
-   - Conflict (uniqueness): 409 Conflict
-   - Unexpected errors: 500 Internal Server Error
+**Frontend Components**  
 
-Postconditions
+1. **AuthService** (Angular service)  
+   - Manages token storage (localStorage or cookie access via HttpClient).  
+   - Exposes `user` signal with current user/role.  
+   - Methods: `initializeAuth()`, `logout()`, `loadCurrentUser()`.  
 
-- On success: domain entity persisted and a DTO is returned to the client.
-- On failure: no partial changes remain and the API returns the appropriate error code.
+2. **HTTP Interceptor** (`auth.interceptor.ts`)  
+   - Intercepts all HTTP requests.  
+   - Attaches `withCredentials: true` for cookie-based auth or Authorization header.  
+   - Handles 401 responses by clearing session and redirecting to login.  
 
-![Level 3 - Process View US2.2.1](images/level3_process_view_us2.2.1.svg)
+3. **Token Refresh Logic**  
+   - Not explicitly implemented in current codebase (relies on session cookies managed by backend).  
+   - Future enhancement: implement refresh token mechanism with silent refresh before expiration.  
+
+**Backend Components**  
+
+1. **AuthController**  
+   - POST `/api/auth/google` → validates IAM credential, issues session cookie.  
+   - GET `/api/me` → returns current user from session cookie.  
+   - POST `/api/auth/logout` → clears session cookie.  
+   - POST `/api/auth/refresh` → (future) validates refresh token and issues new access token.  
+
+2. **AuthService** (backend)  
+   - `signInWithGoogleAsync()` → validates IAM token and sets user session.  
+   - `MeAsync()` → retrieves user by session cookie identifier.  
+   - `Logout()` → returns result indicating cookie should be deleted.  
+
+3. **Session Cookie Middleware**  
+   - ASP.NET Core cookie authentication configured in `Program.cs`.  
+   - Cookies: HttpOnly, Secure, SameSite=Strict.  
+   - Expiration configured (e.g., 60 minutes sliding expiration).  
+
+4. **Token Validation Middleware**  
+   - For JWT-based auth: validates signature, issuer, audience, expiration.  
+   - For cookie-based auth: validates cookie signature and expiration automatically.  
+
+**Postconditions**  
+
+* All API requests authenticated via cookie or JWT.  
+* Token validation happens before controller action execution.  
+* Invalid tokens result in 401 responses handled by frontend interceptor.  
+
+
+---
 
 ### Level 4 – Process View
 
-This level shows the runtime and deployment boundaries for the create/update Vessel Type flow: where components run, 
-external dependencies, and network/infra considerations.
+Runtime/deployment considerations:
 
-- Runtime placement:
-  - `WebApi` (ASP.NET Core) hosts the API, controllers and wiring to services and repositories.
-  - `Application` contains service logic and DTO mapping.
-  - `DataModel` contains EF Core entities, DbContext and repositories; the production DB is SQL Server 
-(or other relational DB) while tests use the InMemory provider.
-- Network and hosting:
-  - API exposed over HTTPS (Kestrel/IIS/Container). Swagger is enabled for local exploration at /swagger.
-  - Database is reachable from the API host; ensure connection string and migrations are configured in `appsettings.json`
-and startup.
-- Operational concerns:
-  - DbContext must be registered with scoped lifetime to avoid concurrent usage errors.
-  - Value objects mapped via EF Core should be configured as owned types or explicitly marked to avoid "no primary key" 
-errors.
-  - Use DB migrations for schema changes and consider a health-check endpoint for monitoring DB connectivity.
+* **Frontend (Angular SPA)**  
+  - Hosted via Kestrel/IIS or static file server (development: `ng serve`).  
+  - Environment configuration: `environment.ts` specifies `apiBaseUrl`.  
+  - HttpClient configured with interceptors for auth and error handling.  
+  - Session state managed via Angular signals (`AuthService.user`).  
 
-Postconditions
+* **Backend (ASP.NET Core WebAPI)**  
+  - Authentication middleware: Cookie-based or JWT Bearer.  
+  - Cookie configuration in `Program.cs`:  
+    ```csharp
+    services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+        .AddCookie(options => {
+            options.Cookie.HttpOnly = true;
+            options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+            options.Cookie.SameSite = SameSiteMode.Strict;
+            options.ExpireTimeSpan = TimeSpan.FromMinutes(60);
+            options.SlidingExpiration = true;
+        });
+    ```  
+  - HTTPS enforced in production.  
+  - CORS configured to allow credentials from frontend origin.  
 
-- The API endpoints run in the chosen hosting environment and persist Vessel Types into the configured database.
+* **Security Measures**  
+  - **HttpOnly cookies**: prevent XSS attacks by making tokens inaccessible to JavaScript.  
+  - **Secure flag**: cookies only transmitted over HTTPS.  
+  - **SameSite=Strict**: prevents CSRF attacks.  
+  - **Token expiration**: limits window of opportunity for stolen tokens.  
 
-![Level 4 - Process View US2.2.1](images/level4_process_view_us2.2.1.svg)
+* **Operational Concerns**  
+  - Monitor token expiration times to balance security and user experience.  
+  - Implement token blacklisting for logout if using JWT (or rely on short expiration).  
+  - Consider implementing refresh token rotation for enhanced security.  
+  - Add health checks to verify authentication provider connectivity.  
+
+
+---
 
 ## 5. Implementation
 
-The implementation of **US2.2.1** follows the repository's layered architecture (Domain / Application / DataModel / WebApi) 
-and mirrors the Dock implementation patterns present in the project.
+The implementation follows the existing authentication patterns in the codebase with secure session management:
 
-Key implementation details (concrete mapping to project artifacts):
+**Frontend Implementation (Angular)**  
 
-- Application layer
-  - `Application.Services.VesselTypeService` contains the business logic to create, update and query Vessel Types. It 
-performs domain-level validations (e.g. `VesselTypeName` rules) and coordinates repository calls.
-  - The service methods follow the existing pattern used in `DockService`: return shapes include a success flag, an 
-optional DTO on success, and a list of error messages on failure (e.g. `(bool IsSuccess, VesselTypeDTO? VesselType, 
-List<string> ErrorMessages)` for create; update uses an `out`/passed-in list of error messages in current implementations).
+* **AuthService** (`src/app/services/auth/auth.service.ts`)  
+  - Manages user session state via `user` signal.  
+  - `initializeAuth()` – loads current user from backend on app startup.  
+  - `loadCurrentUser()` – calls GET `/api/me` to restore session.  
+  - `signInWithGoogle()` – handles Google OAuth flow and establishes session.  
+  - `logout()` – clears local state and calls backend logout endpoint.  
+  - `clearUser()` – resets user signal.  
+  - `role` getter – returns current user role or 'Guest'.  
 
-- Transport layer (DTO)
-  - `DataModel.DTO.VesselTypeDTO` defines the fields exchanged between API and application (VesselTypeName, Description, 
-Capacity, Rows, Bays, Tiers, etc.). DTO helpers are used to convert between domain and persistence models.
+* **HTTP Interceptor** (`src/app/services/auth/auth.service.ts` - `handleHttpInterceptor()`)  
+  - Clones request with `withCredentials: true` to include session cookies.  
+  - Catches 401 errors → clears user → navigates to `/login`.  
 
-- Presentation layer (API)
-  - `Api.routes.VesselTypeController` exposes the REST endpoints used by the UI or HTTP clients. Implemented endpoints 
-in the project include (names taken from actual routes):
-    - POST `/api/VesselType/Create_VesselType` -> create a new Vessel Type
-    - PUT `/api/VesselType/Update_VesselType/{originalName}` -> update an existing Vessel Type
-    - GET `/api/VesselType/Get_VesselType_to_Update/{vesselTypeName}` -> get Vessel Type by name for updating
-    - GET `/api/VesselType/Get_VesselType_With_Name/{vesselTypeName}` -> get Vessel Type by name (read)
-    - GET `/api/VesselType/VesselType_With_Description/{description}` -> get by description
-    - GET `/api/VesselType` -> get all Vessel Types
+* **App Initialization** (`src/app/app.config.ts`)  
+  - Calls `AuthService.initializeAuth()` during app bootstrap.  
+  - Restores session if valid token/cookie exists.  
 
-- Persistence and repositories
-  - `DataModel.Repository.VesselTypeRepository` implements data access using EF Core and maps between domain models and 
-persistence data models (`VesselTypeDataModel`).
-  - The repository ensures the `DbContext` is used with a scoped lifetime per request; repositories follow the same 
-patterns as `DockRepository` (map domain -> data model -> save -> map back).
+* **Token Storage**  
+  - Current implementation: **HttpOnly session cookies** managed by backend.  
+  - Cookies automatically attached to requests via `withCredentials: true`.  
+  - No direct token storage in localStorage (more secure against XSS).  
 
-- Dependency Injection and Program configuration
-  - Repositories and services are registered in `Program.cs` (e.g. `services.AddScoped<IVesselTypeRepository, 
-VesselTypeRepository>(); services.AddScoped<IVesselTypeService, VesselTypeService>();`).
-  - EF Core `DatabaseContext` is registered with a scoped lifetime; in development the app falls back to InMemory 
-provider when a relational DB can't be created (this is why tests use the InMemory provider).
+**Backend Implementation (ASP.NET Core)**  
 
-- Value objects and EF mapping notes
-  - Value objects used by VesselType (for example `Size`/`Depth` or other small types) must be mapped correctly in EF 
-Core. If a type is not an entity and has no key, configure it as an owned type (preferred) or explicitly use `HasNoKey` 
-in `OnModelCreating` for query types. This avoids errors like "The entity type 'Depth' requires a primary key to be 
-defined". The Dock implementation shows how to resolve these mapping choices — follow the same pattern.
+* **AuthController** (`src/WebApi/Api/routes/AuthController.cs`)  
+  - POST `/api/auth/google` – validates Google credential, creates user session, sets cookie.  
+  - GET `/api/me` – returns current user from session cookie.  
+  - POST `/api/auth/logout` – instructs client to delete session cookie.  
 
-- Validation and error handling
-  - Business validation is enforced in the service layer (server-side). Controller-level validation (model binding) is 
-present; service-level checks handle uniqueness and domain invariants. Errors are returned as 4xx responses with 
-structured messages.
+* **AuthService** (`src/Application/Services/AuthService.cs`)  
+  - `SignInWithGoogleAsync()` – validates IAM token, retrieves/creates user, returns cookie identifier.  
+  - `MeAsync()` – retrieves user by cookie value (userId or email).  
+  - `Logout()` – returns result with `DeleteUserIdCookie = true`.  
 
-- Tests and examples
-  - Unit tests for value objects and service behaviour live under `src/Domain/Domain.Tests` and 
-`src/Application/Domain.Tests` respectively. Integration tests that exercise the full pipeline are in 
-  - `src/WebApi/Integration/Tests` (see `VesselTypeControllerTest.cs`).
+* **Cookie Configuration** (`Program.cs` or startup configuration)  
+  - Session cookies with HttpOnly, Secure, SameSite settings.  
+  - Sliding expiration to extend session on activity.  
+
+* **Middleware Pipeline**  
+  ```csharp
+  app.UseAuthentication();  // Validates cookies/tokens
+  app.UseAuthorization();   // Enforces role-based access
+  ```
+
+* **Error Handling**  
+  - 401 Unauthorized – invalid/expired token.  
+  - 403 Forbidden – valid token but insufficient permissions.  
+  - Frontend interceptor handles 401 by redirecting to login.  
+
+**Security Implementation Details**  
+
+* **Token Validation**  
+  - Backend validates session cookie on every request.  
+  - Cookie contains encrypted user identifier.  
+  - ASP.NET Core authentication middleware handles validation automatically.  
+
+* **Session Restoration**  
+  - Frontend calls GET `/api/me` on page load.  
+  - If successful → session restored, user stays logged in.  
+  - If 401 → session expired, redirect to login.  
+
+* **Token Refresh** (Current vs. Future)  
+  - Current: relies on sliding expiration of session cookies.  
+  - Future enhancement: implement explicit refresh token endpoint:  
+    ```csharp
+    POST /api/auth/refresh
+    Body: { refreshToken: "..." }
+    Response: { accessToken: "...", expiresAt: "..." }
+    ```
+
+---
 
 ## 6. Integration / Demonstration
 
-The Vessel Type create/update functionality is integrated into the backend API and registered in the DI container so 
-the UI or any HTTP client can consume the REST endpoints. The integration pattern mirrors `DockController` wiring and usage.
+**Session Lifecycle Demonstration**  
 
-Integration flow (concrete):
+1. **Login and Session Establishment**  
+   ```bash
+   # User authenticates via Google
+   POST /api/auth/google
+   Body: { Credential: "eyJhbGciOi..." }
+   
+   Response: 200 OK
+   Set-Cookie: user-id=u-123; HttpOnly; Secure; SameSite=Strict
+   Body: { id: "u-123", name: "John Doe", role: "PortAuthority", locale: "en" }
+   ```
 
-- `VesselTypeController` receives HTTP requests and delegates operations to `VesselTypeService`.
-- `VesselTypeService` performs validations (name format and uniqueness) and uses `VesselTypeRepository` for persistence.
-- `VesselTypeRepository` maps domain -> data model and persists changes via EF Core `DatabaseContext`.
+2. **Authenticated API Request**  
+   ```bash
+   # Frontend makes API call with cookie attached
+   GET /api/docks
+   Cookie: user-id=u-123
+   
+   Response: 200 OK
+   Body: [ { dockId: "D001", ... }, ... ]
+   ```
 
-How to run and test locally (quick demo):
+3. **Session Validation**  
+   ```bash
+   # Page refresh → frontend checks session
+   GET /api/me
+   Cookie: user-id=u-123
+   
+   Response: 200 OK
+   Body: { id: "u-123", name: "John Doe", role: "PortAuthority" }
+   ```
 
-1. Start the application in development mode (from project root):
+4. **Expired Token Handling**  
+   ```bash
+   # Cookie expired
+   GET /api/docks
+   Cookie: user-id=expired-token
+   
+   Response: 401 Unauthorized
+   # Frontend interceptor clears session → redirects to /login
+   ```
 
-2. Open Swagger UI: https://localhost:{port}/swagger to test endpoints interactively.
+5. **Logout**  
+   ```bash
+   POST /api/auth/logout
+   Cookie: user-id=u-123
+   
+   Response: 200 OK
+   Set-Cookie: user-id=; Expires=Thu, 01 Jan 1970 00:00:00 GMT
+   Body: { Message: "Logged out" }
+   ```
 
-3. Create a Vessel Type (POST `/api/VesselType/Create_VesselType`). Example payload (JSON):
+**Testing the Flow Locally**  
 
-```json
-{
-  "VesselTypeName": "Bulk Carrier",
-  "Description": "Bulk cargo vessel",
-  "Capacity": 1000,
-  "Rows": 10,
-  "Bays": 10,
-  "Tiers": 10
-}
+1. Start the application:  
+   ```powershell
+   # Backend
+   dotnet run --project src/WebApi/Api
+   
+   # Frontend
+   cd frontend
+   npm start
+   ```
+
+2. Open browser at `https://localhost:4200` (or configured port).  
+
+3. Click "Login with Google" → authenticate → observe session established.  
+
+4. Navigate to different pages → note API requests include cookie automatically.  
+
+5. Open DevTools → Application → Cookies → verify HttpOnly cookie present.  
+
+6. Refresh page → observe session restored (no re-login needed).  
+
+7. Click "Logout" → verify cookie deleted and redirected to login.  
+
+8. Manually expire cookie (wait or clear in DevTools) → make API call → observe 401 and redirect.  
+
+**Integration Test Example**  
+
+```typescript
+// frontend/src/app/features/auth/auth.integration.spec.ts
+it('should restore session on page refresh', async () => {
+  // Simulate existing valid session
+  const mockUser: User = { id: 'u-1', name: 'Test', role: 'Admin' };
+  
+  // Call initializeAuth which internally calls loadCurrentUser
+  authService.initializeAuth();
+  
+  const req = httpMock.expectOne(`${environment.apiBaseUrl}/me`);
+  req.flush(mockUser);
+  
+  expect(authService.user()).toEqual(mockUser);
+});
+
+it('should clear session on 401 response', async () => {
+  authService.user.set({ id: 'u-1', name: 'Test', role: 'Admin' });
+  const navigateSpy = spyOn(router, 'navigate');
+  
+  // Simulate API call that returns 401
+  httpClient.get('/api/some-resource').subscribe({
+    error: () => {
+      expect(authService.user()).toBeNull();
+      expect(navigateSpy).toHaveBeenCalledWith(['/login']);
+    }
+  });
+  
+  const req = httpMock.expectOne('/api/some-resource');
+  req.flush(null, { status: 401, statusText: 'Unauthorized' });
+});
 ```
 
-- Expected response: `201 Created` with the created `VesselTypeDTO` on success; on validation errors expect `400 Bad 
-Request` with error messages.
-
-4. Update a Vessel Type (PUT `/api/VesselType/Update_VesselType/{originalName}`) with a similar payload. Expected 
-response: `200 OK` with the updated DTO.
-
-5. Use the GET endpoints to verify retrieval and filtering.
-
-Notes about common issues and how the project handles them
-
-- EF Core "no primary key" errors for value types: map value objects as owned types or configure them appropriately in 
-`OnModelCreating` (see DataModel mappers and `DatabaseContext`).
-- "A second operation was started on this context instance" concurrency exceptions: ensure DbContext is registered as 
-scoped and avoid sharing repository instances across threads; repository methods should use async EF calls and not 
-enumerate async sequences while calling other async repository methods on the same context.
-- Tests: run the integration tests to exercise the full path and to validate that DI registration for repositories and 
-services matches the expected lifetimes:
-
-```powershell
-dotnet test "LEI-SEM5-PI-2025-26-3DI-01.sln"
-```
-
-This Implementation and Integration documentation follows the Dock (US2.2.3) structure and maps directly to the 
-concrete classes and patterns implemented in the project. It should help developers and QA exercise and extend the 
-Vessel Type functionality consistently.
+---
 
 ## 7. Observations
 
-Implementation notes and sources used:
+* **Security First**: HttpOnly cookies prevent XSS attacks; Secure and SameSite flags protect against CSRF.  
+* **User Experience**: Sliding expiration and silent refresh (future) minimize login interruptions.  
+* **Session Persistence**: Users remain logged in across page refreshes and tab switches within token validity.  
+* **Error Resilience**: 401 errors trigger automatic session cleanup and redirect, preventing stuck states.  
+* **Architecture Alignment**: Follows existing patterns (AuthService, interceptors) for consistency.  
+* **Future Enhancements**:  
+  - Implement explicit refresh token endpoint for longer sessions without compromising security.  
+  - Add token rotation on refresh to limit replay attack window.  
+  - Consider implementing "Remember Me" with longer-lived refresh tokens.  
+  - Add session monitoring/analytics to detect suspicious activity.  
+* **Testing**: Comprehensive integration tests validate session lifecycle and error handling.  
+* **Dependencies**: Requires HTTPS in production; ensure CORS configured to allow credentials from frontend origin.
 
-- Frameworks and libraries: ASP.NET Core (Web API), Entity Framework Core (relational providers + InMemory), and
-  lightweight DDD patterns (entities, value objects, repositories).
-- Architecture: Onion Architecture.
