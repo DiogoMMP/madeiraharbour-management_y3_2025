@@ -65,10 +65,10 @@ describe('AuthComponent', () => {
   it('should call auth.signInWithGoogle and navigate on success', async () => {
     const credential = 'tok-xyz';
     // mock signInWithGoogle to resolve
-    const mockUser = { id: 'u1', name: 'Test', role: 'user' } as User;
+    const mockUser = { id: 'u1', name: 'Test', role: 'PortAuthority' } as User;
     (auth.signInWithGoogle as jasmine.Spy).and.returnValue(Promise.resolve({ status: 200, user: mockUser }));
     // make user() return an actual user after login
-    (auth.user as jasmine.Spy).and.returnValue({ id: 'u1', name: 'Test', role: 'user' } as User);
+    (auth.user as jasmine.Spy).and.returnValue({ id: 'u1', name: 'Test', role: 'PortAuthority' } as User);
 
     // @ts-ignore
     await component['onCredential']({ credential });

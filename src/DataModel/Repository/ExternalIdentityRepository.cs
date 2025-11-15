@@ -1,7 +1,5 @@
 using DataModel.Model;
 using Microsoft.EntityFrameworkCore;
-using Domain.Model.User.Entities;
-using DataModel.Mapper;
 
 namespace DataModel.Repository
 {
@@ -22,9 +20,17 @@ namespace DataModel.Repository
 
         public async Task CreateAsync(ExternalIdentityModel model)
         {
+            // Simulate unique constraint behavior for provider+providerId so tests running against
+            // InMemory provider receive the same error path as relational DBs.
+            var exists = await _context.Set<ExternalIdentityModel>().AnyAsync(e => e.Provider == model.Provider && e.ProviderId == model.ProviderId);
+            if (exists)
+            {
+                // Throw DbUpdateException to mimic a database unique index violation and let callers handle it.
+                throw new DbUpdateException("Duplicate external identity.", innerException: null);
+            }
+
             _context.Set<ExternalIdentityModel>().Add(model);
             await _context.SaveChangesAsync();
         }
     }
 }
-
