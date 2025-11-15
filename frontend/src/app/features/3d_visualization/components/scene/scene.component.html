@@ -13,6 +13,9 @@
       <option [ngValue]="null" disabled> {{t.translate('PORT_VISUALIZATION.CHOOSE_LAYOUT')}} </option>
       <option *ngFor="let l of availableLayouts" [ngValue]="l">{{ l.displayName }}</option>
     </select>
+    <button class="reset-camera-btn" (click)="resetToGlobalView()" [disabled]="!selectedLayout">
+      {{t.translate('PORT_VISUALIZATION.RESET_VIEW')}}
+    </button>
   </div>
 
   <div class="canvas-container">

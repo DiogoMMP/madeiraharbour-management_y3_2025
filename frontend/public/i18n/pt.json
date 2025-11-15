@@ -390,7 +390,8 @@
   "PORT_VISUALIZATION": {
     "TITLE": "Visualização do Porto",
     "HINT": "Visualize a disposição atual das embarcações, docas, recursos físicos e áreas de armazenamento no porto.",
-    "CHOOSE_LAYOUT": "Escolha um Layout"
+    "CHOOSE_LAYOUT": "Escolha um Layout",
+    "RESET_VIEW": "Redefinir Vista"
   }
 
 }

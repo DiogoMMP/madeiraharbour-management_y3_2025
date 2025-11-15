@@ -375,6 +375,7 @@
   "PORT_VISUALIZATION": {
     "TITLE": "Port Visualization",
     "HINT": "Visualize the current arrangement of vessels, docks, physical resources, and storage areas in the port.",
-    "CHOOSE_LAYOUT": "Choose a Layout"
+    "CHOOSE_LAYOUT": "Choose a Layout",
+    "RESET_VIEW": "Reset View"
   }
 }

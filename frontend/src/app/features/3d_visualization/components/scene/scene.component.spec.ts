@@ -27,7 +27,21 @@ class MockLightingService { addDefaultLights(_: THREE.Scene) {} }
 class MockCameraControlService {
   createCamera(_: HTMLCanvasElement) { return new THREE.PerspectiveCamera(60, 1, 0.1, 1000); }
   updateOnResize(_: THREE.PerspectiveCamera, __: HTMLCanvasElement) {}
-  fitToObjects(_: THREE.PerspectiveCamera, __: THREE.Object3D[]) {}
+  fitToObjects(_: THREE.PerspectiveCamera, __: THREE.Object3D[]) {
+    return { center: new THREE.Vector3(), minDistance: 200 };
+  }
+  createOrbitControls() {
+    return {
+      addEventListener: () => {},
+      dispose: () => {},
+      target: new THREE.Vector3(),
+      update: () => {},
+      minDistance: 200,
+      maxDistance: 4000
+    } as any;
+  }
+  enforceCameraConstraints(_: THREE.PerspectiveCamera, __?: number) {}
+  isCameraTooCloseToObjects(_: THREE.PerspectiveCamera, __: THREE.Object3D[], ___?: number) { return false; }
 }
 class MockTranslationService { translate(key: string) { return key; } }
 class MockModelLoaderService extends ModelLoaderService {}

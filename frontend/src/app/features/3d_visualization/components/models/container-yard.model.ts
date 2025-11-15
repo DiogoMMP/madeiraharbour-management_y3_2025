@@ -71,6 +71,7 @@ export async function createContainerYard(entity: LayoutEntity, models?: ModelLo
 
       const label = createLabelSprite(entity.id);
       label.position.set(entity.x, entity.y + 50, entity.z);
+      (label as any).userData.parentObject = group; // Store reference to parent for click handling
       group.add(label);
       return group;
     } catch {}
@@ -87,6 +88,7 @@ export async function createContainerYard(entity: LayoutEntity, models?: ModelLo
 
   const label = createLabelSprite(entity.id);
   label.position.set(entity.x, entity.y + entity.height + 40, entity.z);
+  (label as any).userData.parentObject = group; // Store reference to parent for click handling
   group.add(label);
   return group;
 }

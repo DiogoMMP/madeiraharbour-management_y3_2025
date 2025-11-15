@@ -48,6 +48,7 @@ export async function createDock(entity: LayoutEntity, models: ModelLoaderServic
     // Label above dock
     const label = createLabelSprite(entity.id);
     label.position.set(entity.x, entity.y + 50, entity.z);
+    (label as any).userData.parentObject = group; // Store reference to parent for click handling
     group.add(label);
 
   } catch {
@@ -60,6 +61,7 @@ export async function createDock(entity: LayoutEntity, models: ModelLoaderServic
 
     const label = createLabelSprite(entity.id);
     label.position.set(entity.x, entity.y + entity.height + 40, entity.z);
+    (label as any).userData.parentObject = group; // Store reference to parent for click handling
     group.add(label);
   }
 

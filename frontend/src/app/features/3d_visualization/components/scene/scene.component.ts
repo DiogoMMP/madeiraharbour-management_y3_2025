@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { ThreeDataService, PortLayout, PortLayoutMeta } from '../../3d-data.service';
 import { FormsModule } from '@angular/forms';
 import { ModelLoaderService } from '../models/model-loader.service';
@@ -95,6 +96,24 @@ export class SceneComponent implements OnInit, OnDestroy {
   private hoveredLabel: THREE.Sprite | null = null;
 
   /**
+   * OrbitControls for camera interaction.
+   * @private
+   */
+  private controls: OrbitControls | null = null;
+
+  /**
+   * Cached global overview state (camera position/target/minDistance) to enable a reliable reset.
+   * @private
+   */
+  private overviewState: { position: THREE.Vector3; target: THREE.Vector3; minDistance: number } | null = null;
+
+  /**
+   * Flag to track if user is currently dragging with controls.
+   * @private
+   */
+  private controlsDragging = false;
+
+  /**
    * List of available port layout metadata for selection.
    */
   availableLayouts: PortLayoutMeta[] = [];
@@ -157,6 +176,21 @@ export class SceneComponent implements OnInit, OnDestroy {
 
     this.camera = this.cameraControl.createCamera(canvas);
 
+    // Initialize OrbitControls for camera interaction
+    const initialFit = this.cameraControl.fitToObjects(this.camera, []);
+    this.controls = this.cameraControl.createOrbitControls(
+      this.camera,
+      this.renderer.domElement,
+      {
+        target: initialFit?.center || new THREE.Vector3(),
+        minDistance: initialFit?.minDistance || 200
+      }
+    );
+
+    // Track dragging state to pause label hover during interaction
+    this.controls.addEventListener('start', () => (this.controlsDragging = true));
+    this.controls.addEventListener('end', () => (this.controlsDragging = false));
+
     this.lighting.addDefaultLights(this.scene);
 
     this.scene.add(this.rootGroup);
@@ -181,6 +215,7 @@ export class SceneComponent implements OnInit, OnDestroy {
     window.addEventListener('resize', this.handleResize);
 
     canvas.addEventListener('mousemove', this.onMouseMove);
+    canvas.addEventListener('click', this.onCanvasClick);
   }
 
   /**
@@ -191,8 +226,10 @@ export class SceneComponent implements OnInit, OnDestroy {
 
     window.removeEventListener('resize', this.handleResize);
     this.canvasRef?.nativeElement?.removeEventListener('mousemove', this.onMouseMove);
+    this.canvasRef?.nativeElement?.removeEventListener('click', this.onCanvasClick);
     if (this.animationId) cancelAnimationFrame(this.animationId);
     this.renderer.dispose();
+    this.controls?.dispose();
   }
 
   /**
@@ -201,6 +238,62 @@ export class SceneComponent implements OnInit, OnDestroy {
   onLayoutChange(meta: PortLayoutMeta | null) {
     this.selectedLayout = meta;
     if (meta) this.loadSelectedLayout();
+  }
+
+  /**
+   * Reset camera to global overview showing all objects in the scene.
+   */
+  resetToGlobalView(): void {
+    if (!this.controls) return;
+
+    // Prefer stored overview state, if available
+    if (this.overviewState) {
+      const cfg = this.cameraControl.getConfig();
+
+      // Restore position and target
+      this.camera.position.copy(this.overviewState.position);
+      this.controls.target.copy(this.overviewState.target);
+
+      // Restore distances and speeds to defaults/global
+      this.controls.minDistance = this.overviewState.minDistance;
+      this.controls.maxDistance = cfg.orbitControls.maxDistance;
+      this.controls.rotateSpeed = cfg.orbitControls.rotateSpeed;
+      this.controls.zoomSpeed = cfg.orbitControls.zoomSpeed;
+
+      // Ensure orientation is consistent and apply
+      this.camera.lookAt(this.controls.target);
+      this.controls.update();
+      return;
+    }
+
+    // Fallback: compute from current scene if overviewState is not set yet
+    const allObjects: THREE.Object3D[] = [];
+    this.rootGroup.traverse(o => {
+      const kind = (o as any).userData?.kind;
+      if (kind && kind !== 'ground' && kind !== 'water' && kind !== 'label') {
+        allObjects.push(o);
+      }
+    });
+
+    if (allObjects.length === 0) return;
+
+    const fitResult = this.cameraControl.fitToObjects(this.camera, allObjects);
+    if (fitResult) {
+      const cfg = this.cameraControl.getConfig();
+      this.controls.target.copy(fitResult.center);
+      this.controls.minDistance = fitResult.minDistance;
+      this.controls.maxDistance = cfg.orbitControls.maxDistance;
+      this.controls.rotateSpeed = cfg.orbitControls.rotateSpeed;
+      this.controls.zoomSpeed = cfg.orbitControls.zoomSpeed;
+      this.controls.update();
+
+      // Save snapshot now that we have one
+      this.overviewState = {
+        position: this.camera.position.clone(),
+        target: fitResult.center.clone(),
+        minDistance: fitResult.minDistance
+      };
+    }
   }
 
   /**
@@ -287,7 +380,19 @@ export class SceneComponent implements OnInit, OnDestroy {
       all.push(obj);
     }
 
-    this.fitCamera(all);
+    const fitResult = this.fitCamera(all);
+    if (fitResult && this.controls) {
+      this.controls.target.copy(fitResult.center);
+      this.controls.minDistance = fitResult.minDistance;
+      this.controls.update();
+
+      // Save an overview snapshot to use when resetting the view later
+      this.overviewState = {
+        position: this.camera.position.clone(),
+        target: fitResult.center.clone(),
+        minDistance: fitResult.minDistance
+      };
+    }
 
     // Expose minimal stats for e2e tests (safe in browser only)
     try {
@@ -307,9 +412,10 @@ export class SceneComponent implements OnInit, OnDestroy {
 
   /**
    * Position the camera to fit all provided objects inside the view frustum.
+   * Returns the center point and recommended minDistance.
    */
-  private fitCamera(objs: THREE.Object3D[]) {
-    this.cameraControl.fitToObjects(this.camera, objs);
+  private fitCamera(objs: THREE.Object3D[]): { center: THREE.Vector3; minDistance: number } | null {
+    return this.cameraControl.fitToObjects(this.camera, objs);
   }
 
   /**
@@ -320,6 +426,14 @@ export class SceneComponent implements OnInit, OnDestroy {
     this.zone.runOutsideAngular(() => {
       const loop = () => {
         this.animationId = requestAnimationFrame(loop);
+
+        // Update controls for damping
+        this.controls?.update();
+
+        // Enforce camera Y position >= 0 (stay above ground)
+        this.cameraControl.enforceCameraConstraints(this.camera, 0);
+
+
         this.renderer.render(this.scene, this.camera);
       };
       loop();
@@ -337,8 +451,11 @@ export class SceneComponent implements OnInit, OnDestroy {
 
   /**
    * Mouse-move handler used for label hover effects (enlarges the label under the cursor).
+   * Pauses during camera control dragging to avoid conflicts.
    */
   private onMouseMove = (event: MouseEvent) => {
+    if (this.controlsDragging) return;
+
     const rect = this.renderer.domElement.getBoundingClientRect();
     this.mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     this.mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
@@ -366,7 +483,80 @@ export class SceneComponent implements OnInit, OnDestroy {
     }
   };
 
+  /**
+   * Click handler for selecting and focusing on objects.
+   */
+  private onCanvasClick = (event: MouseEvent) => {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    this.mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    this.mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+    this.raycaster.setFromCamera(this.mouse, this.camera);
+
+    // First, check if we clicked on a label
+    const labels: THREE.Object3D[] = [];
+    this.rootGroup.traverse(o => {
+      if ((o as any).userData?.isLabel) {
+        labels.push(o);
+      }
+    });
+
+    const labelIntersects = this.raycaster.intersectObjects(labels, false);
+    if (labelIntersects.length > 0) {
+      // Clicked on a label - find its parent object
+      const clickedLabel = labelIntersects[0].object;
+      const parentObject = (clickedLabel as any).userData?.parentObject;
+
+      if (parentObject && this.controls) {
+        const objectType = (parentObject as any).userData?.['kind'] || 'default';
+        console.log(`Focusing on ${objectType} via label:`, (parentObject as any).userData?.['name'] || 'unnamed');
+
+        // Focus camera on the parent object
+        this.cameraControl.focusOnObject(
+          this.camera,
+          this.controls,
+          parentObject,
+          objectType
+        );
+        return;
+      }
+    }
+
+    // If no label clicked, check for direct object clicks (exclude ground and water)
+    const clickableObjects: THREE.Object3D[] = [];
+    this.rootGroup.traverse(o => {
+      const kind = (o as any).userData?.kind;
+      if (kind && kind !== 'ground' && kind !== 'water') {
+        clickableObjects.push(o);
+      }
+    });
+
+    const intersects = this.raycaster.intersectObjects(clickableObjects, true);
+
+    if (intersects.length > 0) {
+      // Find the parent object with userData.kind
+      let selectedObject: THREE.Object3D | null = intersects[0].object;
+      while (selectedObject && !(selectedObject as any).userData?.kind) {
+        selectedObject = selectedObject.parent;
+      }
+
+      if (selectedObject && (selectedObject as any).userData?.kind && this.controls) {
+        const objectType = (selectedObject as any).userData['kind'];
+        console.log(`Focusing on ${objectType}:`, (selectedObject as any).userData['name'] || 'unnamed');
+
+        // Focus camera on the selected object with type-specific settings
+        this.cameraControl.focusOnObject(
+          this.camera,
+          this.controls,
+          selectedObject,
+          objectType
+        );
+      }
+    }
+  };
+
   private createRenderer(canvas: HTMLCanvasElement): THREE.WebGLRenderer {
     return new THREE.WebGLRenderer({ canvas, antialias: true });
   }
 }
+

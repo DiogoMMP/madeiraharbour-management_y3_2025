@@ -375,6 +375,7 @@
   "PORT_VISUALIZATION": {
     "TITLE": "Visualización del Puerto",
     "HINT": "Visualice la disposición actual de embarcaciones, muelles, recursos físicos y áreas de almacenamiento en el puerto.",
-    "CHOOSE_LAYOUT": "Elija un Layout"
+    "CHOOSE_LAYOUT": "Elija un Layout",
+    "RESET_VIEW": "Restablecer Vista"
   }
 }

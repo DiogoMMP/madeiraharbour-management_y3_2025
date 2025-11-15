@@ -57,6 +57,7 @@ export async function createWarehouse(entity: LayoutEntity, models?: ModelLoader
       const label = createLabelSprite(entity.id);
 
       label.position.set(entity.x, entity.y + size.y + 40, entity.z);
+      (label as any).userData.parentObject = group; // Store reference to parent for click handling
 
       group.add(label);
 
@@ -85,6 +86,7 @@ export async function createWarehouse(entity: LayoutEntity, models?: ModelLoader
   const label = createLabelSprite(entity.id);
 
   label.position.set(entity.x, entity.y + entity.height + 40, entity.z);
+  (label as any).userData.parentObject = group; // Store reference to parent for click handling
 
   group.add(label);
 
