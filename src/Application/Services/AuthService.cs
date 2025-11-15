@@ -210,7 +210,7 @@ namespace Application.Services
             // TODO: NEED TO CLEAN TOKEN/SESSION STORE
             return AuthResult<object>.DeleteCookieOk(new { Message = "Logged out" });
         }
-        
+
         /// <summary>
         /// Links an external identity to an existing user account.
         /// </summary>

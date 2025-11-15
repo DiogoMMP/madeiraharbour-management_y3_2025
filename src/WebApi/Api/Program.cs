@@ -9,12 +9,22 @@ using Microsoft.AspNetCore.Mvc.Formatters;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add CORS policy for local development (allows Swagger UI to fetch swagger.json across http/https origins)
+// Add CORS policy for local development (allows frontend and Swagger UI with credentials support)
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowLocalDev", policy =>
     {
-        policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod();
+        var origins = new[]
+        {
+            "http://localhost:4200",
+            "https://localhost:4200"
+        };
+
+        policy
+            .WithOrigins(origins)
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .AllowCredentials();
     });
 });
 

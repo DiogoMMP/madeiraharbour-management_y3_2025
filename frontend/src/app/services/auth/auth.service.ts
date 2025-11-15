@@ -1,7 +1,15 @@
 import { Injectable, signal, inject } from '@angular/core';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import {
+  HttpClient,
+  HttpErrorResponse,
+  HttpRequest,
+  HttpEvent,
+  HttpHandlerFn
+} from '@angular/common/http';
 import { environment } from '../../../environments/environment';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, Observable, throwError } from 'rxjs';
+import { catchError } from 'rxjs/operators';
+import { Router } from '@angular/router';
 
 export type Role = 'Admin'  | 'Guest' | 'LogisticsOperator' | 'PortAuthority' | 'ShippingAgentRepresentative'
 
@@ -23,6 +31,7 @@ export interface SignInResult {
 })
 export class AuthService {
   private http = inject(HttpClient);
+  private router = inject(Router);
   user = signal<User | null>(null);
 
   async loadCurrentUser(): Promise<void> {
@@ -32,6 +41,10 @@ export class AuthService {
     } catch {
       this.user.set(null);
     }
+  }
+
+  clearUser(): void {
+    this.user.set(null);
   }
 
   // safe getter for role
@@ -76,4 +89,33 @@ export class AuthService {
     }
   }
 
+  // Initialize auth by loading current user from session
+  async initializeAuth(): Promise<void> {
+    try {
+      await this.loadCurrentUser();
+    } catch {
+      this.clearUser();
+    }
+  }
+
+  // HTTP interceptor logic - adds credentials and handles 401 errors
+  handleHttpInterceptor(request: HttpRequest<unknown>, next: HttpHandlerFn): Observable<HttpEvent<unknown>> {
+    // Ensure cookies are sent with every request (for session-based auth)
+    request = request.clone({
+      withCredentials: true
+    });
+
+    return next(request).pipe(
+      catchError((error: HttpErrorResponse) => {
+        // Handle 401 Unauthorized responses
+        if (error.status === 401) {
+          // Clear local user state
+          this.clearUser();
+          // Redirect to login page
+          this.router.navigate(['/login']);
+        }
+        return throwError(() => error);
+      })
+    );
+  }
 }

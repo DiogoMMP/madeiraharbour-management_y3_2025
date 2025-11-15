@@ -51,12 +51,13 @@ namespace Api.routes
                     // set cookie if provided
                     if (!string.IsNullOrWhiteSpace(result.UserIdCookie))
                     {
+                        var expirationDays = _configuration.GetValue<double>("Auth:CookieExpirationDays", 7);
                         var cookieOptions = new CookieOptions
                         {
                             HttpOnly = true,
                             Secure = false,
                             SameSite = SameSiteMode.Lax,
-                            Expires = DateTimeOffset.UtcNow.AddDays(7)
+                            Expires = DateTimeOffset.UtcNow.AddDays(expirationDays)
                         };
                         Response.Cookies.Append("user-id", result.UserIdCookie, cookieOptions);
                     }
@@ -125,7 +126,7 @@ namespace Api.routes
 
             return Ok(new { Message = "Logged out" });
         }
-        
+
         /// <summary key=".">
         /// Admin-only: link an external identity to an existing user. Protected by X-Admin-Key header matching configuration.
         /// Usage: set configuration key "AdminApiKey" and send header X-Admin-Key:
