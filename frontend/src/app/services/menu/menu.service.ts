@@ -1,5 +1,5 @@
 import {Injectable, signal, computed, inject} from '@angular/core';
-import { Role } from '../auth/auth.service';
+import {Role} from '../auth/auth.service';
 import {TranslationService} from '../translation/translation.service';
 
 /**
@@ -26,16 +26,21 @@ export class MenuService {
 
   private all = signal<MenuItem[]>([
     // Home
-    { id: 'home', labelKey: 'Home', route: '/home', roles: ['admin', 'user', 'guest'] },
+    {
+      id: 'home',
+      labelKey: 'Home',
+      route: '/home',
+      roles: ['Admin', 'LogisticsOperator', 'PortAuthority', 'ShippingAgentRepresentative', 'Guest']
+    },
 
     // Vessels
     {
       id: 'vessels',
       labelKey: 'MENU.VESSELS',
-      roles: ['admin', 'user', 'guest'],
+      roles: ['Admin', 'PortAuthority'],
       children: [
-        { id: 'vessels.list', labelKey: 'MENU.VESSELS_LIST', route: '/vessels', roles: ['admin', 'user', 'guest'] },
-        { id: 'vessels.add', labelKey: 'MENU.ADD_VESSEL', route: '/vessels/register', roles: ['admin', 'user', 'guest'] }
+        {id: 'vessels.list', labelKey: 'MENU.VESSELS_LIST', route: '/vessels', roles: ['Admin', 'PortAuthority']},
+        {id: 'vessels.add', labelKey: 'MENU.ADD_VESSEL', route: '/vessels/register', roles: ['Admin', 'PortAuthority']}
       ]
     },
 
@@ -43,10 +48,10 @@ export class MenuService {
     {
       id: 'docks',
       labelKey: 'MENU.DOCKS',
-      roles: ['admin', 'user', 'guest'],
+      roles: ['Admin', 'PortAuthority'],
       children: [
-        { id: 'docks.list', labelKey: 'MENU.DOCKS_LIST', route: '/docks', roles: ['admin', 'user', 'guest'] },
-        { id: 'docks.add', labelKey: 'MENU.ADD_DOCK', route: '/docks/register', roles: ['admin', 'user', 'guest'] }
+        {id: 'docks.list', labelKey: 'MENU.DOCKS_LIST', route: '/docks', roles: ['Admin', 'PortAuthority']},
+        {id: 'docks.add', labelKey: 'MENU.ADD_DOCK', route: '/docks/register', roles: ['Admin', 'PortAuthority']}
       ]
     },
 
@@ -54,35 +59,20 @@ export class MenuService {
     {
       id: 'storage-areas',
       labelKey: 'MENU.STORAGE_AREAS',
-      roles: ['admin', 'user', 'guest'],
+      roles: ['Admin', 'PortAuthority'],
       children: [
-        { id: 'storage-areas.list', labelKey: 'MENU.STORAGE_AREAS_LIST', route: '/storage-areas/list', roles: ['admin', 'user', 'guest'] },
-        { id: 'storage-areas.add', labelKey: 'MENU.ADD_STORAGE_AREA', route: '/storage-areas/register', roles: ['admin', 'user', 'guest'] },
-        // update route intentionally omitted from menu; access handled by RoleGuard hidden allowlist
-      ]
-    },
-
-    // Shipping Agent
-    {
-      id: 'shipping-agents',
-      labelKey: 'MENU.SHIPPING_AGENTS',
-      roles: ['admin', 'user', 'guest'],
-      children: [
-        { id: 'shipping-agents.list', labelKey: 'MENU.SHIPPING_AGENTS_LIST', route: '/shipping-agents', roles: ['admin', 'user', 'guest'] },
-        { id: 'shipping-agents.add', labelKey: 'MENU.ADD_SHIPPING_AGENT', route: '/shipping-agents/register', roles: ['admin', 'user', 'guest'] },
-      ]
-    },
-
-    // Shipping Agent Representative
-    {
-      id: 'shipping-agent-representatives',
-      labelKey: 'MENU.SHIPPING_AGENT_REPRESENTATIVES',
-      roles: ['admin', 'user', 'guest'],
-      children: [
-        { id: 'shipping-agent-representatives.list', labelKey: 'MENU.SHIPPING_AGENT_REPRESENTATIVES_LIST', route: '/shipping-agent-representatives', roles: ['admin', 'user', 'guest'] },
-        { id: 'shipping-agent-representatives.add', labelKey: 'MENU.ADD_SHIPPING_AGENT_REPRESENTATIVE', route: '/shipping-agent-representatives', roles: ['admin', 'user', 'guest'] },
-        { id: 'shipping-agent-representatives.update', labelKey: 'MENU.UPDATE_SHIPPING_AGENT_REPRESENTATIVE', route: '/shipping-agent-representatives', roles: ['admin', 'user', 'guest'] },
-        { id: 'shipping-agent-representatives.deactivate', labelKey: 'MENU.DEACTIVATE_SHIPPING_AGENT_REPRESENTATIVE', route: '/shipping-agent-representatives', roles: ['admin', 'user', 'guest']}
+        {
+          id: 'storage-areas.list',
+          labelKey: 'MENU.STORAGE_AREAS_LIST',
+          route: '/storage-areas/list',
+          roles: ['Admin', 'PortAuthority']
+        },
+        {
+          id: 'storage-areas.add',
+          labelKey: 'MENU.ADD_STORAGE_AREA',
+          route: '/storage-areas/register',
+          roles: ['Admin', 'PortAuthority']
+        },
       ]
     },
 
@@ -90,13 +80,32 @@ export class MenuService {
     {
       id: 'vessel-visit-notifications',
       labelKey: 'MENU.VESSEL_VISIT_NOTIFICATIONS',
-      roles: ['admin', 'user', 'guest'],
+      roles: ['Admin', 'PortAuthority', 'ShippingAgentRepresentative'],
       children: [
-        { id: 'vessel-visit-notifications.list', labelKey: 'MENU.VESSEL_VISIT_NOTIFICATIONS_LIST', route: '/vessel-visit-notifications', roles: ['admin', 'user', 'guest'] },
-        { id: 'vessel-visit-notifications.byRepresentative', labelKey: 'MENU.VESSEL_VISIT_NOTIFICATIONS_BY_REPRESENTATIVE', route: '/vessel-visit-notifications/representatives', roles: ['admin', 'user', 'guest'] },
-        { id: 'vessel-visit-notifications.review', labelKey: 'MENU.REVIEW_VESSEL_VISIT_NOTIFICATION', route: '/vessel-visit-notifications/review', roles: ['admin', 'user', 'guest'] },
-        { id: 'vessel-visits-notification.submit', labelKey: 'MENU.SUBMIT_VESSEL_VISIT_NOTIFICATION', route: '/vessel-visit-notifications/submit', roles: ['admin', 'user', 'guest'] },
-        { id: 'vessel-visits-notification.update', labelKey: 'MENU.UPDATE_VESSEL_VISIT_NOTIFICATION', route: '/vessel-visit-notifications', roles: ['admin', 'user', 'guest'] }
+        {
+          id: 'vessel-visit-notifications.byRepresentative',
+          labelKey: 'MENU.VESSEL_VISIT_NOTIFICATIONS_BY_REPRESENTATIVE',
+          route: '/vessel-visit-notifications/representatives',
+          roles: ['Admin', 'ShippingAgentRepresentative']
+        },
+        {
+          id: 'vessel-visit-notifications.review',
+          labelKey: 'MENU.REVIEW_VESSEL_VISIT_NOTIFICATION',
+          route: '/vessel-visit-notifications/review',
+          roles: ['Admin', 'PortAuthority']
+        },
+        {
+          id: 'vessel-visits-notification.submit',
+          labelKey: 'MENU.SUBMIT_VESSEL_VISIT_NOTIFICATION',
+          route: '/vessel-visit-notifications/submit',
+          roles: ['Admin', 'ShippingAgentRepresentative']
+        },
+        {
+          id: 'vessel-visits-notification.update',
+          labelKey: 'MENU.UPDATE_VESSEL_VISIT_NOTIFICATION',
+          route: '/vessel-visit-notifications/update',
+          roles: ['Admin', 'ShippingAgentRepresentative']
+        }
       ]
     },
 
@@ -105,27 +114,44 @@ export class MenuService {
       id: 'physical-resources',
       labelKey: 'MENU.PHYSICAL_RESOURCES',
       route: '/physical-resources',
-      roles: ['admin', 'user', 'guest', 'logistics-operator'],
+      roles: ['Admin', 'LogisticsOperator'],
       children: [
-        { id: 'physical-resources.list', labelKey: 'MENU.PHYSICAL_RESOURCES_LIST', route: '/physical-resources', roles: ['admin', 'user', 'guest', 'logistics-operator'] },
-        { id: 'physical-resources.add', labelKey: 'MENU.ADD_PHYSICAL_RESOURCE', route: '/physical-resources/register', roles: ['admin', 'user', 'guest', 'logistics-operator'] },
-        // Removed intermediate 'update' and 'deactivate' menu entries to avoid extra navigation steps.
+        {
+          id: 'physical-resources.list',
+          labelKey: 'MENU.PHYSICAL_RESOURCES_LIST',
+          route: '/physical-resources',
+          roles: ['Admin', 'LogisticsOperator']
+        },
+        {
+          id: 'physical-resources.add',
+          labelKey: 'MENU.ADD_PHYSICAL_RESOURCE',
+          route: '/physical-resources/register',
+          roles: ['Admin', 'LogisticsOperator']
+        },
       ]
     },
 
-    // 3D Modules can be added here
+    // 3D Visualization
     {
-      id: '3d-modules',
-      labelKey: 'MENU.3D_MODULES',
-      roles: ['admin', 'user', 'guest', 'logistics-operator'],
+      id: 'port-3d',
+      labelKey: 'MENU.PORT_VISUALIZATION',
+      roles: ['Admin', 'LogisticsOperator', 'PortAuthority', 'ShippingAgentRepresentative'],
+      route: '/port-3d'
+    },
+
+    // Admin
+    {
+      id: 'admin',
+      labelKey: 'MENU.ADMIN',
+      roles: ['Admin'],
       children: [
-        { id: '3d-modules.cube', labelKey: 'MENU.CUBE_MODULE', route: '/cube', roles: ['admin', 'user', 'guest', 'logistics-operator'] }
+        {id: 'admin.create-user', labelKey: 'MENU.CREATE_USER', route: '/admin/create-user', roles: ['Admin']},
+        {id: 'admin.list-users', labelKey: 'MENU.LIST_USERS', route: '/admin', roles: ['Admin']},
+        {id: 'admin.access-log', labelKey: 'MENU.ACCESS_LOG', route: '/admin/access-log', roles: ['Admin']}
       ]
     }
   ]);
 
-  // keep getter public and typed (used by other code)
-  // getAll removed because it was unused; access via filteredForRole or the menu signal when needed.
 
   /**
    * Returns a computed menu filtered for `role`.
@@ -144,7 +170,7 @@ export class MenuService {
         // include item if its roles include r or any child remains
         if (item.roles.includes(r) || children.length > 0) {
           // return a shallow copy, only include children when present
-          return children.length > 0 ? { ...item, children } : { ...item, children: undefined };
+          return children.length > 0 ? {...item, children} : {...item, children: undefined};
         }
 
         return undefined;

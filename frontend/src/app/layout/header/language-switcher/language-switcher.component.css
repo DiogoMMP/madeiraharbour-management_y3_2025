@@ -11,7 +11,7 @@
 .lang-btn{
   background:transparent; /* remove button background */
   border:none;
-  padding:4px; /* clickable area */
+  padding:2px; /* slightly smaller clickable area */
   border-radius:calc(var(--flag-radius) + 2px);
   display:inline-flex;
   align-items:center;
@@ -23,35 +23,23 @@
 }
 
 .lang-btn img{
+  height: 16px; /* control size by height only */
+  width: auto;  /* keep natural aspect ratio */
   display:block;
-  object-fit:cover;
+  object-fit: contain; /* avoid cropping */
   border-radius:var(--flag-radius);
   box-shadow: var(--flag-shadow);
 }
 
-.lang-btn:hover{
-  transform:translateY(-2px);
-}
-
-.lang-btn:active{ /* pressed visual */
-  transform:translateY(0);
-}
-
+.lang-btn:hover{ transform:translateY(-2px); }
+.lang-btn:active{ transform:translateY(0); }
 .lang-btn:focus{
   outline:none; /* keep default outline hidden */
   box-shadow:0 0 0 3px rgba(255,255,255,0.08);
   border-radius:calc(var(--flag-radius) + 2px);
 }
-
-/* visually indicate selected language */
 .lang-btn[aria-pressed="true"] img{
   box-shadow: 0 8px 22px rgba(0,0,0,0.45), 0 0 0 3px rgba(255,255,255,0.06);
   transform:scale(1.03);
 }
-
-/* reduce visual noise when disabled */
-.lang-btn[disabled]{
-  opacity:0.5;
-  cursor:not-allowed;
-}
-
+.lang-btn[disabled]{ opacity:0.5; cursor:not-allowed; }

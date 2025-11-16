@@ -1,7 +1,7 @@
 using DataModel.DTO;
 using Application.Services;
 using Microsoft.AspNetCore.Mvc;
-
+using Microsoft.AspNetCore.Authorization;
 
 namespace Api.routes
 {
@@ -10,6 +10,7 @@ namespace Api.routes
     /// </summary>
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize(Roles = "Admin, LogisticsOperator")]
     public class QualificationController : ControllerBase
     {
         /// <summary>

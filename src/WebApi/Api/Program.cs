@@ -1,20 +1,32 @@
 using Microsoft.EntityFrameworkCore;
-// Npgsql provider extensions are brought in via package reference; no additional using is required here.
 using DataModel.Repository;
-using Domain.Factories; // for IQualificationFactory / QualificationFactory
-using DataModel.Mapper;  // for QualificationMapper
-using Domain.Repository; // for IQualificationRepository
-using Application.Services; // for QualificationService
+using Domain.Factories;
+using DataModel.Mapper;
+using Domain.Repository;
+using Application.Services;
 using Microsoft.AspNetCore.Mvc.Formatters;
+using Microsoft.AspNetCore.Authentication;
+using Api.Security;
+using Api.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add CORS policy for local development (allows Swagger UI to fetch swagger.json across http/https origins)
+// Add CORS policy for local development (allows frontend and Swagger UI with credentials support)
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowLocalDev", policy =>
     {
-        policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod();
+        var origins = new[]
+        {
+            "http://localhost:4200",
+            "https://localhost:4200"
+        };
+
+        policy
+            .WithOrigins(origins)
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .AllowCredentials();
     });
 });
 
@@ -163,6 +175,34 @@ builder.Services.AddScoped<IStorageAreaRepository, StorageAreaRepository>();
 builder.Services.AddScoped<StorageAreaMapper>();
 builder.Services.AddScoped<StorageAreaService>();
 
+// User mapper and repository for application users
+builder.Services.AddScoped<UserMapper>();
+builder.Services.AddScoped<IUserRepository, UserRepository>();
+
+// External identity repository for provider account linking
+builder.Services.AddScoped<ExternalIdentityRepository>();
+
+// Auth service for authentication and external identity linking
+builder.Services.AddScoped<AuthService>();
+
+// User service for admin user management
+builder.Services.AddScoped<UserService>();
+
+// Access log repository (for recording unauthorized attempts)
+builder.Services.AddScoped<AccessLogRepository>();
+// Access log application service (used by AccessLogController)
+builder.Services.AddScoped<AccessLogService>();
+
+// Authentication/Authorization configuration
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultAuthenticateScheme = CookieUserAuthenticationHandler.SchemeName;
+    options.DefaultChallengeScheme = CookieUserAuthenticationHandler.SchemeName;
+})
+.AddScheme<AuthenticationSchemeOptions, CookieUserAuthenticationHandler>(CookieUserAuthenticationHandler.SchemeName, null);
+
+builder.Services.AddAuthorization();
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -205,7 +245,10 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
+
+app.UseMiddleware<AccessLogMiddleware>();
 
 app.MapControllers();
 

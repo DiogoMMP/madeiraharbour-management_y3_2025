@@ -7,7 +7,7 @@
 
 :root {
   --header-height: 100px;
-  --nav-height: 48px;
+  --nav-height: 80px;
   --footer-height: 48px;
 }
 
@@ -32,6 +32,16 @@ html, body {
   margin: 0;
   padding: 0;
 }
+
+/* Firefox */
+html { scrollbar-color: #ffffff transparent; scrollbar-width: thin; }
+/* WebKit */
+html::-webkit-scrollbar { width: 12px; height: 12px; }
+html::-webkit-scrollbar-track { background: transparent; }
+html::-webkit-scrollbar-thumb { background-color: #ffffff; border-radius: 999px; border: 3px solid transparent; background-clip: content-box; }
+html::-webkit-scrollbar-corner { background: transparent; }
+html::-webkit-scrollbar-thumb:hover { background-color: rgba(255,255,255,0.9); }
+html::-webkit-scrollbar-thumb:active { background-color: rgba(255,255,255,0.8); }
 
 /* Titles */
 h1, h2, h3, h4, h5, h6 {
@@ -253,6 +263,7 @@ form {
 .grid-form input[type="text"],
 .grid-form input[type="number"],
 .grid-form input[type="date"],
+.grid-form input[type="email"],
 .grid-form textarea,
 .grid-form select {
   -webkit-appearance: none;
@@ -764,7 +775,6 @@ form .secondary-btn:hover { background:#455A64; }
 
   /* Auth / home adjustments */
   .auth-card { max-width: 560px; }
-  .home-bg { background-position: center top; }
 }
 
 /* Responsive adjustments: mobile */
@@ -797,15 +807,14 @@ form .secondary-btn:hover { background:#455A64; }
   /* Auth card sizing for mobile */
   .auth-card { max-width: 96%; padding: 1rem; border-radius: 10px; }
   .auth { padding: 0.5rem; }
-
-  /* Home background tweak for small screens */
-  .home-bg { object-position: center top; background-size: cover; }
-
-  /* Touch-size table cells */
-  th, td { padding: 6px; font-size: 13px; }
-
-  /* Checkbox/labels more compact but keep left padding to avoid overlap with absolute checkbox */
-  .checkbox-label { padding: 0.5rem 0.6rem 0.5rem 40px; font-size: 14px; }
 }
+
+/* Page-specific tweaks: Admin Access Log */
+.page-admin-access-log .table { margin-top: 1rem; margin-bottom: 1rem; }
+.page-admin-access-log .pager { justify-content: center; gap: 1rem; }
+
+/* Center pager text with buttons on Admin Access Log */
+.page-admin-access-log .filters.pager { align-items: center; }
+.page-admin-access-log .filters.pager span { display: inline-flex; align-items: center; line-height: 1; }
 
 /* End of responsive blocks */

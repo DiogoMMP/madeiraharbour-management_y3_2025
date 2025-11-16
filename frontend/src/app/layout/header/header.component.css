@@ -55,6 +55,26 @@
   font-size: 15px;
 }
 
+/* Align greeting and logout on the same row, centered vertically */
+.login_flags .user-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.login_flags .user {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+
+.login_flags .login-link {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+
 .login-link {
   display: inline-block;
   padding: 6px 10px;

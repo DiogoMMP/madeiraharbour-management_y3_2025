@@ -1,6 +1,7 @@
 ﻿using Application.Services;
 using DataModel.DTO;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Api.routes
 {
@@ -10,6 +11,7 @@ namespace Api.routes
     /// </summary>
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize(Roles = "Admin, PortAuthority")]
     public class VesselController : ControllerBase
     {
         private readonly VesselService _vesselService;

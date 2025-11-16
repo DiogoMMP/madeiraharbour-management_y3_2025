@@ -65,6 +65,7 @@ internal static class Program
 
     private static void SeedData(DatabaseContext ctx)
     {
+        UserInjector.Seed(ctx);
         VesselTypeInjector.Seed(ctx);
         DockInjector.Seed(ctx);
         ShippingAgentInjector.Seed(ctx);
@@ -84,25 +85,50 @@ internal static class Program
             throw new ArgumentException("Connection string is null or empty", nameof(connectionString));
 
         var sql = @"
-            DROP TABLE IF EXISTS physicalresource_qualifications CASCADE;
-            DROP TABLE IF EXISTS physical_resources CASCADE;
-            DROP TABLE IF EXISTS staff_qualifications CASCADE;
-            DROP TABLE IF EXISTS ""Qualification"" CASCADE;
-            DROP TABLE IF EXISTS staff CASCADE;
-            DROP TABLE IF EXISTS dock_vesseltypes CASCADE;
-            DROP TABLE IF EXISTS ""Container"" CASCADE;
-            DROP TABLE IF EXISTS storage_areas CASCADE;
-            DROP TABLE IF EXISTS ""CargoManifest"" CASCADE;
-            DROP TABLE IF EXISTS manifest_crewmembers CASCADE;
-            DROP TABLE IF EXISTS ""CrewMember"" CASCADE;
-            DROP TABLE IF EXISTS ""CrewManifest"" CASCADE;
-            DROP TABLE IF EXISTS ""VesselVisitNotification"" CASCADE;
-            DROP TABLE IF EXISTS ""PortAuthorityOfficer"" CASCADE;
-            DROP TABLE IF EXISTS ""ShippingAgentRepresentative"" CASCADE;
-            DROP TABLE IF EXISTS ""Vessel"" CASCADE;
-            DROP TABLE IF EXISTS ""Dock"" CASCADE;
-            DROP TABLE IF EXISTS ""ShippingAgent"" CASCADE;
-            DROP TABLE IF EXISTS ""VesselType"" CASCADE;
+        drop table ""AccessLog"";
+
+        drop table ""ExternalIdentity"";
+
+        drop table ""Users"";
+
+        drop table physicalresource_qualifications;
+
+        drop table physical_resources;
+
+        drop table staff_qualifications;
+
+        drop table ""Qualification"";
+
+        drop table staff;
+
+        drop table dock_vesseltypes;
+
+        drop table ""Container"";
+
+        drop table storage_areas;
+
+        drop table ""CargoManifest"";
+
+        drop table manifest_crewmembers;
+
+        drop table ""CrewMember"";
+
+        drop table ""CrewManifest"";
+
+        drop table ""VesselVisitNotification"";
+
+        drop table ""PortAuthorityOfficer"";
+
+        drop table ""ShippingAgentRepresentative"";
+
+        drop table ""Vessel"";
+
+        drop table ""Dock"";
+
+        drop table ""ShippingAgent"";
+
+        drop table ""VesselType"";
+
         ";
 
         using var conn = new NpgsqlConnection(connectionString);

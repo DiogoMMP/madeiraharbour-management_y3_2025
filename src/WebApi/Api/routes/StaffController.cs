@@ -2,6 +2,7 @@
 using Application.Services;
 using Microsoft.AspNetCore.Mvc;
 using Domain.Model.Staff.ValueObjects;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Api.routes
 {
@@ -10,6 +11,7 @@ namespace Api.routes
     /// </summary>
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize(Roles = "Admin, LogisticsOperator")]
     public class StaffController : ControllerBase
     {
         /// <summary>

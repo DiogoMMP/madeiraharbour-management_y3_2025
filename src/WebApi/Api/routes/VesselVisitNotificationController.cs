@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Logging;
 using Application.Services;
 using DataModel.DTO;
+using Microsoft.AspNetCore.Authorization; // added
 
 namespace Api.routes;
 
@@ -10,6 +11,7 @@ namespace Api.routes;
 /// </summary>
 [Route("api/[controller]")]
 [ApiController]
+[Authorize(Roles = "Admin, PortAuthority, ShippingAgentRepresentative")]
 public class VesselVisitNotificationController : ControllerBase
 {
     /// <summary>
@@ -151,6 +153,7 @@ public class VesselVisitNotificationController : ControllerBase
     /// </summary>
     /// <param name="createDto">The Vessel Visit Notification data transfer object.</param>
     /// <returns>The created Vessel Visit Notification.</returns>
+    [Authorize(Roles = "Admin, ShippingAgentRepresentative")]
     [HttpPost]
     public async Task<ActionResult<VesselVisitNotificationDTO>> Register([FromBody] CreateVesselVisitNotificationDTO createDto)
     {
@@ -190,6 +193,7 @@ public class VesselVisitNotificationController : ControllerBase
     /// <param name="officerId">The ID of the officer approving the notification.</param>
     /// <param name ="reason">The reason for approval.</param>
     /// <returns>The approved Vessel Visit Notification.</returns>
+    [Authorize(Roles = "Admin, PortAuthority")]
     [HttpPut("approve/{vesselVisitNotificationId}/{dockId}/{officerId}/{reason?}")]
     public async Task<ActionResult<VesselVisitNotificationDTO>> ApproveVvn([FromRoute] string vesselVisitNotificationId, 
         [FromRoute] string dockId, [FromRoute] string officerId, [FromRoute] string? reason)
@@ -215,6 +219,7 @@ public class VesselVisitNotificationController : ControllerBase
     /// <param name="officerId">The ID of the officer rejecting the notification.</param>
     /// <param name="reason">The reason for rejection.</param>
     /// <returns>The rejected Vessel Visit Notification.</returns>
+    [Authorize(Roles = "Admin, PortAuthority")]
     [HttpPut("reject/{vesselVisitNotificationId}/{officerId}/{reason}")]
     public async Task<ActionResult<VesselVisitNotificationDTO>> RejectVvn([FromRoute] string vesselVisitNotificationId, 
         [FromRoute] string officerId, [FromRoute] string reason)
@@ -238,6 +243,7 @@ public class VesselVisitNotificationController : ControllerBase
     /// <param name="vesselVisitNotificationId">The ID of the Vessel Visit Notification to update.</param>
     /// <param name="notificationDto">The updated Vessel Visit Notification data transfer object.</param>
     /// <returns>The updated Vessel Visit Notification.</returns>
+    [Authorize(Roles = "Admin, ShippingAgentRepresentative")]
     [HttpPut("update/{vesselVisitNotificationId}")]
     public async Task<ActionResult<VesselVisitNotificationDTO>> Update([FromRoute] string vesselVisitNotificationId,
         [FromBody] VesselVisitNotificationDTO notificationDto)

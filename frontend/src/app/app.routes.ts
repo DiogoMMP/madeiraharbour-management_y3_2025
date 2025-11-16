@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import {AppLayoutComponent} from './layout/app-layout.component';
 import { RoleGuard } from './guards/role.guard';
+import { NoLoginGuard } from './guards/no-login.guard';
 
 /**
  * Application routes configuration.
@@ -12,6 +13,7 @@ export const routes: Routes = [
   {
     path: 'login',
     component: AppLayoutComponent,
+    canActivate: [NoLoginGuard],
     loadChildren: () => import('./features/auth/auth.component').then(m => m.routes)
   },
   {
@@ -20,16 +22,22 @@ export const routes: Routes = [
     canActivateChild: [RoleGuard],
     children: [
       { path: '', redirectTo: 'home', pathMatch: 'full' },
-      { path: 'home', loadChildren: () => import('./features/home/home.component').then(m => m.routes) },
+      { path: 'home', loadChildren: () => import('./features/home/home.component').then(m => m.routes), data: { allowedRoles: ['Admin','Guest','PortAuthority','LogisticsOperator','ShippingAgentRepresentative'] } },
 
       // Additional feature routes can be added here
-      { path: 'docks', loadChildren: () => import('./features/docks/docks.routes').then(m => m.routes) },
-      { path: 'vessels', loadChildren: () => import('./features/vessels/vessels.routes').then(m => m.routes) },
-      { path: 'storage-areas', loadChildren: () => import('./features/storage_areas/storage_areas.routes').then(m => m.routes) },
-      { path: 'physical-resources', loadChildren: () => import('./features/physical_resources/physical_resources.routes').then(m => m.routes)},
-      { path: 'vessel-visit-notifications', loadChildren: () => import('./features/vessel_visit_notification/vessel_visit_notifications.routes').then(m => m.routes) },
+      { path: 'docks', loadChildren: () => import('./features/docks/docks.routes').then(m => m.routes), data: { allowedRoles: ['Admin','PortAuthority'] } },
+      { path: 'vessels', loadChildren: () => import('./features/vessels/vessels.routes').then(m => m.routes), data: { allowedRoles: ['Admin','PortAuthority'] } },
+      { path: 'storage-areas', loadChildren: () => import('./features/storage_areas/storage_areas.routes').then(m => m.routes), data: { allowedRoles: ['Admin','PortAuthority'] } },
+      { path: 'physical-resources', loadChildren: () => import('./features/physical_resources/physical_resources.routes').then(m => m.routes), data: { allowedRoles: ['Admin','LogisticsOperator'] }},
+      { path: 'vessel-visit-notifications', loadChildren: () => import('./features/vessel_visit_notification/vessel_visit_notifications.routes').then(m => m.routes), data: { allowedRoles: ['Admin','PortAuthority','ShippingAgentRepresentative'] } },
 
-      { path: 'cube', loadChildren: () => import('./features/3d_modules/cube/cube.routes').then(m => m.routes) },
+      { path: 'port-3d', loadChildren: () => import('./features/3d_visualization/scene.routes').then(m => m.routes) },
+
+      // Admin user creation (lazy-loaded feature)
+      { path: 'admin', loadChildren: () => import('./features/admin/admin.routes').then(m => m.routes), data: { allowedRoles: ['Admin'] } },
+
+      // Not authorized route (accessible without matching other feature routes)
+      { path: 'not-authorized', loadChildren: () => import('./features/not_authorized/not_authorized.component').then(m => m.routes) },
 
       { path: '**', loadChildren: () => import('./features/not_found/not_found.component').then(m => m.routes) }
     ]
