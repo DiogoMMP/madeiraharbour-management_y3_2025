@@ -147,7 +147,6 @@ export class MenuService {
       children: [
         {id: 'admin.create-user', labelKey: 'MENU.CREATE_USER', route: '/admin/create-user', roles: ['Admin']},
         {id: 'admin.list-users', labelKey: 'MENU.LIST_USERS', route: '/admin', roles: ['Admin']},
-        {id: 'admin.add-roles', labelKey: 'MENU.ADD_ROLES', route: '/admin/add-roles', roles: ['Admin']},
         {id: 'admin.access-log', labelKey: 'MENU.ACCESS_LOG', route: '/admin/access-log', roles: ['Admin']}
       ]
     }
