@@ -1,8 +1,7 @@
-﻿using Domain.Model.Dock.Entities;
-using Domain.Model.Dock.ValueObjects;
+﻿
 using Domain.Model.ShippingAgent.ValueObjects;
 using Domain.Model.Vessel.ValueObjects;
-using Domain.Model.VesselType.Entities;
+
 using Domain.Model.VesselType.ValueObjects;
 
 namespace DataModel.Repository;
@@ -20,21 +19,17 @@ using DataModel.Model;
 public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
 {
     private readonly VesselMapper _vesselMapper;
-    private readonly VesselTypeMapper _vesselTypeMapper;
-    private readonly DockMapper _dockMapper;
+
 
     /// <summary>
     /// Initializes a new instance of the VesselRepository with given context and mappers.
     /// </summary>
     /// <param name="context">The EF Core database context.</param>
     /// <param name="mapper">Mapper for Vessel domain and data model.</param>
-    /// <param name="vesselTypeMapper">Mapper for VesselType domain and data model.</param>
-    /// <param name="dockMapper">Mapper for Dock domain and data model.</param>
-    public VesselRepository(DbContext context, VesselMapper mapper, VesselTypeMapper vesselTypeMapper, DockMapper dockMapper) : base(context)
+
+    public VesselRepository(DbContext context, VesselMapper mapper) : base(context)
     {
         _vesselMapper = mapper;
-        _vesselTypeMapper = vesselTypeMapper;
-        _dockMapper = dockMapper;
     }
 
     /// <summary>
@@ -47,7 +42,6 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
         {
             var vesselModel = await _context.Set<VesselModel>()
                 .Include(v => v.VesselType)
-                .Include(v => v.Dock)
                 .Include(v => v.ShippingAgent)
                 .ToListAsync();
             if (vesselModel.Count == 0)
@@ -154,10 +148,13 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
         VesselModel vesselModel = _vesselMapper.ToDataModel(vessel);
         
         var trackedVesselType = await ResolveTrackedVesselTypeAsync(vesselModel.VesselType);
-        var trackedDock = await ResolveTrackedDockAsync(vesselModel.Dock);
-        
         vesselModel.VesselType = trackedVesselType;
-        vesselModel.Dock = trackedDock;
+        
+        if (vesselModel.Dock != null)
+        {
+            var trackedDock = await ResolveTrackedDockAsync(vesselModel.Dock);
+            vesselModel.Dock = trackedDock;
+        }
         
         Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<VesselModel> vesselModelEntityEntry = _context.Set<VesselModel>().Add(vesselModel);
 
@@ -192,9 +189,12 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
         
         var trackedVesselType = await ResolveTrackedVesselTypeAsync(vesselModel.VesselType);
         existingVesselModel.VesselType = trackedVesselType;
-        
-        var trackedDock = await ResolveTrackedDockAsync(vesselModel.Dock);
-        existingVesselModel.Dock = trackedDock;
+
+        if (vesselModel.Dock != null)
+        {
+                var trackedDock = await ResolveTrackedDockAsync(vesselModel.Dock);
+                existingVesselModel.Dock = trackedDock;
+        }
         
         var trackedShippingAgent = await ResolveTrackedShippingAgentAsync(vesselModel.ShippingAgent);
         existingVesselModel.ShippingAgent = trackedShippingAgent;
@@ -209,7 +209,7 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
         if (incoming == null) throw new ArgumentNullException(nameof(incoming));
 
         // Normalize the name
-        var nameNormalized = incoming.VesselTypeName?.Trim();
+        var nameNormalized = incoming.VesselTypeName.Trim();
         if (string.IsNullOrEmpty(nameNormalized))
             throw new ArgumentException("VesselTypeName cannot be null or empty", nameof(incoming));
 

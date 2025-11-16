@@ -64,6 +64,36 @@ public class DockMapper
         return dock;
     }
     
+    public Dock? ToDomaiN(DockDataModel? dockDataModel)
+    {
+        if (dockDataModel == null)
+        {
+            return null;
+        }
+        var dockId = DockId.Create(dockDataModel.DockId);
+        var dockName = DockName.Create(dockDataModel.DockName);
+        var location = Location.Create(dockDataModel.Location);
+        var length = Length.Create(dockDataModel.Length);
+        var depth = Depth.Create(dockDataModel.Depth);
+        var maxDraft = MaxDraft.Create(dockDataModel.MaxDraft);
+        List<VesselType> vesselTypesDomain = new List<VesselType>();
+
+        foreach (var vesselTypeDataModel in dockDataModel.VesselTypes)
+        {
+            var vesselTypeDomain = _vesselTypeMapper.ToDomain(vesselTypeDataModel);
+            if (vesselTypeDomain != null)
+                vesselTypesDomain.Add(vesselTypeDomain);
+        }
+
+        var dock = _dockFactory.NewDock(
+            dockId, dockName, location, length, depth, maxDraft, vesselTypesDomain
+        );
+
+        dock.Id = dockDataModel.Id;
+
+        return dock;
+    }
+    
     /// <summary>
     /// Converts a collection of DockDataModel instances to a collection of Dock domain entities.
     /// </summary>
@@ -91,6 +121,22 @@ public class DockMapper
     public DockDataModel 
         ToDataModel(Dock dock)
     {
+        List<VesselTypeModel> vesselTypeModels = new List<VesselTypeModel>();
+        foreach (var vesselType in dock.VesselTypes)
+        {
+            VesselTypeModel vesselTypeDataModel = _vesselTypeMapper.ToDataModel(vesselType);
+            vesselTypeModels.Add(vesselTypeDataModel);
+        }
+        DockDataModel dockDataModel = new DockDataModel(dock, vesselTypeModels);
+
+        return dockDataModel;
+    }
+    
+    public DockDataModel? ToDataModeL(Dock? dock) {
+        if (dock == null)
+        {
+            return null;
+        }
         List<VesselTypeModel> vesselTypeModels = new List<VesselTypeModel>();
         foreach (var vesselType in dock.VesselTypes)
         {

@@ -58,7 +58,7 @@ namespace Domain.Tests.Model.Vessel.Entities
             Assert.Equal(vesselName, vessel.GetVesselName().ToString());
             Assert.Equal(size, vessel.GetVesselSize().teuValue);
             Assert.Equal("TypeA", vessel.GetVesselType().GetVesselTypeName().ToString());
-            Assert.Equal("Main Dock", vessel.GetVesselDock().GetDockName().ToString());
+            Assert.Equal("Main Dock", vessel.GetVesselDock()?.GetDockName().ToString());
             Assert.Equal("Agent One", vessel.ShippingAgent.GetName().ToString());
         }
 
@@ -105,7 +105,7 @@ namespace Domain.Tests.Model.Vessel.Entities
                 new List<Domain.Model.VesselType.Entities.VesselType> { newType }
             );
             vessel.UpdateVesselDock(newDock);
-            Assert.Equal("Secondary Dock", vessel.GetVesselDock().GetDockName().ToString());
+            Assert.Equal("Secondary Dock", vessel.GetVesselDock()?.GetDockName().ToString());
 
             // Update ShippingAgent
             var newAgent = new ShippingAgent(

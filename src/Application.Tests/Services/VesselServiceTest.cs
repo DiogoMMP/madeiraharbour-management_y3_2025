@@ -45,7 +45,7 @@ namespace Application.Tests.Services
             var shippingAgentMapper = new ShippingAgentMapper(new ShippingAgentFactory());
             var vesselMapper = new VesselMapper(vesselFactory, vesselTypeMapper, dockMapper, shippingAgentMapper);
 
-            _service = new VesselService(_vesselRepoMock.Object, vesselMapper, _dockRepoMock.Object, _vesselTypeRepoMock.Object, _shippingAgentRepoMock.Object);
+            _service = new VesselService(_vesselRepoMock.Object, vesselMapper, _vesselTypeRepoMock.Object, _shippingAgentRepoMock.Object);
         }
 
         // Helper to create a sample VesselDto
@@ -122,7 +122,7 @@ namespace Application.Tests.Services
             Assert.True(isSuccess);
             Assert.NotNull(createdDto);
             Assert.Empty(errors);
-            Assert.Equal(dto.IMO, createdDto!.IMO);
+            Assert.Equal(dto.IMO, createdDto.IMO);
         }
 
         [Fact]

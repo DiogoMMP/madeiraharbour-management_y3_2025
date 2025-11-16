@@ -42,7 +42,7 @@ public class Vessel
     /// <summary>
     /// Dock assigned to the vessel.
     /// </summary>
-    public Dock Dock{ get; private set; } = null!;
+    public Dock? Dock{ get; private set; }
     
     public ShippingAgent.Entities.ShippingAgent ShippingAgent { get; private set; } = null!;
 
@@ -60,13 +60,13 @@ public class Vessel
     /// <param name="vesselType">VesselType object.</param>
     /// <param name="dock">Dock object.</param>
     /// <param name="shippingAgent"></param>
-    public Vessel(string imo, string vesselName, int size, VesselType vesselType, Dock dock, ShippingAgent.Entities.ShippingAgent shippingAgent)
+    public Vessel(string imo, string vesselName, int size, VesselType vesselType, Dock? dock, ShippingAgent.Entities.ShippingAgent shippingAgent)
     {
         IMO = new IMO(imo);
         VesselName = new VesselName(vesselName);
         Size = new Size(size);
         VesselType = new VesselType(vesselType.VesselTypeName, vesselType.Description, vesselType.Capacity, vesselType.MaxRows, vesselType.MaxBays, vesselType.MaxTiers);
-        Dock = new Dock(dock.DockId, dock.DockName, dock.Location, dock.Length, dock.Depth, dock.MaxDraft, (dock.VesselTypes as List<VesselType>)!);
+        Dock = dock;
         ShippingAgent = shippingAgent;
     }
 
@@ -92,7 +92,7 @@ public class Vessel
     /// Gets the vessel's dock.
     /// </summary>
     /// <returns>The Dock object.</returns>
-    public Dock GetVesselDock() => Dock;
+    public Dock? GetVesselDock() => Dock;
 
     /// <summary>
     /// Gets the vessel's type.

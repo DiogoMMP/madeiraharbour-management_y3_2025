@@ -26,13 +26,9 @@ describe('MenuService (roles)', () => {
     const menuSignal = service.filteredForRole('logistics-operator');
     const menu = menuSignal();
 
-    // Top-level should contain only entries that are allowed for logistics-operator
     const ids = menu.map(i => i.id).sort();
     expect(ids).toContain('physical-resources');
-    expect(ids).toContain('3d-modules');
-
-    // Ensure that no unrelated top-level items appear (for strictness assert at least these two exist)
-    // (Depending on future changes, other items might be allowed; we make minimal assumptions)
+    expect(ids).toContain('port-3d');
 
     const physical = menu.find(i => i.id === 'physical-resources');
     expect(physical).toBeTruthy();
@@ -41,10 +37,10 @@ describe('MenuService (roles)', () => {
     expect(childIds).toContain('physical-resources.list');
     expect(childIds).toContain('physical-resources.add');
 
-    const module3d = menu.find(i => i.id === '3d-modules');
-    expect(module3d).toBeTruthy();
-    expect(module3d!.children && module3d!.children.length).toBeGreaterThan(0);
-    expect(module3d!.children!.map(c => c.id)).toContain('3d-modules.cube');
+    const port3d = menu.find(i => i.id === 'port-3d');
+    expect(port3d).toBeTruthy();
+    expect(port3d!.route).toBe('/port-3d');
+    // current design: leaf item without submenu
+    expect(port3d!.children).toBeUndefined();
   });
 });
-

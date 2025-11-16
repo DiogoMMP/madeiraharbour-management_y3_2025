@@ -20,6 +20,13 @@ public static class VesselVisitNotificationInjector
         var vessels = ctx.Vessels.ToList();
         var docks = ctx.Docks.ToList();
 
+        // ensure docks exist (the dedicated injector may not have been run yet)
+        if (!docks.Any())
+        {
+            DockInjector.Seed(ctx);
+            docks = ctx.Docks.ToList();
+        }
+
         // ensure shipping agents & reps exist (the dedicated injector should have run before)
         if (!ctx.ShippingAgentRepresentatives.Any())
         {
@@ -228,6 +235,12 @@ public static class VesselVisitNotificationInjector
         vvnC.Vessel = vesselSecond;
         vvnC.ShippingAgentRepresentative = repFallback;
         vvnC.AssignedDock = dockFirst; // only assign dock when approved
+        // When approved, also set vessel's current dock to the same dock
+        if (dockFirst != null)
+        {
+            vesselSecond.Dock = dockFirst;
+            vesselSecond.DockId = dockFirst.Id;
+        }
 
         // --- VVN D: Refused (single refused decision) ---
         string vvnIdD = $"{year}-APRAM-{(existingCount + 4):D6}";
@@ -343,6 +356,12 @@ public static class VesselVisitNotificationInjector
         vvnE.Vessel = vesselSecond;
         vvnE.ShippingAgentRepresentative = repFallback;
         vvnE.AssignedDock = dockFirst; // assign dock when approved
+        // When approved, also set vessel's current dock to the same dock
+        if (dockFirst != null)
+        {
+            vesselSecond.Dock = dockFirst;
+            vesselSecond.DockId = dockFirst.Id;
+        }
 
         // add the new VVNs and save
         set.AddRange(vvnC, vvnD, vvnE);

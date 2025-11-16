@@ -32,7 +32,7 @@ public class VesselFactory : IVesselFactory
     /// <returns>
     /// A new Vessel instance.
     /// </returns>
-    public Vessel NewVessel(string imo, string name, int size, VesselType vesselType, Dock dockId, ShippingAgent shippingAgent)
+    public Vessel NewVessel(string imo, string name, int size, VesselType vesselType, Dock? dockId, ShippingAgent shippingAgent)
     {
         return new Vessel(imo, name, size, vesselType, dockId, shippingAgent);
     }

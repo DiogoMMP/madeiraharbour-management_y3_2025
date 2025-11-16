@@ -424,7 +424,11 @@ public class VesselVisitNotificationService
         }
 
         // NEW: Check if the dock is already attributed to another VVN and if dates overlap
-        if (!await CheckVvnDatesDock(dockId, errorMessages, existing, dock)) return false;
+        // Only perform this check when the current VVN is in Submitted state (i.e., being approved now)
+        if (existing.GetStatus() == VVNStatus.Submitted)
+        {
+            if (!await CheckVvnDatesDock(dockId, errorMessages, existing, dock)) return false;
+        }
 
         // Validate officer
         var officer = await _portAuthorityOfficerRepository.GetOfficerByIdAsync(officerId);
@@ -464,6 +468,8 @@ public class VesselVisitNotificationService
         existing.AssignPortAuthorityOfficer(officer);
         // Update reason if provided
         existing.UpdateReason(reasonVo);
+        // Update the assigned dock for the vessel 
+        existing.Vessel.UpdateVesselDock(dock);
         // Add decision
         var decision =
             new Decision(
@@ -508,7 +514,7 @@ public class VesselVisitNotificationService
 
             foreach (var v in allVvns)
             {
-                // Only consider VVNs that are in Submitted status
+                // Only consider VVNs that are already Approved (they effectively occupy a dock/time window)
                 try
                 {
                     if (v.GetStatus() != VVNStatus.Approved)

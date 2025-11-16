@@ -58,7 +58,7 @@
       <td>{{ v.vesselName }}</td>
       <td>{{ v.size || '-' }}</td>
       <td>{{ v.vesselTypeName }}</td>
-      <td>{{ v.dockId }}</td>
+      <td>{{ v.dockId == null ? (t.translate('VESSELS.NO_DOCK_ASSIGNED') || 'No dock assigned') : v.dockId }}</td>
       <td>{{ v.shippingAgentId }}</td>
       <td>
         <button class="action-btn" [routerLink]="['/vessels/update', v.imo]">

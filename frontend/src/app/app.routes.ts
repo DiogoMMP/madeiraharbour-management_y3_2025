@@ -29,7 +29,7 @@ export const routes: Routes = [
       { path: 'physical-resources', loadChildren: () => import('./features/physical_resources/physical_resources.routes').then(m => m.routes)},
       { path: 'vessel-visit-notifications', loadChildren: () => import('./features/vessel_visit_notification/vessel_visit_notifications.routes').then(m => m.routes) },
 
-      { path: 'cube', loadChildren: () => import('./features/3d_modules/cube/cube.routes').then(m => m.routes) },
+      { path: 'port-3d', loadChildren: () => import('./features/3d_visualization/scene.routes').then(m => m.routes) },
 
       // Admin user creation (lazy-loaded feature)
       { path: 'admin', loadChildren: () => import('./features/admin/admin.routes').then(m => m.routes) },

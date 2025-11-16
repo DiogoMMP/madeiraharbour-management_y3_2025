@@ -29,7 +29,7 @@ public static class VesselInjector
                 VesselName = "Alpha Seeder",
                 Size = 1200,
                 VesselTypeId = vesselTypes[0].Id,
-                DockId = docks[0].Id,
+                DockId = null,
                 ShippingAgent = agents[0],
                 OwnerId = agents[0].Id
             };
@@ -40,9 +40,9 @@ public static class VesselInjector
                 VesselName = "Beta Seeder",
                 Size = 3000,
                 VesselTypeId = vesselTypes.Count > 1 ? vesselTypes[1].Id : vesselTypes[0].Id,
-                DockId = docks[0].Id,
-                ShippingAgent = agents[1],
-                OwnerId = agents[1].Id
+                DockId = null,
+                ShippingAgent = agents[Math.Min(1, agents.Count - 1)],
+                OwnerId = agents[Math.Min(1, agents.Count - 1)].Id
             };
 
             var v3 = new VesselModel
@@ -51,12 +51,23 @@ public static class VesselInjector
                 VesselName = "Gamma Seeder",
                 Size = 8000,
                 VesselTypeId = vesselTypes.Count > 2 ? vesselTypes[2].Id : vesselTypes[0].Id,
-                DockId = docks.Count > 1 ? docks[1].Id : docks[0].Id,
-                ShippingAgent = agents[2],
-                OwnerId = agents[2].Id
+                DockId = null,
+                ShippingAgent = agents[Math.Min(2, agents.Count - 1)],
+                OwnerId = agents[Math.Min(2, agents.Count - 1)].Id
+            };
+            
+            var v4 = new VesselModel
+            {
+                IMO = GenerateImo(456789),
+                VesselName = "Delta Seeder",
+                Size = 15000,
+                VesselTypeId = vesselTypes.Count > 3 ? vesselTypes[3].Id : vesselTypes[0].Id,
+                DockId = null,
+                ShippingAgent = agents[0],
+                OwnerId = agents[0].Id
             };
 
-            ctx.Vessels.AddRange(v1, v2, v3);
+            ctx.Vessels.AddRange(v1, v2, v3, v4);
             ctx.SaveChanges();
         }
     }

@@ -25,117 +25,101 @@ export class MenuService {
   t = this.tService;
 
   private all = signal<MenuItem[]>([
-    // Home: visible to everyone
-    { id: 'home', labelKey: 'Home', route: '/home', roles: ['Admin', 'Guest', 'PortAuthority', 'LogisticsOperator', 'ShippingAgentRepresentative'] },
+    // Home
+    { id: 'home', labelKey: 'Home', route: '/home', roles: ['admin', 'user', 'guest'] },
 
-    // Vessels (2.2.1, 2.2.2) - Port Authority manages vessel types/records; Admin also allowed
+    // Vessels
     {
       id: 'vessels',
       labelKey: 'MENU.VESSELS',
-      roles: ['Admin', 'PortAuthority'],
+      roles: ['admin', 'user', 'guest'],
       children: [
-        { id: 'vessels.list', labelKey: 'MENU.VESSELS_LIST', route: '/vessels', roles: ['Admin', 'PortAuthority'] },
-        { id: 'vessels.add', labelKey: 'MENU.ADD_VESSEL', route: '/vessels/register', roles: ['Admin', 'PortAuthority'] }
+        { id: 'vessels.list', labelKey: 'MENU.VESSELS_LIST', route: '/vessels', roles: ['admin', 'user', 'guest'] },
+        { id: 'vessels.add', labelKey: 'MENU.ADD_VESSEL', route: '/vessels/register', roles: ['admin', 'user', 'guest'] }
       ]
     },
 
-    // Docks (2.2.3) - Port Authority; Admin also allowed
+    // Docks
     {
       id: 'docks',
       labelKey: 'MENU.DOCKS',
-      roles: ['Admin', 'PortAuthority'],
+      roles: ['admin', 'user', 'guest'],
       children: [
-        { id: 'docks.list', labelKey: 'MENU.DOCKS_LIST', route: '/docks', roles: ['Admin', 'PortAuthority'] },
-        { id: 'docks.add', labelKey: 'MENU.ADD_DOCK', route: '/docks/register', roles: ['Admin', 'PortAuthority'] }
+        { id: 'docks.list', labelKey: 'MENU.DOCKS_LIST', route: '/docks', roles: ['admin', 'user', 'guest'] },
+        { id: 'docks.add', labelKey: 'MENU.ADD_DOCK', route: '/docks/register', roles: ['admin', 'user', 'guest'] }
       ]
     },
 
-    // Storage Areas (2.2.4) - Port Authority; Admin also allowed
+    // Storage Areas
     {
       id: 'storage-areas',
       labelKey: 'MENU.STORAGE_AREAS',
-      roles: ['Admin', 'PortAuthority'],
+      roles: ['admin', 'user', 'guest'],
       children: [
-        { id: 'storage-areas.list', labelKey: 'MENU.STORAGE_AREAS_LIST', route: '/storage-areas', roles: ['Admin', 'PortAuthority'] },
-        { id: 'storage-areas.add', labelKey: 'MENU.ADD_STORAGE_AREA', route: '/storage-areas/register', roles: ['Admin', 'PortAuthority'] },
-        // update route intentionally omitted from menu
+        { id: 'storage-areas.list', labelKey: 'MENU.STORAGE_AREAS_LIST', route: '/storage-areas/list', roles: ['admin', 'user', 'guest'] },
+        { id: 'storage-areas.add', labelKey: 'MENU.ADD_STORAGE_AREA', route: '/storage-areas/register', roles: ['admin', 'user', 'guest'] },
+        // update route intentionally omitted from menu; access handled by RoleGuard hidden allowlist
       ]
     },
 
-    // Shipping Agent Organizations (2.2.5) - Port Authority; Admin also allowed
+    // Shipping Agent
     {
       id: 'shipping-agents',
       labelKey: 'MENU.SHIPPING_AGENTS',
-      roles: ['Admin', 'PortAuthority'],
+      roles: ['admin', 'user', 'guest'],
       children: [
-        { id: 'shipping-agents.list', labelKey: 'MENU.SHIPPING_AGENTS_LIST', route: '/shipping-agents', roles: ['Admin', 'PortAuthority'] },
-        { id: 'shipping-agents.add', labelKey: 'MENU.ADD_SHIPPING_AGENT', route: '/shipping-agents/register', roles: ['Admin', 'PortAuthority'] },
+        { id: 'shipping-agents.list', labelKey: 'MENU.SHIPPING_AGENTS_LIST', route: '/shipping-agents', roles: ['admin', 'user', 'guest'] },
+        { id: 'shipping-agents.add', labelKey: 'MENU.ADD_SHIPPING_AGENT', route: '/shipping-agents/register', roles: ['admin', 'user', 'guest'] },
       ]
     },
 
-    // Shipping Agent Representatives (2.2.6) - Port Authority; Admin also allowed
+    // Shipping Agent Representative
     {
       id: 'shipping-agent-representatives',
       labelKey: 'MENU.SHIPPING_AGENT_REPRESENTATIVES',
-      roles: ['Admin', 'PortAuthority'],
+      roles: ['admin', 'user', 'guest'],
       children: [
-        { id: 'shipping-agent-representatives.list', labelKey: 'MENU.SHIPPING_AGENT_REPRESENTATIVES_LIST', route: '/shipping-agent-representatives', roles: ['Admin', 'PortAuthority'] },
-        { id: 'shipping-agent-representatives.add', labelKey: 'MENU.ADD_SHIPPING_AGENT_REPRESENTATIVE', route: '/shipping-agent-representatives', roles: ['Admin', 'PortAuthority'] },
-        { id: 'shipping-agent-representatives.update', labelKey: 'MENU.UPDATE_SHIPPING_AGENT_REPRESENTATIVE', route: '/shipping-agent-representatives', roles: ['Admin', 'PortAuthority'] },
-        { id: 'shipping-agent-representatives.deactivate', labelKey: 'MENU.DEACTIVATE_SHIPPING_AGENT_REPRESENTATIVE', route: '/shipping-agent-representatives', roles: ['Admin', 'PortAuthority']}
+        { id: 'shipping-agent-representatives.list', labelKey: 'MENU.SHIPPING_AGENT_REPRESENTATIVES_LIST', route: '/shipping-agent-representatives', roles: ['admin', 'user', 'guest'] },
+        { id: 'shipping-agent-representatives.add', labelKey: 'MENU.ADD_SHIPPING_AGENT_REPRESENTATIVE', route: '/shipping-agent-representatives', roles: ['admin', 'user', 'guest'] },
+        { id: 'shipping-agent-representatives.update', labelKey: 'MENU.UPDATE_SHIPPING_AGENT_REPRESENTATIVE', route: '/shipping-agent-representatives', roles: ['admin', 'user', 'guest'] },
+        { id: 'shipping-agent-representatives.deactivate', labelKey: 'MENU.DEACTIVATE_SHIPPING_AGENT_REPRESENTATIVE', route: '/shipping-agent-representatives', roles: ['admin', 'user', 'guest']}
       ]
     },
 
-    // Vessel Visit Notifications (2.2.7 - PA review; 2.2.8/9/10 - SAR submit/update/view)
+    // Vessel Visits Notifications
     {
       id: 'vessel-visit-notifications',
       labelKey: 'MENU.VESSEL_VISIT_NOTIFICATIONS',
-      roles: ['Admin', 'PortAuthority', 'ShippingAgentRepresentative'],
+      roles: ['admin', 'user', 'guest'],
       children: [
-        // Both PA and SAR can view lists (admin too)
-        { id: 'vessel-visit-notifications.list', labelKey: 'MENU.VESSEL_VISIT_NOTIFICATIONS_LIST', route: '/vessel-visit-notifications', roles: ['Admin', 'PortAuthority', 'ShippingAgentRepresentative'] },
-        // View by representative - SAR + Admin
-        { id: 'vessel-visit-notifications.byRepresentative', labelKey: 'MENU.VESSEL_VISIT_NOTIFICATIONS_BY_REPRESENTATIVE', route: '/vessel-visit-notifications/representatives', roles: ['Admin', 'ShippingAgentRepresentative'] },
-        // Review/publish decisions - PA + Admin
-        { id: 'vessel-visit-notifications.review', labelKey: 'MENU.REVIEW_VESSEL_VISIT_NOTIFICATION', route: '/vessel-visit-notifications/review', roles: ['Admin', 'PortAuthority'] },
-        // Submit new VVN - SAR + Admin
-        { id: 'vessel-visits-notification.submit', labelKey: 'MENU.SUBMIT_VESSEL_VISIT_NOTIFICATION', route: '/vessel-visit-notifications/submit', roles: ['Admin', 'ShippingAgentRepresentative'] },
-        // Update existing VVN - SAR + Admin
-        { id: 'vessel-visits-notification.update', labelKey: 'MENU.UPDATE_VESSEL_VISIT_NOTIFICATION', route: '/vessel-visit-notifications', roles: ['Admin', 'ShippingAgentRepresentative'] }
+        { id: 'vessel-visit-notifications.list', labelKey: 'MENU.VESSEL_VISIT_NOTIFICATIONS_LIST', route: '/vessel-visit-notifications', roles: ['admin', 'user', 'guest'] },
+        { id: 'vessel-visit-notifications.byRepresentative', labelKey: 'MENU.VESSEL_VISIT_NOTIFICATIONS_BY_REPRESENTATIVE', route: '/vessel-visit-notifications/representatives', roles: ['admin', 'user', 'guest'] },
+        { id: 'vessel-visit-notifications.review', labelKey: 'MENU.REVIEW_VESSEL_VISIT_NOTIFICATION', route: '/vessel-visit-notifications/review', roles: ['admin', 'user', 'guest'] },
+        { id: 'vessel-visits-notification.submit', labelKey: 'MENU.SUBMIT_VESSEL_VISIT_NOTIFICATION', route: '/vessel-visit-notifications/submit', roles: ['admin', 'user', 'guest'] },
+        { id: 'vessel-visits-notification.update', labelKey: 'MENU.UPDATE_VESSEL_VISIT_NOTIFICATION', route: '/vessel-visit-notifications', roles: ['admin', 'user', 'guest'] }
       ]
     },
 
-    // Physical Resources (2.2.12) - Logistics Operator; Admin also allowed
+    // Physical Resources
     {
       id: 'physical-resources',
       labelKey: 'MENU.PHYSICAL_RESOURCES',
       route: '/physical-resources',
-      roles: ['Admin', 'LogisticsOperator'],
+      roles: ['admin', 'user', 'guest', 'logistics-operator'],
       children: [
-        { id: 'physical-resources.list', labelKey: 'MENU.PHYSICAL_RESOURCES_LIST', route: '/physical-resources', roles: ['Admin', 'LogisticsOperator'] },
-        { id: 'physical-resources.add', labelKey: 'MENU.ADD_PHYSICAL_RESOURCE', route: '/physical-resources/register', roles: ['Admin', 'LogisticsOperator'] },
+        { id: 'physical-resources.list', labelKey: 'MENU.PHYSICAL_RESOURCES_LIST', route: '/physical-resources', roles: ['admin', 'user', 'guest', 'logistics-operator'] },
+        { id: 'physical-resources.add', labelKey: 'MENU.ADD_PHYSICAL_RESOURCE', route: '/physical-resources/register', roles: ['admin', 'user', 'guest', 'logistics-operator'] },
         // Removed intermediate 'update' and 'deactivate' menu entries to avoid extra navigation steps.
       ]
     },
 
-    // 3D Modules - neutral, make it available broadly
+    // 3D Modules can be added here
     {
       id: '3d-modules',
       labelKey: 'MENU.3D_MODULES',
-      roles: ['Admin', 'PortAuthority', 'LogisticsOperator'],
+      roles: ['admin', 'user', 'guest', 'logistics-operator'],
       children: [
-        { id: '3d-modules.cube', labelKey: 'MENU.CUBE_MODULE', route: '/cube', roles: ['Admin',  'PortAuthority', 'LogisticsOperator'] }
-      ]
-    },
-
-    // Admin: Create/List users - admin only
-    {
-      id: 'admin',
-      labelKey: 'MENU.ADMIN',
-      roles: ['Admin'],
-      children: [
-        { id: 'admin.create-user', labelKey: 'MENU.CREATE_USER', route: '/admin/create-user', roles: ['Admin'] },
-        { id: 'admin.list-users', labelKey: 'MENU.LIST_USERS', route: '/admin', roles: ['Admin' ] }
+        { id: '3d-modules.cube', labelKey: 'MENU.CUBE_MODULE', route: '/cube', roles: ['admin', 'user', 'guest', 'logistics-operator'] }
       ]
     }
   ]);
@@ -145,25 +129,20 @@ export class MenuService {
 
   /**
    * Returns a computed menu filtered for `role`.
-   * Accepts either a Role value, a string (any casing) or a function returning Role|string;
+   * Accepts either a Role value or a function (signal/computed) returning a Role;
    * when a function is passed the returned computed will update reactively.
    */
-  filteredForRole(role: Role | string | (() => Role | string)) {
-    // simple token to compare roles case/separator-insensitively
-    const tok = (v: unknown) => String(v ?? '').toLowerCase().replace(/[^a-z]/g, '');
-
+  filteredForRole(role: Role | (() => Role)) {
     return computed(() => {
-      const r = typeof role === 'function' ? (role as () => Role | string)() : role;
-      const rTok = tok(r);
+      const r: Role = typeof role === 'function' ? (role as () => Role)() : role;
 
       // recursive filter to support arbitrary submenu depth
       const filterItem = (item: MenuItem): MenuItem | undefined => {
         // if item has children, filter them recursively
         const children = item.children?.map(filterItem).filter((c): c is MenuItem => !!c) ?? [];
 
-        // include item if its roles include r (case-insensitive) or any child remains
-        const allowed = item.roles.some(rr => tok(rr) === rTok);
-        if (allowed || children.length > 0) {
+        // include item if its roles include r or any child remains
+        if (item.roles.includes(r) || children.length > 0) {
           // return a shallow copy, only include children when present
           return children.length > 0 ? { ...item, children } : { ...item, children: undefined };
         }

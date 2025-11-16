@@ -60,7 +60,8 @@
 
         <div class="row">
           <label>{{ t.translate('VESSELS.DOCK_ID') }}</label>
-          <input type="text" formControlName="dockId" placeholder="" />
+          <input type="text" formControlName="dockId" placeholder="" readonly />
+          <small *ngIf="!form.get('dockId')?.value">{{ t.translate('VESSELS.NO_DOCK_ASSIGNED') || 'Not assigned' }}</small>
         </div>
 
         <div class="row">

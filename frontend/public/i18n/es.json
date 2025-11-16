@@ -2,17 +2,7 @@
   "AUTH": {
     "TITLE": "Inicie sesión en su cuenta",
     "SUBTITLE": "Por favor, inicie sesión con su cuenta de Google.",
-    "FOOTER": "Al iniciar sesión acepta nuestros Términos de Servicio y la Política de Privacidad.",
-     "BUTTON_LOAD_ERROR": "No se pudo cargar el botón de inicio de sesión de Google. Por favor actualice la página.",
-    "GOOGLE_CREDENTIALS_MISSING": "No se han podido obtener las credenciales de Google. Intente iniciar sesión de nuevo.",
-    "DEBUG_GOOGLE_SUB": "Google subject (sub) (DEBUG): {sub}",
-    "GOOGLE_SUB_NOT_EXTRACTED": "No se pudo extraer el claim 'sub' del token de Google.",
-    "LOGIN_SUCCESS": "Inicio de sesión correcto. ¡Bienvenido! (ID: {id})",
-    "USER_NOT_REGISTERED": "No existe una cuenta local asociada a esta cuenta de Google. Por favor, contacte a un administrador para crear su cuenta.",
-    "USER_NOT_REGISTERED_SHORT": "Cuenta no registrada — contacte a un administrador.",
-    "AUTHENTICATION_ERROR": "Se produjo un error durante la autenticación. Inténtelo de nuevo o contacte con soporte.",
-    "USER_INACTIVE": "Su cuenta está inactiva. Contacte con un administrador para activarla.",
-    "INVALID_GOOGLE_CREDENTIAL": "Credencial de Google inválida. Intente iniciar sesión de nuevo."
+    "FOOTER": "Al iniciar sesión acepta nuestros Términos de Servicio y la Política de Privacidad."
   },
 
   "HEADER": {
@@ -22,10 +12,6 @@
   },
 
   "MENU": {
-    "ADMIN": "Admin",
-    "CREATE_USER": "Crear Usuario",
-    "ADD_ROLES": "Añadir Roles",
-    "LIST_USERS": "Listar Usuarios",
     "VESSELS": "Embarcaciones",
     "VESSELS_LIST": "Lista de Embarcaciones",
     "ADD_VESSEL": "Añadir Embarcación",
@@ -109,8 +95,7 @@
     "FAILED_DEACTIVATE": "Error al desactivar el recurso.",
     "FAILED_ACTIVATE": "Error al activar el recurso.",
     "MISSING_ID": "ID faltante",
-    "MISSING_DATA": "Datos faltantes para mostrar esta página.",
-    "MISSING_FIELDS": "Campos obligatorios faltantes: UserId, Provider, ProviderId"
+    "MISSING_DATA": "Datos faltantes para mostrar esta página."
   },
 
   "PHYSICAL_RESOURCES": {
@@ -334,10 +319,6 @@
     "ERROR": "La página que busca no fue encontrada."
   },
 
-  "NOT_AUTHORIZED": {
-    "ERROR": "No está autorizado para ver esta página."
-  },
-
   "VESSELS": {
     "LIST_TITLE": "Embarcaciones",
     "PLACEHOLDER_ID": "Buscar por IMO...",
@@ -389,46 +370,5 @@
     "HAZMAT_REQUIREMENT": "La carga peligrosa requiere oficiales de seguridad.",
     "MIN_REQUIREMENT": "Se requiere al menos un miembro de tripulación.",
     "HAZMAT_FLAG": "Oficial de Seguridad"
-  },
-  "ADMIN_USERS": {
-    "LIST_TITLE": "Gestión de Usuarios",
-    "PLACEHOLDER_NAME": "Filtrar por nombre",
-    "PLACEHOLDER_EMAIL": "Filtrar por correo",
-    "ALL_ROLES": "Todos los Roles",
-    "ALL_STATUSES": "Todos los Estados",
-    "USER_ID": "ID de Usuario",
-    "NAME": "Nombre",
-    "EMAIL": "Correo",
-    "ROLE": "Rol",
-    "STATUS": "Estado",
-    "STATUS_ACTIVE": "Activo",
-    "STATUS_INACTIVE": "Inactivo",
-    "ACTIONS": "Acciones",
-    "ASSIGN_ROLE": "Asignar Rol",
-    "CREATE_USER": "Crear Usuario",
-    "ONLY_PENDING_CAN_ASSIGN_ROLE": "Solo los usuarios con estado Pendiente pueden recibir un rol",
-    "NO_USER_SELECTED": "No se seleccionó ningún usuario. Regrese a la lista y seleccione un usuario.",
-    "USER_NOT_FOUND": "Usuario no encontrado.",
-    "SELECT_ROLE": "Por favor, seleccione un rol",
-    "ROLE_ASSIGNED": "Rol asignado con éxito",
-    "ROLE_ASSIGNMENT_FAILED": "Error al asignar rol",
-    "USER_DETAILS": "Detalles del Usuario",
-    "CURRENT_ROLE": "Rol Actual",
-    "SELECT_NEW_ROLE": "Seleccionar Nuevo Rol",
-    "CHOOSE_ROLE": "-- Elija un rol --",
-    "ASSIGN": "Asignar Rol"
-  },
-  "ADMIN_CREATE_USER": {
-    "TITLE": "Crear Usuario",
-    "DESCRIPTION": "Complete los campos a continuación para crear un nuevo usuario (administrador).",
-    "NAME": "Nombre",
-    "EMAIL": "Correo electrónico",
-    "EMAIL_EXISTS": "Ya existe un usuario con este correo.",
-    "USERID_EXISTS": "Ya existe un usuario con este ID.",
-    "EXTERNAL_AUTH_EXISTS": "Ya existe un usuario con este identificador de autenticación externa.",
-    "EMAIL_REQUIRED": "Se requiere correo electrónico.",
-    "INVALID_EMAIL": "Dirección de correo electrónico inválida.",
-    "CREATED": "Usuario creado con éxito.",
-    "FAILED": "Error al crear el usuario."
   }
 }
