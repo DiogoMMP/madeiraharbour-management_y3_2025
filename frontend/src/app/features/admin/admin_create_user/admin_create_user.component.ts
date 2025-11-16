@@ -1,6 +1,6 @@
 import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import {Router, RouterLink} from '@angular/router';
 import { UsersService } from '../data/users.service';
 import { NotificationService } from '../../../services/notification/notification.service';
 import { TranslationService } from '../../../services/translation/translation.service';
@@ -14,7 +14,7 @@ import { FormsModule } from '@angular/forms';
 @Component({
   selector: 'app-admin-create-user',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './admin_create_user.component.html',
   styleUrls: ['./admin_create_user.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush

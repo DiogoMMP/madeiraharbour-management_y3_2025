@@ -1,18 +1,35 @@
-<div class="admin-create-user page">
-  <h2>{{ t.translate('ADMIN_CREATE_USER.TITLE') }}</h2>
-  <p>{{ t.translate('ADMIN_CREATE_USER.DESCRIPTION') }}</p>
+<section class="admin-create-user">
+  <div class="card">
+    <header class="card-header">
+      <div class="header-text">
+        <h1 class="title">{{ t.translate('ADMIN_CREATE_USER.TITLE') }}</h1>
+        <p class="subtitle">{{ t.translate('ADMIN_CREATE_USER.DESCRIPTION') }}</p>
+      </div>
+    </header>
 
-  <div class="form-row">
-    <label>{{ t.translate('ADMIN_CREATE_USER.NAME') }}</label>
-    <input type="text" [(ngModel)]="name" />
-  </div>
+    <div class="card-body">
+      <form class="grid-form" (ngSubmit)="submit()" novalidate>
+        <div class="row">
+          <label for="nameInput">{{ t.translate('ADMIN_CREATE_USER.NAME') }}</label>
+          <input id="nameInput" type="text" name="name" [(ngModel)]="name" />
+        </div>
 
-  <div class="form-row">
-    <label>{{ t.translate('ADMIN_CREATE_USER.EMAIL') }}</label>
-    <input type="email" [(ngModel)]="email" />
-  </div>
+        <div class="row">
+          <label for="emailInput">{{ t.translate('ADMIN_CREATE_USER.EMAIL') }}</label>
+          <input id="emailInput" type="email" name="email" [(ngModel)]="email" />
+        </div>
 
-  <div class="actions">
-    <button (click)="submit()">{{ t.translate('COMMON.SAVE') }}</button>
+        <div class="card-actions">
+          <button type="submit" class="primary-btn resource-save-btn">
+            <svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 4h14v2H5V4zm3 6h8v8H8v-8z" fill="currentColor"/></svg>
+            <span>{{ t.translate('COMMON.SAVE') }}</span>
+          </button>
+          <button routerLink="/home" class="secondary-btn resource-cancel-btn" type="button">
+            <svg class="icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>{{ t.translate('COMMON.CANCEL') }}</span>
+          </button>
+        </div>
+      </form>
+    </div>
   </div>
-</div>
+</section>

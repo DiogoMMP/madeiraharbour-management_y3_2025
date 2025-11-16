@@ -5,9 +5,7 @@
     "FOOTER": "Ao iniciar sessão concorda com os nossos Termos de Serviço e Política de Privacidade.",
     "BUTTON_LOAD_ERROR": "Não foi possível carregar o botão de login do Google. Atualize a página, por favor.",
     "GOOGLE_CREDENTIALS_MISSING": "Não foi possível obter as credenciais do Google. Tente iniciar sessão novamente.",
-    "DEBUG_GOOGLE_SUB": "Google subject (sub) (DEBUG): {sub}",
-    "GOOGLE_SUB_NOT_EXTRACTED": "Não foi possível extrair o claim 'sub' do token Google.",
-    "LOGIN_SUCCESS": "Login bem sucedido. Bem-vindo! (ID: {id})",
+    "LOGIN_SUCCESS": "Login bem sucedido. Bem-vindo!",
     "USER_NOT_REGISTERED": "Não existe uma conta local associada a esta conta Google. Contacte o administrador para criar a sua conta.",
     "USER_NOT_REGISTERED_SHORT": "Conta não registada — contacte um administrador.",
     "AUTHENTICATION_ERROR": "Ocorreu um erro durante a autenticação. Tente novamente ou contacte o suporte.",
@@ -18,13 +16,14 @@
   "HEADER": {
     "LOGIN": "Iniciar sessão",
     "LOGOUT": "Terminar sessão",
-    "HELLO": "Olá"
+    "HELLO": "Olá",
+    "LOGOUT_SUCCESS": "Terminação de sessão bem sucedida. Até breve!"
   },
 
   "MENU": {
     "ADMIN": "Admin",
     "CREATE_USER": "Criar Utilizador",
-    "ADD_ROLES": "Adicionar Funções",
+    "ADD_ROLES": "Atribuir Perfis",
     "LIST_USERS": "Listar Utilizadores",
 
     "VESSELS": "Embarcações",

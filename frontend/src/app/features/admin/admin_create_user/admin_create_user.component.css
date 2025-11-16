@@ -1,6 +1,3 @@
-.admin-create-user { padding: 1rem; max-width: 700px; }
-.form-row { margin-bottom: 0.75rem; display:flex; flex-direction:column; }
-.form-row label { font-weight: 600; margin-bottom: 0.25rem; }
-.actions { margin-top: 1rem; }
-.actions button { padding: 0.5rem 1rem; }
-
+/* Component-local styles intentionally left empty.
+   The list relies on global styles defined in src/styles.css (class .filters)
+   Do not modify this file without confirmation from the user. */

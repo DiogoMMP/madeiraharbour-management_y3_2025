@@ -5,9 +5,7 @@
     "FOOTER": "By signing in you agree to our Terms of Service and Privacy Policy.",
     "BUTTON_LOAD_ERROR": "Couldn't load the Google login button. Please refresh the page.",
     "GOOGLE_CREDENTIALS_MISSING": "Couldn't obtain Google credentials. Please try signing in again.",
-    "DEBUG_GOOGLE_SUB": "Google subject (sub) (DEBUG): {sub}",
-    "GOOGLE_SUB_NOT_EXTRACTED": "Couldn't extract the 'sub' claim from the Google token.",
-    "LOGIN_SUCCESS": "Login successful. Welcome! (ID: {id})",
+    "LOGIN_SUCCESS": "Login successful. Welcome!",
     "USER_NOT_REGISTERED": "No local account is associated with this Google account. Contact an administrator to create your account.",
     "USER_NOT_REGISTERED_SHORT": "Account not registered — contact an administrator.",
     "AUTHENTICATION_ERROR": "An error occurred during authentication. Try again or contact support.",
@@ -18,13 +16,14 @@
   "HEADER": {
     "LOGIN": "Login",
     "LOGOUT": "Logout",
-    "HELLO": "Hello"
+    "HELLO": "Hello",
+    "LOGOUT_SUCCESS": "Logout successful. See you again soon!"
   },
 
   "MENU": {
     "ADMIN": "Admin",
     "CREATE_USER": "Create User",
-    "ADD_ROLES": "Add Roles",
+    "ADD_ROLES": "Assign Roles",
     "LIST_USERS": "List Users",
 
     "VESSELS": "Vessels",

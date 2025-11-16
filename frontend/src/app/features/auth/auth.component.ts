@@ -135,26 +135,6 @@ export class AuthComponent implements OnInit, OnDestroy {
     const parsedToken = parseJwt(credential);
     const tokenEmail = parsedToken?.['email'] ?? null;
 
-    // DEBUG: show the raw Google ID token immediately so it's visible even if backend fails
-    // Remove this in production.
-    try {
-      const parsed = parseJwt(credential);
-      const googleSub = parsed ? parsed['sub'] ?? null : null;
-      if (googleSub) {
-        // translated debug message with placeholder
-        const tpl = this.t.translate('AUTH.DEBUG_GOOGLE_SUB');
-        const text = tpl.replace('{sub}', googleSub);
-        this.notification.success(text);
-      } else {
-        this.notification.info(this.t.translate('AUTH.GOOGLE_SUB_NOT_EXTRACTED'));
-      }
-      // Still keep the full token in the console for deeper debugging (not shown in UI)
-      console.debug('Google ID token (DEBUG):', credential);
-    } catch (e) {
-      // swallow notification errors to avoid breaking auth flow
-      console.warn('Failed to show debug notification for Google credential', e);
-    }
-
     try {
       const result = await this.auth.signInWithGoogle(credential);
       if (result.status === 200 && result.user) {
