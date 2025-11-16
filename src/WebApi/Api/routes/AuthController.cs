@@ -23,12 +23,14 @@ public class AuthController : ControllerBase
     /// The application configuration.
     /// </summary>
     private readonly IConfiguration _configuration;
-    private readonly IHostEnvironment _env;
+    private readonly IHostEnvironment? _env;
+
+    private bool IsDev => _env?.IsDevelopment() ?? false;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AuthController"/> class.
     /// </summary>
-    public AuthController(AuthService authService, IConfiguration configuration, IHostEnvironment env)
+    public AuthController(AuthService authService, IConfiguration configuration, IHostEnvironment? env = null)
     {
         _authService = authService;
         _configuration = configuration;
@@ -73,8 +75,8 @@ public class AuthController : ControllerBase
                     var cookieOptions = new CookieOptions
                     {
                         HttpOnly = true,
-                        Secure = (isHttps && !_env.IsDevelopment()), // require Secure only outside local development
-                        SameSite = _env.IsDevelopment() ? SameSiteMode.Lax : SameSiteMode.None, // Lax for local dev, None for cross-site in prod
+                        Secure = (isHttps && !IsDev), // require Secure only outside local development
+                        SameSite = IsDev ? SameSiteMode.Lax : SameSiteMode.None, // Lax for local dev, None for cross-site in prod
                         Expires = DateTimeOffset.UtcNow.AddDays(expirationDays),
                         Path = "/"
                     };
@@ -149,15 +151,14 @@ public class AuthController : ControllerBase
                 {
                     Path = "/",
                     Expires = DateTimeOffset.UtcNow.AddDays(-1),
-                    Secure = !_env.IsDevelopment(),
-                    SameSite = _env.IsDevelopment() ? SameSiteMode.Lax : SameSiteMode.None
+                    Secure = !IsDev,
+                    SameSite = IsDev ? SameSiteMode.Lax : SameSiteMode.None
                 };
                 var cookieDomain = _configuration["Auth:CookieDomain"];
                 if (!string.IsNullOrWhiteSpace(cookieDomain))
                 {
                     delOptions.Domain = cookieDomain;
                 }
-                // Do not force Domain = "localhost" here; let the browser use host-only cookie when running locally
                 Response.Cookies.Delete("user-id", delOptions);
             }
             catch
@@ -247,7 +248,7 @@ public class AuthController : ControllerBase
     [HttpPost("dev/login-as")]
     public async Task<IActionResult> DevLoginAs([FromBody] string userKey)
     {
-        if (!_env.IsDevelopment()) return NotFound();
+        if (!IsDev) return NotFound();
         if (string.IsNullOrWhiteSpace(userKey)) return BadRequest(new { Message = "Missing userKey" });
 
         var result = await _authService.MeAsync(userKey);
@@ -258,17 +259,17 @@ public class AuthController : ControllerBase
         var cookieOptions = new CookieOptions
         {
             HttpOnly = true,
-            Secure = (Request.IsHttps && !_env.IsDevelopment()),
-            SameSite = _env.IsDevelopment() ? SameSiteMode.Lax : SameSiteMode.None,
+            Secure = (Request.IsHttps && !IsDev),
+            SameSite = IsDev ? SameSiteMode.Lax : SameSiteMode.None,
             Expires = DateTimeOffset.UtcNow.AddDays(7),
             Path = "/"
         };
         var cookieDomain = _configuration["Auth:CookieDomain"];
         if (!string.IsNullOrWhiteSpace(cookieDomain))
             cookieOptions.Domain = cookieDomain;
-        // Don't set cookieOptions.Domain = "localhost" here; host-only cookies are preferred in local dev
 
         Response.Cookies.Append("user-id", u.Id, cookieOptions);
         return Ok(new UserResponseDto(u.Id, u.Name, u.Role, u.Locale) { IsActive = u.IsActive });
     }
 }
+
