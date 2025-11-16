@@ -1,10 +1,12 @@
 ﻿using Application.Services;
 using DataModel.DTO;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Api.routes;
 [Route("api/[controller]")]
 [ApiController]
+[Authorize]
 public class UserController : ControllerBase
 {
     private readonly UserService _userService; 
@@ -14,6 +16,7 @@ public class UserController : ControllerBase
         _userService = userService;
     }
     
+    [Authorize(Roles = "Admin")] // only admin can list users
     [HttpGet]
     public async Task<ActionResult<IEnumerable<UserDto>>> GetAllUsers()
     {
@@ -26,6 +29,7 @@ public class UserController : ControllerBase
     /// Create a new application user in Pending/Inactive state. This is called by the frontend
     /// when the user confirms account creation after Google sign-in.
     /// </summary>
+    [AllowAnonymous]
     [HttpPost("create-user")]
     public async Task<IActionResult> CreateUser([FromBody] CreateUserRequestDto req)
     {
@@ -50,6 +54,7 @@ public class UserController : ControllerBase
     /// Get a user by its unique identifier.
     /// </summary>
     /// <param name="userId">The user's unique id.</param>
+    [Authorize(Roles = "Admin")] // admin only
     [HttpGet("{userId}")]
     public async Task<ActionResult<UserDto>> GetUserById(string userId)
     {
@@ -73,6 +78,7 @@ public class UserController : ControllerBase
     /// <returns>
     /// The updated UserDto if successful, otherwise NotFound if the user does not exist
     /// </returns>
+    [Authorize(Roles = "Admin")] // admin only
     [HttpPut("{userId}/add-role")]
     public async Task<ActionResult<UserDto>> AddRoleToUser(string userId, [FromBody] string role)
     {
@@ -88,6 +94,15 @@ public class UserController : ControllerBase
         }
 
         return Ok(updatedUser);
+    }
+    
+    [Authorize(Roles = "Admin")] // admin only
+    [HttpPut("{userId}/activate")]
+    public async Task<IActionResult> ActivateUser(string userId)
+    {
+        var ok = await _userService.ActivateUserAsync(userId);
+        if (!ok) return NotFound(new { Message = "User not found or could not be activated." });
+        return Ok(new { Message = "User activated." });
     }
     
     

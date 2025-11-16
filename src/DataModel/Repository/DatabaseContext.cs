@@ -113,6 +113,10 @@ public class DatabaseContext : DbContext
     /// </summary>
     public virtual DbSet<ExternalIdentityModel> ExternalIdentities { get; set; } = null!;
 
+    /// <summary>
+    /// The Access Logs table
+    /// </summary>
+    public virtual DbSet<AccessLogModel> AccessLogs { get; set; } = null!;
 
     /// <summary>
     /// Fallback configuration if not already configured (e.g., design-time tools).
@@ -157,20 +161,9 @@ public class DatabaseContext : DbContext
         
         ConfigureStorageAreaEntity(modelBuilder);
 
-        // Configure ExternalIdentity entity
-        modelBuilder.Entity<ExternalIdentityModel>(b =>
-        {
-            b.HasKey(e => e.Id);
-            b.Property(e => e.Id).ValueGeneratedOnAdd();
-            b.ToTable("ExternalIdentity");
+        ConfigureExternalEntity(modelBuilder);
 
-            b.Property(e => e.Provider).HasMaxLength(50).IsRequired();
-            b.Property(e => e.ProviderId).HasMaxLength(200).IsRequired();
-            b.Property(e => e.UserId).HasMaxLength(100).IsRequired();
-
-            // Enforce uniqueness to prevent duplicate links: (provider, providerid)
-            b.HasIndex(e => new { e.Provider, e.ProviderId }).IsUnique().HasDatabaseName("UX_ExternalIdentity_Provider_ProviderId");
-        });
+        ConfigureAccessLogEntity(modelBuilder);
     }
 
     /// <summary>
@@ -233,7 +226,8 @@ public class DatabaseContext : DbContext
             b.HasOne(v => v.Dock)
                 .WithMany()
                 .HasForeignKey(v => v.DockId)
-                .IsRequired();
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.SetNull);
             
             b.HasOne(v => v.ShippingAgent)
                 .WithMany()
@@ -552,6 +546,39 @@ public class DatabaseContext : DbContext
                 .WithOne()
                 .HasForeignKey("StorageAreaId")
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+    }
+    
+    private void ConfigureExternalEntity(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<ExternalIdentityModel>(b =>
+        {
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Id).ValueGeneratedOnAdd();
+            b.ToTable("ExternalIdentity");
+
+            b.Property(e => e.Provider).HasMaxLength(50).IsRequired();
+            b.Property(e => e.ProviderId).HasMaxLength(200).IsRequired();
+            b.Property(e => e.UserId).HasMaxLength(100).IsRequired();
+
+            // Enforce uniqueness to prevent duplicate links: (provider, providerid)
+            b.HasIndex(e => new { e.Provider, e.ProviderId }).IsUnique().HasDatabaseName("UX_ExternalIdentity_Provider_ProviderId");
+        });
+    }
+    
+    private void ConfigureAccessLogEntity(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<AccessLogModel>(b =>
+        {
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Id).ValueGeneratedOnAdd();
+            b.ToTable("AccessLog");
+            b.Property(e => e.UserName).HasMaxLength(100);
+            b.Property(e => e.Role).HasMaxLength(50);
+            b.Property(e => e.Method).HasMaxLength(10);
+            b.Property(e => e.Path).HasMaxLength(512);
+            b.Property(e => e.RemoteIp).HasMaxLength(50);
+            b.HasIndex(e => e.Timestamp);
         });
     }
 }

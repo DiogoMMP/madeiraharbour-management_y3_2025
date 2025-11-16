@@ -23,7 +23,7 @@ describe('MenuService (roles)', () => {
   });
 
   it('returns only physical resources and 3d modules for logistics-operator role', () => {
-    const menuSignal = service.filteredForRole('logistics-operator');
+    const menuSignal = service.filteredForRole('LogisticsOperator');
     const menu = menuSignal();
 
     const ids = menu.map(i => i.id).sort();

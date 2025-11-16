@@ -13,6 +13,8 @@ class SpyNotification {
 }
 class SpyRouter {
   navigateByUrl = jasmine.createSpy('navigateByUrl');
+  // Added navigate spy to match AuthService usage (returns Promise<boolean>)
+  navigate = jasmine.createSpy('navigate').and.returnValue(Promise.resolve(true));
 }
 
 describe('Auth integration (component + service + http)', () => {

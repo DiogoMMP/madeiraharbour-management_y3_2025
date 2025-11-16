@@ -173,6 +173,9 @@ describe('AuthService', () => {
 
     await expectAsync(firstValueFrom(service.handleHttpInterceptor(req, handler))).toBeRejectedWith(jasmine.any(HttpErrorResponse));
 
+    // wait one macrotask tick to allow setTimeout navigation to execute
+    await new Promise(r => setTimeout(r, 0));
+
     expect(service.user()).toBeNull();
     expect(navigateSpy).toHaveBeenCalledWith(['/login']);
     expect(handlerSpy).toHaveBeenCalledTimes(1);

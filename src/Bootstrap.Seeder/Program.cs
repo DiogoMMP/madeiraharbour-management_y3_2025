@@ -85,47 +85,50 @@ internal static class Program
             throw new ArgumentException("Connection string is null or empty", nameof(connectionString));
 
         var sql = @"
-            drop table if exists ""ExternalIdentity"" cascade;
+        drop table ""AccessLog"";
 
-drop table if exists ""Users"" cascade;
+        drop table ""ExternalIdentity"";
 
-drop table if exists physicalresource_qualifications cascade;
+        drop table ""Users"";
 
-drop table if exists physical_resources cascade;
+        drop table physicalresource_qualifications;
 
-drop table if exists staff_qualifications cascade;
+        drop table physical_resources;
 
-drop table if exists ""Qualification"" cascade;
+        drop table staff_qualifications;
 
-drop table if exists staff cascade;
+        drop table ""Qualification"";
 
-drop table if exists dock_vesseltypes cascade;
+        drop table staff;
 
-drop table if exists ""Container"" cascade;
+        drop table dock_vesseltypes;
 
-drop table if exists storage_areas cascade;
+        drop table ""Container"";
 
-drop table if exists ""CargoManifest"" cascade;
+        drop table storage_areas;
 
-drop table if exists manifest_crewmembers cascade;
+        drop table ""CargoManifest"";
 
-drop table if exists ""CrewMember"" cascade;
+        drop table manifest_crewmembers;
 
-drop table if exists ""CrewManifest"" cascade;
+        drop table ""CrewMember"";
 
-drop table if exists ""VesselVisitNotification"" cascade;
+        drop table ""CrewManifest"";
 
-drop table if exists ""PortAuthorityOfficer"" cascade;
+        drop table ""VesselVisitNotification"";
 
-drop table if exists ""ShippingAgentRepresentative"" cascade;
+        drop table ""PortAuthorityOfficer"";
 
-drop table if exists ""Vessel"" cascade;
+        drop table ""ShippingAgentRepresentative"";
 
-drop table if exists ""Dock"" cascade;
+        drop table ""Vessel"";
 
-drop table if exists ""ShippingAgent"" cascade;
+        drop table ""Dock"";
 
-drop table if exists ""VesselType"" cascade;
+        drop table ""ShippingAgent"";
+
+        drop table ""VesselType"";
+
         ";
 
         using var conn = new NpgsqlConnection(connectionString);

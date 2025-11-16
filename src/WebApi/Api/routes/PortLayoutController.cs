@@ -1,9 +1,11 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Api.routes;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize(Roles = "Admin, LogisticsOperator, PortAuthority, ShippingAgentRepresentative")]
 public class PortLayoutController : ControllerBase
 {
     private readonly IHostEnvironment _env;

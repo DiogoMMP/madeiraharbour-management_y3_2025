@@ -66,10 +66,16 @@ namespace Application.Services
                         return AuthResult<AuthUserDto>.NotFound(new { Message = "AUTH.USER_NOT_REGISTERED" });
                     }
 
+                    // If the user exists but is inactive, auto-activate on successful provider auth
                     if (appUser.GetStatus() != Domain.Model.User.ValueObjects.Status.Active)
                     {
-                        if (tx != null) await tx.RollbackAsync();
-                        return AuthResult<AuthUserDto>.Unauthorized(new { Errors = new[] { "AUTH.USER_INACTIVE" } });
+                        var activated = await _userRepository.UpdateStatusAsync(appUser.GetUserId(), Domain.Model.User.ValueObjects.Status.Active);
+                        if (activated == null)
+                        {
+                            if (tx != null) await tx.RollbackAsync();
+                            return AuthResult<AuthUserDto>.Unauthorized(new { Errors = new[] { "AUTH.USER_INACTIVE" } });
+                        }
+                        appUser = activated;
                     }
 
                     if (tx != null) await tx.CommitAsync();
@@ -102,9 +108,20 @@ namespace Application.Services
                                     UserId = existingUserByEmail.GetUserId()
                                 });
 
+                                // Auto-activate linked user if currently inactive
+                                if (existingUserByEmail.GetStatus() != Domain.Model.User.ValueObjects.Status.Active)
+                                {
+                                    var activated = await _userRepository.UpdateStatusAsync(existingUserByEmail.GetUserId(), Domain.Model.User.ValueObjects.Status.Active);
+                                    if (activated != null)
+                                    {
+                                        existingUserByEmail = activated;
+                                    }
+                                }
+
                                 if (tx != null) await tx.CommitAsync();
 
-                                if (existingUserByEmail.GetStatus() != Domain.Model.User.ValueObjects.Status.Active)
+                                var isActive = existingUserByEmail.GetStatus() == Domain.Model.User.ValueObjects.Status.Active;
+                                if (!isActive)
                                 {
                                     return AuthResult<AuthUserDto>.Unauthorized(new { Errors = new[] { "AUTH.USER_INACTIVE" } });
                                 }
@@ -126,17 +143,27 @@ namespace Application.Services
                                 if (extRetry != null)
                                 {
                                     var appUser2 = await _userRepository.GetByUserIdAsync(extRetry.UserId);
-                                    if (appUser2 != null && appUser2.GetStatus() == Domain.Model.User.ValueObjects.Status.Active)
+                                    if (appUser2 != null)
                                     {
-                                        var dto2 = new AuthUserDto
+                                        // Auto-activate if necessary
+                                        if (appUser2.GetStatus() != Domain.Model.User.ValueObjects.Status.Active)
                                         {
-                                            Id = appUser2.GetUserId(),
-                                            Name = appUser2.GetName(),
-                                            Role = appUser2.GetRole().ToString(),
-                                            IsActive = true,
-                                            Locale = payload.Locale
-                                        };
-                                        return AuthResult<AuthUserDto>.Ok(dto2, userIdCookie: appUser2.GetUserId());
+                                            var activated2 = await _userRepository.UpdateStatusAsync(appUser2.GetUserId(), Domain.Model.User.ValueObjects.Status.Active);
+                                            if (activated2 != null) appUser2 = activated2;
+                                        }
+
+                                        if (appUser2.GetStatus() == Domain.Model.User.ValueObjects.Status.Active)
+                                        {
+                                            var dto2 = new AuthUserDto
+                                            {
+                                                Id = appUser2.GetUserId(),
+                                                Name = appUser2.GetName(),
+                                                Role = appUser2.GetRole().ToString(),
+                                                IsActive = true,
+                                                Locale = payload.Locale
+                                            };
+                                            return AuthResult<AuthUserDto>.Ok(dto2, userIdCookie: appUser2.GetUserId());
+                                        }
                                     }
                                 }
                                 return AuthResult<AuthUserDto>.Conflict(new { Message = "Failed to link external account due to concurrent operation. Try signing in again." });
@@ -183,16 +210,16 @@ namespace Application.Services
             if (user == null)
                 return AuthResult<AuthUserDto>.Unauthorized();
 
-            // Only active users are considered signed in
-            if (user.GetStatus() != Domain.Model.User.ValueObjects.Status.Active)
-                return AuthResult<AuthUserDto>.Unauthorized();
+            // Note: Do not reject inactive users here; we want an authenticated principal
+            // so that [Authorize(Roles=...)] can produce 403 (forbidden) when role mismatches occur.
+            var isActive = user.GetStatus() == Domain.Model.User.ValueObjects.Status.Active;
 
             var dto = new AuthUserDto
             {
                 Id = user.GetUserId(),
                 Name = user.GetName(),
                 Role = user.GetRole().ToString(),
-                IsActive = true,
+                IsActive = isActive,
                 Locale = null
             };
             return AuthResult<AuthUserDto>.Ok(dto);

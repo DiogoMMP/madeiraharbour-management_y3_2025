@@ -9,4 +9,6 @@ export const routes: Routes = [
   { path: 'add-roles', redirectTo: '', pathMatch: 'full' },
   // route with userId parameter (like storage areas update/:storageId)
   { path: 'add-roles/:id', loadComponent: () => import('./admin_add_roles/admin-add-roles.component').then(m => m.AdminAddRolesComponent) },
+  // new admin access log route (Admin only; parent already guarded in app.routes)
+  { path: 'access-log', loadComponent: () => import('./admin_access_log/admin-access-log-list.component').then(m => m.AdminAccessLogListComponent) },
 ];

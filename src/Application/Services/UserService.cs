@@ -1,4 +1,4 @@
-﻿﻿using DataModel.DTO;
+﻿using DataModel.DTO;
 using Domain.Repository;
 
 namespace Application.Services;
@@ -35,16 +35,15 @@ public class UserService
         if (user == null)
             return AuthResult<AuthUserDto>.Unauthorized();
 
-        // Only active users are considered signed in
-        if (user.GetStatus() != Domain.Model.User.ValueObjects.Status.Active)
-            return AuthResult<AuthUserDto>.Unauthorized();
+        var isActive = user.GetStatus() == Domain.Model.User.ValueObjects.Status.Active;
+        var roleStr = isActive ? user.GetRole().ToString() : "Guest";
 
         var dto = new AuthUserDto
         {
             Id = user.GetUserId(),
             Name = user.GetName(),
-            Role = user.GetRole().ToString(),
-            IsActive = true,
+            Role = roleStr,
+            IsActive = isActive,
             Locale = null
         };
         return AuthResult<AuthUserDto>.Ok(dto);
@@ -176,5 +175,25 @@ public class UserService
             Status = user.GetStatus().ToString(),
             IsActive = user.GetStatus() == Domain.Model.User.ValueObjects.Status.Active
         };
+    }
+
+    /// <summary>
+    /// Activates a user by setting their status to Active.
+    /// </summary>
+    /// <param name="userId">
+    /// The ID of the user to activate.
+    /// </param>
+    /// <returns>
+    /// True if the user was successfully activated; otherwise, false.
+    /// </returns>
+    public async Task<bool> ActivateUserAsync(string userId)
+    {
+        if (string.IsNullOrWhiteSpace(userId)) return false;
+        var existing = await _userRepository.GetByUserIdAsync(userId);
+        if (existing == null) return false;
+        if (existing.GetStatus() == Domain.Model.User.ValueObjects.Status.Active) return true;
+
+        var updated = await _userRepository.UpdateStatusAsync(userId, Domain.Model.User.ValueObjects.Status.Active);
+        return updated != null;
     }
 }

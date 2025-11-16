@@ -2,7 +2,17 @@
   "AUTH": {
     "TITLE": "Iniciar sessão na sua conta",
     "SUBTITLE": "Por favor, inicie sessão com a sua conta Google.",
-    "FOOTER": "Ao iniciar sessão concorda com os nossos Termos de Serviço e Política de Privacidade."
+    "FOOTER": "Ao iniciar sessão concorda com os nossos Termos de Serviço e Política de Privacidade.",
+    "BUTTON_LOAD_ERROR": "Não foi possível carregar o botão de login do Google. Atualize a página, por favor.",
+    "GOOGLE_CREDENTIALS_MISSING": "Não foi possível obter as credenciais do Google. Tente iniciar sessão novamente.",
+    "DEBUG_GOOGLE_SUB": "Google subject (sub) (DEBUG): {sub}",
+    "GOOGLE_SUB_NOT_EXTRACTED": "Não foi possível extrair o claim 'sub' do token Google.",
+    "LOGIN_SUCCESS": "Login bem sucedido. Bem-vindo! (ID: {id})",
+    "USER_NOT_REGISTERED": "Não existe uma conta local associada a esta conta Google. Contacte o administrador para criar a sua conta.",
+    "USER_NOT_REGISTERED_SHORT": "Conta não registada — contacte um administrador.",
+    "AUTHENTICATION_ERROR": "Ocorreu um erro durante a autenticação. Tente novamente ou contacte o suporte.",
+    "USER_INACTIVE": "A sua conta está inativa. Contacte um administrador para a ativar.",
+    "INVALID_GOOGLE_CREDENTIAL": "Credencial Google inválida. Tente iniciar sessão novamente."
   },
 
   "HEADER": {
@@ -12,6 +22,11 @@
   },
 
   "MENU": {
+    "ADMIN": "Admin",
+    "CREATE_USER": "Criar Utilizador",
+    "ADD_ROLES": "Adicionar Funções",
+    "LIST_USERS": "Listar Utilizadores",
+
     "VESSELS": "Embarcações",
     "VESSELS_LIST": "Lista de Embarcações",
     "ADD_VESSEL": "Adicionar Embarcação",
@@ -49,8 +64,8 @@
     "UPDATE_PHYSICAL_RESOURCE": "Atualizar Recurso",
     "DEACTIVATE_PHYSICAL_RESOURCE": "Desativar Recurso",
 
-    "3D_MODULES": "Módulos 3D",
-    "CUBE_MODULE": "Módulo Cube"
+    "PORT_VISUALIZATION": "Visualização do Porto",
+    "ACCESS_LOG": "Registo de Acessos"
   },
 
   "HOME": {
@@ -115,7 +130,7 @@
     "ACTIVE": "Ativo",
     "EMPTY": "Nenhum recurso encontrado.",
     "SELECT_TO_DEACTIVATE": "Selecione um recurso abaixo para desativar.",
-     "DEACTIVATE_NOTE": "Ao desativar um recurso, ele ficará indisponível para operações futuras até que seja reativado.",
+    "DEACTIVATE_NOTE": "Ao desativar um recurso, ele ficará indisponível para operações futuras até que seja reativado.",
     "REGISTER_TITLE": "Adicionar Recurso",
     "REGISTER_HINT": "Preencha os campos abaixo para adicionar um novo recurso físico.",
     "DEACTIVATE_TITLE": "Desativar Recurso",
@@ -334,6 +349,10 @@
     "ERROR": "A página que procura não foi encontrada."
   },
 
+  "NOT_AUTHORIZED": {
+    "ERROR": "Não está autorizado a aceder a esta página."
+  },
+
   "VESSELS": {
     "LIST_TITLE": "Embarcações",
     "PLACEHOLDER_ID": "Pesquisar por IMO...",
@@ -347,6 +366,7 @@
     "TYPE": "Tipo",
     "OPERATOR": "Operador",
     "DOCK_ID": "ID da Doca",
+    "NO_DOCK_ASSIGNED": "Sem doca atribuída",
     "REGISTER_TITLE": "Adicionar Embarcação",
     "REGISTER_HINT": "Preencha os campos abaixo para adicionar uma nova embarcação.",
     "EDIT_ACTION": "Editar Embarcação",
@@ -385,6 +405,72 @@
     "HAZMAT_REQUIREMENT": "Carga perigosa requer oficiais de segurança.",
     "MIN_REQUIREMENT": "Necessário pelo menos um membro de tripulação.",
     "HAZMAT_FLAG": "Oficial de Segurança"
-  }
+  },
 
+  "ADMIN_USERS": {
+    "LIST_TITLE": "Gestão de Utilizadores",
+    "PLACEHOLDER_NAME": "Filtrar por nome",
+    "PLACEHOLDER_EMAIL": "Filtrar por email",
+    "ALL_ROLES": "Todos os Papéis",
+    "ALL_STATUSES": "Todos os Estados",
+    "USER_ID": "ID do Utilizador",
+    "NAME": "Nome",
+    "EMAIL": "Email",
+    "ROLE": "Papel",
+    "STATUS": "Estado",
+    "STATUS_ACTIVE": "Ativo",
+    "STATUS_INACTIVE": "Inativo",
+    "ACTIONS": "Ações",
+    "ASSIGN_ROLE": "Atribuir Papel",
+    "CREATE_USER": "Criar Utilizador",
+    "ONLY_PENDING_CAN_ASSIGN_ROLE": "Apenas utilizadores com estado Pendente podem receber um papel",
+    "NO_USER_SELECTED": "Nenhum utilizador selecionado. Por favor, retorne à lista e selecione um utilizador.",
+    "USER_NOT_FOUND": "Utilizador não encontrado.",
+    "SELECT_ROLE": "Por favor, selecione um papel",
+    "ROLE_ASSIGNED": "Papel atribuído com sucesso",
+    "ROLE_ASSIGNMENT_FAILED": "Falha ao atribuir papel",
+    "USER_DETAILS": "Detalhes do Utilizador",
+    "CURRENT_ROLE": "Papel Atual",
+    "SELECT_NEW_ROLE": "Selecionar Novo Papel",
+    "CHOOSE_ROLE": "-- Escolha um papel --",
+    "ASSIGN": "Atribuir Papel"
+  },
+
+  "ADMIN_CREATE_USER": {
+    "TITLE": "Criar Utilizador",
+    "DESCRIPTION": "Preencha os campos abaixo para criar um novo utilizador (administrador).",
+    "NAME": "Nome",
+    "EMAIL": "Email",
+    "EMAIL_EXISTS": "Já existe um utilizador com este email.",
+    "USERID_EXISTS": "Já existe um utilizador com este ID.",
+    "EXTERNAL_AUTH_EXISTS": "Já existe um utilizador com este identificador de autenticação externa.",
+    "EMAIL_REQUIRED": "É necessário um email.",
+    "INVALID_EMAIL": "Endereço de email inválido.",
+    "CREATED": "Utilizador criado com sucesso.",
+    "FAILED": "Falha ao criar utilizador."
+  },
+
+  "MISSING_FIELDS": "Campos obrigatórios em falta: UserId, Provider, ProviderId",
+
+  "PORT_VISUALIZATION": {
+    "TITLE": "Visualização do Porto",
+    "HINT": "Visualize a disposição atual das embarcações, docas, recursos físicos e áreas de armazenamento no porto.",
+    "CHOOSE_LAYOUT": "Escolha um Layout",
+    "RESET_VIEW": "Redefinir Vista"
+  },
+
+  "ADMIN_ACCESS_LOG": {
+    "TITLE": "Registo de Acessos",
+    "PAGE": "Página",
+    "PREV": "Anterior",
+    "NEXT": "Seguinte",
+    "PAGE_SIZE": "Tamanho da página",
+    "TIME": "Hora",
+    "USER": "Utilizador",
+    "ACTION": "Ação",
+    "ROLE": "Papel",
+    "STATUS": "Estado",
+    "IP": "IP",
+    "EMPTY": "Sem entradas"
+  }
 }

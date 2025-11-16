@@ -1,11 +1,13 @@
 using Microsoft.EntityFrameworkCore;
-// Npgsql provider extensions are brought in via package reference; no additional using is required here.
 using DataModel.Repository;
-using Domain.Factories; // for IQualificationFactory / QualificationFactory
-using DataModel.Mapper;  // for QualificationMapper
-using Domain.Repository; // for IQualificationRepository
-using Application.Services; // for QualificationService
+using Domain.Factories;
+using DataModel.Mapper;
+using Domain.Repository;
+using Application.Services;
 using Microsoft.AspNetCore.Mvc.Formatters;
+using Microsoft.AspNetCore.Authentication;
+using Api.Security;
+using Api.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -186,6 +188,21 @@ builder.Services.AddScoped<AuthService>();
 // User service for admin user management
 builder.Services.AddScoped<UserService>();
 
+// Access log repository (for recording unauthorized attempts)
+builder.Services.AddScoped<AccessLogRepository>();
+// Access log application service (used by AccessLogController)
+builder.Services.AddScoped<AccessLogService>();
+
+// Authentication/Authorization configuration
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultAuthenticateScheme = CookieUserAuthenticationHandler.SchemeName;
+    options.DefaultChallengeScheme = CookieUserAuthenticationHandler.SchemeName;
+})
+.AddScheme<AuthenticationSchemeOptions, CookieUserAuthenticationHandler>(CookieUserAuthenticationHandler.SchemeName, null);
+
+builder.Services.AddAuthorization();
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -228,7 +245,10 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
+
+app.UseMiddleware<AccessLogMiddleware>();
 
 app.MapControllers();
 

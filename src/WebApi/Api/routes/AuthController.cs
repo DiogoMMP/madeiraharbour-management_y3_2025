@@ -1,169 +1,274 @@
-// filepath: src/WebApi/Api/routes/AuthController.cs
 using Microsoft.AspNetCore.Mvc;
 using Application.Services;
-using DataModel.DTO; // added
+using DataModel.DTO;
 using Google.Apis.Auth;
+using Microsoft.AspNetCore.Authorization;
 
-namespace Api.routes
+namespace Api.routes;
+
+/// <summary>
+/// Controller for authentication-related endpoints.
+/// </summary>
+[Route("api/[controller]")]
+[ApiController]
+public class AuthController : ControllerBase
 {
-    [Route("api/[controller]")]
-    [ApiController]
-    public class AuthController : ControllerBase
+    
+    /// <summary>
+    /// The authentication service.
+    /// </summary>
+    private readonly AuthService _authService;
+    
+    /// <summary>
+    /// The application configuration.
+    /// </summary>
+    private readonly IConfiguration _configuration;
+    private readonly IHostEnvironment _env;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AuthController"/> class.
+    /// </summary>
+    public AuthController(AuthService authService, IConfiguration configuration, IHostEnvironment env)
     {
-        private readonly AuthService _authService; 
-        private readonly IConfiguration _configuration; // added back
+        _authService = authService;
+        _configuration = configuration;
+        _env = env;
+    }
 
-        public AuthController(AuthService authService, IConfiguration configuration)
+    /// <summary>
+    /// Sign in using a Google ID token (credential). The frontend posts { credential }.
+    /// The method validates the token, extracts user info and attempts to map to an existing staff
+    /// member (by email). If found, returns the staff id and name, otherwise returns a minimal
+    /// guest user object (no persistence). A cookie named "user-id" is set to allow subsequent
+    /// GET /api/me calls to return the current user.
+    /// </summary>
+    [AllowAnonymous]
+    [HttpPost("google")]
+    public async Task<IActionResult> SignInWithGoogle([FromBody] GoogleSignInRequestDto? request)
+    {
+        if (request == null || string.IsNullOrWhiteSpace(request.Credential))
+            return BadRequest(new { Errors = new[] { "Missing credential" } });
+
+        try
         {
-            _authService = authService;
-            _configuration = configuration;
-        }
-        
-        /// <summary>
-        /// Sign in using a Google ID token (credential). The frontend posts { credential }.
-        /// The method validates the token, extracts user info and attempts to map to an existing staff
-        /// member (by email). If found, returns the staff id and name, otherwise returns a minimal
-        /// guest user object (no persistence). A cookie named "user-id" is set to allow subsequent
-        /// GET /api/me calls to return the current user.
-        /// </summary>
-        [HttpPost("google")]
-        public async Task<IActionResult> SignInWithGoogle([FromBody] GoogleSignInRequestDto? request)
-        {
-            if (request == null || string.IsNullOrWhiteSpace(request.Credential))
-                return BadRequest(new { Errors = new[] { "Missing credential" } });
+            var payload = await ValidateGooglePayloadAsync(request.Credential);
 
-            try
+            var servicePayload = new GooglePayloadDto
             {
-                var payload = await ValidateGooglePayloadAsync(request.Credential);
+                Email = payload.Email ?? string.Empty,
+                Name = payload.Name ?? payload.Email ?? string.Empty,
+                Subject = payload.Subject ?? string.Empty,
+                EmailVerified = payload.EmailVerified,
+                Locale = payload.Locale
+            };
 
-                var servicePayload = new GooglePayloadDto
-                {
-                    Email = payload.Email ?? string.Empty,
-                    Name = payload.Name ?? payload.Email ?? string.Empty,
-                    Subject = payload.Subject ?? string.Empty,
-                    EmailVerified = payload.EmailVerified,
-                    Locale = payload.Locale
-                };
-
-                var result = await _authService.SignInWithGoogleAsync(servicePayload);
-                if (result.Status == AuthResultStatus.Ok && result.Payload != null)
-                {
-                    // set cookie if provided
-                    if (!string.IsNullOrWhiteSpace(result.UserIdCookie))
-                    {
-                        var expirationDays = _configuration.GetValue<double>("Auth:CookieExpirationDays", 7);
-                        var cookieOptions = new CookieOptions
-                        {
-                            HttpOnly = true,
-                            Secure = false,
-                            SameSite = SameSiteMode.Lax,
-                            Expires = DateTimeOffset.UtcNow.AddDays(expirationDays)
-                        };
-                        Response.Cookies.Append("user-id", result.UserIdCookie, cookieOptions);
-                    }
-                    var u = result.Payload;
-                    return Ok(new UserResponseDto(u.Id, u.Name, u.Role, u.Locale) { IsActive = u.IsActive });
-                }
-
-                return result.Status switch
-                {
-                    AuthResultStatus.Unauthorized => Unauthorized(result.Extra),
-                    AuthResultStatus.NotFound => NotFound(result.Extra),
-                    AuthResultStatus.Conflict => Conflict(result.Extra),
-                    AuthResultStatus.BadRequest => BadRequest(result.Extra),
-                    _ => BadRequest(new { Errors = new[] { "Unknown error" } })
-                };
-            }
-            catch (InvalidJwtException)
-            {
-                return Unauthorized(new { Errors = new[] { "AUTH.INVALID_GOOGLE_CREDENTIAL" } });
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(new { Errors = new[] { ex.Message } });
-            }
-        }
-
-        /// <summary>
-        /// Returns the currently signed-in user if a valid session cookie is present.
-        /// The frontend calls GET /api/me to load the current user on page load.
-        /// </summary>
-        [HttpGet("/api/me")]
-        public async Task<IActionResult> Me()
-        {
-            if (!Request.Cookies.TryGetValue("user-id", out var userId) || string.IsNullOrWhiteSpace(userId))
-            {
-                return Unauthorized();
-            }
-
-            var result = await _authService.MeAsync(userId);
+            var result = await _authService.SignInWithGoogleAsync(servicePayload);
             if (result.Status == AuthResultStatus.Ok && result.Payload != null)
             {
+                // set cookie if provided
+                if (!string.IsNullOrWhiteSpace(result.UserIdCookie))
+                {
+                    var expirationDays = _configuration.GetValue<double>("Auth:CookieExpirationDays", 7);
+                    var isHttps = Request.IsHttps;
+                    var cookieOptions = new CookieOptions
+                    {
+                        HttpOnly = true,
+                        Secure = (isHttps && !_env.IsDevelopment()), // require Secure only outside local development
+                        SameSite = _env.IsDevelopment() ? SameSiteMode.Lax : SameSiteMode.None, // Lax for local dev, None for cross-site in prod
+                        Expires = DateTimeOffset.UtcNow.AddDays(expirationDays),
+                        Path = "/"
+                    };
+                    var cookieDomain = _configuration["Auth:CookieDomain"];
+                    if (!string.IsNullOrWhiteSpace(cookieDomain))
+                    {
+                        cookieOptions.Domain = cookieDomain; // e.g., yourdomain.com
+                    }
+                    // Note: do NOT set Domain = "localhost" explicitly. Browsers may reject cookies with Domain=localhost.
+                    Response.Cookies.Append("user-id", result.UserIdCookie, cookieOptions);
+                }
+
                 var u = result.Payload;
                 return Ok(new UserResponseDto(u.Id, u.Name, u.Role, u.Locale) { IsActive = u.IsActive });
             }
+
+            return result.Status switch
+            {
+                AuthResultStatus.Unauthorized => Unauthorized(result.Extra),
+                AuthResultStatus.NotFound => NotFound(result.Extra),
+                AuthResultStatus.Conflict => Conflict(result.Extra),
+                AuthResultStatus.BadRequest => BadRequest(result.Extra),
+                _ => BadRequest(new { Errors = new[] { "Unknown error" } })
+            };
+        }
+        catch (InvalidJwtException)
+        {
+            return Unauthorized(new { Errors = new[] { "AUTH.INVALID_GOOGLE_CREDENTIAL" } });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { Errors = new[] { ex.Message } });
+        }
+    }
+
+    /// <summary>
+    /// Returns the currently signed-in user if a valid session cookie is present.
+    /// The frontend calls GET /api/me to load the current user on page load.
+    /// </summary>
+    [AllowAnonymous]
+    [HttpGet("/api/me")]
+    public async Task<IActionResult> Me()
+    {
+        if (!Request.Cookies.TryGetValue("user-id", out var userId) || string.IsNullOrWhiteSpace(userId))
+        {
             return Unauthorized();
         }
 
-        /// <summary>
-        /// Logs out the current user by clearing the session cookie.
-        /// </summary>
-        [HttpPost("logout")]
-        public IActionResult Logout()
+        var result = await _authService.MeAsync(userId);
+        if (result.Status == AuthResultStatus.Ok && result.Payload != null)
         {
-            var result = _authService.Logout();
-            if (result.DeleteUserIdCookie)
+            var u = result.Payload;
+            return Ok(new UserResponseDto(u.Id, u.Name, u.Role, u.Locale) { IsActive = u.IsActive });
+        }
+
+        return Unauthorized();
+    }
+
+    /// <summary>
+    /// Logs out the current user by clearing the session cookie.
+    /// </summary>
+    [AllowAnonymous]
+    [HttpPost("logout")]
+    public IActionResult Logout()
+    {
+        var result = _authService.Logout();
+        if (result.DeleteUserIdCookie)
+        {
+            try
             {
-                try
+                var delOptions = new CookieOptions
                 {
-                    Response.Cookies.Delete("user-id");
-                }
-                catch
+                    Path = "/",
+                    Expires = DateTimeOffset.UtcNow.AddDays(-1),
+                    Secure = !_env.IsDevelopment(),
+                    SameSite = _env.IsDevelopment() ? SameSiteMode.Lax : SameSiteMode.None
+                };
+                var cookieDomain = _configuration["Auth:CookieDomain"];
+                if (!string.IsNullOrWhiteSpace(cookieDomain))
                 {
-                    // ignored
+                    delOptions.Domain = cookieDomain;
                 }
+                // Do not force Domain = "localhost" here; let the browser use host-only cookie when running locally
+                Response.Cookies.Delete("user-id", delOptions);
             }
-
-            return Ok(new { Message = "Logged out" });
-        }
-
-        /// <summary key=".">
-        /// Admin-only: link an external identity to an existing user. Protected by X-Admin-Key header matching configuration.
-        /// Usage: set configuration key "AdminApiKey" and send header X-Admin-Key:
-        /// </summary>
-        [HttpPost("admin/link-external")]
-        public async Task<IActionResult> LinkExternal([FromBody] LinkExternalRequestDto? req)
-        {
-            if (req == null || string.IsNullOrWhiteSpace(req.UserId) || string.IsNullOrWhiteSpace(req.Provider) || string.IsNullOrWhiteSpace(req.ProviderId))
-                return BadRequest(new { Errors = new[] { "Missing required fields: UserId, Provider, ProviderId" } });
-
-            var configuredKey = _configuration["AdminApiKey"];
-            if (string.IsNullOrWhiteSpace(configuredKey))
-                return StatusCode(500, new { Message = "AdminApiKey not configured on server" });
-
-            if (!Request.Headers.TryGetValue("X-Admin-Key", out var providedKey) || providedKey != configuredKey)
-                return Unauthorized(new { Message = "Invalid admin key" });
-
-            var dto = new LinkExternalRequestDto { UserId = req.UserId, Provider = req.Provider, ProviderId = req.ProviderId };
-            var result = await _authService.LinkExternalAsync(dto);
-            return result.Status switch
+            catch
             {
-                AuthResultStatus.Ok => Ok(result.Extra),
-                AuthResultStatus.BadRequest => StatusCode(500, result.Extra),
-                AuthResultStatus.NotFound => NotFound(result.Extra),
-                AuthResultStatus.Conflict => Conflict(result.Extra),
-                _ => BadRequest(result.Extra)
-            };
+                // ignored
+            }
         }
 
-        // Protected virtual so tests can override token validation and inject a fake payload
-        protected virtual Task<GoogleJsonWebSignature.Payload> ValidateGooglePayloadAsync(string credential)
+        return Ok(new { Message = "Logged out" });
+    }
+
+    /// <summary key=".">
+    /// Admin-only: link an external identity to an existing user. Protected by X-Admin-Key header matching configuration.
+    /// Usage: set configuration key "AdminApiKey" and send header X-Admin-Key:
+    /// </summary>
+    [Authorize(Roles = "Admin")]
+    [HttpPost("admin/link-external")]
+    public async Task<IActionResult> LinkExternal([FromBody] LinkExternalRequestDto? req)
+    {
+        if (req == null || string.IsNullOrWhiteSpace(req.UserId) || string.IsNullOrWhiteSpace(req.Provider) ||
+            string.IsNullOrWhiteSpace(req.ProviderId))
+            return BadRequest(new { Errors = new[] { "Missing required fields: UserId, Provider, ProviderId" } });
+
+        var configuredKey = _configuration["AdminApiKey"];
+        if (string.IsNullOrWhiteSpace(configuredKey))
+            return StatusCode(500, new { Message = "AdminApiKey not configured on server" });
+
+        if (!Request.Headers.TryGetValue("X-Admin-Key", out var providedKey) || providedKey != configuredKey)
+            return Unauthorized(new { Message = "Invalid admin key" });
+
+        var dto = new LinkExternalRequestDto
+            { UserId = req.UserId, Provider = req.Provider, ProviderId = req.ProviderId };
+        var result = await _authService.LinkExternalAsync(dto);
+        return result.Status switch
         {
-            var settings = new GoogleJsonWebSignature.ValidationSettings();
-            var clientId = _configuration["Google:ClientId"];
-            if (!string.IsNullOrWhiteSpace(clientId))
-                settings.Audience = new[] { clientId };
-            return GoogleJsonWebSignature.ValidateAsync(credential, settings);
-        }
+            AuthResultStatus.Ok => Ok(result.Extra),
+            AuthResultStatus.BadRequest => StatusCode(500, result.Extra),
+            AuthResultStatus.NotFound => NotFound(result.Extra),
+            AuthResultStatus.Conflict => Conflict(result.Extra),
+            _ => BadRequest(result.Extra)
+        };
+    }
+
+    /// <summary>
+    /// Validates the Google ID token and returns the payload.
+    /// </summary>
+    /// <param name="credential">The Google ID token.</param>
+    protected virtual Task<GoogleJsonWebSignature.Payload> ValidateGooglePayloadAsync(string credential)
+    {
+        var settings = new GoogleJsonWebSignature.ValidationSettings();
+        var clientId = _configuration["Google:ClientId"];
+        if (!string.IsNullOrWhiteSpace(clientId))
+            settings.Audience = new[] { clientId };
+        return GoogleJsonWebSignature.ValidateAsync(credential, settings);
+    }
+
+    /// <summary>
+    /// Returns the authenticated user's information and roles.
+    /// This endpoint is useful for debugging and verifying the current user's claims.
+    /// </summary>
+    [Authorize]
+    [HttpGet("whoami")]
+    public IActionResult WhoAmI()
+    {
+        var name = User.Identity?.Name ?? User.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        var roles = User.Claims
+            .Where(c => c.Type == System.Security.Claims.ClaimTypes.Role || c.Type.EndsWith("/role") || c.Type.Equals("role", StringComparison.OrdinalIgnoreCase) || c.Type.Equals("roles", StringComparison.OrdinalIgnoreCase))
+            .Select(c => c.Value)
+            .ToArray();
+        return Ok(new { name, roles });
+    }
+
+    [Authorize]
+    [HttpGet("check-role/{role}")]
+    public IActionResult CheckRole([FromRoute] string role)
+    {
+        if (string.IsNullOrWhiteSpace(role)) return BadRequest();
+        // Normalize role name
+        var hasRole = User.IsInRole(role) || User.Claims.Any(c =>
+            (c.Type == System.Security.Claims.ClaimTypes.Role || c.Type.EndsWith("/role") || c.Type.Equals("role", StringComparison.OrdinalIgnoreCase) || c.Type.Equals("roles", StringComparison.OrdinalIgnoreCase))
+            && string.Equals(c.Value, role, StringComparison.OrdinalIgnoreCase));
+        if (hasRole) return Ok();
+        return Forbid();
+    }
+
+    [AllowAnonymous]
+    [HttpPost("dev/login-as")]
+    public async Task<IActionResult> DevLoginAs([FromBody] string userKey)
+    {
+        if (!_env.IsDevelopment()) return NotFound();
+        if (string.IsNullOrWhiteSpace(userKey)) return BadRequest(new { Message = "Missing userKey" });
+
+        var result = await _authService.MeAsync(userKey);
+        if (result.Status != AuthResultStatus.Ok || result.Payload == null)
+            return NotFound(new { Message = "User not found" });
+
+        var u = result.Payload;
+        var cookieOptions = new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = (Request.IsHttps && !_env.IsDevelopment()),
+            SameSite = _env.IsDevelopment() ? SameSiteMode.Lax : SameSiteMode.None,
+            Expires = DateTimeOffset.UtcNow.AddDays(7),
+            Path = "/"
+        };
+        var cookieDomain = _configuration["Auth:CookieDomain"];
+        if (!string.IsNullOrWhiteSpace(cookieDomain))
+            cookieOptions.Domain = cookieDomain;
+        // Don't set cookieOptions.Domain = "localhost" here; host-only cookies are preferred in local dev
+
+        Response.Cookies.Append("user-id", u.Id, cookieOptions);
+        return Ok(new UserResponseDto(u.Id, u.Name, u.Role, u.Locale) { IsActive = u.IsActive });
     }
 }

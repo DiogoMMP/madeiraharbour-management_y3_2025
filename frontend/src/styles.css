@@ -808,4 +808,12 @@ form .secondary-btn:hover { background:#455A64; }
   .auth { padding: 0.5rem; }
 }
 
+/* Page-specific tweaks: Admin Access Log */
+.page-admin-access-log .table { margin-top: 1rem; margin-bottom: 1rem; }
+.page-admin-access-log .pager { justify-content: center; gap: 1rem; }
+
+/* Center pager text with buttons on Admin Access Log */
+.page-admin-access-log .filters.pager { align-items: center; }
+.page-admin-access-log .filters.pager span { display: inline-flex; align-items: center; line-height: 1; }
+
 /* End of responsive blocks */

@@ -34,11 +34,14 @@ export class AuthService {
   private router = inject(Router);
   user = signal<User | null>(null);
 
+  // flag to indicate initializeAuth has completed
+  initialized = signal(false);
+
   async loadCurrentUser(): Promise<void> {
     try {
-      const u = await firstValueFrom(this.http.get<User>(`${environment.apiBaseUrl}/me`));
+      const u = await firstValueFrom(this.http.get<User>(`${environment.apiBaseUrl}/me`, { withCredentials: true }));
       this.user.set(u);
-    } catch {
+    } catch (err) {
       this.user.set(null);
     }
   }
@@ -80,6 +83,8 @@ export class AuthService {
         if (err.status === 401) {
           // unauthorized - could be inactive user or invalid token
           this.user.set(null);
+          // navigate out of current error handling stream to avoid navigation conflicts
+          setTimeout(() => this.router.navigate(['/login']), 0);
           throw err; // let caller show message
         }
       }
@@ -96,23 +101,39 @@ export class AuthService {
     } catch {
       this.clearUser();
     }
+
+    const url = this.router.url || '/';
+    const isLogin = url.startsWith('/login');
+    const u = this.user();
+
+    if (!u && !isLogin) {
+      // small defer to avoid interfering with other in-flight navigation
+      setTimeout(() => this.router.navigate(['/login']), 0);
+    } else if (u && isLogin) {
+      setTimeout(() => this.router.navigate(['/']), 0);
+    }
+
+    // mark initialization complete
+    this.initialized.set(true);
   }
 
-  // HTTP interceptor logic - adds credentials and handles 401 errors
+  // HTTP interceptor logic - adds credentials and handles 401/403 errors
   handleHttpInterceptor(request: HttpRequest<unknown>, next: HttpHandlerFn): Observable<HttpEvent<unknown>> {
     // Ensure cookies are sent with every request (for session-based auth)
-    request = request.clone({
-      withCredentials: true
-    });
+    const cloned = request.clone({ withCredentials: true });
 
-    return next(request).pipe(
+    return next(cloned).pipe(
       catchError((error: HttpErrorResponse) => {
-        // Handle 401 Unauthorized responses
         if (error.status === 401) {
-          // Clear local user state
           this.clearUser();
-          // Redirect to login page
-          this.router.navigate(['/login']);
+          // defer navigation to allow Angular to settle and avoid navigation conflicts
+          setTimeout(() => this.router.navigate(['/login']), 0);
+        } else if (error.status === 403) {
+          // Do not clear user on 403; just navigate to not authorized page
+          setTimeout(() => {
+            // Avoid repeated navigations
+            if (this.router.url !== '/not-authorized') this.router.navigate(['/not-authorized']);
+          }, 0);
         }
         return throwError(() => error);
       })

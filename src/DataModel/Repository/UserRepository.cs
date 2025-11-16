@@ -63,5 +63,17 @@ namespace DataModel.Repository
             
             return _mapper.ToDomain(model);
         }
+
+        public async Task<User?> UpdateStatusAsync(string userId, Status status)
+        {
+            if (string.IsNullOrWhiteSpace(userId)) return null;
+            var model = await _context.Set<UserModel>().FirstOrDefaultAsync(u => u.UserId == userId);
+            if (model == null) return null;
+
+            model.Status = status.ToString();
+            _context.Entry(model).State = EntityState.Modified;
+            await _context.SaveChangesAsync();
+            return _mapper.ToDomain(model);
+        }
     }
 }

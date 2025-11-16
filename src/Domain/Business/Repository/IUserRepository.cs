@@ -10,5 +10,6 @@ namespace Domain.Repository
         Task<User?> GetByEmailAsync(string email);
         Task<User?> AddAsync(User user);
         Task<User?> AddRoleAsync(string userId, Role role);
+        Task<User?> UpdateStatusAsync(string userId, Status status);
     }
 }

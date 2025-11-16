@@ -6,6 +6,11 @@ import { NotificationService } from '../../../services/notification/notification
 import { TranslationService } from '../../../services/translation/translation.service';
 import { FormsModule } from '@angular/forms';
 
+/**
+ * Admin Create User Component
+ *
+ * Allows an admin to create a new user by providing a name and email.
+ */
 @Component({
   selector: 'app-admin-create-user',
   standalone: true,
@@ -14,6 +19,12 @@ import { FormsModule } from '@angular/forms';
   styleUrls: ['./admin_create_user.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
+
+/**
+ * AdminCreateUserComponent
+ *
+ * Component for creating a new user in the admin interface.
+ */
 export class AdminCreateUserComponent {
   private users = inject(UsersService);
   private notifier = inject(NotificationService);
@@ -23,6 +34,9 @@ export class AdminCreateUserComponent {
   name = '';
   email = '';
 
+  /**
+   * Submit the form to create a new user.
+   */
   async submit() {
     if (!this.name || !this.email) {
       this.notifier.error(this.t.translate('COMMON.REQUIRED_FIELD'));
@@ -33,9 +47,6 @@ export class AdminCreateUserComponent {
     const name = this.name.trim();
     const email = this.email.trim().toLowerCase();
 
-    // log payload for debugging network issues
-    console.debug('[AdminCreateUser] payload', { Name: name, Email: email });
-
     // no restriction on spaces: multi-word names allowed
 
     try {
@@ -44,7 +55,6 @@ export class AdminCreateUserComponent {
       void this.router.navigateByUrl('/home');
     } catch (err: any) {
       console.error('Create user failed', err);
-      console.debug('[AdminCreateUser] backend error body', err?.error);
 
       // Map backend responses to localized messages for user creation
       const body = err?.error;

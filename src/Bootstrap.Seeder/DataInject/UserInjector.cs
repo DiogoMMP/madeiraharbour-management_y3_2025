@@ -18,8 +18,8 @@ public static class UserInjector
         var logOp = new UserModel
         {
             UserId = Guid.NewGuid().ToString(),
-            Name = "Log Operator",
-            Email = "diogoveiros2004@gmail.com",
+            Name = "Logistics Operator",
+            Email = "logoperator3di@gmail.com",
             Role = "LogisticsOperator",
             Status = "Active"
         };
@@ -30,7 +30,7 @@ public static class UserInjector
         {
             UserId = Guid.NewGuid().ToString(),
             Name = "Shipping Agent Representative",
-            Email = "diogoveirospro@gmail.com",
+            Email = "representative.apram@gmail.com",
             Role = "ShippingAgentRepresentative",
             Status = "Active"
         };
@@ -41,26 +41,56 @@ public static class UserInjector
         {
             UserId = Guid.NewGuid().ToString(),
             Name = "Port Authority Officer",
-            Email = "diogoveiros10@gmail.com",
+            Email = "portauthorityofficer.apram@gmail.com",
             Role = "PortAuthority",
             Status = "Active"
         };
         usersToAdd.Add(portAuth);
 
-        // Admin
+        // Admins
         var admin = new UserModel
         {
             UserId = Guid.NewGuid().ToString(),
-            Name = "Administrator",
+            Name = "Diogo Pereira",
+            Email = "diogopereira812@gmail.com",
+            Role = "Admin",
+            Status = "Active"
+        };
+        usersToAdd.Add(admin);
+
+        admin = new UserModel
+        {
+            UserId = Guid.NewGuid().ToString(),
+            Name = "Diogo Veiros",
             Email = "diogoveiros20@gmail.com",
             Role = "Admin",
             Status = "Active"
         };
         usersToAdd.Add(admin);
 
+        admin = new UserModel
+        {
+            UserId = Guid.NewGuid().ToString(),
+            Name = "Tiago Sampaio",
+            Email = "tiagojcsampaio@gmail.com",
+            Role = "Admin",
+            Status = "Active"
+        };
+        usersToAdd.Add(admin);
+
+        /*
+        admin = new UserModel
+        {
+            UserId = Guid.NewGuid().ToString(),
+            Name = "Gonçalo Faria",
+            Email = "",
+            Role = "Admin",
+            Status = "Active"
+        };
+        usersToAdd.Add(admin);
+        */
+
         ctx.Users.AddRange(usersToAdd);
         ctx.SaveChanges();
-
-        Console.WriteLine($"Seeded {usersToAdd.Count} users successfully.");
     }
 }
