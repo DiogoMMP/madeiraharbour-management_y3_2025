@@ -133,18 +133,18 @@ export class VesselVisitNotificationsListRepresentativeComponent implements OnIn
         // compute all unique statuses from the loaded notifications
         this.uniqueStatuses = Array.from(new Set(this.notifications.map(n => n.vvnStatus).filter(asString))).sort();
 
-         // trigger filters pipeline with current values
-         this.vesselInput$.next(this.vesselFilter);
-         this.statusInput$.next(this.statusFilter);
-         this.dateRangeInput$.next((this.startDate || '') + '|' + (this.endDate || ''));
+        // trigger filters pipeline with current values
+        this.vesselInput$.next(this.vesselFilter);
+        this.statusInput$.next(this.statusFilter);
+        this.dateRangeInput$.next((this.startDate || '') + '|' + (this.endDate || ''));
 
-         this.loading = false;
-         try { this.cdr.detectChanges(); } catch {}
+        this.loading = false;
+        try { this.cdr.detectChanges(); } catch {}
 
-         // show success notification
-         const msg = this.t.translate('VESSEL_VISIT_NOTIFICATIONS.LOADED') ?? `${this.notifications.length} notifications loaded`;
-         this.notifier.success(msg);
-       },
+        // show success notification
+        const msg = this.t.translate('VESSEL_VISIT_NOTIFICATIONS.LOADED') ?? `${this.notifications.length} notifications loaded`;
+        this.notifier.success(msg);
+      },
       error: err => {
         // Log technical details for troubleshooting
         console.error('Failed to load notifications for representative', err);

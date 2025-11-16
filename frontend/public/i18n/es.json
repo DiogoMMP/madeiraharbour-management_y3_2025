@@ -281,6 +281,7 @@
     "SUBMIT": "Enviar",
     "SAVE_DRAFT": "Guardar borrador",
     "SAVED_DRAFT": "Borrador guardado",
+    "CANCELLED": "Operación cancelada",
 
     "REASON": "Motivo",
     "DECISIONS": "Decisiones",

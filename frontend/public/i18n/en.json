@@ -270,6 +270,7 @@
     "SUBMIT": "Submit",
     "SAVE_DRAFT": "Save as draft",
     "SAVED_DRAFT": "Saved as draft",
+    "CANCELLED": "Operation cancelled",
 
     "REASON": "Reason",
     "DECISIONS": "Decisions",

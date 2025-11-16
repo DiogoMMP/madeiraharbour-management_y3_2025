@@ -57,7 +57,7 @@
             <div style="margin-top:0.5rem;">
               <button type="button" class="primary-btn" (click)="openContainerModal()">
                 <svg class="icon" width="16" height="16" viewBox="0 0 24 24"><path d="M11 11V5h2v6h6v2h-6v6h-2v-6H5v-2h6z" fill="currentColor" /></svg>
-                <span class="label">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.ADD_CONTAINER') }}</span>
+                <span class="label">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.ADD_CONTAINER') || 'Add Container' }}</span>
               </button>
             </div>
           </ng-container>
@@ -83,9 +83,13 @@
           <div style="margin-top:0.5rem;">
             <button type="button" class="primary-btn" (click)="openCrewModal()">
               <svg class="icon" width="16" height="16" viewBox="0 0 24 24"><path d="M11 11V5h2v6h6v2h-6v6h-2v-6H5v-2h6z" fill="currentColor" /></svg>
-              <span class="label">{{ t.translate('CREW.ADD_CREW_MEMBER') }}</span>
+              <span class="label">{{ t.translate('CREW.ADD_CREW_MEMBER') || 'Add Crew Member' }}</span>
             </button>
 
+          </div>
+          <!-- show hazardous cargo warning when present -->
+          <div class="error" *ngIf="hazardousWarning()">
+            <small>{{ hazardousWarning() }}</small>
           </div>
           <div class="error" *ngIf="formSubmitted && crewMembers().length === 0">
             <small>{{ t.translate('CREW.MIN_REQUIREMENT') }}</small>
@@ -105,8 +109,9 @@
           <label>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.DEPARTURE') }}</label>
           <input type="date" formControlName="dateDeparture" [class.invalid]="form.get('dateDeparture')?.invalid && (form.get('dateDeparture')?.touched || formSubmitted)" />
           <div class="error" *ngIf="(form.get('dateDeparture')?.invalid && (form.get('dateDeparture')?.touched || formSubmitted))">
-            <small *ngIf="form.get('dateDeparture')?.errors?.['required']">{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
+            <small *ngIf="form.get('dateDeparture')?.errors?.['required']">{{ t.translate('COMMON.REQUIRED_FIELD') || 'Required' }}</small>
             <small *ngIf="form.get('dateDeparture')?.errors?.['server']">{{ form.get('dateDeparture')?.errors?.['server'] }}</small>
+            <small *ngIf="form.get('dateDeparture')?.errors?.['invalidOrder']">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.DEPARTURE_BEFORE_ARRIVAL') || 'Departure must be after arrival' }}</small>
           </div>
         </div>
 
@@ -115,11 +120,15 @@
         <div class="card-actions">
           <button type="submit" class="primary-btn resource-save-btn" [disabled]="submitting()">
             <svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 4h14v2H5V4zm3 6h8v8H8v-8z" fill="currentColor"/></svg>
-            <span>{{ t.translate('COMMON.SAVE') }}</span>
+            <span>{{ t.translate('COMMON.SAVE') || 'Save' }}</span>
+          </button>
+          <button type="button" class="secondary-btn" (click)="saveDraft()" [disabled]="submitting()">
+            <svg class="icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 4h14v2H5V4zm3 6h8v8H8v-8z" fill="currentColor"/></svg>
+            <span>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.SAVE_DRAFT') || 'Save as draft' }}</span>
           </button>
           <button type="button" class="secondary-btn" (click)="cancel()" [disabled]="submitting()">
             <svg class="icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span>{{ t.translate('COMMON.CANCEL') }}</span>
+            <span>{{ t.translate('COMMON.CANCEL') || 'Cancel' }}</span>
           </button>
         </div>
       </form>
@@ -131,8 +140,8 @@
 <div *ngIf="showContainerModal" class="popup-overlay" (click)="closeContainerModal()">
    <div class="popup-dialog" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
      <div class="popup-header">
-       <h2 class="popup-title">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.ADD_CONTAINER') }}</h2>
-       <button type="button" class="popup-close-btn" (click)="closeContainerModal()">{{ t.translate('COMMON.CLOSE') }}</button>
+       <h2 class="popup-title">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.ADD_CONTAINER') || 'Add Container' }}</h2>
+       <button type="button" class="popup-close-btn" (click)="closeContainerModal()">{{ t.translate('COMMON.CLOSE') || 'Close' }}</button>
      </div>
      <div class="popup-body" [formGroup]="newContainerForm">
        <div class="popup-grid">
@@ -176,9 +185,9 @@
        </div>
      </div>
      <div class="popup-footer">
-       <button type="button" (click)="closeContainerModal()" class="popup-action-btn">{{ t.translate('COMMON.CANCEL') }}</button>
-       <button type="button" (click)="newContainerForm.reset()" class="popup-action-btn">{{ t.translate('COMMON.CLEAR') }}</button>
-       <button type="button" (click)="addContainerFromInline()" class="popup-action-btn primary">{{ t.translate('COMMON.ADD') }}</button>
+       <button type="button" (click)="closeContainerModal()" class="popup-action-btn">{{ t.translate('COMMON.CANCEL') || 'Cancel' }}</button>
+       <button type="button" (click)="newContainerForm.reset()" class="popup-action-btn">{{ t.translate('COMMON.CLEAR') || 'Clear' }}</button>
+       <button type="button" (click)="addContainerFromInline()" class="popup-action-btn primary">{{ t.translate('COMMON.ADD') || 'Add' }}</button>
      </div>
    </div>
 </div>
@@ -187,8 +196,7 @@
 <div *ngIf="showCrewModal" class="popup-overlay" (click)="closeCrewModal()">
    <div class="popup-dialog" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
      <div class="popup-header">
-       <h2 class="popup-title">{{ t.translate('CREW.ADD_CREW_MEMBER') }}</h2>
-       <button type="button" class="popup-close-btn" (click)="closeCrewModal()">{{ t.translate('COMMON.CLOSE') }}</button>
+       <h2 class="popup-title">{{ t.translate('CREW.ADD_CREW_MEMBER') || 'Add Crew Member' }}</h2>
      </div>
      <div class="popup-body" [formGroup]="newCrewMemberForm">
        <div class="popup-grid">
