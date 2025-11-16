@@ -52,7 +52,7 @@ describe('Auth integration (component + service + http)', () => {
 
   it('should sign in successfully: component calls backend and navigates', async () => {
     const credential = 'id-token-123';
-    const mockUser: User = { id: 'u-123', name: 'Integration', role: 'user' };
+    const mockUser: User = { id: 'u-123', name: 'Integration', role: 'PortAuthority' };
 
     // trigger credential handling
     // @ts-ignore
@@ -94,7 +94,7 @@ describe('Auth integration (component + service + http)', () => {
 
   it('AuthService.signInWithGoogle should set user on success', async () => {
     const credential = 'svc-token';
-    const mockUser: User = { id: 'svc-1', name: 'Svc', role: 'user' };
+    const mockUser: User = { id: 'svc-1', name: 'Svc', role: 'PortAuthority' };
 
     const p = authService.signInWithGoogle(credential);
     const req = httpMock.expectOne(`${environment.apiBaseUrl}/auth/google`);
