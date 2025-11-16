@@ -62,6 +62,15 @@ public class CustomFactory : WebApplicationFactory<Program>
         // Override authentication to always authenticate as Admin during tests
         builder.ConfigureTestServices(services =>
         {
+            // Remove existing authentication scheme registrations so we don't duplicate CookieUser
+            var authSchemeDescriptors = services
+                .Where(d => d.ServiceType == typeof(IConfigureOptions<AuthenticationOptions>))
+                .ToList();
+            foreach (var desc in authSchemeDescriptors)
+            {
+                services.Remove(desc);
+            }
+
             services.AddAuthentication(options =>
             {
                 options.DefaultAuthenticateScheme = CookieUserAuthenticationHandler.SchemeName;
