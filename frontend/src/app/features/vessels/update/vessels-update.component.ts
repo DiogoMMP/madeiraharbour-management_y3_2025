@@ -1,4 +1,4 @@
-﻿import { Component, OnInit } from '@angular/core';
+﻿import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators, FormGroup, ValidationErrors } from '@angular/forms';
 import { Router, RouterModule, ActivatedRoute } from '@angular/router';
@@ -8,6 +8,7 @@ import { NotificationService } from '../../../services/notification/notification
 import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { HttpClient } from '@angular/common/http';
+import { DocksService } from '../../docks/data/docks.service';
 
 @Component({
   selector: 'app-vessels-update',
@@ -30,16 +31,25 @@ export class VesselsUpdateComponent implements OnInit {
   constructor(
     private fb: FormBuilder,
     private vessels: VesselsService,
+    private docks: DocksService,
     private router: Router,
     private route: ActivatedRoute,
     public t: TranslationService,
     private notification: NotificationService,
-    private http: HttpClient
+    private http: HttpClient,
+    private cdr: ChangeDetectorRef
   ) {}
 
   async ngOnInit(): Promise<void> {
     // initialize form in ngOnInit for runtime, but ensure init() can also create it when called directly by tests
     this.ensureForm();
+    // watch for vessel type changes to validate against assigned dock
+    try {
+      const ctrl = this.form.get('vesselTypeName');
+      if (ctrl && ctrl.valueChanges) {
+        ctrl.valueChanges.subscribe(v => { void this.validateVesselTypeAgainstDock(String(v)); });
+      }
+    } catch (e) {}
     this.imoParam = this.route.snapshot.paramMap.get('id');
     await this.init();
   }
@@ -100,6 +110,12 @@ export class VesselsUpdateComponent implements OnInit {
         dockId: v.dockId,
         shippingAgentId: v.shippingAgentId
       });
+      // disable IMO input so it cannot be changed in the update form
+      try { this.form.get('imo')?.disable(); } catch {}
+      // also disable dockId (we don't allow changing assigned dock here)
+      try { this.form.get('dockId')?.disable(); } catch {}
+      // validate vessel type against dock immediately so tests that stub /api/Dock see the call
+      try { void this.validateVesselTypeAgainstDock(v.vesselTypeName); } catch (e) {}
       this.errorMessage = null;
     } catch (err) {
       console.error('Failed to load vessel', err);
@@ -160,6 +176,8 @@ export class VesselsUpdateComponent implements OnInit {
           dockId: v.dockId,
           shippingAgentId: v.shippingAgentId
         });
+        // ensure IMO cannot be edited after load
+        try { this.form.get('imo')?.disable(); } catch {}
       },
       error: (err) => {
         console.error('Failed to load vessel', err);
@@ -241,17 +259,26 @@ export class VesselsUpdateComponent implements OnInit {
 
     this._submitting = true;
     this.loading = true;
-    const raw = this.form.value;
+    const raw = this.form.getRawValue(); // include disabled controls when reading
     const payload = {
-      imo: raw.imo,
+      imo: this.imoParam, // preserve original IMO
       vesselName: raw.vesselName,
       size: Number(raw.size) || 0,
       vesselTypeName: raw.vesselTypeName || null,
       shippingAgentId: raw.shippingAgentId || null
-    };
+    } as any;
+
+    // Validate vessel type vs dock before submitting
+    const ok = await this.validateVesselTypeAgainstDock(payload.vesselTypeName);
+    if (!ok) {
+      this._submitting = false;
+      this.loading = false;
+      this.notification.error(this.errorMessage || this.t.translate('VESSELS.DOCK_NOT_SUPPORT_TYPE'));
+      return;
+    }
 
     try {
-      await firstValueFrom(this.vessels.update(this.imoParam, payload));
+      await firstValueFrom(this.vessels.update(this.imoParam!, payload));
       this.notification.success(this.t.translate('VESSELS.UPDATED') || 'Vessel updated');
       await this.router.navigate(['/vessels']);
     } catch (err: any) {
@@ -321,6 +348,63 @@ export class VesselsUpdateComponent implements OnInit {
     if (this.errorMessage) {
       try { this.notification.error(this.errorMessage); } catch {}
     }
+  }
+
+  // validate selected vessel type is supported by assigned dock (if any)
+  private async validateVesselTypeAgainstDock(vesselType?: string | null): Promise<boolean> {
+    const dockId = this.form.get('dockId')?.value;
+    if (!dockId || !vesselType) {
+      // nothing to validate
+      this.errorMessage = null;
+      // clear any server error on vesselTypeName
+      const ctrl = this.form.get('vesselTypeName');
+      if (ctrl) {
+        const errs = { ...(ctrl.errors || {}) } as any;
+        if (errs['server']) { delete errs['server']; const remaining = Object.keys(errs).length ? errs : null; ctrl.setErrors(remaining); try { ctrl.updateValueAndValidity({ onlySelf: true, emitEvent: false }); } catch {} }
+      }
+      try { this.cdr.detectChanges(); } catch {}
+      return true;
+    }
+
+    try {
+      const dock = await firstValueFrom(this.docks.getById(dockId));
+      const supported = Array.isArray(dock?.vesselTypes) && dock.vesselTypes.map((s: any) => String(s).toLowerCase()).includes(String(vesselType).toLowerCase());
+      if (!supported) {
+        const msg = this.t.translate('VESSELS.DOCK_NOT_SUPPORT_TYPE') || 'Assigned dock does not support this vessel type';
+        const ctrl = this.form.get('vesselTypeName');
+        if (ctrl) {
+          const prev = ctrl.errors || {};
+          ctrl.setErrors({ ...prev, server: msg });
+          try { ctrl.markAsTouched(); } catch {}
+          try { ctrl.updateValueAndValidity({ onlySelf: true, emitEvent: false }); } catch {}
+        }
+        this.errorMessage = msg;
+        try { this.cdr.detectChanges(); } catch {}
+        return false;
+      }
+      // supported: clear server error
+      const ctrl = this.form.get('vesselTypeName');
+      if (ctrl) {
+        const errs = { ...(ctrl.errors || {}) } as any;
+        if (errs['server']) { delete errs['server']; const remaining = Object.keys(errs).length ? errs : null; ctrl.setErrors(remaining); try { ctrl.updateValueAndValidity({ onlySelf: true, emitEvent: false }); } catch {} }
+      }
+      this.errorMessage = null;
+      try { this.cdr.detectChanges(); } catch {}
+      return true;
+    } catch (err) {
+      console.warn('Failed to validate dock for vessel type', err);
+      this.errorMessage = this.t.translate('VESSELS.FAILED_LOAD_DOCK') || 'Failed to load dock info';
+      try { this.cdr.detectChanges(); } catch {}
+      return false;
+    }
+  }
+
+  // expose a handler for template changes
+  // Called from template when the user selects a vessel type radio — keeps the form in sync
+  public async onTypeChange(vt: string) {
+    try { this.form.get('vesselTypeName')?.setValue(vt); } catch {}
+    await this.validateVesselTypeAgainstDock(vt);
+    try { this.cdr.detectChanges(); } catch {}
   }
 
 }
