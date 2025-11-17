@@ -332,6 +332,8 @@ export class SceneComponent implements OnInit, OnDestroy {
 
     for (const d of layout.docks || []) {
       const obj = await createDock(d, this.models);
+      (obj as any).userData.kind = 'dock';
+      (obj as any).userData.name = d.id;
       this.rootGroup.add(obj);
       all.push(obj);
       docksLoaded.push(obj);
@@ -370,12 +372,16 @@ export class SceneComponent implements OnInit, OnDestroy {
 
     for (const y of layout.yards || []) {
       const obj = await createContainerYard(y, this.models);
+      (obj as any).userData.kind = 'containerYard';
+      (obj as any).userData.name = y.id;
       this.rootGroup.add(obj);
       all.push(obj);
     }
 
     for (const w of layout.warehouses || []) {
       const obj = await createWarehouse(w, this.models);
+      (obj as any).userData.kind = 'warehouse';
+      (obj as any).userData.name = w.id;
       this.rootGroup.add(obj);
       all.push(obj);
     }
