@@ -78,15 +78,6 @@ describe('VesselVisitNotificationsReviewComponent', () => {
 
   it('confirmApprove requires officerId and selectedDockId', () => {
     component.selectedItem = { vesselVisitNotificationId: 'VX' } as any;
-    component.officerId = '';
-    component.selectedDockId = 'D1';
-
-    component.confirmApprove();
-    expect(notifier.error).toHaveBeenCalled();
-    expect(vvnService.approve).not.toHaveBeenCalled();
-
-    notifier.error.calls.reset();
-    component.officerId = 'OFF1';
     component.selectedDockId = '';
     component.confirmApprove();
     expect(notifier.error).toHaveBeenCalled();
@@ -98,27 +89,17 @@ describe('VesselVisitNotificationsReviewComponent', () => {
     component.notifications = [item];
     component.filtered = [item];
     component.selectedItem = item;
-    component.officerId = 'OFF#12';
     component.selectedDockId = 'D-A';
 
     vvnService.approve.and.returnValue(of({}));
 
     component.confirmApprove();
 
-    expect(vvnService.approve).toHaveBeenCalledWith('V-REMOVE', 'D-A', 'OFF12', undefined);
+    expect(vvnService.approve).toHaveBeenCalledWith('V-REMOVE', 'D-A', undefined);
     // After successful approve, the item should be removed
     expect(component.notifications.find((x: any) => x.vesselVisitNotificationId === 'V-REMOVE')).toBeUndefined();
     expect(component.filtered.find((x: any) => x.vesselVisitNotificationId === 'V-REMOVE')).toBeUndefined();
     expect(notifier.success).toHaveBeenCalled();
-  });
-
-  it('confirmReject requires officerId', () => {
-    component.selectedItem = { vesselVisitNotificationId: 'R1' } as any;
-    component.officerId = '';
-
-    component.confirmReject();
-    expect(notifier.error).toHaveBeenCalled();
-    expect(vvnService.reject).not.toHaveBeenCalled();
   });
 
   it('confirmReject should call reject and remove notification on success', () => {
@@ -126,14 +107,13 @@ describe('VesselVisitNotificationsReviewComponent', () => {
     component.notifications = [item];
     component.filtered = [item];
     component.selectedItem = item;
-    component.officerId = 'OF#1';
     component.rejectReason = 'Nope\\/reason';
 
     vvnService.reject.and.returnValue(of({}));
 
     component.confirmReject();
 
-    expect(vvnService.reject).toHaveBeenCalledWith('R-REMOVE', 'OF1', 'Nope--reason');
+    expect(vvnService.reject).toHaveBeenCalledWith('R-REMOVE', 'Nope--reason');
     expect(component.notifications.find((x: any) => x.vesselVisitNotificationId === 'R-REMOVE')).toBeUndefined();
     expect(component.filtered.find((x: any) => x.vesselVisitNotificationId === 'R-REMOVE')).toBeUndefined();
     expect(notifier.success).toHaveBeenCalled();

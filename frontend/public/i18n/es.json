@@ -55,7 +55,6 @@
     "REVIEW_VESSEL_VISIT_NOTIFICATION": "Revisar Visita",
     "SUBMIT_VESSEL_VISIT_NOTIFICATION": "Enviar Visita",
     "UPDATE_VESSEL_VISIT_NOTIFICATION": "Actualizar Visita",
-    "VESSEL_VISIT_NOTIFICATIONS_BY_REPRESENTATIVE": "Visitas por Representante",
 
     "PHYSICAL_RESOURCES": "Recursos Físicos",
     "PHYSICAL_RESOURCES_LIST": "Lista de Recursos",
@@ -327,6 +326,7 @@
     "APPROVE_TITLE": "Aprobar Notificación",
     "REJECT_TITLE": "Rechazar Notificación",
     "PORT_AUTHORITY_OFFICER_ID": "ID del Oficial de la Autoridad Portuaria",
+    "PORT_AUTHORITY_OFFICER": "Oficial de la Autoridad Portuaria",
     "PORT_AUTHORITY_OFFICER_ID_REQUIRED": "Ingrese el ID del Oficial de la Autoridad Portuaria.",
     "CREW_MANIFEST": "Manifiesto de Tripulación",
     "TOTAL_CREW": "Tripulación Total",

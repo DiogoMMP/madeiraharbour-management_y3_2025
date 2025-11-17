@@ -1,5 +1,7 @@
 ﻿namespace Domain.Model.ShippingAgentRepresentative.ValueObjects;
 
+using System;
+
 /// <summary>
 /// Represents the unique identifier for a Shipping Agent Representative.
 /// </summary>
@@ -24,18 +26,13 @@ public class ShippingAgentRepresentativeId
     }
 
     /// <summary>
-    /// Returns true if the provided string contains only alphanumeric characters.
+    /// Returns true if the provided string is a valid GUID in canonical 'D' format (8-4-4-4-12).
+    /// Example: 3217dec2-c766-4100-be20-f4d999e60b70
     /// </summary>
-    /// <param name="s">
-    /// the string to check
-    /// </param> 
-    /// <returns>
-    /// true if alphanumeric, false otherwise
-    /// </returns> 
-    public bool IsAlphanumeric(string s) => !string.IsNullOrEmpty(s) && s.All(char.IsLetterOrDigit);
+    public bool IsGuid(string s) => !string.IsNullOrWhiteSpace(s) && Guid.TryParseExact(s, "D", out _);
 
     /// <summary>
-    /// Validates the candidate string to ensure it is non-empty, is alphanumeric, and does not exceed 15 characters.
+    /// Validates the candidate string to ensure it is a non-empty GUID in canonical 'D' format.
     /// </summary>
     /// <param name="candidate">
     /// the string to validate
@@ -50,10 +47,8 @@ public class ShippingAgentRepresentativeId
     {
         if (string.IsNullOrWhiteSpace(candidate))
             throw new ArgumentException("ShippingAgentRepresentativeId cannot be null or empty.", nameof(candidate));
-        if (!IsAlphanumeric(candidate))
-            throw new ArgumentException("ShippingAgentRepresentativeId must be alphanumeric (letters and digits only).", nameof(candidate));
-        if (candidate.Length > 15)
-            throw new ArgumentException("ShippingAgentRepresentativeId must not exceed 15 characters.", nameof(candidate));
+        if (!IsGuid(candidate))
+            throw new ArgumentException("ShippingAgentRepresentativeId must be a valid GUID in format 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'.", nameof(candidate));
         return true;
     }
 

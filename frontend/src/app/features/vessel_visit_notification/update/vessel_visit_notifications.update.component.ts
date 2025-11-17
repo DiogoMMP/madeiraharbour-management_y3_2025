@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectorRef, signal, inject, computed } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators, FormGroup, FormArray } from '@angular/forms';
 import { RouterModule, ActivatedRoute, Router } from '@angular/router';
@@ -43,13 +43,15 @@ export class VesselVisitNotificationsUpdateComponent implements OnInit {
 
   id = computed(() => this.route.snapshot.paramMap.get('id'));
 
+  // store original rep id (read-only)
+  private loadedRepresentativeId: string | null = null;
+
   ngOnInit(): void {
     void this.t.load(this.t.currentLang()).then(() => { try { this.cdr.detectChanges(); } catch {} });
 
     this.form = this.fb.group({
       vvnId: [''],
       vesselIMO: ['', [Validators.required]],
-      shippingAgentRepresentative: ['', [Validators.required]],
       cargoManifest: this.fb.group({ loading: [false], unloading: [false], containers: this.fb.array([]) }),
       crewMembers: this.fb.array([]),
       dateArrival: ['', [Validators.required]],
@@ -99,8 +101,8 @@ export class VesselVisitNotificationsUpdateComponent implements OnInit {
     return String(this.form.get('vesselIMO')?.value || '') === String(v?.imo || '');
   }
 
-  selectVessel(v: VesselDTO) {
-    // keep readonly behavior: do not change vesselIMO in update
+  selectVessel(_v: VesselDTO) {
+    // read-only: selection disabled in update
   }
 
   async loadVessels() {
@@ -122,10 +124,10 @@ export class VesselVisitNotificationsUpdateComponent implements OnInit {
       this.form.patchValue({
         vvnId: it.vesselVisitNotificationId ?? id,
         vesselIMO: it.vesselIMO ?? '',
-        shippingAgentRepresentative: it.shippingAgentRepresentativeId ?? '',
         dateArrival: it.dateArrival?.date ?? '',
         dateDeparture: it.dateDeparture?.date ?? ''
       });
+      this.loadedRepresentativeId = it.shippingAgentRepresentativeId ?? null;
 
       // clear arrays then populate
       const ca = this.containers(); while (ca.length) ca.removeAt(0);
@@ -141,9 +143,8 @@ export class VesselVisitNotificationsUpdateComponent implements OnInit {
         this.crewMembers().push(this.fb.group({ citizenId: [m.citizenId], nationalityCode: [m.nationalityCode], nationalityName: [m.nationalityName], name: [m.name] }));
       }
 
-      // Mark vesselIMO and representative readonly by disabling controls
+      // Mark vesselIMO readonly by disabling control
       this.form.get('vesselIMO')?.disable({ onlySelf: true });
-      this.form.get('shippingAgentRepresentative')?.disable({ onlySelf: true });
 
     } catch (err: any) {
       console.error('Failed to load VVN for update', err);
@@ -191,7 +192,7 @@ export class VesselVisitNotificationsUpdateComponent implements OnInit {
         if (key.includes('.')) return fallback ?? key.split('.').pop()!;
         return fallback ?? key;
       }
-      if (typeof res === 'string' && res.includes('.') && !res.includes(' ')) {
+      if (res.includes('.') && !res.includes(' ')) {
         return res.split('.').pop();
       }
       return res;
@@ -229,9 +230,8 @@ export class VesselVisitNotificationsUpdateComponent implements OnInit {
       dateArrival: parsedArrival,
       dateDeparture: parsedDeparture,
       cargoManifest: { loading: !!(raw.cargoManifest?.loading), unloading: !!(raw.cargoManifest?.unloading), containers: (raw.cargoManifest?.containers || []).map((c: any): ContainerDTO => ({ containerId: c?.containerId ?? null, cargoTeu: (typeof c?.cargoTeu==='number')?c.cargoTeu:(c?.cargoTeu?Number(c.cargoTeu):null), cargoType: c?.cargoType?mapCargoType(c.cargoType):null, description: c?.description ?? null, row: (typeof c?.row==='number')?c.row:(c?.row?Number(c.row):null), bay: (typeof c?.bay==='number')?c.bay:(c?.bay?Number(c.bay):null), tier: (typeof c?.tier==='number')?c.tier:(c?.tier?Number(c.tier):null), sizeTeu: (typeof c?.sizeTeu==='number')?c.sizeTeu:(c?.sizeTeu?Number(c.sizeTeu):null) })) },
-      // vesselIMO and shippingAgentRepresentative are read-only here but include them for completeness
       vesselIMO: raw.vesselIMO ?? '',
-      shippingAgentRepresentativeId: raw.shippingAgentRepresentative ?? ''
+      shippingAgentRepresentativeId: this.loadedRepresentativeId ?? '' // include original for completeness
     };
 
     // basic container validation
@@ -269,7 +269,6 @@ export class VesselVisitNotificationsUpdateComponent implements OnInit {
     if (!field) return null;
     const f = field.toString().toLowerCase();
     if (f.includes('vessel') && f.includes('imo')) return 'vesselIMO';
-    if (f.includes('shippingagent') || f.includes('representative')) return 'shippingAgentRepresentative';
     if (f.includes('arrival')) return 'dateArrival';
     if (f.includes('departure')) return 'dateDeparture';
     if (f.includes('container')) return 'cargoManifest';
@@ -283,8 +282,8 @@ export class VesselVisitNotificationsUpdateComponent implements OnInit {
     if (body) {
       if (typeof body === 'string') { messages.push(body); }
       else if (Array.isArray(body)) { messages.push(...body.map(String)); }
-      else {
-        if (body.Errors && Array.isArray(body.Errors)) messages.push(...body.Errors.map(String));
+      else if (typeof body === 'object') {
+        if (Array.isArray(body.Errors)) messages.push(...body.Errors.map(String));
         if (body.errors && typeof body.errors === 'object') {
           for (const [field, val] of Object.entries(body.errors)) {
             const msg = Array.isArray(val) ? (val as any[]).join(' ') : String(val);
@@ -292,19 +291,31 @@ export class VesselVisitNotificationsUpdateComponent implements OnInit {
             const controlName = this.mapServerFieldToControl(field);
             if (controlName) {
               const ctrl = this.form.get(controlName);
-              if (ctrl) { const prev = ctrl.errors || {}; ctrl.setErrors({ ...prev, server: msg }); ctrl.markAsTouched(); }
+              if (ctrl) {
+                const prev = ctrl.errors || {};
+                ctrl.setErrors({ ...prev, server: msg });
+                ctrl.markAsTouched();
+              }
             }
           }
-          if (body.detail) messages.push(body.detail);
-          if (body.title) messages.push(body.title);
-          if (body.Message) messages.push(body.Message);
         }
+        if (body.detail) messages.push(String(body.detail));
+        if (body.title) messages.push(String(body.title));
+        if (body.Message) messages.push(String(body.Message));
+        if (body.message) messages.push(String(body.message));
       }
-    } else { messages.push(err?.message ?? String(err)); }
+    }
 
-    const final = messages.filter(Boolean).join(' - ');
-    this.errorMessage = final || (this.t.translate('VESSEL_VISIT_NOTIFICATIONS.FAILED_UPDATE') || this.t.translate('ERRORS.FAILED_LOAD'));
-    this.notification.error(this.errorMessage);
+    const unique = Array.from(new Set(messages.filter(Boolean).map(m => m.trim())));
+    // Show up to 2 errors, then a generic fallback
+    if (unique.length === 0) {
+      this.notification.error(this.t.translate('VESSEL_VISIT_NOTIFICATIONS.UPDATE_FAILED') || 'Update failed');
+      this.errorMessage = this.t.translate('VESSEL_VISIT_NOTIFICATIONS.UPDATE_FAILED') || 'Update failed';
+      return;
+    }
+    const max = 2;
+    unique.slice(0, max).forEach(m => this.notification.error(m));
+    if (unique.length > max) this.notification.error(this.t.translate('ERRORS.MULTIPLE') || 'Multiple errors occurred');
+    this.errorMessage = unique[0];
   }
-
- }
+}

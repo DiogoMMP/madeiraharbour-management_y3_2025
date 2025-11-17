@@ -84,7 +84,7 @@ export class MenuService {
       children: [
         {
           id: 'vessel-visit-notifications.byRepresentative',
-          labelKey: 'MENU.VESSEL_VISIT_NOTIFICATIONS_BY_REPRESENTATIVE',
+          labelKey: 'MENU.VESSEL_VISIT_NOTIFICATIONS_LIST',
           route: '/vessel-visit-notifications/representatives',
           roles: ['Admin', 'ShippingAgentRepresentative']
         },
@@ -98,12 +98,6 @@ export class MenuService {
           id: 'vessel-visits-notification.submit',
           labelKey: 'MENU.SUBMIT_VESSEL_VISIT_NOTIFICATION',
           route: '/vessel-visit-notifications/submit',
-          roles: ['Admin', 'ShippingAgentRepresentative']
-        },
-        {
-          id: 'vessel-visits-notification.update',
-          labelKey: 'MENU.UPDATE_VESSEL_VISIT_NOTIFICATION',
-          route: '/vessel-visit-notifications/update',
           roles: ['Admin', 'ShippingAgentRepresentative']
         }
       ]

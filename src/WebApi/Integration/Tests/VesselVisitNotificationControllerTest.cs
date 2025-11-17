@@ -100,7 +100,9 @@ public class VesselVisitNotificationControllerTest : IClassFixture<CustomFactory
     {
         var client = _factory.CreateClient();
 
-        var resp = await client.GetAsync("/api/VesselVisitNotification/representative/REP-UNKNOWN");
+        // Use a valid GUID in canonical 'D' format to satisfy input validation, but one that doesn't exist
+        var unknownRepId = "3217dec2-c766-4100-be20-f4d999e60b70";
+        var resp = await client.GetAsync($"/api/VesselVisitNotification/representative/{unknownRepId}");
         Assert.Equal(HttpStatusCode.NotFound, resp.StatusCode);
     }
 
@@ -138,22 +140,28 @@ public class VesselVisitNotificationControllerTest : IClassFixture<CustomFactory
     {
         var client = _factory.CreateClient();
 
+        // Set cookie expected by controller to identify officer
+        client.DefaultRequestHeaders.Add("Cookie", "user-id=3217dec2-c766-4100-be20-f4d999e60b70");
+
         var dto = new VesselVisitNotificationDTO();
         var resp = await client.PutAsJsonAsync($"/api/VesselVisitNotification/approve/2025-APRAM-999999/D00001/PAO1", dto);
         Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
     }
 
     /// <summary>
-    /// Test that rejecting a Vessel Visit Notification returns BadRequest when VVN is missing.
+    /// Test that rejecting a Vessel Visit Notification returns NotFound when VVN is missing.
     /// </summary>
     [Fact]
-    public async Task Reject_ReturnsBadRequest_WhenVvnMissing()
+    public async Task Reject_ReturnsNotFound_WhenVvnMissing()
     {
         var client = _factory.CreateClient();
 
+        // Set cookie expected by controller to identify officer
+        client.DefaultRequestHeaders.Add("Cookie", "user-id=3217dec2-c766-4100-be20-f4d999e60b70");
+
         var dto = new VesselVisitNotificationDTO();
         var resp = await client.PutAsJsonAsync($"/api/VesselVisitNotification/reject/2025-APRAM-999999/PAO1/SomeReason", dto);
-        Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, resp.StatusCode);
     }
 
     /// <summary>

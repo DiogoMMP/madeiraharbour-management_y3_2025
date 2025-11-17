@@ -32,15 +32,6 @@
           </div>
         </div>
 
-        <div class="row">
-          <label>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.REPRESENTATIVE_ID_PLACEHOLDER') }}</label>
-          <input type="text" formControlName="shippingAgentRepresentative" placeholder="REP123" [class.invalid]="form.get('shippingAgentRepresentative')?.invalid && (form.get('shippingAgentRepresentative')?.touched || formSubmitted)" />
-          <div class="error" *ngIf="(form.get('shippingAgentRepresentative')?.invalid && (form.get('shippingAgentRepresentative')?.touched || formSubmitted))">
-            <small *ngIf="form.get('shippingAgentRepresentative')?.errors?.['required']">{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
-            <small *ngIf="form.get('shippingAgentRepresentative')?.errors?.['server']">{{ form.get('shippingAgentRepresentative')?.errors?.['server'] }}</small>
-          </div>
-        </div>
-
         <div class="row" formGroupName="cargoManifest">
           <label>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.VISIT_TYPE') }}</label>
           <p class="hint">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.VISIT_TYPE_HINT') }}</p>

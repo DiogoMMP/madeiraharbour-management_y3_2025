@@ -43,7 +43,7 @@ export interface CreateVesselVisitNotificationDTO {
   dateDeparture: SimpleDateDTO;
   cargoManifest: CargoManifestDTO;
   vesselIMO: string;
-  shippingAgentRepresentativeId: string;
+  shippingAgentRepresentativeId?: string; // optional: server derives from cookie
   // Initial status for the VVN when created from client (e.g. 'InProgress' or 'Submitted')
   vvnStatus: string;
 }
@@ -58,6 +58,7 @@ export interface VesselVisitNotificationDTO {
   decisions?: string[] | null; // corrected type to array
   cargoManifest?: CargoManifestDTO | null;
   portAuthorityOfficerId?: string | null; // align with backend naming
+  portAuthorityOfficerName?: string | null; // optional display name if backend provides it
   vesselIMO?: string | null;
   shippingAgentRepresentativeId?: string | null;
   assignedDock?: string | null;

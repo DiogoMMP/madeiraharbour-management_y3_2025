@@ -6,6 +6,7 @@ import { VesselVisitNotificationsService } from '../data/vessel_visit_notificati
 import { TranslationService } from '../../../services/translation/translation.service';
 import { NotificationService } from '../../../services/notification/notification.service';
 import { VesselVisitNotificationDTO } from '../data/vessel_visit_notifications.model';
+import { AuthService, Role, User } from '../../../services/auth/auth.service';
 
 class MockVvnService {
   // prefix param with underscore to indicate intentionally unused in the mock
@@ -14,6 +15,11 @@ class MockVvnService {
 
 class MockTranslation { translate(key: string) { return key; } load() { return Promise.resolve(); } currentLang() { return 'en'; } }
 class MockNotifier { success(_msg: string) {} error(_msg: string) {} }
+class MockAuthService {
+  private _user: User = { id: 'rep-1', name: 'Rep Test', role: 'ShippingAgentRepresentative' } as any;
+  user() { return this._user; }
+  get role(): Role { return this._user.role; }
+}
 
 describe('VesselVisitNotificationsListRepresentativeComponent', () => {
   let component: VesselVisitNotificationsListRepresentativeComponent;
@@ -28,6 +34,7 @@ describe('VesselVisitNotificationsListRepresentativeComponent', () => {
         { provide: VesselVisitNotificationsService, useClass: MockVvnService },
         { provide: TranslationService, useClass: MockTranslation },
         { provide: NotificationService, useClass: MockNotifier },
+        { provide: AuthService, useClass: MockAuthService },
         // use Angular helper to provide a proper ParamMap shape and avoid runtime warnings
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 'rep-1' }) } } }
       ]
@@ -53,7 +60,8 @@ describe('VesselVisitNotificationsListRepresentativeComponent', () => {
     expect(component.uniqueVessels).toContain('IMO123');
     expect(component.uniqueStatuses).toContain('NEW');
     expect(component.filtered.length).toBeGreaterThanOrEqual(0);
-    expect(notifier.success).toHaveBeenCalled();
+    // we no longer show a success toast on load
+    expect(notifier.success).not.toHaveBeenCalled();
   }));
 
   it('should handle service error and notify user', fakeAsync(() => {

@@ -90,10 +90,7 @@ export class VesselVisitNotificationsReviewComponent implements OnInit, OnDestro
    * Reason provided for rejection.
    */
   rejectReason = '';
-  /**
-   * Port authority officer ID. (Temporarily stored here for both approve/reject it will be automatic when auth is added)
-   */
-  officerId = '';
+  // officer id is now derived server-side from the HttpOnly cookie; no local state needed
 
   /**
    * Constructor for VesselVisitNotificationsReviewComponent.
@@ -204,23 +201,10 @@ export class VesselVisitNotificationsReviewComponent implements OnInit, OnDestro
   cancelReject() { this.rejectModalOpen = false; this.selectedItem = null; }
 
   /**
-   * Normalizes the officer ID by removing non-alphanumeric characters and trimming whitespace.
-   * @param id The raw officer ID input.
-   * @private
-   */
-  private normalizeOfficerId(id: string): string {
-    return (id || '').replace(/[^A-Za-z0-9]/g, '').trim();
-  }
-
-  /**
    * Confirms the approval of the selected Vessel Visit Notification (VVN).
    */
   confirmApprove() {
     if (!this.selectedItem) return;
-    if (!this.officerId || !this.officerId.trim()) {
-      this.notifier.error(this.t.translate('VESSEL_VISIT_NOTIFICATIONS.PORT_AUTHORITY_OFFICER_ID_REQUIRED'));
-      return;
-    }
     if (!this.selectedDockId) {
       this.notifier.error(this.t.translate('DOCKS.SELECT_REQUIRED') ?? 'Please select a dock.');
       return;
@@ -228,10 +212,9 @@ export class VesselVisitNotificationsReviewComponent implements OnInit, OnDestro
     const vvnId = this.selectedItem.vesselVisitNotificationId || '';
     const rawReason = (this.approveReason || '');
     const sanitizedReason = rawReason.replace(/[\\/]/g, '-').replace(/\r?\n/g, ' ').trim();
-    const officer = this.normalizeOfficerId(this.officerId);
     this.loading = true;
-    const s = this.vvnService.approve(vvnId, this.selectedDockId, officer, sanitizedReason || undefined).subscribe({
-      next: updated => {
+    const s = this.vvnService.approve(vvnId, this.selectedDockId, sanitizedReason || undefined).subscribe({
+      next: _updated => {
         this.notifier.success(this.t.translate('VESSEL_VISIT_NOTIFICATIONS.APPROVED') ?? 'Notification approved.');
         // update list: remove from submitted
         this.notifications = this.notifications.filter(n => n.vesselVisitNotificationId !== vvnId);
@@ -257,18 +240,13 @@ export class VesselVisitNotificationsReviewComponent implements OnInit, OnDestro
    */
   confirmReject() {
     if (!this.selectedItem) return;
-    if (!this.officerId || !this.officerId.trim()) {
-      this.notifier.error(this.t.translate('VESSEL_VISIT_NOTIFICATIONS.PORT_AUTHORITY_OFFICER_ID_REQUIRED'));
-      return;
-    }
     const vvnId = this.selectedItem.vesselVisitNotificationId || '';
     const rawReason = (this.rejectReason || '');
     const sanitizedReason = rawReason.replace(/[\\/]/g, '-').replace(/\r?\n/g, ' ').trim();
     const safeReason = sanitizedReason.length > 0 ? sanitizedReason : 'Disapproved!';
-    const officer = this.normalizeOfficerId(this.officerId);
     this.loading = true;
-    const s = this.vvnService.reject(vvnId, officer, safeReason).subscribe({
-      next: updated => {
+    const s = this.vvnService.reject(vvnId, safeReason).subscribe({
+      next: _updated => {
         this.notifier.success(this.t.translate('VESSEL_VISIT_NOTIFICATIONS.REJECTED') ?? 'Notification rejected.');
         // update list: remove from submitted
         this.notifications = this.notifications.filter(n => n.vesselVisitNotificationId !== vvnId);
@@ -422,5 +400,60 @@ export class VesselVisitNotificationsReviewComponent implements OnInit, OnDestro
     // Deduplicate and join like register (use ' - ')
     const uniq = Array.from(new Set(messages.filter(Boolean).map(m => String(m).trim())));
     return uniq.join(' - ');
+  }
+
+  /**
+   * Prefer showing officer name first (if present), then id
+   */
+  getPortOfficerDisplay(item?: VesselVisitNotificationDTO | null): string {
+    if (!item) return '-';
+    const name = (item as any).portAuthorityOfficerName;
+    if (name && typeof name === 'string' && name.trim().length > 0) return name.trim();
+    if (item.portAuthorityOfficerId) return String(item.portAuthorityOfficerId);
+    return '-';
+  }
+
+  /**
+   * User-friendly decisions: "Officer Name — timestamp — status — reason"
+   */
+  formatDecision(dec: string, item: VesselVisitNotificationDTO | null): string {
+    if (!dec) return '-';
+    const officerNameFromItem = ((item as any)?.portAuthorityOfficerName ?? '').toString().trim();
+    const officerIdFromItem = (item?.portAuthorityOfficerId ?? '').toString().trim();
+
+    const idMatch = /OfficerId:\s*([^,]+)/i.exec(dec);
+    const tsMatch = /Timestamp:\s*([^,]+)/i.exec(dec);
+    const statusMatch = /Status:\s*([^,]+)/i.exec(dec);
+    const reasonMatch = /Reason:\s*(.*?)(?:\s*\(Officer:.*\))?$/i.exec(dec);
+    const nameMatch = /\(Officer:\s*([^)]+)\)/i.exec(dec);
+
+    const extractedId = (idMatch?.[1] || '').trim();
+    const extractedTs = (tsMatch?.[1] || '').trim();
+    const extractedStatus = (statusMatch?.[1] || '').trim();
+    const extractedReason = (reasonMatch?.[1] || '').trim();
+    const extractedName = (nameMatch?.[1] || '').trim();
+
+    const name = officerNameFromItem || extractedName || officerIdFromItem || extractedId || this.t.translate('VESSEL_VISIT_NOTIFICATIONS.OFFICER') || 'Officer';
+
+    let time = extractedTs;
+    try { const d = new Date(extractedTs); if (!isNaN(d.getTime())) time = this.formatToDMY(d); } catch {}
+
+    const parts: string[] = [];
+    if (name) parts.push(name);
+    if (time) parts.push(time);
+    if (extractedStatus) parts.push(extractedStatus);
+    if (extractedReason) parts.push(extractedReason);
+    const friendly = parts.join(' — ');
+    if (friendly && friendly.trim().length > 0) return friendly;
+
+    const idForReplace = extractedId || officerIdFromItem;
+    const nameForReplace = officerNameFromItem || extractedName;
+    if (idForReplace && nameForReplace) {
+      try {
+        const esc = idForReplace.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return dec.replace(new RegExp(`\\b${esc}\\b`, 'g'), nameForReplace);
+      } catch {}
+    }
+    return dec;
   }
 }

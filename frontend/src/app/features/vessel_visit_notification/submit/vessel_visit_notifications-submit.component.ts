@@ -133,7 +133,6 @@ export class VesselVisitNotificationsSubmitComponent implements OnInit {
     void this.t.load(this.t.currentLang()).then(() => { try { this.cdr.detectChanges(); } catch {} });
     this.form = this.fb.group({
       vesselIMO: ['', [Validators.required]],
-      shippingAgentRepresentative: ['', [Validators.required]],
       cargoManifest: this.fb.group({
         loading: [false],
         unloading: [false],
@@ -384,6 +383,7 @@ export class VesselVisitNotificationsSubmitComponent implements OnInit {
     }
 
     // Build minimal payload for creation DTO expected by server
+    // Representative id is derived server-side from the HttpOnly cookie set on sign-in.
     const createDto: CreateVesselVisitNotificationDTO = {
       crewManifest: {
         crewMembers: (raw.crewMembers || []).map((m: any) : CrewMemberDTO => ({
@@ -410,10 +410,9 @@ export class VesselVisitNotificationsSubmitComponent implements OnInit {
         }))
       },
       vesselIMO: raw.vesselIMO ?? '',
-      shippingAgentRepresentativeId: raw.shippingAgentRepresentative ?? '',
-      // default initial status: Submitted
+      // shippingAgentRepresentativeId is intentionally omitted
       vvnStatus: 'Submitted'
-    };
+    } as CreateVesselVisitNotificationDTO;
 
     // send creation DTO to service (service.create accepts CreateVesselVisitNotificationDTO)
 
@@ -437,7 +436,7 @@ export class VesselVisitNotificationsSubmitComponent implements OnInit {
        next: (_res: any) => {
          this._submitting = false;
          this.notification.success(this.t.translate('VESSEL_VISIT_NOTIFICATIONS.CREATED'));
-         this.router.navigate(['/vessel-visit-notifications/representatives']);
+         this.router.navigate(['/vessel-visit-notifications/list']);
        },
        error: (err: any) => {
          console.error('create vvn failed', err); // keep full error in console for developers
@@ -552,7 +551,7 @@ export class VesselVisitNotificationsSubmitComponent implements OnInit {
           sizeTeu: (typeof c?.sizeTeu === 'number') ? c.sizeTeu : (c?.sizeTeu ? Number(c.sizeTeu) : null)
         }))},
       vesselIMO: raw.vesselIMO ?? '',
-      shippingAgentRepresentativeId: raw.shippingAgentRepresentative ?? '',
+      // omit shippingAgentRepresentativeId; server derives from cookie
       vvnStatus: 'InProgress'
     };
 
@@ -571,7 +570,7 @@ export class VesselVisitNotificationsSubmitComponent implements OnInit {
       next: (_res: any) => {
         this._submitting = false;
         this.notification.success(this.t.translate('VESSEL_VISIT_NOTIFICATIONS.SAVED_DRAFT') || 'Saved as draft');
-        this.router.navigate(['/vessel-visit-notifications/representatives']);
+        this.router.navigate(['/vessel-visit-notifications/list']);
       },
       error: (err: any) => { console.error('save draft failed', err); this._submitting = false; this.handleServerError(err); }
     });
@@ -660,8 +659,7 @@ export class VesselVisitNotificationsSubmitComponent implements OnInit {
     if (!field) return null;
     const f = field.toString().toLowerCase();
     if (f.includes('vessel') || f.includes('imo')) return 'vesselIMO';
-    if (f.includes('shippingagentrepresentativeid')) return 'shippingAgentRepresentative';
-    if (f.includes('shipping') || f.includes('representative')) return 'shippingAgentRepresentative';
+    // removed mapping to shippingAgentRepresentative control since it's no longer present
     if (f.includes('cargo')) return 'cargoManifest';
     if (f.includes('arrival')) return 'dateArrival';
     if (f.includes('departure')) return 'dateDeparture';
