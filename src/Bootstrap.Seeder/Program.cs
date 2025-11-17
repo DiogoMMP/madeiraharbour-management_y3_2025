@@ -85,49 +85,49 @@ internal static class Program
             throw new ArgumentException("Connection string is null or empty", nameof(connectionString));
 
         var sql = @"
-        drop table ""AccessLog"";
+        drop table if exists ""AccessLog"";
 
-        drop table ""ExternalIdentity"";
+        drop table if exists ""ExternalIdentity"";
 
-        drop table ""Users"";
+        drop table if exists ""Users"";
 
-        drop table physicalresource_qualifications;
+        drop table if exists physicalresource_qualifications;
 
-        drop table physical_resources;
+        drop table if exists physical_resources;
 
-        drop table staff_qualifications;
+        drop table if exists staff_qualifications;
 
-        drop table ""Qualification"";
+        drop table if exists ""Qualification"";
 
-        drop table staff;
+        drop table if exists staff;
 
-        drop table dock_vesseltypes;
+        drop table if exists dock_vesseltypes;
 
-        drop table ""Container"";
+        drop table if exists ""Container"";
 
-        drop table storage_areas;
+        drop table if exists storage_areas;
 
-        drop table ""CargoManifest"";
+        drop table if exists ""CargoManifest"";
 
-        drop table manifest_crewmembers;
+        drop table if exists manifest_crewmembers;
 
-        drop table ""CrewMember"";
+        drop table if exists ""CrewMember"";
 
-        drop table ""CrewManifest"";
+        drop table if exists ""CrewManifest"";
 
-        drop table ""VesselVisitNotification"";
+        drop table if exists ""VesselVisitNotification"";
 
-        drop table ""PortAuthorityOfficer"";
+        drop table if exists ""PortAuthorityOfficer"";
 
-        drop table ""ShippingAgentRepresentative"";
+        drop table if exists ""ShippingAgentRepresentative"";
 
-        drop table ""Vessel"";
+        drop table if exists ""Vessel"";
 
-        drop table ""Dock"";
+        drop table if exists ""Dock"";
 
-        drop table ""ShippingAgent"";
+        drop table if exists ""ShippingAgent"";
 
-        drop table ""VesselType"";
+        drop table if exists ""VesselType"";
 
         ";
 
