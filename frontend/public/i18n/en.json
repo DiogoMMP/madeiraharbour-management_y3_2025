@@ -342,6 +342,9 @@
     "UPDATE_HINT": "Update the fields below to modify the vessel.",
     "CREATED": "Vessel created",
     "FAILED_CREATE": "Failed to create vessel",
+    "UPDATED": "Vessel updated successfully",
+    "DOCK_NOT_SUPPORT_TYPE": "Assigned dock does not support this vessel type",
+    "FAILED_LOAD_DOCK": "Failed to load dock info",
     "NO_VESSEL_TYPES": "No vessel types available",
     "FAILED_LOAD_VESSEL_TYPES": "Failed to load vessel types",
     "EDIT_VESSEL": "Edit"

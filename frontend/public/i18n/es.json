@@ -343,6 +343,9 @@
     "UPDATE_HINT": "Actualice los campos a continuación para modificar la embarcación.",
     "CREATED": "Embarcación creada",
     "FAILED_CREATE": "Error al crear la embarcación",
+    "UPDATED": "Embarcación actualizada con éxito",
+    "DOCK_NOT_SUPPORT_TYPE": "El muelle asignado no admite este tipo de embarcación",
+    "FAILED_LOAD_DOCK": "Error al cargar la información del muelle",
     "NO_VESSEL_TYPES": "No hay tipos de embarcación disponibles",
     "FAILED_LOAD_VESSEL_TYPES": "Error al cargar los tipos de embarcación",
     "EDIT_VESSEL": "Editar"
