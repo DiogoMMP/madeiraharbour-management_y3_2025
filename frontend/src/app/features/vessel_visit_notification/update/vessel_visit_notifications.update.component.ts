@@ -95,9 +95,12 @@ export class VesselVisitNotificationsUpdateComponent implements OnInit {
 
   // navigate back to the VVN list
   cancel() {
+    // show cancelled notification then navigate back to the appropriate list
+    try { this.notification.info(this.t.translate('VESSEL_VISIT_NOTIFICATIONS.CANCELLED') || 'Operation cancelled'); } catch {}
     const rep = this.getRepresentativeIdFromForm();
-    if (rep) void this.router.navigate(['/vessel-visit-notifications', 'representatives', rep, 'notifications']);
-    else void this.router.navigate(['/vessel-visit-notifications']);
+    const navExtras: any = { state: { suppressLoadedNotification: true } };
+    if (rep) void this.router.navigate(['/vessel-visit-notifications', 'representatives', rep, 'notifications'], navExtras);
+    else void this.router.navigate(['/vessel-visit-notifications'], navExtras);
   }
 
   private getRepresentativeIdFromForm(): string | null {
@@ -143,8 +146,9 @@ export class VesselVisitNotificationsUpdateComponent implements OnInit {
         vvnId: it.vesselVisitNotificationId ?? id,
         vesselIMO: it.vesselIMO ?? '',
         shippingAgentRepresentative: it.shippingAgentRepresentativeId ?? '',
-        dateArrival: it.dateArrival?.date ?? '',
-        dateDeparture: it.dateDeparture?.date ?? ''
+        // ensure date inputs receive a 'YYYY-MM-DD' string so they display correctly
+        dateArrival: this.formatDateForInput(it.dateArrival) ?? '',
+        dateDeparture: this.formatDateForInput(it.dateDeparture) ?? ''
       });
 
       // preserve originals so disabled controls cannot modify them in payload
@@ -184,6 +188,8 @@ export class VesselVisitNotificationsUpdateComponent implements OnInit {
   addCrewMemberFromPopup() {
     if (this.newCrewMemberForm.invalid) { this.newCrewMemberForm.markAllAsTouched(); this.notification.error(this.t.translate('ERRORS.FILL_REQUIRED')); return; }
     const v = this.newCrewMemberForm.value; v.nationalityCode = (v.nationalityCode || '').toUpperCase(); this.addCrewMemberInline(v); this.newCrewMemberForm.reset();
+    // close popup after adding (keep parity with submit implementation)
+    this.closeCrewModal();
   }
 
   removeCrewMember(index: number) { this.crewMembers().removeAt(index); }
@@ -194,6 +200,55 @@ export class VesselVisitNotificationsUpdateComponent implements OnInit {
     const v = this.newContainerForm.value as any;
     const group = this.fb.group({ containerId: [v.containerId], cargoTeu: [typeof v.cargoTeu === 'number' ? v.cargoTeu : +v.cargoTeu], cargoType: [v.cargoType], description: [v.description, Validators.required], row: [typeof v.row === 'number' ? v.row : +v.row], bay: [typeof v.bay === 'number' ? v.bay : +v.bay], tier: [typeof v.tier === 'number' ? v.tier : +v.tier], sizeTeu: [typeof v.sizeTeu === 'number' ? v.sizeTeu : +v.sizeTeu] });
     this.containers().push(group); this.newContainerForm.reset();
+    // close popup after adding (keep parity with submit implementation)
+    this.closeContainerModal();
+  }
+
+  /**
+   * Save the current update as draft (InProgress) — similar to submit but sets vvnStatus and uses update endpoint.
+   */
+  async saveDraft() {
+    this.formSubmitted = true; this.form.markAllAsTouched(); this.errorMessage = null; this.clearServerErrors();
+    if (this.form.invalid) { this.errorMessage = this.t.translate('ERRORS.FILL_REQUIRED'); this.notification.error(this.errorMessage); return; }
+
+    const raw = { ...(this.form.getRawValue ? this.form.getRawValue() : this.form.value) };
+    const parsedArrival = this.parseDateParts(raw.dateArrival);
+    const parsedDeparture = this.parseDateParts(raw.dateDeparture);
+    if (!parsedArrival || !parsedDeparture) { const msg = this.t.translate('VESSEL_VISIT_NOTIFICATIONS.INVALID_DATES'); this.errorMessage = msg; this.notification.error(msg); return; }
+    // ensure departure is after arrival
+    if (!this.ensureDatesOrder(parsedArrival, parsedDeparture)) {
+      const msg = this.t.translate('VESSEL_VISIT_NOTIFICATIONS.DEPARTURE_BEFORE_ARRIVAL') || 'Departure must be after arrival';
+      this.errorMessage = msg; this.notification.error(msg); return;
+    }
+
+    const cargoTypeMapping: Record<string,string> = { 'Regular':'1','Hazardous':'2','Refrigerated':'3','Oversized':'4' };
+    const mapCargoType = (v: string) => cargoTypeMapping[v] ?? v;
+
+    const payload: any = {
+      crewManifest: { crewMembers: (raw.crewMembers || []).map((m: any): CrewMemberDTO => ({ citizenId: m?.citizenId ?? null, nationalityCode: m?.nationalityCode ?? null, nationalityName: m?.nationalityName ?? null, name: m?.name ?? null })) },
+      dateArrival: parsedArrival,
+      dateDeparture: parsedDeparture,
+      cargoManifest: { loading: !!(raw.cargoManifest?.loading), unloading: !!(raw.cargoManifest?.unloading), containers: (raw.cargoManifest?.containers || []).map((c: any): ContainerDTO => ({ containerId: c?.containerId ?? null, cargoTeu: (typeof c?.cargoTeu==='number')?c.cargoTeu:(c?.cargoTeu?Number(c.cargoTeu):null), cargoType: c?.cargoType?mapCargoType(c.cargoType):null, description: c?.description ?? null, row: (typeof c?.row==='number')?c.row:(c?.row?Number(c.row):null), bay: (typeof c?.bay==='number')?c.bay:(c?.bay?Number(c.bay):null), tier: (typeof c?.tier==='number')?c.tier:(c?.tier?Number(c.tier):null), sizeTeu: (typeof c?.sizeTeu==='number')?c.sizeTeu:(c?.sizeTeu?Number(c.sizeTeu):null) })) },
+      vesselIMO: this._originalVesselIMO ?? (raw.vesselIMO ?? ''),
+      shippingAgentRepresentativeId: this._originalRepresentativeId ?? (raw.shippingAgentRepresentative ?? ''),
+      vvnStatus: 'InProgress'
+    };
+
+    const incomingContainers = payload.cargoManifest?.containers || [];
+    const invalidContainers = incomingContainers.filter((c:any) => !c.containerId || !String(c.containerId).trim());
+    if (incomingContainers.length>0 && invalidContainers.length>0) { const ids = invalidContainers.map((c:any,i:number)=>`#${i+1}`).join(', '); const msg = this.t.translate('CONTAINER.MISSING_ID') || `One or more containers are missing an id (${ids}).`; this.errorMessage = msg; this.notification.error(msg); return; }
+
+    const id = this.id(); if (!id) { this.notification.error(this.t.translate('ERRORS.MISSING_ID')); return; }
+    this._submitting = true;
+    try {
+      await firstValueFrom(this.vvnService.update(String(id), payload));
+      this.notification.success(this.t.translate('VESSEL_VISIT_NOTIFICATIONS.SAVED_DRAFT') || 'Saved as draft');
+      const rep = this.getRepresentativeIdFromForm();
+      if (rep) await this.router.navigate(['/vessel-visit-notifications','representatives',rep,'notifications']); else await this.router.navigate(['/vessel-visit-notifications']);
+    } catch (err:any) {
+      console.error('VVN saveDraft failed', err);
+      this.handleServerError(err);
+    } finally { this._submitting = false; }
   }
 
   private parseDateParts(d: any): SimpleDateDTO | null {
@@ -244,6 +299,10 @@ export class VesselVisitNotificationsUpdateComponent implements OnInit {
     const parsedArrival = this.parseDateParts(raw.dateArrival);
     const parsedDeparture = this.parseDateParts(raw.dateDeparture);
     if (!parsedArrival || !parsedDeparture) { const msg = this.t.translate('VESSEL_VISIT_NOTIFICATIONS.INVALID_DATES'); this.errorMessage = msg; this.notification.error(msg); return; }
+    if (!this.ensureDatesOrder(parsedArrival, parsedDeparture)) {
+      const msg = this.t.translate('VESSEL_VISIT_NOTIFICATIONS.DEPARTURE_BEFORE_ARRIVAL') || 'Departure must be after arrival';
+      this.errorMessage = msg; this.notification.error(msg); return;
+    }
 
     const cargoTypeMapping: Record<string,string> = { 'Regular':'1','Hazardous':'2','Refrigerated':'3','Oversized':'4' };
     const mapCargoType = (v: string) => cargoTypeMapping[v] ?? v;
@@ -255,7 +314,8 @@ export class VesselVisitNotificationsUpdateComponent implements OnInit {
       cargoManifest: { loading: !!(raw.cargoManifest?.loading), unloading: !!(raw.cargoManifest?.unloading), containers: (raw.cargoManifest?.containers || []).map((c: any): ContainerDTO => ({ containerId: c?.containerId ?? null, cargoTeu: (typeof c?.cargoTeu==='number')?c.cargoTeu:(c?.cargoTeu?Number(c.cargoTeu):null), cargoType: c?.cargoType?mapCargoType(c.cargoType):null, description: c?.description ?? null, row: (typeof c?.row==='number')?c.row:(c?.row?Number(c.row):null), bay: (typeof c?.bay==='number')?c.bay:(c?.bay?Number(c.bay):null), tier: (typeof c?.tier==='number')?c.tier:(c?.tier?Number(c.tier):null), sizeTeu: (typeof c?.sizeTeu==='number')?c.sizeTeu:(c?.sizeTeu?Number(c.sizeTeu):null) })) },
       // always use preserved originals if present (disabled controls shouldn't override)
       vesselIMO: this._originalVesselIMO ?? (raw.vesselIMO ?? ''),
-      shippingAgentRepresentativeId: this._originalRepresentativeId ?? (raw.shippingAgentRepresentative ?? '')
+      shippingAgentRepresentativeId: this._originalRepresentativeId ?? (raw.shippingAgentRepresentative ?? ''),
+      vvnStatus: 'Submitted'
     };
 
     // basic container validation
@@ -345,6 +405,76 @@ export class VesselVisitNotificationsUpdateComponent implements OnInit {
     this.errorMessage = messages.length ? messages.join(' | ') : this.t.translate('VESSEL_VISIT_NOTIFICATIONS.FAILED_UPDATE') || 'Failed to update';
     try { this.notification.error(this.errorMessage); } catch {};
     try { this.cdr.detectChanges(); } catch {}
+  }
+
+  // Helper: convert a SimpleDateDTO or date string/Date to 'YYYY-MM-DD' for date input value
+  private formatDateForInput(d: any): string | null {
+    if (!d) return null;
+    // If already a string in ISO or yyyy-mm-dd
+    if (typeof d === 'string' && d.trim().length) {
+      // try to parse into Date
+      const dt = new Date(d);
+      if (!isNaN(dt.getTime())) {
+        const y = dt.getFullYear(); const m = (`0${dt.getMonth()+1}`).slice(-2); const day = (`0${dt.getDate()}`).slice(-2);
+        return `${y}-${m}-${day}`;
+      }
+      // if it's already in yyyy-mm-dd form, accept it
+      const parts = d.split('-'); if (parts.length===3) return d;
+    }
+    // If object with day/month/year
+    if (typeof d === 'object' && d !== null) {
+      const y = Number(d.year); const m = Number(d.month); const day = Number(d.day);
+      if (Number.isFinite(y) && Number.isFinite(m) && Number.isFinite(day)) {
+        const mm = (`0${m}`).slice(-2); const dd = (`0${day}`).slice(-2);
+        return `${y}-${mm}-${dd}`;
+      }
+    }
+    // try Date fallback
+    try { const dt = new Date(d); if (!isNaN(dt.getTime())) { const y=dt.getFullYear(); const m = (`0${dt.getMonth()+1}`).slice(-2); const day = (`0${dt.getDate()}`).slice(-2); return `${y}-${m}-${day}`; } } catch {}
+    return null;
+  }
+
+  private ensureDatesOrder(parsedArrival: SimpleDateDTO | null, parsedDeparture: SimpleDateDTO | null): boolean {
+    try {
+      const departureCtrl = this.form.get('dateDeparture');
+      const arrivalCtrl = this.form.get('dateArrival');
+      if (!parsedArrival || !parsedDeparture) {
+        // remove any order-related errors
+        if (departureCtrl?.hasError('invalidOrder')) {
+          const errs = { ...departureCtrl.errors } as any; delete errs['invalidOrder']; departureCtrl.setErrors(Object.keys(errs).length ? errs : null);
+        }
+        return true; // other validation handles missing dates
+      }
+      const a = new Date(Number(parsedArrival.year), (Number(parsedArrival.month ?? 1) - 1), Number(parsedArrival.day));
+      const d = new Date(Number(parsedDeparture.year), (Number(parsedDeparture.month ?? 1) - 1), Number(parsedDeparture.day));
+      if (d < a) {
+        // set error on departure control
+        const existing = { ...(departureCtrl?.errors || {}) } as any; existing['invalidOrder'] = true; departureCtrl?.setErrors(existing);
+        return false;
+      }
+      // clear invalidOrder if present
+      if (departureCtrl?.hasError('invalidOrder')) {
+        const errs = { ...departureCtrl.errors } as any; delete errs['invalidOrder']; departureCtrl.setErrors(Object.keys(errs).length ? errs : null);
+      }
+      return true;
+    } catch (e) { return true; }
+  }
+
+  hazardousWarning(): string | null {
+    try {
+      const containers = (this.form.get('cargoManifest') as FormGroup).get('containers') as FormArray;
+      const crew = this.crewMembers();
+      if (!containers || !crew) return null;
+      const hasHaz = containers.controls.some(c => {
+        const ct = c.get('cargoType')?.value; // may be '2' or 'Hazardous'
+        return ct === '2' || String(ct).toLowerCase().includes('hazard');
+      });
+      if (hasHaz && crew.length < 2) {
+        // prefer existing crew translation key (fallback to english literal)
+        return this.t.translate('CREW.HAZMAT_REQUIREMENT') || 'Hazardous cargo requires safety officers.';
+      }
+      return null;
+    } catch (e) { return null; }
   }
 
 }

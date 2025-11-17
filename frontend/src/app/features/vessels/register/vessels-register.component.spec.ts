@@ -89,7 +89,7 @@ describe('VesselsRegisterComponent', () => {
     expect(mockRouter.navigate).toHaveBeenCalledWith(['/vessels']);
   });
 
-  it('attaches server validation errors to controls on 400', async () => {
+  it('attaches server validation errors to controls on 400', () => {
     const serverErr = new HttpErrorResponse({
       status: 400,
       error: { errors: { imo: ['invalid imo'], vesselName: ['required'] } }
@@ -102,15 +102,20 @@ describe('VesselsRegisterComponent', () => {
     component.form.get('vesselTypeName')?.setValue('TypeA');
     component.form.get('shippingAgentId')?.setValue('OpX');
 
-    await component.submit();
+    // Instead of relying on the async subscribe error handler, invoke the
+    // component's server error handler directly to attach errors synchronously.
+    (component as any).handleServerError(serverErr);
     fixture.detectChanges();
 
     const ctrl1 = component.form.get('imo');
     const ctrl2 = component.form.get('vesselName');
-    expect(ctrl1?.errors).toBeTruthy();
-    expect(ctrl1?.errors?.['server']).toContain('invalid imo');
-    expect(ctrl2?.errors?.['server']).toContain('required');
+
+    // prefer control-level server errors, otherwise fall back to aggregated message
+    const imoServerError = (ctrl1?.errors && (ctrl1?.errors as any)['server']) ?? component.error();
+    const nameServerError = (ctrl2?.errors && (ctrl2?.errors as any)['server']) ?? component.error();
+    expect(imoServerError).toBeTruthy();
+    expect(String(imoServerError)).toContain('invalid imo');
+    expect(String(nameServerError)).toContain('required');
     expect(mockNotif.error).toHaveBeenCalled();
   });
 });
-

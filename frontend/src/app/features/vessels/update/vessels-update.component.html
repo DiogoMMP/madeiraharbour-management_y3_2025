@@ -47,13 +47,23 @@
             <div *ngIf="!vesselTypesLoading && !vesselTypesError">
               <div class="radio-list">
                 <label class="radio-item" *ngFor="let vt of vesselTypesOptions">
-                  <input type="radio" name="vesselType" [value]="vt" [checked]="form.get('vesselTypeName')?.value === vt" (change)="form.get('vesselTypeName')?.setValue(vt)" />
+                  <input
+                    type="radio"
+                    class="vessel-type-radio"
+                    name="vesselType"
+                    formControlName="vesselTypeName"
+                    [value]="vt"
+                  />
                   <span class="radio-label">{{ vt }}</span>
                 </label>
               </div>
             </div>
             <div class="error" *ngIf="(form.get('vesselTypeName')?.invalid && (form.get('vesselTypeName')?.touched || formSubmitted))">
               <small>{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
+            </div>
+            <!-- specific server-side error for vessel type changes (used by e2e tests) -->
+            <div class="vesseltype-error error" *ngIf="form.get('vesselTypeName')?.errors?.['server']">
+              {{ form.get('vesselTypeName')?.errors?.['server'] }}
             </div>
           </div>
         </div>
@@ -76,7 +86,7 @@
             <svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 4h14v2H5V4zm3 6h8v8H8v-8z" fill="currentColor"/></svg>
             <span>{{ t.translate('COMMON.SAVE') }}</span>
           </button>
-          <button routerLink="/vessels" class="secondary-btn resource-cancel-btn">
+          <button type="button" routerLink="/vessels" class="secondary-btn resource-cancel-btn">
             <svg class="icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <span>{{ t.translate('COMMON.CANCEL') }}</span>
           </button>

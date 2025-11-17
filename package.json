@@ -28,6 +28,7 @@
   },
   "devDependencies": {
     "@angular/forms": "^20.3.9",
-    "@angular/router": "^20.3.9"
+    "@angular/router": "^20.3.9",
+    "cypress": "^15.6.0"
   }
 }
