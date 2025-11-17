@@ -290,6 +290,8 @@
     "STATUS": "Estado",
     "ASSIGNED_DOCK": "Muelle asignado",
     "VESSEL_VISIT_NOTIFICATIONS.REASON": "Motivo",
+    "FAILED_UPDATE": "No se pudo actualizar la notificación de visita",
+    "UPDATED": "Notificación de visita de embarcación actualizada con éxito",
     "FROM": "Desde",
     "TO": "Hasta",
     "REPRESENTATIVE_ID_PLACEHOLDER": "ID del Representante",

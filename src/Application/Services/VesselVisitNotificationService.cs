@@ -480,6 +480,10 @@ public class VesselVisitNotificationService
         existing.UpdateDecisions(decisions);
 
         var updated = await _vvnRepository.Update(idVo, existing, errorMessages);
+        if (updated != null)
+        {
+            await _vesselRepository.UpdateVessel(existing.GetVessel(), existing.GetVessel().GetVesselImo(), errorMessages);
+        }
         return updated != null;
     }
 

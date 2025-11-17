@@ -11,8 +11,6 @@ is being implemented for the first time.
 
 Analysis: ✅ Done
 
-Design: 📝 To Do
-
 Implement: ✅ Done
 
 Test: ✅ Done
@@ -54,11 +52,7 @@ operations consistently show feedback.
 The implementation should be non-invasive to existing components and prefer to adapt current notification component 
 located at `frontend/src/app/layout/notification`.
 
-## 4. Design
-
-To do
-
-## 5. Implementation
+## 4. Implementation
 
 This section describes how US 3.1.4 is (or should be) implemented in this repository and gives concrete, 
 repository-specific instructions.
@@ -107,7 +101,7 @@ repository-specific instructions.
   - Add `frontend/src/app/core/notification.service.ts` and `frontend/src/app/core/http-interceptors/api-error.interceptor.ts`.
   - Add unit tests for `NotificationService` and integration tests for the interceptor and a sample component.
 
-## 6. Observations
+## 5. Observations
 
 Implementation notes and sources used:
 

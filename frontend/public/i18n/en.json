@@ -290,6 +290,7 @@
     "STATUS": "Status",
     "ASSIGNED_DOCK": "Assigned Dock",
     "VESSEL_VISIT_NOTIFICATIONS.REASON": "Reason",
+    "FAILED_UPDATE": "Failed to update vessel visit notification",
     "FROM": "From",
     "TO": "To",
     "REPRESENTATIVE_ID_PLACEHOLDER": "Representative ID",

@@ -283,6 +283,8 @@
     "UNLOADING": "Descarga",
     "CONTAINERS": "Contentores",
     "VESSEL_VISIT_NOTIFICATIONS.REASON": "Motivo",
+    "FAILED_UPDATE": "Falha ao atualizar a notificação de visita de embarcação",
+    "UPDATED": "Notificação de visita de embarcação atualizada com sucesso",
     "NO_CONTAINERS": "Nenhum contentor adicionado",
     "STATUS": "Estado",
     "ASSIGNED_DOCK": "Cais atribuído",

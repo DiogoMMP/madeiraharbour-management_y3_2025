@@ -1,0 +1,56 @@
+﻿@startuml
+
+skinparam component {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam interface {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+() "UI Port Authority Officer" as Officer
+() "UI Shipping Agent Representative" as Representative
+() "UI Logistics Operator" as Operator
+() "Backend API" as Backend
+
+component "UI" as System_logic <<component>> <<container (C4)>> {
+
+        
+      package "Interface Gráfica" {
+        component "Pages" as HTML_Pages <<component>>{
+            
+        }
+      }        
+      
+      package "Services" as UI_Services {
+        component "UI Services" as UI_App_Services {
+            
+        }
+      }
+      
+      package "Components" as UI_Components {
+        component "Models" as Models {
+            
+        }
+        
+        component "Actions" as ActionsUI {
+            
+        }
+      }
+      
+      HTML_Pages .down.> Models
+        Models .right.> ActionsUI
+         ActionsUI .up.> UI_App_Services
+         HTML_Pages <.right. UI_App_Services
+         
+      UI_App_Services -up-> Backend
+      Officer -- HTML_Pages
+        Representative -- HTML_Pages
+        Operator -- HTML_Pages
+      
+}
+
+
+@enduml
