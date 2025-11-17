@@ -6,6 +6,7 @@ import { TranslationService } from '../../../services/translation/translation.se
 import { Router, ActivatedRoute } from '@angular/router';
 import { NotificationService } from '../../../services/notification/notification.service';
 import { HttpErrorResponse, HttpClient } from '@angular/common/http';
+import { DocksService } from '../../docks/data/docks.service';
 
 function dto(imo: string, name: string, size = 100, type = 'TypeA', dockId: string | null = 'D001', operator = 'OpA') {
   return { imo, vesselName: name, size, vesselTypeName: type, dockId, shippingAgentId: operator } as any;
@@ -20,6 +21,7 @@ describe('VesselsUpdateComponent', () => {
   let mockNotif: jasmine.SpyObj<NotificationService>;
   let mockT: Partial<TranslationService>;
   let mockHttp: jasmine.SpyObj<HttpClient>;
+  let mockDocks: jasmine.SpyObj<DocksService>;
 
   beforeEach(async () => {
     mockService = jasmine.createSpyObj('VesselsService', ['getByImo', 'update']);
@@ -33,6 +35,10 @@ describe('VesselsUpdateComponent', () => {
     // mock getByImo to return an existing vessel
     mockService.getByImo.and.returnValue(of(dto('1234567', 'Alpha', 200, 'TypeA', 'D001', 'OpA')));
 
+    // mock docks service so validateVesselTypeAgainstDock returns true for TypeA
+    mockDocks = jasmine.createSpyObj('DocksService', ['getById']);
+    mockDocks.getById.and.returnValue(of({ dockId: 'D001', dockName: 'Dock D001', location: 'XLoc', length: 200, depth: 20, maxDraft: 10, vesselTypes: ['TypeA'] }));
+
     mockRoute = { snapshot: { paramMap: { get: () => '1234567' } } } as any;
     mockT = { translate: (k: string) => k, load: () => Promise.resolve(), currentLang: () => 'en' } as any;
 
@@ -44,7 +50,8 @@ describe('VesselsUpdateComponent', () => {
         { provide: Router, useValue: mockRouter },
         { provide: ActivatedRoute, useValue: mockRoute },
         { provide: NotificationService, useValue: mockNotif },
-        { provide: TranslationService, useValue: mockT }
+        { provide: TranslationService, useValue: mockT },
+        { provide: DocksService, useValue: mockDocks }
       ]
     }).compileComponents();
 

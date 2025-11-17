@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators, FormGroup, ValidationErrors } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
@@ -18,7 +18,7 @@ import { NotificationService } from '../../../services/notification/notification
   templateUrl: './vessels-register.component.html',
   styleUrls: ['./vessels-register.component.css']
 })
-export class VesselsRegisterComponent implements OnInit {
+export class VesselsRegisterComponent implements OnInit, OnDestroy {
   form!: FormGroup;
   private _submitting = false;
   formSubmitted = false;
@@ -49,6 +49,10 @@ export class VesselsRegisterComponent implements OnInit {
     });
 
     void this.loadVesselTypes();
+  }
+
+  ngOnDestroy(): void {
+    // no-op
   }
 
   // public wrapper to refresh vessel types
@@ -125,6 +129,8 @@ export class VesselsRegisterComponent implements OnInit {
     });
   }
 
+  // cancel is handled by routerLink in the template
+
   private clearServerErrors() {
     Object.keys(this.form.controls).forEach(k => {
       const ctrl = this.form.get(k);
@@ -152,19 +158,24 @@ export class VesselsRegisterComponent implements OnInit {
 
   private handleServerError(err: any) {
     const messages: string[] = [];
+    const setFields: string[] = [];
+
     if (err instanceof HttpErrorResponse) {
-      const statusLine = `HTTP ${err.status} ${err.statusText || ''}`.trim();
-      if (err.status) messages.push(statusLine);
+      // Prefer status line for non-400 errors
+      if (err.status && err.status !== 400) {
+        const statusLine = `HTTP ${err.status} ${err.statusText || ''}`.trim();
+        if (statusLine) messages.push(statusLine);
+      }
+
       const body = err.error;
       if (body) {
         if (typeof body === 'string') {
           messages.push(body);
         } else if (Array.isArray(body)) {
           messages.push(...body.map(String));
-        } else {
-          if (body.Errors && Array.isArray(body.Errors)) {
-            messages.push(...body.Errors.map(String));
-          }
+        } else if (typeof body === 'object') {
+          if (body.Errors && Array.isArray(body.Errors)) messages.push(...body.Errors.map(String));
+
           if (body.errors && typeof body.errors === 'object') {
             for (const [field, val] of Object.entries(body.errors)) {
               const msg = Array.isArray(val) ? val.join(' ') : String(val);
@@ -175,24 +186,63 @@ export class VesselsRegisterComponent implements OnInit {
                 if (ctrl) {
                   const prev = ctrl.errors || {};
                   ctrl.setErrors({ ...prev, server: msg });
-                  ctrl.markAsTouched();
+                  try { ctrl.markAsTouched(); } catch {}
+                  try { ctrl.updateValueAndValidity({ onlySelf: true, emitEvent: false }); } catch {}
+                  setFields.push(controlName);
                 }
               }
             }
-            if (body.detail) messages.push(body.detail);
-            if (body.title) messages.push(body.title);
-            if (body.Message) messages.push(body.Message);
           }
         }
       } else {
         messages.push(err.message || 'Unknown server error');
       }
     } else {
-      messages.push(err?.message ?? String(err));
+      // non-HttpErrorResponse (plain object or string)
+      if (typeof err === 'string') messages.push(err);
+      else if (Array.isArray(err)) messages.push(...err.map(String));
+      else if (err && typeof err === 'object') {
+        if (err.Errors && Array.isArray(err.Errors)) messages.push(...err.Errors.map(String));
+        if (err.errors && typeof err.errors === 'object') {
+          for (const [field, val] of Object.entries(err.errors)) {
+            const msg = Array.isArray(val) ? val.join(' ') : String(val);
+            messages.push(`${field}: ${msg}`);
+            const controlName = this.mapServerFieldToControl(field);
+            if (controlName) {
+              const ctrl = this.form.get(controlName);
+              if (ctrl) {
+                const prev = ctrl.errors || {};
+                ctrl.setErrors({ ...prev, server: msg });
+                try { ctrl.markAsTouched(); } catch {}
+                try { ctrl.updateValueAndValidity({ onlySelf: true, emitEvent: false }); } catch {}
+                setFields.push(controlName);
+              }
+            }
+          }
+        }
+      } else {
+        messages.push(String(err));
+      }
     }
 
-    const final = messages.filter(Boolean).join(' - ');
-    this.errorMessage = final || (this.t.translate('VESSELS.FAILED_CREATE') || this.t.translate('ERRORS.FAILED_CREATE'));
-    this.notification.error(this.errorMessage);
+    // Deduplicate and set errorMessage
+    const seen = new Set<string>();
+    this.errorMessage = messages.filter(m => {
+      const s = (m || '').toString().trim();
+      if (!s) return false;
+      if (seen.has(s)) return false;
+      seen.add(s);
+      return true;
+    }).join(' ');
+
+    if (setFields.length) {
+      // ensure the template sees touched/invalid state
+      try { this.cdr.detectChanges(); } catch (e) { /* ignore */ }
+    }
+
+    if (this.errorMessage) {
+      try { this.notification.error(this.errorMessage); } catch (e) { /* ignore */ }
+      try { this.cdr.detectChanges(); } catch (e) { /* ignore */ }
+    }
   }
 }
