@@ -2,16 +2,30 @@
   "AUTH": {
     "TITLE": "Inicie sesión en su cuenta",
     "SUBTITLE": "Por favor, inicie sesión con su cuenta de Google.",
-    "FOOTER": "Al iniciar sesión acepta nuestros Términos de Servicio y la Política de Privacidad."
+    "FOOTER": "Al iniciar sesión acepta nuestros Términos de Servicio y la Política de Privacidad.",
+    "BUTTON_LOAD_ERROR": "No se pudo cargar el botón de inicio de sesión de Google. Actualice la página, por favor.",
+    "GOOGLE_CREDENTIALS_MISSING": "No fue posible obtener las credenciales de Google. Intente iniciar sesión de nuevo.",
+    "LOGIN_SUCCESS": "Inicio de sesión exitoso. ¡Bienvenido!",
+    "USER_NOT_REGISTERED": "No existe una cuenta local asociada a esta cuenta de Google. Contacte con un administrador para crear su cuenta.",
+    "USER_NOT_REGISTERED_SHORT": "Cuenta no registrada — contacte con un administrador.",
+    "AUTHENTICATION_ERROR": "Ocurrió un error durante la autenticación. Intente de nuevo o contacte con soporte.",
+    "USER_INACTIVE": "Su cuenta está inactiva. Contacte con un administrador para activarla.",
+    "INVALID_GOOGLE_CREDENTIAL": "Credencial de Google inválida. Intente iniciar sesión nuevamente."
   },
 
   "HEADER": {
     "LOGIN": "Iniciar sesión",
     "LOGOUT": "Cerrar sesión",
-    "HELLO": "Hola"
+    "HELLO": "Hola",
+    "LOGOUT_SUCCESS": "Cierre de sesión exitoso. ¡Hasta luego!"
   },
 
   "MENU": {
+    "ADMIN": "Admin",
+    "CREATE_USER": "Crear Usuario",
+    "ADD_ROLES": "Asignar Perfiles",
+    "LIST_USERS": "Listar Usuarios",
+
     "VESSELS": "Embarcaciones",
     "VESSELS_LIST": "Lista de Embarcaciones",
     "ADD_VESSEL": "Añadir Embarcación",
@@ -50,7 +64,11 @@
     "DEACTIVATE_PHYSICAL_RESOURCE": "Desactivar Recurso",
 
     "3D_MODULES": "Módulos 3D",
-    "CUBE_MODULE": "Módulo Cube"
+    "CUBE_MODULE": "Módulo Cube",
+
+    "PORT_VISUALIZATION": "Visualización del Puerto",
+
+    "ACCESS_LOG": "Registro de Accesos"
   },
 
   "HOME": {
@@ -95,7 +113,15 @@
     "FAILED_DEACTIVATE": "Error al desactivar el recurso.",
     "FAILED_ACTIVATE": "Error al activar el recurso.",
     "MISSING_ID": "ID faltante",
-    "MISSING_DATA": "Datos faltantes para mostrar esta página."
+    "MISSING_DATA": "Datos faltantes para mostrar esta página.",
+    "SET_DISTANCE_FAILED": "Error al definir la distancia",
+    "ADD_CONTAINER_FAILED": "Error al añadir contenedor",
+    "REMOVE_CONTAINER_FAILED": "Error al eliminar contenedor",
+    "REMOVE_DISTANCE_FAILED": "Error al eliminar distancia",
+    "UNKNOWN_ERROR": "Ocurrió un error inesperado",
+    "FAILED_LOOKUP": "Error al buscar datos.",
+    "NAVIGATION_FAILED": "Fallo en la navegación.",
+    "NAVIGATION_BLOCKED": "Navegación bloqueada por el guard."
   },
 
   "PHYSICAL_RESOURCES": {
@@ -225,6 +251,8 @@
     "ALL_LOCATIONS": "Todas las Ubicaciones",
     "UPDATE_TITLE": "Actualizar Área",
     "UPDATE_HINT": "Actualice los campos a continuación para modificar el área de almacenamiento.",
+    "STORAGE_ID_EXISTS": "ID de almacenamiento {storageId} ya existe.",
+    "STORAGE_ID_FORMAT": "El ID del área debe empezar con 'SA' seguido de 5 dígitos (ej.: SA00001)",
 
     "MENU_DISTANCE": "Distancias a los Muelles",
     "NO_DISTANCES": "No hay distancias configuradas",
@@ -242,8 +270,13 @@
     "UPDATED": "Área de almacenamiento actualizada",
     "CONFIRM_REMOVE_DISTANCE": "¿Eliminar distancia del muelle?",
     "CONFIRM_REMOVE_CONTAINER": "¿Eliminar contenedor del área?",
-    "STORAGE_ID_EXISTS": "ID de almacenamiento {storageId} ya existe.",
-    "STORAGE_ID_FORMAT": "El ID del área debe empezar con 'SA' seguido de 5 dígitos (ej.: SA00001)"
+
+    "DISTANCE_SET_OK": "Distancia definida correctamente",
+    "DISTANCE_UPDATED_OK": "Distancia actualizada correctamente",
+    "CONTAINER_ADDED_OK": "Contenedor añadido correctamente",
+    "CONTAINER_UPDATED_OK": "Contenedor actualizado correctamente",
+    "CONTAINER_REMOVED_OK": "Contenedor eliminado correctamente",
+    "DISTANCE_REMOVED_OK": "Distancia eliminada correctamente"
   },
 
   "VESSEL_VISIT_NOTIFICATIONS": {
@@ -321,6 +354,10 @@
     "ERROR": "La página que busca no fue encontrada."
   },
 
+  "NOT_AUTHORIZED": {
+    "ERROR": "No está autorizado para acceder a esta página."
+  },
+
   "VESSELS": {
     "LIST_TITLE": "Embarcaciones",
     "PLACEHOLDER_ID": "Buscar por IMO...",
@@ -373,5 +410,65 @@
     "HAZMAT_REQUIREMENT": "La carga peligrosa requiere oficiales de seguridad.",
     "MIN_REQUIREMENT": "Se requiere al menos un miembro de tripulación.",
     "HAZMAT_FLAG": "Oficial de Seguridad"
+  },
+
+  "ADMIN_USERS": {
+    "LIST_TITLE": "Gestión de Usuarios",
+    "PLACEHOLDER_NAME": "Filtrar por nombre",
+    "PLACEHOLDER_EMAIL": "Filtrar por email",
+    "ALL_ROLES": "Todos los Roles",
+    "ALL_STATUSES": "Todos los Estados",
+    "USER_ID": "ID de Usuario",
+    "NAME": "Nombre",
+    "EMAIL": "Email",
+    "ROLE": "Rol",
+    "STATUS": "Estado",
+    "STATUS_ACTIVE": "Activo",
+    "STATUS_INACTIVE": "Inactivo",
+    "ACTIONS": "Acciones",
+    "ASSIGN_ROLE": "Asignar Rol",
+    "CREATE_USER": "Crear Usuario",
+    "ONLY_PENDING_CAN_ASSIGN_ROLE": "Solo los usuarios con estado Pendiente pueden recibir un rol",
+    "NO_USER_SELECTED": "Ningún usuario seleccionado. Por favor, vuelva a la lista y seleccione un usuario.",
+    "USER_NOT_FOUND": "Usuario no encontrado.",
+    "SELECT_ROLE": "Por favor, seleccione un rol",
+    "ROLE_ASSIGNED": "Rol asignado correctamente",
+    "ROLE_ASSIGNMENT_FAILED": "Error al asignar el rol",
+    "USER_DETAILS": "Detalles del Usuario",
+    "CURRENT_ROLE": "Rol Actual",
+    "SELECT_NEW_ROLE": "Seleccionar Nuevo Rol",
+    "CHOOSE_ROLE": "-- Elija un rol --",
+    "ASSIGN": "Asignar Rol"
+  },
+
+  "ADMIN_CREATE_USER": {
+    "TITLE": "Crear Usuario",
+    "DESCRIPTION": "Complete los campos a continuación para crear un nuevo usuario (administrador).",
+    "NAME": "Nombre",
+    "EMAIL": "Email",
+    "EMAIL_EXISTS": "Ya existe un usuario con este email.",
+    "USERID_EXISTS": "Ya existe un usuario con este ID.",
+    "EXTERNAL_AUTH_EXISTS": "Ya existe un usuario con este identificador de autenticación externa.",
+    "EMAIL_REQUIRED": "Se requiere un email.",
+    "INVALID_EMAIL": "Dirección de email inválida.",
+    "CREATED": "Usuario creado con éxito.",
+    "FAILED": "Error al crear el usuario."
+  },
+
+  "MISSING_FIELDS": "Campos obligatorios faltantes: UserId, Provider, ProviderId",
+
+  "ADMIN_ACCESS_LOG": {
+    "TITLE": "Registro de Accesos",
+    "PAGE": "Página",
+    "PREV": "Anterior",
+    "NEXT": "Siguiente",
+    "PAGE_SIZE": "Tamaño de página",
+    "TIME": "Hora",
+    "USER": "Usuario",
+    "ACTION": "Acción",
+    "ROLE": "Rol",
+    "STATUS": "Estado",
+    "IP": "IP",
+    "EMPTY": "Sin entradas"
   }
 }

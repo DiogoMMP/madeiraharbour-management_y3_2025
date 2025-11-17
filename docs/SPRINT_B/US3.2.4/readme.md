@@ -1,13 +1,12 @@
-# US 2.2.1
+# US 3.2.4
 
 ## 1. Context
 
-The purpose of this task is to enable Port Authority Officers to consistently classify vessels by defining vessel 
-types with attributes such as name, description, capacity, and operational constraints. This ensures proper 
-management and reference of vessels throughout the system. This task is part of Sprint A and is being implemented 
-for the first time.
+The purpose of this User Story is to ensure the system restricts access to actions and features based on the user's 
+role (RBAC) and/or attributes (ABAC), preventing unauthorized operations. This protects sensitive resources on the 
+back-end and ensures the UI only shows what the user is authorized to view or perform.
 
-### 1.1 List of issues
+### 1.1 Task list
 
 Analysis: ✅ Done
 
@@ -19,259 +18,158 @@ Test: ✅ Done
 
 ## 2. Requirements
 
-**As** a Port Authority Officer,
+**As** a System User,
 
-**I want** to create and update vessel types,
+**I want** the system to restrict access to actions and features based on my role,
 
-**So that** vessels can be classified consistently and operational constraints are defined.
+**So that** I cannot perform unauthorized operations.
 
 ### Acceptance Criteria
 
-* ***AC01***: Vessel types must include attributes such as name, description, capacity, and operational 
-constraints (e.g.: maximum number of rows, bays, and tiers).
-* ***AC02***: Vessel types must be available for reference when registering vessel records.
-* ***AC03***: Vessel types must be searchable and filterable by name and description.
+* On the back-end side:
+  * Each REST API route must enforce role-based access control (RBAC) and/or attribute based access control (ABAC) as 
+  needed to enforce the applicable business rules.
+  * Unauthorized requests must return proper HTTP status codes (e.g., 403 Forbidden).
+  * Logs must record unauthorized attempts.
+* On the front-end side:
+  * Front-end routes must check for the user’s authorization before rendering pages.
+  * Direct URL access to unauthorized pages must be prevented.
+  * A default “Access Denied” or “Not Authorized” page must be shown when needed.
 
 ### Dependencies
 
-None.
+- US3.2.1 - Implement Authentication and Authorization (provides the authentication mechanism, token/claims model and 
+server-side auth plumbing required by this story).
+- US3.1.2 - SPA Unified Layout (provides the application shell, routing and menu rendering used by front-end guards 
+and the `Access Denied` route).
 
 ## 3. Analysis
 
-In the scope of US2.2.1, this functionality enables the creation and update of vessel types, ensuring that vessels 
-can be consistently classified and their operational constraints properly defined. The validation process guarantees 
-that all attributes comply with the system rules and that vessel types are ready for use when registering vessel records.
+To satisfy this user story both application sides must be considered:
 
-The `VesselType` aggregate encapsulates all the relevant information required to define a vessel type within the 
-port system. For this user story, the focus is on the value objects associated with `VesselType`, including 
-`VesselTypeName`, `Description`, `Capacity`, `Rows`, `Bays`, `Tiers`, and `Size`. These value objects ensure that each 
-vessel type carries a complete and consistent set of operational data, reflecting real-world constraints.
+### 3.1. Back-end
+- Apply authorization policies per route/action in the Web API (use [Authorize] attributes, policies/roles, and 
+handlers for ABAC).
+- Implement custom authorization handlers when logic depends on resource attributes (for example: compare OwnerId with 
+the user's claim, or validate numerical limits allowed for a specific role).
+- Ensure read-only endpoints have more permissive rules while mutating operations (POST/PUT/DELETE) require stricter 
+roles/conditions.
+- Normalize responses: when a user is authenticated but not authorized, return 403 Forbidden (401 means unauthenticated).
+- Log unauthorized attempts with sufficient audit context (user id, claims, route, minimal payload, timestamp).
 
-The following domain model represents all the relevant entities and value objects involved in vessel type definition 
-and their association with vessels and docks:
+### 3.2. Front-end
+- Implement route guards (e.g., Angular `CanActivate`) that check authentication/authorization state before allowing 
+navigation.
+- Hide or remove UI elements that trigger actions the user is not allowed to perform (buttons, menus), to avoid 
+accidental attempts.
+- Intercept 403 API responses and redirect to the `Access Denied` page with a helpful message.
+- Protect direct URL loads by performing authorization checks on app bootstrap or before rendering protected routes.
 
-![Domain Model - Vessel and VesselType Aggregate](../../global_artifacts/analysis/images/1.8_vessel.svg)
+Security and Observability
+- Ensure sensitive information is not written to logs (filter sensitive payloads); logs should include only relevant 
+metadata.
+- Implement metrics/alerts to detect spikes in unauthorized attempts.
 
 ## 4. Design
 
-### Level 1 – Process View
-
-This functionality allows the Port Authority Officer to create or update vessel types, with the system providing a 
-structured interface and ensuring data consistency.
-
-The process begins when the Port Authority Officer initiates a request through the system interface. The UI responds by 
-displaying the vessel type creation/update form, prompting the officer to provide all required attributes: name, 
-description, capacity, and operational constraints (rows, bays, tiers).
-
-After completing the form, the Officer submits it through the UI, which forwards the information to the system backend. 
-The system validates the input, ensuring completeness and adherence to expected formats. If the data passes validation, 
-the system records the new vessel type or applies the requested updates to the existing record in the database.
-
-Once the operation is successfully completed, the system sends a confirmation back to the UI, which then informs the 
-Port Authority Officer that the vessel type has been created or updated successfully.
-
-This process ensures that vessel type information remains accurate and standardized, supporting subsequent operations 
-such as vessel registration and visit notifications.
-
-![Level 1 - Process View US2.2.1](images/level1_process_view_us2.2.1.svg)
-
-### Level 2 – Process View
-
-This section gives a concise sequence-level view (UI ↔ Backend) that mirrors the Level 1 process but lists the 
-interaction steps clearly.
-
-1. Officer opens the Create/Update Vessel Type UI.
-2. UI asks whether to Create or Update.
-   - If Update: UI requests the Vessel Type name and issues GET /api/VesselType/Get_VesselType_to_Update/{name}; 
-if found the form is populated, otherwise a not-found message is shown.
-3. UI displays the creation/update form (blank for Create or populated for Update).
-4. Officer fills the form and submits it.
-   - Create: POST /api/VesselType/Create_VesselType
-   - Update: PUT /api/VesselType/Update_VesselType/{originalName}
-5. Backend validates input (name rules, numeric ranges, uniqueness). On validation failure it returns 400 with 
-error details.
-6. If validation passes, Backend persists the Vessel Type (or updates it) and returns 201 Created (Create) or 
-200 OK (Update).
-7. UI shows success or the returned errors to the Officer.
-
-Postconditions
-
-- On success: Vessel Type is stored and available for use.
-- On failure: no change is applied and the UI displays actionable error messages.
-
-![Level 2 - Process View US2.2.1](images/level2_process_view_us2.2.1.svg)
-
-### Level 3 – Process View
-
-This level describes the internal component interactions and responsibilities that implement the create/update 
-Vessel Type flow (API → Controller → Service → Repository → Database).
-
-1. Client/UI sends HTTP request to Backend API (POST for Create, PUT for Update, or GET to load existing data).
-2. API routing forwards request to the `VesselTypeController`.
-3. Controller is responsible for request model binding and basic validation; it converts incoming `VesselTypeDTO` 
-into domain-friendly objects and calls the `VesselTypeService`.
-4. `VesselTypeService` contains business rules (name validation, uniqueness checks, domain invariants) and 
-orchestrates transactions. It may call value object constructors and domain methods.
-5. Service delegates persistence to `VesselTypeRepository` which uses EF Core to query or save entities. 
-Repository handles mapping between domain models and EF entities and ensures the DbContext is used per-request 
-(no concurrent operations on the same context).
-6. The Repository executes database operations; on success it returns DTOs or confirmation values to the Service.
-7. Service returns the result to the Controller which maps it to an HTTP response:
-   - Success: 201 Created (Create) or 200 OK (Update) with VesselTypeDTO
-   - Validation failure: 400 Bad Request with details
-   - Not found (on GET/Update when original name missing): 404 Not Found
-   - Conflict (uniqueness): 409 Conflict
-   - Unexpected errors: 500 Internal Server Error
-
-Postconditions
-
-- On success: domain entity persisted and a DTO is returned to the client.
-- On failure: no partial changes remain and the API returns the appropriate error code.
-
-![Level 3 - Process View US2.2.1](images/level3_process_view_us2.2.1.svg)
-
-### Level 4 – Process View
-
-This level shows the runtime and deployment boundaries for the create/update Vessel Type flow: where components run, 
-external dependencies, and network/infra considerations.
-
-- Runtime placement:
-  - `WebApi` (ASP.NET Core) hosts the API, controllers and wiring to services and repositories.
-  - `Application` contains service logic and DTO mapping.
-  - `DataModel` contains EF Core entities, DbContext and repositories; the production DB is SQL Server 
-(or other relational DB) while tests use the InMemory provider.
-- Network and hosting:
-  - API exposed over HTTPS (Kestrel/IIS/Container). Swagger is enabled for local exploration at /swagger.
-  - Database is reachable from the API host; ensure connection string and migrations are configured in `appsettings.json`
-and startup.
-- Operational concerns:
-  - DbContext must be registered with scoped lifetime to avoid concurrent usage errors.
-  - Value objects mapped via EF Core should be configured as owned types or explicitly marked to avoid "no primary key" 
-errors.
-  - Use DB migrations for schema changes and consider a health-check endpoint for monitoring DB connectivity.
-
-Postconditions
-
-- The API endpoints run in the chosen hosting environment and persist Vessel Types into the configured database.
-
-![Level 4 - Process View US2.2.1](images/level4_process_view_us2.2.1.svg)
+Design is straightforward: each endpoint declares its authorization rules (policies/roles). For attribute-based rules, 
+implement Authorization Handlers on the server that evaluate the user's claims against resource attributes. On the 
+front-end, use route guards and an `AccessDenied` component that is displayed when a user lacks permissions.
 
 ## 5. Implementation
 
-The implementation of **US2.2.1** follows the repository's layered architecture (Domain / Application / DataModel / WebApi) 
-and mirrors the Dock implementation patterns present in the project.
+Below is a process-oriented description of how authorization, request handling and unauthorized logging should be executed
+in the system, without referring to specific method names or code-level details. The goal is to be precise about who does
+what and when so implementers follow consistent responsibilities.
 
-Key implementation details (concrete mapping to project artifacts):
+### 5.1. Back-end
 
-- Application layer
-  - `Application.Services.VesselTypeService` contains the business logic to create, update and query Vessel Types. It 
-performs domain-level validations (e.g. `VesselTypeName` rules) and coordinates repository calls.
-  - The service methods follow the existing pattern used in `DockService`: return shapes include a success flag, an 
-optional DTO on success, and a list of error messages on failure (e.g. `(bool IsSuccess, VesselTypeDTO? VesselType, 
-List<string> ErrorMessages)` for create; update uses an `out`/passed-in list of error messages in current implementations).
+1. Request reception and authentication
+   - Incoming HTTP requests enter the pipeline and are subject to general middleware (CORS, HTTPS redirection, etc.).
+   - The authentication stage validates credentials and, on success, attaches an authenticated identity with claims and
+     roles to the request context. If authentication fails the pipeline returns an unauthenticated response and
+     processing stops.
 
-- Transport layer (DTO)
-  - `DataModel.DTO.VesselTypeDTO` defines the fields exchanged between API and application (VesselTypeName, Description, 
-Capacity, Rows, Bays, Tiers, etc.). DTO helpers are used to convert between domain and persistence models.
+2. Authorization decision: placement and responsibilities
+   - Authorization checks must occur before any state-changing operation is executed. There are two complementary
+     enforcement points:
+     - Route-level enforcement: the routing/controller layer enforces coarse-grained rules (for example: role-based
+       restrictions applicable to the endpoint as a whole). This prevents unauthorized invocation early in the
+       pipeline.
+     - Business/service-level enforcement: when authorization depends on resource attributes (ABAC) or dynamic conditions
+       (ownership, time windows, quotas), the service layer that loads or mutates the resource must perform fine-grained
+       checks using fresh resource state. These checks must run close to the data access point to avoid TOCTOU issues.
+   - The authorization decision uses the user's claims/roles and the resource's relevant attributes to return an allow/deny
+     outcome. If denied for an authenticated user, the request should not perform the operation and a 403 Forbidden
+     response should be returned.
 
-- Presentation layer (API)
-  - `Api.routes.VesselTypeController` exposes the REST endpoints used by the UI or HTTP clients. Implemented endpoints 
-in the project include (names taken from actual routes):
-    - POST `/api/VesselType/Create_VesselType` -> create a new Vessel Type
-    - PUT `/api/VesselType/Update_VesselType/{originalName}` -> update an existing Vessel Type
-    - GET `/api/VesselType/Get_VesselType_to_Update/{vesselTypeName}` -> get Vessel Type by name for updating
-    - GET `/api/VesselType/Get_VesselType_With_Name/{vesselTypeName}` -> get Vessel Type by name (read)
-    - GET `/api/VesselType/VesselType_With_Description/{description}` -> get by description
-    - GET `/api/VesselType` -> get all Vessel Types
+3. Execution and consistency guarantees
+   - For allowed requests, the application executes business logic and persistence operations. Implementations should
+     ensure transactional integrity for mutating operations and avoid partial side-effects when authorization or
+     validation fails mid-flow.
+   - Keep authorization checks idempotent and side-effect free: the check itself should not modify the resource state.
 
-- Persistence and repositories
-  - `DataModel.Repository.VesselTypeRepository` implements data access using EF Core and maps between domain models and 
-persistence data models (`VesselTypeDataModel`).
-  - The repository ensures the `DbContext` is used with a scoped lifetime per request; repositories follow the same 
-patterns as `DockRepository` (map domain -> data model -> save -> map back).
+4. Access logging responsibilities
+   - A dedicated access-logging component records access attempts. The logging component should be invoked after the
+     authorization decision is known so logs reflect the final result (allowed or denied).
+   - The logging component must be careful with data privacy: store only non-sensitive metadata useful for audit and
+     investigation (user identifier or anonymous marker, roles or summary of claims, route/method, response status code,
+     timestamp, remote IP). Do not persist full request bodies with sensitive contents unless a secure, audited mechanism
+     is used.
+   - Prefer centralized logging logic (middleware or a dedicated pipeline step) to avoid duplicated logging code across
+     controllers; however, allow services to emit contextual audit events when they detect business-specific reasons for
+     denial (for example: quota exceeded or time-based restriction) so logs contain useful denial reasons without
+     exposing sensitive data.
 
-- Dependency Injection and Program configuration
-  - Repositories and services are registered in `Program.cs` (e.g. `services.AddScoped<IVesselTypeRepository, 
-VesselTypeRepository>(); services.AddScoped<IVesselTypeService, VesselTypeService>();`).
-  - EF Core `DatabaseContext` is registered with a scoped lifetime; in development the app falls back to InMemory 
-provider when a relational DB can't be created (this is why tests use the InMemory provider).
+### 5.2. Front-end
 
-- Value objects and EF mapping notes
-  - Value objects used by VesselType (for example `Size`/`Depth` or other small types) must be mapped correctly in EF 
-Core. If a type is not an entity and has no key, configure it as an owned type (preferred) or explicitly use `HasNoKey` 
-in `OnModelCreating` for query types. This avoids errors like "The entity type 'Depth' requires a primary key to be 
-defined". The Dock implementation shows how to resolve these mapping choices — follow the same pattern.
+1. Initialization and user profile
+   - On application startup, the front-end resolves the current session identity and obtains the user's roles/claims that
+     drive UI decisions (menu generation, visibility of actions, and route guards).
 
-- Validation and error handling
-  - Business validation is enforced in the service layer (server-side). Controller-level validation (model binding) is 
-present; service-level checks handle uniqueness and domain invariants. Errors are returned as 4xx responses with 
-structured messages.
+2. Navigation and guard evaluation
+   - The client routing layer performs pre-navigation checks against declared route requirements.
+   - If a route's requirement is role-based and the client lacks the role, redirect to the `Access Denied` page immediately.
+   - If the route requires attribute-based checks that depend on fresh server data, the client should fetch the minimal
+     resource metadata needed to make the decision or defer full navigation until the server confirms access. Avoid
+     making client-only attribute decisions that could be stale or manipulated.
 
-- Tests and examples
-  - Unit tests for value objects and service behaviour live under `src/Domain/Domain.Tests` and 
-`src/Application/Domain.Tests` respectively. Integration tests that exercise the full pipeline are in 
-  - `src/WebApi/Integration/Tests` (see `VesselTypeControllerTest.cs`).
+3. UI availability vs enforcement
+   - Hiding UI elements (buttons, menu items) is a convenience and reduces accidental attempts but is not a security
+     boundary. The back-end must always enforce authorization. The front-end's role is to improve UX and reduce friction.
 
-## 6. Integration / Demonstration
+4. Handling runtime server responses
+   - A central response handler must interpret 401 and 403 responses from the API:
+     - 401: trigger the authentication flow (redirect to login or refresh token flow) because the user is unauthenticated.
+     - 403: navigate to the `Access Denied` page and optionally show a localized, non-technical explanation.
 
-The Vessel Type create/update functionality is integrated into the backend API and registered in the DI container so 
-the UI or any HTTP client can consume the REST endpoints. The integration pattern mirrors `DockController` wiring and usage.
+Testing and verification (practical guidance)
 
-Integration flow (concrete):
+- Unit tests: test authorization logic in isolation by simulating different identities and resource attributes and asserting
+  the expected allow/deny outcome for both RBAC and ABAC scenarios.
+- Integration tests: exercise the full request pipeline (authentication → authorization → action → logging) with test
+  identities to assert correct HTTP status codes and that access-log entries are created for denied attempts.
+- End-to-end tests: simulate user flows in the SPA to validate that role-based menu rendering, route guards and runtime
+  error handling (401/403) behave as intended.
 
-- `VesselTypeController` receives HTTP requests and delegates operations to `VesselTypeService`.
-- `VesselTypeService` performs validations (name format and uniqueness) and uses `VesselTypeRepository` for persistence.
-- `VesselTypeRepository` maps domain -> data model and persists changes via EF Core `DatabaseContext`.
+Operational and implementation notes
 
-How to run and test locally (quick demo):
+- Keep authorization policies and attribute definitions documented and version-controlled so the decision criteria are
+  auditable and testable.
+- Avoid duplicating authorization logic in many places. Use route-level guards for broad constraints and service-level checks
+  for resource-sensitive decisions.
+- Ensure logs are structured and include a denial reason code (not necessarily a user-facing message) to aid investigations
+  and monitoring while keeping PII out of logs.
 
-1. Start the application in development mode (from project root):
-
-2. Open Swagger UI: https://localhost:{port}/swagger to test endpoints interactively.
-
-3. Create a Vessel Type (POST `/api/VesselType/Create_VesselType`). Example payload (JSON):
-
-```json
-{
-  "VesselTypeName": "Bulk Carrier",
-  "Description": "Bulk cargo vessel",
-  "Capacity": 1000,
-  "Rows": 10,
-  "Bays": 10,
-  "Tiers": 10
-}
-```
-
-- Expected response: `201 Created` with the created `VesselTypeDTO` on success; on validation errors expect `400 Bad 
-Request` with error messages.
-
-4. Update a Vessel Type (PUT `/api/VesselType/Update_VesselType/{originalName}`) with a similar payload. Expected 
-response: `200 OK` with the updated DTO.
-
-5. Use the GET endpoints to verify retrieval and filtering.
-
-Notes about common issues and how the project handles them
-
-- EF Core "no primary key" errors for value types: map value objects as owned types or configure them appropriately in 
-`OnModelCreating` (see DataModel mappers and `DatabaseContext`).
-- "A second operation was started on this context instance" concurrency exceptions: ensure DbContext is registered as 
-scoped and avoid sharing repository instances across threads; repository methods should use async EF calls and not 
-enumerate async sequences while calling other async repository methods on the same context.
-- Tests: run the integration tests to exercise the full path and to validate that DI registration for repositories and 
-services matches the expected lifetimes:
-
-```powershell
-dotnet test "LEI-SEM5-PI-2025-26-3DI-01.sln"
-```
-
-This Implementation and Integration documentation follows the Dock (US2.2.3) structure and maps directly to the 
-concrete classes and patterns implemented in the project. It should help developers and QA exercise and extend the 
-Vessel Type functionality consistently.
-
-## 7. Observations
+## 6. Observations
 
 Implementation notes and sources used:
 
-- Frameworks and libraries: ASP.NET Core (Web API), Entity Framework Core (relational providers + InMemory), and
-  lightweight DDD patterns (entities, value objects, repositories).
-- Architecture: Onion Architecture.
+* Frameworks and libraries: Angular for SPA development, Angular Router for navigation, and Angular HttpClient for
+  REST API communication.
+* Architecture: Modular and feature-based structure following best practices for scalable Angular applications (modules,
+  components, services, routing).
+* Design & UI: Angular Material for a consistent and responsive user interface, adopting Material Design guidelines.
+* Internationalization: ngx-translate for multilingual support (English, Portuguese and Spanish).
+* Development setup: Node.js and npm for dependency management and build automation; project generated via Angular CLI.
+* Coding standards: TypeScript strict mode enabled and ESLint adopted for code quality assurance.

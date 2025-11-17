@@ -1,11 +1,13 @@
-using DataModel.DTO;
-using Application.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Application.Services;
+using DataModel.DTO;
 
 namespace Api.routes;
 
 [Route("api/[controller]")]
 [ApiController]
+[Authorize(Roles = "Admin, PortAuthority")]
 public class StorageAreaController : ControllerBase
 {
     private readonly StorageAreaService _service;

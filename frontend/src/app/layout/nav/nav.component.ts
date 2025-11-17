@@ -2,7 +2,7 @@ import { Component, ChangeDetectionStrategy, inject, computed } from '@angular/c
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { MenuService } from '../../services/menu/menu.service';
-import { AuthService } from '../../services/auth/auth.service';
+import { AuthService, Role } from '../../services/auth/auth.service';
 import { TranslationService } from '../../services/translation/translation.service';
 
 /**
@@ -27,10 +27,10 @@ export class NavComponent {
   public t = inject(TranslationService);
 
   /**
-   * Computed property for the current user's role, defaults to 'guest' if not logged in.
+   * Computed property for the current user's role, defaults to 'Guest' if not logged in.
    */
-  readonly role = computed(() => this.auth.user()?.role ?? 'guest');
-  readonly menu = this.menuService.filteredForRole(this.role());
+  readonly role = computed<Role>(() => this.auth.user()?.role ?? 'Guest');
+  readonly menu = this.menuService.filteredForRole(() => this.role());
 
   /**
    * Checks if the given route is currently active.

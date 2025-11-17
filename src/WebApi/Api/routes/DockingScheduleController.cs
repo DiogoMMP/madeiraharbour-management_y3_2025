@@ -1,15 +1,27 @@
 using Microsoft.AspNetCore.Mvc;
 using Application.Services;
 using DataModel.DTO;
+using Microsoft.AspNetCore.Authorization; // added
 
 namespace Api.routes;
 
+/// <summary>
+/// Controller for managing docking schedules
+/// </summary>
 [Route("api/[controller]")]
 [ApiController]
+[Authorize(Roles = "Admin, LogisticsOperator")]
 public class DockingScheduleController : ControllerBase
 {
+    /// <summary>
+    /// Service for docking schedule operations
+    /// </summary>
     private readonly DockingScheduleService _scheduleService;
 
+    /// <summary>
+    /// Constructor to initialize the controller with the docking schedule service
+    /// </summary>
+    /// <param name="scheduleService">The docking schedule service</param>
     public DockingScheduleController(DockingScheduleService scheduleService)
     {
         _scheduleService = scheduleService;

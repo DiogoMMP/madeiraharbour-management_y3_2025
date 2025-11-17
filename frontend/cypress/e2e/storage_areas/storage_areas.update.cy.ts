@@ -115,7 +115,7 @@ describe('Storage Areas Update - core flows', () => {
     cy.get('.resource-save-btn').click();
 
     cy.wait('@update');
-    cy.location('pathname', { timeout: 10000 }).should('include', '/storage-areas/list');
+    cy.location('pathname', { timeout: 10000 }).should('include', '/storage-areas');
   });
 
   it('allows editing a distance inline and handles server error inline', () => {

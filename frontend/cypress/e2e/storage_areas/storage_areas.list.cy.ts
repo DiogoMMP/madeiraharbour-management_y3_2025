@@ -10,7 +10,7 @@
 */
 
 describe('Storage Areas List E2E (uses seeded DB)', () => {
-  const basePath = '/storage-areas/list';
+  const basePath = '/storage-areas';
 
   beforeEach(() => {
     // force english translations

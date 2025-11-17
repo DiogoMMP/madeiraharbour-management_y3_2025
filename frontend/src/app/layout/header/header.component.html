@@ -13,7 +13,7 @@
     <div *ngIf="user() as u; else showLogin" class="user-info">
       <div class="user">{{ t.translate('HEADER.HELLO') }}, {{ u.name }}</div>
 
-      <div class="logout" (click)="logout()"> {{ t.translate('HEADER.LOGOUT') }}</div>
+      <a href="" class="login-link logout-link" role="button" (click)="logout(); $event.preventDefault()">{{ t.translate('HEADER.LOGOUT') }}</a>
     </div>
 
     <ng-template #showLogin>

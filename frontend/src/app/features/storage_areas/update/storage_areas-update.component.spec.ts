@@ -224,7 +224,7 @@ describe('StorageAreasUpdateComponent', () => {
     // update already returns defaultDto; ensure navigate is called
     await component.submit();
     expect(mockService.update).toHaveBeenCalled();
-    expect(mockRouter.navigate).toHaveBeenCalledWith(['/storage-areas/list']);
+    expect(mockRouter.navigate).toHaveBeenCalledWith(['/storage-areas']);
     expect(mockNotif.success).toHaveBeenCalled();
   });
 

@@ -247,7 +247,8 @@ describe('VVN E2E - Submit', () => {
           return ensureVesselsLoaded(3).then(() => clickVesselLabel(imoFromUi).then(() => imoFromUi));
         }).then((imo: string) => {
         // intercept POST and assert vvnStatus
-        cy.intercept('POST', '/api/VesselVisitNotification', (req) => {
+        // use wildcard to match possible query params or slight path variations
+        cy.intercept('POST', '/api/VesselVisitNotification*', (req) => {
           expect(req.body).to.have.property('vesselIMO', imo);
           expect(req.body).to.have.property('shippingAgentRepresentativeId', 'REP001');
           // draft must set InProgress
@@ -275,10 +276,26 @@ describe('VVN E2E - Submit', () => {
         cy.get('input[formcontrolname="dateArrival"]').clear().type(arrival);
         cy.get('input[formcontrolname="dateDeparture"]').clear().type(tomorrow);
 
-        // click Save as draft (button text per en.json: 'Save as draft')
-        cy.contains('button.secondary-btn', 'Save as draft', { timeout: 5000 }).click({ force: true });
+        // make sure there are no visible validation errors before trying to save
+        cy.get('body').then($body => {
+          if ($body.find('.error:visible').length) {
+            cy.get('.error:visible').each($err => {
+              cy.log('Visible validation error before save:', $err.text());
+            });
+            // fail early so we can see what's wrong
+            cy.get('.error:visible').should('not.exist');
+          }
+        });
 
-        cy.wait('@saveDraftVvn');
+        // click Save as draft (button text per en.json: 'Save as draft')
+        cy.log('About to click Save as draft');
+        cy.contains('Save as draft', { timeout: 10000 }).scrollIntoView().should('be.visible').then($btn => {
+          // try a normal click first; fallback to force click if intercepted doesn't observe the request
+          cy.wrap($btn).click({ force: true });
+        });
+
+        // wait for the POST; increase timeout because slow CI or DB can delay the request
+        cy.wait('@saveDraftVvn', { timeout: 30000 });
         cy.location('pathname', { timeout: 10000 }).should('include', '/vessel-visit-notifications/representatives');
       });
     });

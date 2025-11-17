@@ -4,6 +4,7 @@ import { RouterModule, Router } from '@angular/router';
 import { AuthService } from '../../services/auth/auth.service';
 import {LanguageSwitcherComponent} from './language-switcher/language-switcher.component';
 import {TranslationService} from '../../services/translation/translation.service';
+import { NotificationService } from '../../services/notification/notification.service';
 
 /**
  * Header component displaying the application header with user info and logout functionality.
@@ -31,6 +32,9 @@ export class HeaderComponent {
    */
   t = inject(TranslationService);
 
+  // Notification service
+  notif = inject(NotificationService);
+
   /**
    * Logs out the current user and navigates to the home page.
    */
@@ -42,6 +46,16 @@ export class HeaderComponent {
       // fallback: clear user signal
       this.user.set(null);
     }
+
+    // show confirmation notification
+    try {
+      const msg = this.t.translate('HEADER.LOGOUT_SUCCESS');
+      this.notif.success(msg);
+    } catch (e) {
+      // fallback message
+      this.notif.success('Logged out');
+    }
+
     this.router.navigate(['/']);
   }
 }

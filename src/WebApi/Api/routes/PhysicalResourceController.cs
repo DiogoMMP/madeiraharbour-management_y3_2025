@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Application.Services;
 using DataModel.DTO;
+using Microsoft.AspNetCore.Authorization; 
 
 using Domain.Model.PhysicalResource.ValueObjects;
 
@@ -8,6 +9,7 @@ namespace Api.routes
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize(Roles = "Admin, LogisticsOperator")]
     public class PhysicalResourceController : ControllerBase
     {
         private readonly PhysicalResourceService _service;
@@ -245,6 +247,16 @@ namespace Api.routes
             }
             if (result == null) return StatusCode(500, new { Errors = new[] { "Failed to activate resource." } });
             return Ok(result);
+        }
+
+        /// <summary>
+        /// Get supported physical resource types (enum values).
+        /// </summary>
+        [HttpGet("types")]
+        public ActionResult<IEnumerable<string>> GetTypes()
+        {
+            var names = Enum.GetNames(typeof(PhysicalResourceType));
+            return Ok(names);
         }
     }
 }
