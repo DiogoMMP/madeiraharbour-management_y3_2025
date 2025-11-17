@@ -43,6 +43,10 @@ export async function createDock(entity: LayoutEntity, models: ModelLoaderServic
     const box = new THREE.Box3().setFromObject(obj);
     const minY = box.min.y;
     obj.position.set(entity.x, entity.y - minY, entity.z);
+    // Enable shadow casting/receiving on all descendant meshes
+    obj.traverse((n: any) => {
+      if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; }
+    });
     group.add(obj);
 
     // Label above dock

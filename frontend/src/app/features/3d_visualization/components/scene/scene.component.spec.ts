@@ -23,7 +23,10 @@ class MockDataService {
     return of(layout);
   });
 }
-class MockLightingService { addDefaultLights(_: THREE.Scene) {} }
+class MockLightingService {
+  configureRenderer(_: THREE.WebGLRenderer) {}
+  addDefaultLights(_: THREE.Scene) { return []; }
+}
 class MockCameraControlService {
   createCamera(_: HTMLCanvasElement) { return new THREE.PerspectiveCamera(60, 1, 0.1, 1000); }
   updateOnResize(_: THREE.PerspectiveCamera, __: HTMLCanvasElement) {}

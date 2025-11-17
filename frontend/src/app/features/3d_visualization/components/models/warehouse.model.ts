@@ -46,6 +46,9 @@ export async function createWarehouse(entity: LayoutEntity, models?: ModelLoader
       const size = new THREE.Vector3(); box.getSize(size);
       obj.position.set(entity.x, entity.y - minY, entity.z);
 
+      // Ensure GLB meshes cast/receive shadows
+      obj.traverse((n: any) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+
       if (entity.rotationY !== undefined) {
         obj.rotation.y = THREE.MathUtils.degToRad(entity.rotationY);
       }

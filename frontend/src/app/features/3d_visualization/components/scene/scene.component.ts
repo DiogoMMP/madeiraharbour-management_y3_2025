@@ -21,7 +21,8 @@ import { createContainerYard } from '../models/container-yard.model';
 import { createWarehouse } from '../models/warehouse.model';
 import { LightingService } from '../lights/lighting.service';
 import { CameraControlService } from '../camera-control/camera-control.service';
-import {TranslationService} from '../../../../services/translation/translation.service';
+import { TranslationService } from '../../../../services/translation/translation.service';
+import { DEFAULT_SCENE_CONFIG, SceneConfig } from '../../config/scene-config';
 
 /**
  * Component that sets up a Three.js scene to visualize port layouts in 3D.
@@ -124,6 +125,12 @@ export class SceneComponent implements OnInit, OnDestroy {
   selectedLayout: PortLayoutMeta | null = null;
 
   /**
+   * Scene configuration (ground plane size, etc.)
+   * @private
+   */
+  private sceneConfig: SceneConfig = DEFAULT_SCENE_CONFIG;
+
+  /**
    * Constructor that injects necessary services and initializes the component.
    * @param zone - NgZone for running rendering outside Angular's zone.
    * @param data - ThreeDataService for fetching layout data.
@@ -170,6 +177,9 @@ export class SceneComponent implements OnInit, OnDestroy {
     this.renderer = this.createRenderer(canvas);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+
+    // Enable shadows based on lighting config
+    this.lighting.configureRenderer(this.renderer);
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x81979E);
@@ -238,6 +248,18 @@ export class SceneComponent implements OnInit, OnDestroy {
   onLayoutChange(meta: PortLayoutMeta | null) {
     this.selectedLayout = meta;
     if (meta) this.loadSelectedLayout();
+  }
+
+  /**
+   * Update the ground plane scale multiplier.
+   * @param scale - New scale multiplier (e.g., 2.0 = ground plane is 2x the layout size)
+   * @param reloadLayout - If true, reload the current layout to apply the change immediately
+   */
+  setGroundPlaneScale(scale: number, reloadLayout: boolean = false): void {
+    this.sceneConfig.groundPlaneScale = scale;
+    if (reloadLayout && this.selectedLayout) {
+      this.loadSelectedLayout();
+    }
   }
 
   /**
@@ -315,8 +337,9 @@ export class SceneComponent implements OnInit, OnDestroy {
   private async renderLayout(layout: PortLayout) {
     this.rootGroup.clear();
 
-    const gw = (layout.dimensions.width || 1000) * 1.8;
-    const gl = (layout.dimensions.length || 1000) * 1.8;
+    // Use configurable ground plane scale multiplier
+    const gw = (layout.dimensions.width || 1000) * this.sceneConfig.groundPlaneScale;
+    const gl = (layout.dimensions.length || 1000) * this.sceneConfig.groundPlaneScale;
 
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(gw, gl),
@@ -325,6 +348,8 @@ export class SceneComponent implements OnInit, OnDestroy {
     ground.rotation.x = -Math.PI / 2;
     ground.position.set(0, 0, 0);
     (ground as any).userData.kind = 'ground';
+    // Receive shadows on ground
+    ground.receiveShadow = true;
     this.rootGroup.add(ground);
 
     const all: THREE.Object3D[] = [];
@@ -565,4 +590,3 @@ export class SceneComponent implements OnInit, OnDestroy {
     return new THREE.WebGLRenderer({ canvas, antialias: true });
   }
 }
-

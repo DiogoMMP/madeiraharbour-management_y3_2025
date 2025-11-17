@@ -58,6 +58,9 @@ export async function createContainerYard(entity: LayoutEntity, models?: ModelLo
       const pieceL = entity.length * 0.9;
       scaleToFootprint(piece, pieceW, pieceL, 0.95);
 
+      // Ensure shadows on GLB meshes
+      piece.traverse((n: any) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+
       const cluster = new THREE.Group();
       const offsetsX = [-pieceW, 0, pieceW];
       for (const ox of offsetsX) {
