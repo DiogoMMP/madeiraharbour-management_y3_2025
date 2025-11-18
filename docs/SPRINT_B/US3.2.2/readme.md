@@ -23,11 +23,11 @@ Test: ✅ Done
 
 ### Acceptance Criteria
 
-* ***AC01***  After authentication through IAM, the system must retrieve the user’s internal role automatically.  
-* ***AC02***  Role data must be loaded from the local authorization store or configuration linked to IAM identity.  
-* ***AC03***  If no internal role is assigned, access must be denied with an appropriate message.  
-* ***AC04***  The role information must persist during the session (token-based).  
-* ***AC05***  The system must handle expired or invalid tokens gracefully.  
+* ***AC01***  After authentication through IAM, the SPA must retrieve the user’s internal role automatically from the backend.  
+* ***AC02***  Role data must be loaded from the local authorization store (the application user record) linked to the external identity.  
+* ***AC03***  If the user has no assigned role, or the user is inactive, access must be denied and the user must see an appropriate message.  
+* ***AC04***  The role information must persist during the session (session is implemented with an HttpOnly cookie on the API: cookie-based session, not a client-stored JWT).  
+* ***AC05***  The system must handle expired or invalid sessions/tokens gracefully (backend returns 401/403 and the SPA redirects/shows a not-authorized message).
 
 ### Dependencies
 
@@ -48,143 +48,80 @@ That role determines UI visibility, API access, and back-end permissions.
 The relevant domain aggregates are:  
 
 * **UserAccount** – holds IAM identifiers (`userId`, `email`) and internal references.  
-* **UserSession** – stores token data and the active role for the current session.  
+* **UserSession** – stores session cookie data and the active role for the current session.  
 * **Role** – encapsulates access rules.  
 
-![Domain Model – Authentication and Role Loading](../../global_artifacts/analysis/images/3.2.2_auth_role_model.svg)
+---
+
+## 4. Design (implementation-aligned)
+
+This section describes the actual implemented flow (concise, no sequence diagrams):
+
+Process steps (SPA ↔ Backend):
+
+1. User authenticates via the external IAM provider (Google in the current implementation) and the frontend receives a provider credential (ID token).
+2. The SPA sends the provider credential to the backend endpoint POST /api/auth/google. The backend validates the provider token.
+3. If the provider token maps to a local user (or can be linked to one by email), the backend returns user info and sets an HttpOnly cookie named `user-id` to establish a session.
+4. The SPA calls GET /api/me (used on app initialization) to retrieve the current user record, including the assigned role.
+5. The frontend stores the user in client state (in-memory signal) and renders menu/options according to the role.
+
+Postconditions and error handling:
+
+* If the backend cannot find a local user for the external identity, it returns 404 (the SPA may prompt the administrator or show an appropriate message).
+* If the user exists but is inactive, the backend returns 401 Unauthorized; the SPA treats this as denied access and redirects to login or shows an error.
+* If the user has no role or lacks permission to access a specific endpoint, the backend may respond with 403 Forbidden; the SPA shows a not-authorized page.
+* Session persistence is achieved via the `user-id` cookie; the SPA sends requests with credentials and calls GET /api/me to load role and user info on startup.
 
 ---
 
-## 4. Design
+## 5. Implementation (concrete endpoints and behavior)
 
-### Level 1 – Process View
+* Frontend behavior
+  * The SPA uses the following backend endpoints in the current implementation:
+    * POST /api/auth/google — receives provider credential from the SPA (body: { Credential }) and returns the user object on success while setting the session cookie `user-id`.
+    * GET /api/me — returns the current user when the `user-id` cookie is present; used during app initialization to load the user and role into client state.
+    * POST /api/auth/logout — clears server-side session cookie.
+    * GET /api/auth/whoami and GET /api/auth/check-role/{role} exist for debugging/role checks when authenticated (require Authorization header via configured auth middleware).
+  * The SPA stores the current user only in client memory (signal) and relies on the cookie-based session for persistence across browser sessions while the cookie is valid.
+  * The frontend shows/hides menu items according to the loaded `role` (see `AuthService.user` and the navigation components).
 
-This functionality extends the authentication workflow. After successful IAM login, the system loads the internal user role and initializes session context.  
+* Backend behavior
+  * The backend validates the external provider token (Google ID token) and attempts to map it to an internal user.
+  * If mapping is successful and the user is active, the backend sets an HttpOnly `user-id` cookie and returns the user record including the role.
+  * If the user is not found, the backend returns 404 with information for account creation.  
+  * If the user is inactive, the backend returns 401 Unauthorized.
+  * Role information is part of the returned user object and is consumed by the SPA to render menus and guard routes.
 
-Process steps:  
-
-1. User authenticates through IAM login page.  
-2. IAM redirects back to system with a valid access token.  
-3. System validates token, extracts user identity, and queries internal database for role.  
-4. Role is attached to session context and sent to UI.  
-5. UI renders authorized features accordingly.  
-
-![Level 1 – Process View US 3.2.2](images/level1_process_view_us3.2.2.svg)
-
----
-
-### Level 2 – Process View
-
-Detailed UI ↔ Backend interaction:
-
-1. User logs in via IAM redirect (handled by front-end).  
-2. Front-end sends IAM token to API endpoint `POST /api/Auth/verify`.  
-3. Back-end validates token and retrieves IAM identity data.  
-4. API queries `UserRepository` for existing record by IAM userId.  
-5. Repository returns user with associated role.  
-6. API issues application session token (JWT) embedding the role claim.  
-7. UI stores token and adjusts visible features (menus, buttons).  
-
-**Postconditions**  
-
-* The user’s role is loaded and included in the session token.  
-* Unauthorized users (no role) receive a 403 Forbidden response.  
-
-![Level 2 – Process View US 3.2.2](images/level2_process_view_us3.2.2.svg)
+* Error handling summary
+  * 401 Unauthorized — invalid credential, inactive user, or missing/expired session: SPA redirects to login.
+  * 403 Forbidden — user authenticated but not authorized to perform the attempted action: SPA navigates to not-authorized page.
+  * 404 Not Found — no local user found for the external identity (account must be created/linked by admin).
 
 ---
 
-### Level 3 – Process View
+## 6. Integration / Demonstration (how the SPA uses it)
 
-Internal components and responsibilities:
+Typical app initialization flow implemented in the SPA:
 
-1. `AuthController` receives token and calls `AuthService.ValidateAndLoadRole()`.  
-2. `AuthService` validates IAM token (via IAM SDK or OAuth2 introspection).  
-3. `AuthService` calls `UserService.GetUserByIAMId()` to find internal mapping.  
-4. If found, `RoleService.GetRoleByUser()` returns the assigned role.  
-5. `AuthService` generates local JWT including role claim.  
-6. Result returned to client (success or 403).  
+1. On startup the SPA calls GET /api/me (handled by `AuthService.loadCurrentUser()` in the frontend) with credentials (cookies).
+2. If the API returns a User object, the SPA stores it in `AuthService.user` and the navigation (`NavComponent`) renders menus filtered by the role.
+3. If the API returns 401, the SPA clears user state and navigates to the login page.
 
-**Postconditions**  
+Example user object returned by GET /api/me (simplified):
 
-* User authenticated and authorized role embedded in session.  
-* Token validity managed by security middleware.  
-
-![Level 3 – Process View US 3.2.2](images/level3_process_view_us3.2.2.svg)
-
----
-
-### Level 4 – Process View
-
-Runtime/deployment notes:  
-
-* **WebAPI** hosts controllers for authentication and user management.  
-* **Application** layer: `AuthService`, `UserService`, `RoleService`.  
-* **DataModel**: EF Core entities `User`, `Role`, `UserRoleAssignment`.  
-* IAM provider (OAuth2/OpenID) runs externally and issues tokens validated by API middleware.  
-* HTTPS enforced; tokens stored securely (HttpOnly cookies or Authorization header).  
-
-![Level 4 – Process View US 3.2.2](images/level4_process_view_us3.2.2.svg)
-
----
-
-## 5. Implementation
-
-The implementation integrates IAM authentication with internal authorization logic:  
-
-* **Application Layer**  
-  * `AuthService` – validates IAM tokens and loads internal role.  
-  * `UserService` – retrieves user and role mapping.  
-  * `TokenService` – issues application JWT with embedded role claim.  
-
-* **DTOs**  
-  * `AuthResponseDTO` (`userId`, `email`, `role`, `accessToken`, `expiresAt`).  
-
-* **API Layer**  
-  * `POST /api/Auth/verify` → validate IAM token and return session JWT.  
-  * `GET /api/Auth/me` → return user info and role from current token.  
-
-* **Repositories**  
-  * `UserRepository.GetUserByIAMId()` – loads user from DB.  
-  * `RoleRepository.GetRoleById()` – retrieves internal role.  
-
-* **Error Handling**  
-  * 401 Unauthorized – invalid IAM token.  
-  * 403 Forbidden – no internal role assigned.  
-  * 500 Internal Server Error – system fault.  
-
----
-
-## 6. Integration / Demonstration
-
-**Flow**  
-
-1. User authenticates via IAM redirect.  
-2. Token sent to `/api/Auth/verify`.  
-3. API validates and loads internal role.  
-4. Response returns user info + internal JWT.  
-5. UI stores token → menus and features adapt to permissions.  
-
-**Example Response**  
-
-```json
 {
-  "userId": "123456",
-  "email": "officer@port.pt",
-  "role": "PortAuthorityOfficer",
-  "accessToken": "eyJhbGciOi...",
-  "expiresAt": "2025-11-02T13:00:00Z"
+  "id": "123456",
+  "name": "officer@port.pt",
+  "role": "PortAuthority",
+  "locale": "en"
 }
-```  
 
-**Expected Result** → The user is logged in with correct role context and can access permitted endpoints.  
+Expected result — The user is logged in and the SPA displays menus and features according to the loaded internal role.
 
 ---
 
 ## 7. Observations
 
-* This US bridges IAM authentication with the internal RBAC model.  
-* Depends heavily on US 3.2.1 (authentication) and US 3.2.5 (role definition).  
-* Reinforces the principle of least privilege and enhances system security.  
-* Tokens include the role claim, minimizing DB lookups during session.  
-* Provides a foundation for endpoint-based authorization (US 3.2.4).  
+* The implemented flow uses a server-set HttpOnly cookie named `user-id` for session persistence instead of embedding a JWT in client storage.  
+* The SPA relies on GET /api/me to retrieve the user and role at initialization and reacts to 401/403 responses as described above.  
+* This design minimizes sensitive data stored in the browser and centralizes session validation on the backend.
