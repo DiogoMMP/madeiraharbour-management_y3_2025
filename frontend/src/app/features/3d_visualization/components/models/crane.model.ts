@@ -1,0 +1,64 @@
+import * as THREE from 'three';
+import { LayoutEntity } from '../../3d-data.service';
+import { ModelLoaderService } from './model-loader.service';
+import { createLabelSprite } from '../../three-helpers';
+
+/**
+ * Scale a 3D object uniformly so that it fits within the target width and length footprint.
+ * @param obj - THREE.Object3D to scale
+ * @param targetW - target width
+ * @param targetL - target length
+ */
+function scaleToFootprint(obj: THREE.Object3D, targetW: number, targetL: number) {
+  const box = new THREE.Box3().setFromObject(obj);
+  const size = new THREE.Vector3(); box.getSize(size);
+  const sx = size.x ? targetW / size.x : 1;
+  const sz = size.z ? targetL / size.z : 1;
+  const s = Math.min(sx, sz);
+  obj.scale.setScalar(s);
+}
+
+/**
+ * Create a crane representation placed at the layout entity position.
+  * - Loads a GLB model from the provided models service and uses it.
+ * - Scales the model to fit the footprint, aligns its base with entity.y and applies optional Y rotation.
+ * - Adds a label above the crane.
+ *
+ * Parameters:
+ * - entity: LayoutEntity with x,y,z,width,length,height,id and optional rotationY (degrees)
+ * - models: ModelLoaderService to load GLB (required)
+ *
+ * Returns: Promise resolving to a THREE.Object3D group containing the crane and its label.
+ */
+export async function createCrane(entity: LayoutEntity, models: ModelLoaderService): Promise<THREE.Object3D> {
+  // Updated GLB path (assumed provided file)
+  const path = '/glb/harbor_crane.glb';
+
+  // Load the GLB model; let errors propagate to caller if loading fails
+  const obj = await models.loadModel(path, 1);
+
+  // Scale to footprint (use a somewhat narrow target for cranes)
+  const targetW = Math.max(10, entity.width);
+  const targetL = Math.max(10, entity.length);
+  scaleToFootprint(obj, targetW, targetL);
+
+  const box = new THREE.Box3().setFromObject(obj);
+  const size = new THREE.Vector3(); box.getSize(size);
+  const minY = box.min.y;
+
+  obj.position.set(entity.x, entity.y - minY, entity.z);
+
+  if (entity.rotationY !== undefined) {
+    obj.rotation.y = THREE.MathUtils.degToRad(entity.rotationY);
+  }
+
+  const group = new THREE.Group();
+  group.add(obj);
+
+  const label = createLabelSprite(entity.id);
+  label.position.set(entity.x, entity.y + size.y + 40, entity.z);
+  (label as any).userData.parentObject = group;
+  group.add(label);
+
+  return group;
+}
