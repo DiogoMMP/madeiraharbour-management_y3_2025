@@ -1,5 +1,6 @@
 ﻿namespace DataModel.Model;
 
+using System.ComponentModel.DataAnnotations;
 using DTO;
 using Domain.Model.PortAuthorityOfficer.Entities;
 
@@ -20,6 +21,11 @@ public class PortAuthorityOfficerModel
     public string PortAuthorityOfficerId { get; set; } = string.Empty;
 
     /// <summary>
+    /// Port Authority Officer Name
+    /// </summary>
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>
     /// Constructor for PortAuthorityOfficerModel persistence model
     /// </summary>
     protected PortAuthorityOfficerModel() { }
@@ -33,5 +39,6 @@ public class PortAuthorityOfficerModel
     public PortAuthorityOfficerModel(PortAuthorityOfficer domain)
     {
         PortAuthorityOfficerId = domain.GetPortAuthorityOfficerId().ToString() ?? string.Empty;
+        Name = domain.GetPortAuthorityOfficerName().ToString() ?? string.Empty;
     }
 }

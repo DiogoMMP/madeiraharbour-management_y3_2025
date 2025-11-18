@@ -16,7 +16,7 @@ describe('Vessels Register - core flows', () => {
       cy.intercept('GET', '/i18n/*.json', (req) => req.reply({ statusCode: 200, body: en }));
     });
     // avoid auth issues
-    cy.intercept('GET', '/api/me', { statusCode: 200, body: { authenticated: false } });
+    cy.intercept('GET', '/api/me', { statusCode: 200, body: { id: 'E2E-ADMIN', role: 'Admin', name: 'Admin User' } });
   });
 
   it('shows validation errors when submitting empty form', () => {

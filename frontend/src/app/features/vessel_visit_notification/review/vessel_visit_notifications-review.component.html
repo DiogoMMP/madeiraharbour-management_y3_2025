@@ -1,6 +1,5 @@
 <section class="vvn-review" [class.modal-open]="isModalOpen">
   <h1>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.REVIEW_TITLE') }}</h1>
-  <p>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.REVIEW_HELP') }}</p>
 
   <div *ngIf="loading">{{ t.translate('COMMON.LOADING') }}</div>
   <div *ngIf="error" class="error">{{ error }}</div>
@@ -50,7 +49,7 @@
               <th>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.DECISIONS') }}</th>
               <td>
                 <ul style="margin:0;padding-left:1.2rem">
-                  <li *ngFor="let d of selectedItem.decisions">{{ d }}</li>
+                  <li *ngFor="let d of selectedItem.decisions">{{ formatDecision(d, selectedItem) }}</li>
                 </ul>
               </td>
             </tr>
@@ -137,10 +136,6 @@
             </select>
           </div>
           <div class="popup-field">
-            <label for="officerIdApprove">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.PORT_AUTHORITY_OFFICER_ID') }}</label>
-            <input id="officerIdApprove" type="text" [(ngModel)]="officerId" placeholder="PAOXXX" required />
-          </div>
-          <div class="popup-field">
             <label for="approveReasonArea">{{ t.translate('COMMON.REASON_OPTIONAL') }}</label>
             <textarea id="approveReasonArea" [(ngModel)]="approveReason" rows="3" placeholder="{{ t.translate('COMMON.REASON_PLACEHOLDER') }}"></textarea>
           </div>
@@ -161,10 +156,6 @@
       </div>
       <div class="popup-body">
         <div *ngIf="selectedItem" class="popup-vertical">
-          <div class="popup-field">
-            <label for="officerIdReject">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.PORT_AUTHORITY_OFFICER_ID') }}</label>
-            <input id="officerIdReject" type="text" [(ngModel)]="officerId" placeholder="PAOXXX" required />
-          </div>
           <div class="popup-field">
             <label for="rejectReasonArea">{{ t.translate('COMMON.REASON_OPTIONAL') }}</label>
             <textarea id="rejectReasonArea" [(ngModel)]="rejectReason" rows="3" placeholder="{{ t.translate('COMMON.REASON_PLACEHOLDER') }}"></textarea>

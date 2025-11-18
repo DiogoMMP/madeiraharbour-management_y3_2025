@@ -1,13 +1,14 @@
 import { Component, OnInit, OnDestroy, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { Subject, Subscription, combineLatest } from 'rxjs';
 import { debounceTime, distinctUntilChanged, startWith, map, tap } from 'rxjs/operators';
 import { VesselVisitNotificationsService } from '../data/vessel_visit_notifications.service';
 import { VesselVisitNotificationDTO } from '../data/vessel_visit_notifications.model';
 import { TranslationService } from '../../../services/translation/translation.service';
 import { NotificationService } from '../../../services/notification/notification.service';
+import { AuthService } from '../../../services/auth/auth.service';
 
 @Component({
   selector: 'app-vvn-list-representative',
@@ -19,7 +20,6 @@ export class VesselVisitNotificationsListRepresentativeComponent implements OnIn
   public t = inject(TranslationService);
   private notifier = inject(NotificationService);
 
-  representativeId = '';
   notifications: VesselVisitNotificationDTO[] = [];
   filtered: VesselVisitNotificationDTO[] = [];
   loading = false;
@@ -41,16 +41,14 @@ export class VesselVisitNotificationsListRepresentativeComponent implements OnIn
   private subs = new Subscription();
   selectedItem: VesselVisitNotificationDTO | null = null;
 
-  constructor(private route: ActivatedRoute, private svc: VesselVisitNotificationsService, private cdr: ChangeDetectorRef, private router: Router) {}
+  constructor(private svc: VesselVisitNotificationsService, private cdr: ChangeDetectorRef, private router: Router, private auth: AuthService) {}
 
   ngOnInit(): void {
     // ensure translations loaded
     void this.t.load(this.t.currentLang()).then(() => { try { this.cdr.detectChanges(); } catch {} });
 
-    // read route param (representative id)
-    this.representativeId = this.route.snapshot.paramMap.get('id') || '';
-
-    this.loadForRepresentative();
+    // do not read representative id from route; decide based on role
+    this.loadForCurrentUser();
 
     const filters$ = combineLatest([
       this.vesselInput$.pipe(startWith(this.vesselFilter), distinctUntilChanged()),
@@ -114,66 +112,65 @@ export class VesselVisitNotificationsListRepresentativeComponent implements OnIn
     this.subs.unsubscribe();
   }
 
-  loadForRepresentative(): void {
-    if (!this.representativeId) {
-      this.error = 'Representative id missing';
-      this.notifier.error(this.t.translate('ERRORS.MISSING_ID') ?? 'Representative id missing');
-      return;
-    }
+  private loadForCurrentUser(): void {
     this.loading = true;
     this.error = null;
 
-    this.svc.getByRepresentative(this.representativeId).subscribe({
-      next: data => {
-        // keep all notifications — the UI will show Edit only for specific statuses
+    const role = this.auth.role;
+    const current = this.auth.user();
+
+    // Create a single observer with next and error handlers
+    const observer = {
+      next: (data: VesselVisitNotificationDTO[]) => {
         this.notifications = data || [];
-        // filter non-empty strings with a type guard so TypeScript knows these are string[]
         const asString = (v: string | null | undefined): v is string => typeof v === 'string' && v.length > 0;
         this.uniqueVessels = Array.from(new Set(this.notifications.map(n => n.vesselIMO).filter(asString))).sort();
-        // compute all unique statuses from the loaded notifications
         this.uniqueStatuses = Array.from(new Set(this.notifications.map(n => n.vvnStatus).filter(asString))).sort();
-
-        // trigger filters pipeline with current values
         this.vesselInput$.next(this.vesselFilter);
         this.statusInput$.next(this.statusFilter);
         this.dateRangeInput$.next((this.startDate || '') + '|' + (this.endDate || ''));
-
         this.loading = false;
         try { this.cdr.detectChanges(); } catch {}
-
-        // show success notification
-        const msg = this.t.translate('VESSEL_VISIT_NOTIFICATIONS.LOADED') ?? `${this.notifications.length} notifications loaded`;
-        this.notifier.success(msg);
       },
-      error: err => {
-        // Log technical details for troubleshooting
-        console.error('Failed to load notifications for representative', err);
-
-        // Build a user-friendly message based on HTTP status when available
+      error: (err: any) => {
+        console.error('Failed to load notifications list', err);
         let userMsg = this.t.translate('ERRORS.FAILED_LOAD') ?? 'Falha ao carregar notificações.';
         const status = err && (err.status || err.statusCode);
-
-        if (status === 404) {
-          userMsg = this.t.translate('VESSEL_VISIT_NOTIFICATIONS.NOT_FOUND') ?? 'Representante não encontrado. Verifique o ID fornecido.';
-        } else if (status === 400) {
-          userMsg = this.t.translate('ERRORS.INVALID_REQUEST') ?? 'Pedido inválido. Verifique os parâmetros e tente novamente.';
-        } else if (status === 500) {
-          // Friendly message for internal server error when an invalid representative id triggers a server failure
-          userMsg = this.t.translate('VESSEL_VISIT_NOTIFICATIONS.SERVER_ERROR_REP') ?? 'O servidor encontrou um erro ao procurar o representante. Verifique o ID e tente novamente. Se o problema persistir, contacte o suporte.';
-        } else if (err && err.message) {
-          // fallback to error message if present
-          userMsg = String(err.message);
-        }
-
-        // Set inline error and show notification with user-friendly message
+        if (status === 404) userMsg = this.t.translate('VESSEL_VISIT_NOTIFICATIONS.NOT_FOUND') ?? 'Não encontrado.';
+        else if (status === 400) userMsg = this.t.translate('ERRORS.INVALID_REQUEST') ?? 'Pedido inválido.';
+        else if (status === 500) userMsg = this.t.translate('VESSEL_VISIT_NOTIFICATIONS.SERVER_ERROR_REP') ?? 'Erro no servidor ao carregar notificações.';
+        else if (err && err.message) userMsg = String(err.message);
         this.error = userMsg;
         this.loading = false;
         try { this.cdr.detectChanges(); } catch {}
-
-        // Show only the friendly message to the user; keep technical details in console
         this.notifier.error(userMsg);
       }
-    });
+    } as const;
+
+    if (role === 'Admin') {
+      this.svc.getAll().subscribe(observer);
+      return;
+    }
+
+    const repId = current?.id || '';
+    if (!repId) {
+      this.error = 'Representative id missing';
+      this.notifier.error(this.t.translate('ERRORS.MISSING_ID') ?? 'Representative id missing');
+      this.loading = false;
+      return;
+    }
+
+    this.svc.getByRepresentative(repId).subscribe(observer);
+  }
+
+  private handleListResponse() {
+    // no longer used; kept for backward compatibility if referenced elsewhere
+    return { next: (_data: VesselVisitNotificationDTO[]) => {} } as any;
+  }
+
+  private handleListError() {
+    // no longer used; kept for backward compatibility if referenced elsewhere
+    return { error: (_err: any) => {} } as any;
   }
 
   onVesselInput(v: string) { this.vesselInput$.next(v); }
@@ -194,16 +191,13 @@ export class VesselVisitNotificationsListRepresentativeComponent implements OnIn
   openView(item: VesselVisitNotificationDTO) { this.selectedItem = item; }
   closeView() { this.selectedItem = null; }
 
-  // prefer showing the officer ID first (if present), then the officer name (if object), then the raw string or '-'
+  // prefer showing officer name (portAuthorityOfficerName) then ID
   getPortOfficerDisplay(item?: VesselVisitNotificationDTO | null): string {
     if (!item) return '-';
+    const name = (item as any).portAuthorityOfficerName;
+    if (name && typeof name === 'string' && name.trim().length > 0) return name.trim();
     if (item.portAuthorityOfficerId) return String(item.portAuthorityOfficerId);
-    // access via any to avoid strict typing issues when DTO does not declare portAuthorityOfficer
-    const officer: any = (item as any).portAuthorityOfficer;
-    if (!officer) return '-';
-    if (typeof officer === 'string') return officer;
-    if (officer.name) return officer.name;
-    try { return JSON.stringify(officer); } catch { return '-'; }
+    return '-';
   }
 
   // Format Bay / Row / Tier like review component
@@ -268,5 +262,54 @@ export class VesselVisitNotificationsListRepresentativeComponent implements OnIn
     } catch {
       return String(value);
     }
+  }
+
+  // Render a human-friendly decision string: "Officer Name — timestamp — status — reason"
+  formatDecision(dec: string, item: VesselVisitNotificationDTO | null): string {
+    if (!dec) return '-';
+    const officerNameFromItem = ((item as any)?.portAuthorityOfficerName ?? '').toString().trim();
+    const officerIdFromItem = (item?.portAuthorityOfficerId ?? '').toString().trim();
+
+    const idMatch = /OfficerId:\s*([^,]+)/i.exec(dec);
+    const tsMatch = /Timestamp:\s*([^,]+)/i.exec(dec);
+    const statusMatch = /Status:\s*([^,]+)/i.exec(dec);
+    const reasonMatch = /Reason:\s*(.*?)(?:\s*\(Officer:.*\))?$/i.exec(dec);
+    const nameMatch = /\(Officer:\s*([^)]+)\)/i.exec(dec);
+
+    const extractedId = (idMatch?.[1] || '').trim();
+    const extractedTs = (tsMatch?.[1] || '').trim();
+    const extractedStatus = (statusMatch?.[1] || '').trim();
+    const extractedReason = (reasonMatch?.[1] || '').trim();
+    const extractedName = (nameMatch?.[1] || '').trim();
+
+    const name = officerNameFromItem || extractedName || officerIdFromItem || extractedId || this.t.translate('VESSEL_VISIT_NOTIFICATIONS.OFFICER') || 'Officer';
+
+    // Format timestamp to local
+    let time = extractedTs;
+    try {
+      const d = new Date(extractedTs);
+      if (!isNaN(d.getTime())) time = d.toLocaleString();
+    } catch { /* ignore */ }
+
+    const parts: string[] = [];
+    if (name) parts.push(name);
+    if (time) parts.push(time);
+    if (extractedStatus) parts.push(extractedStatus);
+    if (extractedReason) parts.push(extractedReason);
+
+    const friendly = parts.join(' — ');
+    if (friendly && friendly.trim().length > 0) return friendly;
+
+    // fallback: replace ID with name if available
+    const idForReplace = extractedId || officerIdFromItem;
+    const nameForReplace = officerNameFromItem || extractedName;
+    if (idForReplace && nameForReplace) {
+      try {
+        const esc = idForReplace.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return dec.replace(new RegExp(`\\b${esc}\\b`, 'g'), nameForReplace);
+      } catch { /* ignore */ }
+    }
+
+    return dec;
   }
 }

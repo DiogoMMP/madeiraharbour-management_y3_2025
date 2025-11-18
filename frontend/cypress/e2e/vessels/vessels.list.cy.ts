@@ -8,8 +8,8 @@ describe('Vessels E2E', () => {
     cy.readFile('public/i18n/en.json').then((en) => {
       cy.intercept('GET', '**/i18n/*.json', (req) => req.reply({ statusCode: 200, body: en }));
     });
-    // stub auth/me
-    cy.intercept('GET', '/api/me', { statusCode: 200, body: { authenticated: false } });
+    // stub auth/me (wildcard to catch absolute or relative)
+    cy.intercept('GET', '**/api/me', { statusCode: 200, body: { id: 'E2E-ADMIN', role: 'Admin', name: 'Admin User' } });
   });
 
   it('loads vessel list and shows entries', () => {
@@ -149,22 +149,23 @@ describe('Vessels E2E', () => {
     const sample = [ { imo: '6000001', vesselName: 'EditMe', vesselTypeName: 'TE', dockId: 'D55', shippingAgentId: 'OP55', size: 77 } ];
     cy.intercept('GET', '/api/Vessel', { statusCode: 200, body: sample }).as('getVessels');
     cy.intercept('GET', `/api/Vessel/${sample[0].imo}`, { statusCode: 200, body: sample[0] }).as('getVessel');
+    cy.intercept('GET', '/api/VesselType', { statusCode: 200, body: [{ VesselTypeName: 'TE' }] }).as('getVesselTypes');
 
     cy.visit(basePath);
     cy.wait('@getVessels');
 
     // click the edit button in the same row
     cy.contains('tr', '6000001').within(() => {
-      // click the visible label inside the routerLink button (force in case styling overlays)
       cy.get('button.action-btn .label').click({ force: true });
     });
 
     // wait for navigation first (routerLink click should change location) then ensure the GET by IMO happened
     cy.location('pathname', { timeout: 10000 }).should('include', `/vessels/update/${sample[0].imo}`);
     cy.wait('@getVessel');
+    cy.wait('@getVesselTypes');
 
-    // update page should show the correct values in inputs
-    cy.get('input[formcontrolname="imo"]').should('have.value', sample[0].imo).and('be.disabled');
+    // update page should show the correct values in inputs (allow extra time)
+    cy.get('input[formcontrolname="imo"]', { timeout: 10000 }).should('have.value', sample[0].imo).and('be.disabled');
     cy.get('input[formcontrolname="vesselName"]').should('have.value', sample[0].vesselName);
     cy.get('input[formcontrolname="size"]').should('have.value', String(sample[0].size));
   });
@@ -200,6 +201,7 @@ describe('Vessels E2E', () => {
     const sample = { imo: imo, vesselName: 'PreserveIMO', vesselTypeName: 'T', dockId: null, shippingAgentId: 'OP', size: 10 };
     cy.intercept('GET', '/api/Vessel', { statusCode: 200, body: [sample] }).as('getVessels');
     cy.intercept('GET', `/api/Vessel/${imo}`, { statusCode: 200, body: sample }).as('getVessel');
+    cy.intercept('GET', '/api/VesselType', { statusCode: 200, body: [{ VesselTypeName: 'T' }] }).as('getVesselTypes');
 
     cy.intercept('PUT', `/api/Vessel/Update_Vessel/${imo}`, (req) => {
       expect(req.body.imo).to.equal(imo);
@@ -215,6 +217,7 @@ describe('Vessels E2E', () => {
     });
 
     cy.wait('@getVessel');
+    cy.wait('@getVesselTypes');
     cy.location('pathname', { timeout: 10000 }).should('include', `/vessels/update/${imo}`);
 
     cy.get('input[formcontrolname="vesselName"]').clear().type('PreserveIMO Updated');

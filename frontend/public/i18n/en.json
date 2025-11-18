@@ -55,7 +55,6 @@
     "REVIEW_VESSEL_VISIT_NOTIFICATION": "Review Visit",
     "SUBMIT_VESSEL_VISIT_NOTIFICATION": "Submit Visit",
     "UPDATE_VESSEL_VISIT_NOTIFICATION": "Update Visit",
-    "VESSEL_VISIT_NOTIFICATIONS_BY_REPRESENTATIVE": "Visits by Representative",
 
     "PHYSICAL_RESOURCES": "Physical Resources",
     "PHYSICAL_RESOURCES_LIST": "Resource List",
@@ -329,6 +328,7 @@
     "APPROVE_TITLE": "Approve Notification",
     "REJECT_TITLE": "Reject Notification",
     "PORT_AUTHORITY_OFFICER_ID": "Port Authority Officer ID",
+    "PORT_AUTHORITY_OFFICER": "Port Authority Officer",
     "PORT_AUTHORITY_OFFICER_ID_REQUIRED": "Please enter the Port Authority Officer ID.",
     "CREW_MANIFEST": "Crew Manifest",
     "TOTAL_CREW": "Total Crew",

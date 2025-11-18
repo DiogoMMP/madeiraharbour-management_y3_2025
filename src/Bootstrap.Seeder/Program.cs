@@ -1,4 +1,6 @@
-﻿namespace Bootstrap.Seeder;
+﻿using DataModel.Model;
+
+namespace Bootstrap.Seeder;
 
 using System;
 using Microsoft.EntityFrameworkCore;
@@ -65,15 +67,16 @@ internal static class Program
 
     private static void SeedData(DatabaseContext ctx)
     {
-        UserInjector.Seed(ctx);
+        List<UserModel> users = UserInjector.Seed(ctx);
+        ShippingAgentInjector.Seed(ctx);
+        ShippingAgentRepresentativeInjector.Seed(ctx, users);
+        PortAuthorityOfficerInjector.Seed(ctx, users);
+        
         VesselTypeInjector.Seed(ctx);
         DockInjector.Seed(ctx);
-        ShippingAgentInjector.Seed(ctx);
-        ShippingAgentRepresentativeInjector.Seed(ctx);
-        PortAuthorityOfficerInjector.Seed(ctx);
         VesselInjector.Seed(ctx);
         StorageAreaInjector.Seed(ctx);
-        VesselVisitNotificationInjector.Seed(ctx);
+        VesselVisitNotificationInjector.Seed(ctx, users);
         QualificationInjector.Seed(ctx);
         PhysicalResourceInjector.Seed(ctx);
         StaffInjector.Seed(ctx);

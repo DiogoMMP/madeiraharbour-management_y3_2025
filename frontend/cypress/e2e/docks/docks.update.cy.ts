@@ -37,7 +37,7 @@ describe('Docks Update - core flows', () => {
       cy.intercept('GET', '/i18n/*.json', (req) => req.reply({ statusCode: 200, body: en }));
     });
     // avoid auth 401s
-    cy.intercept('GET', '/api/me', { statusCode: 200, body: { authenticated: false } });
+    cy.intercept('GET', '/api/me', { statusCode: 200, body: { id: 'E2E-ADMIN', role: 'Admin', name: 'Admin User' } });
   });
 
   it('loads dock and populates the form', () => {
@@ -135,4 +135,3 @@ describe('Docks Update - core flows', () => {
   });
 
 });
-

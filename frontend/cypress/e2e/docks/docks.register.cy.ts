@@ -38,7 +38,7 @@ describe('Docks Register - core flows', () => {
       cy.intercept('GET', '/i18n/*.json', (req) => req.reply({ statusCode: 200, body: en }));
     });
     // stub /api/me to avoid auth-related 401s interfering with tests
-    cy.intercept('GET', '/api/me', { statusCode: 200, body: { authenticated: false } });
+    cy.intercept('GET', '/api/me', { statusCode: 200, body: { id: 'E2E-ADMIN', role: 'Admin', name: 'Admin User' } });
   });
 
   it('shows validation errors when submitting empty form', () => {
