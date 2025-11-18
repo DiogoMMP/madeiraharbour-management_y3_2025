@@ -1,6 +1,7 @@
 describe('VVN - List by Representative E2E', () => {
   const repId = 'rep-1';
-  const basePath = `/vessel-visit-notifications/representatives/${encodeURIComponent(repId)}/notifications`;
+  // list route no longer takes representative id in the path
+  const basePath = `/vessel-visit-notifications/list`;
 
   // Sample deterministic dataset returned by backend for this representative
   const sampleVVNs = [
@@ -38,8 +39,8 @@ describe('VVN - List by Representative E2E', () => {
       });
     });
 
-    // stub /api/me so route guards allow access
-    cy.intercept('GET', '/api/me', { statusCode: 200, body: { id: 'test-user', email: 'test@local', role: 'admin', name: 'E2E Admin' } }).as('getMe');
+    // stub /api/me so route guards allow access with SAR role and matching id
+    cy.intercept('GET', '/api/me', { statusCode: 200, body: { id: repId, email: 'rep@local', role: 'ShippingAgentRepresentative', name: 'E2E Rep' } }).as('getMe');
 
     // Stub the representative notifications endpoint with our sample data
     cy.intercept('GET', `/api/VesselVisitNotification/representative/${encodeURIComponent(repId)}`, (req) => {

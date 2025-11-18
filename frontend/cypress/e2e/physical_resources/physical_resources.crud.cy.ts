@@ -11,7 +11,7 @@ describe('Physical Resources - Update / Deactivate / Activate E2E', () => {
     });
 
     // Mock current user so route guards allow access
-    cy.intercept('GET', '/api/me', { statusCode: 200, body: { id: 'test-user', email: 'test@local', role: 'admin', name: 'E2E Admin' } }).as('getMe');
+    cy.intercept('GET', '/api/me', { statusCode: 200, body: { id: 'test-user', email: 'test@local', role: 'Admin', name: 'E2E Admin' } }).as('getMe');
 
     // Provide resource types and qualifications deterministically
     cy.intercept('GET', '/api/PhysicalResource/types', { statusCode: 200, body: ['Truck', 'FixedCrane', 'MobileCrane', 'Other'] }).as('getTypes');

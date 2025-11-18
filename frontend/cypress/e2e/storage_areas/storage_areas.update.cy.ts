@@ -13,7 +13,7 @@ describe('Storage Areas Update - core flows', () => {
     cy.readFile('public/i18n/en.json').then((en) => {
       cy.intercept('GET', '/i18n/*.json', (req) => req.reply({ statusCode: 200, body: en }));
     });
-    cy.intercept('GET', '/api/me', { statusCode: 200, body: { authenticated: false } });
+    cy.intercept('GET', '/api/me', { statusCode: 200, body: { id: 'E2E-ADMIN', role: 'Admin', name: 'Admin User' } });
   });
 
   it('loads storage area and populates the form', () => {

@@ -114,27 +114,25 @@ describe('VesselVisitNotificationsService (create)', () => {
   });
 
   /**
-   * approve() with reason should PUT to /api/VesselVisitNotification/approve/{vvnId}/{dockId}/{officerId}/{reason} with empty body
+   * approve() with reason should PUT to /api/VesselVisitNotification/approve/{vvnId}/{dockId}/{reason} with empty body
    */
-  it('approve() with reason should PUT to approve/{vvnId}/{dockId}/{officerId}/{reason}', done => {
+  it('approve() with reason should PUT to approve/{vvnId}/{dockId}/{reason}', done => {
     const vvnId = 'V V N/1';
     const dockId = 'Dock A/1';
-    const officerId = 'O 123';
     const reason = 'All good';
 
     const eVvn = encodeURIComponent(vvnId);
     const eDock = encodeURIComponent(dockId);
-    const eOff = encodeURIComponent(officerId);
     const eReason = encodeURIComponent(reason);
 
     const returned: any = { vesselVisitNotificationId: vvnId, vvnStatus: 'Approved', assignedDock: dockId };
 
-    service.approve(vvnId, dockId, officerId, reason).subscribe(res => {
+    service.approve(vvnId, dockId, reason).subscribe(res => {
       expect(res).toEqual(returned);
       done();
     });
 
-    const req = httpMock.expectOne(`/api/VesselVisitNotification/approve/${eVvn}/${eDock}/${eOff}/${eReason}`);
+    const req = httpMock.expectOne(`/api/VesselVisitNotification/approve/${eVvn}/${eDock}/${eReason}`);
     expect(req.request.method).toBe('PUT');
     expect(req.request.body).toEqual({});
     req.flush(returned);
@@ -143,48 +141,44 @@ describe('VesselVisitNotificationsService (create)', () => {
   /**
    * approve() without reason should omit the trailing reason segment
    */
-  it('approve() without reason should PUT to approve/{vvnId}/{dockId}/{officerId} (no reason segment)', done => {
+  it('approve() without reason should PUT to approve/{vvnId}/{dockId} (no reason segment)', done => {
     const vvnId = 'VVN-2';
     const dockId = 'D1';
-    const officerId = 'PAO-9';
 
     const eVvn = encodeURIComponent(vvnId);
     const eDock = encodeURIComponent(dockId);
-    const eOff = encodeURIComponent(officerId);
 
     const returned: any = { vesselVisitNotificationId: vvnId, vvnStatus: 'Approved', assignedDock: dockId };
 
-    service.approve(vvnId, dockId, officerId, '  ').subscribe(res => {
+    service.approve(vvnId, dockId, '  ').subscribe(res => {
       expect(res).toEqual(returned);
       done();
     });
 
-    const req = httpMock.expectOne(`/api/VesselVisitNotification/approve/${eVvn}/${eDock}/${eOff}`);
+    const req = httpMock.expectOne(`/api/VesselVisitNotification/approve/${eVvn}/${eDock}`);
     expect(req.request.method).toBe('PUT');
     expect(req.request.body).toEqual({});
     req.flush(returned);
   });
 
   /**
-   * reject() should PUT to /api/VesselVisitNotification/reject/{vvnId}/{officerId}/{reason}
+   * reject() should PUT to /api/VesselVisitNotification/reject/{vvnId}/{reason}
    */
-  it('reject() should PUT to reject/{vvnId}/{officerId}/{reason}', done => {
+  it('reject() should PUT to reject/{vvnId}/{reason}', done => {
     const vvnId = 'VVN-3';
-    const officerId = 'OF-2';
     const reason = 'Incomplete documents';
 
     const eVvn = encodeURIComponent(vvnId);
-    const eOff = encodeURIComponent(officerId);
     const eReason = encodeURIComponent(reason);
 
     const returned: any = { vesselVisitNotificationId: vvnId, vvnStatus: 'Rejected', reason };
 
-    service.reject(vvnId, officerId, reason).subscribe(res => {
+    service.reject(vvnId, reason).subscribe(res => {
       expect(res).toEqual(returned);
       done();
     });
 
-    const req = httpMock.expectOne(`/api/VesselVisitNotification/reject/${eVvn}/${eOff}/${eReason}`);
+    const req = httpMock.expectOne(`/api/VesselVisitNotification/reject/${eVvn}/${eReason}`);
     expect(req.request.method).toBe('PUT');
     expect(req.request.body).toEqual({});
     req.flush(returned);

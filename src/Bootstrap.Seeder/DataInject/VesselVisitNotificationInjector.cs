@@ -9,7 +9,7 @@ using Domain.Model.PortAuthorityOfficer.ValueObjects;
 
 public static class VesselVisitNotificationInjector
 {
-    public static void Seed(DatabaseContext ctx)
+    public static void Seed(DatabaseContext ctx, List<UserModel> users)
     {
         var set = ctx.Set<VesselVisitNotificationModel>();
         if (set.Any())
@@ -19,30 +19,22 @@ public static class VesselVisitNotificationInjector
 
         var vessels = ctx.Vessels.ToList();
         var docks = ctx.Docks.ToList();
-
-        // ensure docks exist (the dedicated injector may not have been run yet)
-        if (!docks.Any())
+        
+        var reps = ctx.ShippingAgentRepresentatives.ToList();
+        if (!reps.Any())
         {
-            DockInjector.Seed(ctx);
-            docks = ctx.Docks.ToList();
-        }
-
-        // ensure shipping agents & reps exist (the dedicated injector should have run before)
-        if (!ctx.ShippingAgentRepresentatives.Any())
-        {
-            ShippingAgentRepresentativeInjector.Seed(ctx);
-        }
-
-        // prefer explicit representatives REP001 / REP002 / REP003
-        var rep1 = ctx.ShippingAgentRepresentatives.FirstOrDefault(r => r.ShippingAgentRepresentativeId == "REP001");
-        var rep2 = ctx.ShippingAgentRepresentatives.FirstOrDefault(r => r.ShippingAgentRepresentativeId == "REP002");
-        var rep3 = ctx.ShippingAgentRepresentatives.FirstOrDefault(r => r.ShippingAgentRepresentativeId == "REP003");
-
-        if (rep1 == null || rep2 == null || rep3 == null)
-        {
-            Console.WriteLine("Required shipping agent representatives REP001/REP002/REP003 not present even after seeding. Aborting VVN seeding.");
+            Console.WriteLine("Cannot seed VVN: no shipping agent representatives present.");
             return;
         }
+        var rep = reps[0];
+        
+        var pas = ctx.PortAuthorityOfficers.ToList();
+        if (!pas.Any())
+        {
+            Console.WriteLine("Cannot seed VVN: no port authority officers present.");
+            return;
+        }
+        var pa = pas[0];
 
         if (!vessels.Any())
         {
@@ -88,9 +80,8 @@ public static class VesselVisitNotificationInjector
         containerA.Description = "Draft container";
         containerA.Row = 1; containerA.Bay = 1; containerA.Tier = 1; containerA.SizeTeu = 1;
         cargoManifestA.Containers.Add(containerA);
-
-        // Lookup representative REP001 (created by the representative injector)
-        var repA = rep1;
+        
+        var repA = rep;
 
         var vesselA = vessels.First();
 
@@ -143,7 +134,7 @@ public static class VesselVisitNotificationInjector
         containerB.Row = 2; containerB.Bay = 2; containerB.Tier = 1; containerB.SizeTeu = 2;
         cargoManifestB.Containers.Add(containerB);
 
-        var repB = rep2;
+        var repB = rep;
 
         var vesselB = vessels.Count > 1 ? vessels[1] : vessels.First();
 
@@ -165,7 +156,7 @@ public static class VesselVisitNotificationInjector
 
         // --- Additional VVNs requested by user ---
         // Prepare some shared helpers
-        var repFallback = rep3;
+        var repFallback = rep;
         var vesselFirst = vessels.First();
         var vesselSecond = vessels.Count > 1 ? vessels[1] : vesselFirst;
         var dockFirst = docks.FirstOrDefault();
@@ -206,21 +197,10 @@ public static class VesselVisitNotificationInjector
         containerC.Row = 1; containerC.Bay = 1; containerC.Tier = 1; containerC.SizeTeu = 1;
         cargoManifestC.Containers.Add(containerC);
 
-        // ensure PortAuthorityOfficers exist and look them up
-        if (!ctx.PortAuthorityOfficers.Any())
-        {
-            PortAuthorityOfficerInjector.Seed(ctx);
-        }
+        var paoC = pa;
 
-        var paoC = ctx.PortAuthorityOfficers.FirstOrDefault(p => p.PortAuthorityOfficerId == "PAO201");
-        if (paoC == null)
-        {
-            Console.WriteLine("PAO201 not found after seeding. Aborting VVN seeding.");
-            return;
-        }
-
-        // decisions: first rejected by another officer, then approved by paoC
-        var rejectedDecisionC = new Decision(new PortAuthorityOfficerId("PAO202"), DateTimeOffset.UtcNow.AddDays(-3), VVNStatus.Rejected, new Reason("Initial safety concerns"));
+        // decisions
+        var rejectedDecisionC = new Decision(new PortAuthorityOfficerId(pa.PortAuthorityOfficerId), DateTimeOffset.UtcNow.AddDays(-3), VVNStatus.Rejected, new Reason("Initial safety concerns"));
         var approvedDecisionC = new Decision(new PortAuthorityOfficerId(paoC.PortAuthorityOfficerId), DateTimeOffset.UtcNow.AddDays(-1), VVNStatus.Approved, new Reason("Issues resolved"));
 
         vvnC!.VesselVisitNotificationId = vvnIdC;
@@ -231,9 +211,9 @@ public static class VesselVisitNotificationInjector
         vvnC.Reason = "Approved after mitigation";
         vvnC.Decisions = new List<string>() { rejectedDecisionC.ToString(), approvedDecisionC.ToString() };
         vvnC.CargoManifest = cargoManifestC;
-        vvnC.PortAuthorityOfficer = paoC; // officer present
+        vvnC.PortAuthorityOfficer = pa; // officer present
         vvnC.Vessel = vesselSecond;
-        vvnC.ShippingAgentRepresentative = repFallback;
+        vvnC.ShippingAgentRepresentative = rep;
         vvnC.AssignedDock = dockFirst; // only assign dock when approved
         // When approved, also set vessel's current dock to the same dock
         if (dockFirst != null)
@@ -278,12 +258,7 @@ public static class VesselVisitNotificationInjector
         containerD.Row = 1; containerD.Bay = 2; containerD.Tier = 1; containerD.SizeTeu = 1;
         cargoManifestD.Containers.Add(containerD);
 
-        var paoD = ctx.PortAuthorityOfficers.FirstOrDefault(p => p.PortAuthorityOfficerId == "PAO301");
-        if (paoD == null)
-        {
-            Console.WriteLine("PAO301 not found after seeding. Aborting VVN seeding.");
-            return;
-        }
+        var paoD = pa;
 
         var refusedDecision = new Decision(new PortAuthorityOfficerId(paoD.PortAuthorityOfficerId), DateTimeOffset.UtcNow, VVNStatus.Rejected, new Reason("Non-compliant documentation"));
 
@@ -335,12 +310,7 @@ public static class VesselVisitNotificationInjector
         containerE.Row = 2; containerE.Bay = 3; containerE.Tier = 1; containerE.SizeTeu = 2;
         cargoManifestE.Containers.Add(containerE);
 
-        var paoE = ctx.PortAuthorityOfficers.FirstOrDefault(p => p.PortAuthorityOfficerId == "PAO401");
-        if (paoE == null)
-        {
-            Console.WriteLine("PAO401 not found after seeding. Aborting VVN seeding.");
-            return;
-        }
+        var paoE = pa;
 
         var approvedDecisionE = new Decision(new PortAuthorityOfficerId(paoE.PortAuthorityOfficerId), DateTimeOffset.UtcNow, VVNStatus.Approved, new Reason("Straight approval"));
 

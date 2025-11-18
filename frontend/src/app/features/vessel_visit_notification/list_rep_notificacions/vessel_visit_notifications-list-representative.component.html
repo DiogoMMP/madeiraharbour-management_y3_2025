@@ -89,14 +89,14 @@
             <tr><th style="width:35%;padding:0.5rem;border-bottom:1px solid #eee">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.VESSEL_IMO') }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ selectedItem.vesselIMO ?? '-' }}</td></tr>
             <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.ARRIVAL') }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ displayDate(selectedItem.dateArrival) }}</td></tr>
             <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.DEPARTURE') }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ displayDate(selectedItem.dateDeparture) }}</td></tr>
-            <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ 'Assigned Dock' }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ selectedItem.assignedDock ?? '-' }}</td></tr>
-            <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ 'Reason' }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ selectedItem.reason ?? '-' }}</td></tr>
-            <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ 'Port Officer' }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ getPortOfficerDisplay(selectedItem) }}</td></tr>
+            <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.ASSIGNED_DOCK') }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ selectedItem.assignedDock ?? '-' }}</td></tr>
+            <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.REASON') }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ selectedItem.reason ?? '-' }}</td></tr>
+            <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.PORT_AUTHORITY_OFFICER') }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ getPortOfficerDisplay(selectedItem) }}</td></tr>
             <tr *ngIf="selectedItem.decisions?.length">
               <th style="padding:0.5rem;border-bottom:1px solid #eee">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.DECISIONS') }}</th>
               <td style="padding:0.5rem;border-bottom:1px solid #eee">
                 <ul style="margin:0;padding-left:1rem">
-                  <li *ngFor="let d of selectedItem.decisions">{{ d }}</li>
+                  <li *ngFor="let d of selectedItem.decisions">{{ formatDecision(d, selectedItem) }}</li>
                 </ul>
               </td>
             </tr>
