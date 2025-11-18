@@ -15,3 +15,9 @@
 
 // Import commands.js using ES2015 syntax:
 import './commands'
+beforeEach(() => {
+  cy.intercept('GET', '**/api/me', {
+    statusCode: 200,
+    body: { id: 'E2E-ADMIN', name: 'Admin User', role: 'Admin' }
+  }).as('getMeDefault');
+});

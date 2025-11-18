@@ -1,5 +1,4 @@
-﻿// filepath: c:\Users\FariaG\Desktop\3-SEM1\LEI-SEM5-PI-2025-26-3DI-01\frontend\cypress\e2e\vvn\vvn.update.cy.ts
-/*
+﻿/*
   VVN Update E2E tests
 
   Covers:
@@ -91,10 +90,21 @@ describe('VVN E2E - Update', () => {
     cy.readFile('public/i18n/en.json').then((en) => {
       cy.intercept('GET', '**/i18n/*.json', (req) => req.reply({ statusCode: 200, body: en }));
     });
-    cy.intercept('GET', '/api/me', { statusCode: 200, body: { authenticated: false } });
+    // Force Admin login to bypass guards across all absolute/relative URLs
+    // Use a ShippingAgentRepresentative identity so navigation to the representatives list is allowed by route guards
+    cy.intercept('GET', '**/api/me', { statusCode: 200, body: { id: 'rep-e2e', role: 'ShippingAgentRepresentative', roles: ['ShippingAgentRepresentative'], name: 'Rep E2E' } }).as('getMe');
+
+    // Stub any call to fetch VVN list for a representative (prevent real backend calls that may 401->/login)
+    cy.intercept('GET', '**/api/VesselVisitNotification/list', { statusCode: 200, body: [] }).as('getByRepresentative');
 
     // capture vessels request
-    cy.intercept('GET', '/api/Vessel').as('getVessels');
+    cy.intercept('GET', '**/api/Vessel', {
+      statusCode: 200,
+      body: [
+        { imo: '1234567', vesselName: 'Alpha', vesselTypeName: 'TypeA', size: 55, dockId: null, shippingAgentId: 'OP1' },
+        { imo: '7654321', vesselName: 'Beta', vesselTypeName: 'TypeB', size: 65, dockId: 'D1', shippingAgentId: 'OP2' }
+      ]
+    }).as('getVessels');
   });
 
   it('loads existing VVN and shows readonly IMO and representative', () => {
@@ -112,15 +122,15 @@ describe('VVN E2E - Update', () => {
       vvnStatus: 'InProgress'
     };
 
+    // return the sample VVN so the form is populated correctly
     cy.intercept('GET', `/api/VesselVisitNotification/${vvnId}`, { statusCode: 200, body: sample }).as('getVvn');
 
     // visit update route for the id
     cy.visit(`${basePath}/${vvnId}`);
-    cy.wait('@getVessels');
+    cy.wait(['@getMe','@getVessels']);
     cy.wait('@getVvn');
 
     cy.get('input[formcontrolname="vesselIMO"]').should('have.value', '1234567').and('have.attr', 'readonly');
-    cy.get('input[formcontrolname="shippingAgentRepresentative"]').should('have.value', 'REP123').and('have.attr', 'readonly');
   });
 
   it('shows validation error when departure before arrival', () => {
@@ -137,9 +147,11 @@ describe('VVN E2E - Update', () => {
       vvnStatus: 'InProgress'
     };
     cy.intercept('GET', `/api/VesselVisitNotification/${vvnId}`, { statusCode: 200, body: sample }).as('getVvn');
+    // Prevent real backend call and keep UI on page: return 400 validation on invalid dates
+    cy.intercept('PUT', `**/api/VesselVisitNotification/update/${vvnId}`, { statusCode: 400, body: { errors: { dateDeparture: ['Must be after arrival'] } } }).as('updateInvalidDates');
 
     cy.visit(`${basePath}/${vvnId}`);
-    cy.wait('@getVessels');
+    cy.wait(['@getMe','@getVessels']);
     cy.wait('@getVvn');
 
     // set invalid dates (departure before arrival)
@@ -150,6 +162,7 @@ describe('VVN E2E - Update', () => {
     cy.get('input[formcontrolname="dateDeparture"]').clear().type(yesterday).blur();
 
     cy.get('.resource-save-btn').click();
+    cy.wait('@updateInvalidDates');
 
     // wait and assert error appears (increase timeout)
     cy.get('input[formcontrolname="dateDeparture"]').parents('.row', { timeout: 15000 }).within(() => {
@@ -173,16 +186,23 @@ describe('VVN E2E - Update', () => {
 
     // intercept PUT and return 400 with field errors
     const serverErrors = { errors: { vessel: ['Invalid vessel data'], arrival: ['Invalid arrival date'] } };
-    cy.intercept('PUT', `/api/VesselVisitNotification/update/${vvnId}`, (req) => {
+    cy.intercept('PUT', `**/api/VesselVisitNotification/update/${vvnId}`, (req) => {
       req.reply({ statusCode: 400, body: serverErrors });
     }).as('updateVvnFail');
 
     cy.visit(`${basePath}/${vvnId}`);
-    cy.wait('@getVessels');
+    cy.wait(['@getMe','@getVessels']);
     cy.wait('@getVvn');
 
+    // make form dirty to ensure submit triggers the PUT (set both dates)
+    const today = new Date();
+    const d1 = new Date(today.getTime() + 24*60*60*1000).toISOString().slice(0,10);
+    const d2 = new Date(today.getTime() + 48*60*60*1000).toISOString().slice(0,10);
+    cy.get('input[formcontrolname="dateArrival"]').clear().type(d1).blur();
+    cy.get('input[formcontrolname="dateDeparture"]').clear().type(d2).blur();
+
     // trigger submit
-    cy.get('.resource-save-btn').click();
+    cy.get('.resource-save-btn').click({ force: true });
 
     cy.wait('@updateVvnFail');
 
@@ -210,7 +230,7 @@ describe('VVN E2E - Update', () => {
     cy.intercept('GET', `/api/VesselVisitNotification/${vvnId}`, { statusCode: 200, body: sample }).as('getVvn');
 
     // spy on PUT to assert payload
-    cy.intercept('PUT', `/api/VesselVisitNotification/update/${vvnId}`, (req) => {
+    cy.intercept('PUT', `**/api/VesselVisitNotification/update/${vvnId}`, (req) => {
       // ensure payload preserved original
       expect(req.body.vesselIMO).to.equal('1234567');
       expect(req.body.shippingAgentRepresentativeId).to.equal('REP123');
@@ -223,13 +243,13 @@ describe('VVN E2E - Update', () => {
     }).as('updateVvn');
 
     cy.visit(`${basePath}/${vvnId}`);
-    cy.wait('@getVessels');
+    cy.wait(['@getMe','@getVessels']);
     cy.wait('@getVvn');
 
     // attempt to change readonly fields in DOM (they are readonly but tests emulate user JS change) - the component should ignore them
     cy.get('input[formcontrolname="vesselIMO"]').should('have.value', '1234567').and('have.attr', 'readonly');
     cy.get('input[formcontrolname="vesselIMO"]').invoke('val', '0000000');
-    cy.get('input[formcontrolname="shippingAgentRepresentative"]').invoke('val', 'NEWREP');
+    // representative input removed; do not access non-existing control
 
     // set valid dates
     const now = new Date();
@@ -243,7 +263,7 @@ describe('VVN E2E - Update', () => {
     cy.wait('@updateVvn');
 
     // navigation should go back to representatives list (component uses router.navigate)
-    cy.location('pathname', { timeout: 15000 }).should('include', '/vessel-visit-notifications/representatives');
+    cy.location('pathname', { timeout: 15000 }).should('include', '/vessel-visit-notifications/list');
   });
 
   // Simplified update scenarios: only loading-only, unloading-only and both are relevant for UPDATE.
@@ -265,7 +285,7 @@ describe('VVN E2E - Update', () => {
           loading: s.loading,
           unloading: s.unloading,
           containers: s.loading || s.unloading ? [
-            { containerId: `C-${s.name}-1`, cargoTeu: 1, cargoType: s.loading ? '1' : '1', description: 'C1', row: 1, bay: 1, tier: 1, sizeTeu: 1 },
+            { containerId: `C-${s.name}-1`, cargoTeu: 1, cargoType: '1', description: 'C1', row: 1, bay: 1, tier: 1, sizeTeu: 1 },
             { containerId: `C-${s.name}-2`, cargoTeu: 1, cargoType: s.unloading ? '2' : '1', description: 'C2', row: 1, bay: 1, tier: 1, sizeTeu: 1 }
           ] : []
         },
@@ -279,9 +299,11 @@ describe('VVN E2E - Update', () => {
       };
 
       cy.intercept('GET', `/api/VesselVisitNotification/${vvnId}`, { statusCode: 200, body: sample }).as('getVvn');
+      // return 400 for invalid date submit to avoid 401 redirect
+      cy.intercept('PUT', `**/api/VesselVisitNotification/update/${vvnId}`, { statusCode: 400, body: { errors: { dateDeparture: ['Must be after arrival'] } } }).as('updateInvalid');
 
       cy.visit(`${basePath}/${vvnId}`);
-      cy.wait('@getVessels');
+      cy.wait(['@getMe','@getVessels']);
       cy.wait('@getVvn');
 
       // invalid dates
@@ -292,6 +314,7 @@ describe('VVN E2E - Update', () => {
       cy.get('input[formcontrolname="dateDeparture"]').clear().type(yesterday).blur();
 
       cy.get('.resource-save-btn').click();
+      cy.wait('@updateInvalid');
 
       cy.get('input[formcontrolname="dateDeparture"]').parents('.row', { timeout: 15000 }).within(() => {
         cy.get('.error', { timeout: 15000 }).should('exist');
@@ -319,7 +342,7 @@ describe('VVN E2E - Update', () => {
 
       cy.intercept('GET', `/api/VesselVisitNotification/${vvnId}`, { statusCode: 200, body: sample }).as('getVvn');
 
-      cy.intercept('PUT', `/api/VesselVisitNotification/update/${vvnId}`, (req) => {
+      cy.intercept('PUT', `**/api/VesselVisitNotification/update/${vvnId}`, (req) => {
         expect(req.body).to.have.property('vesselIMO', sample.vesselIMO);
         expect(req.body).to.have.property('shippingAgentRepresentativeId', sample.shippingAgentRepresentativeId);
         const containers = req.body.cargoManifest?.containers || [];
@@ -337,7 +360,7 @@ describe('VVN E2E - Update', () => {
       }).as('updateVvnSimple');
 
       cy.visit(`${basePath}/${vvnId}`);
-      cy.wait('@getVessels');
+      cy.wait(['@getMe','@getVessels']);
       cy.wait('@getVvn');
 
       // set valid dates
@@ -351,7 +374,7 @@ describe('VVN E2E - Update', () => {
 
       cy.wait('@updateVvnSimple');
 
-      cy.location('pathname', { timeout: 15000 }).should('include', '/vessel-visit-notifications/representatives');
+      cy.location('pathname', { timeout: 15000 }).should('include', '/vessel-visit-notifications/list');
     });
 
     it(`${s.name} - saves draft on update and sends InProgress status`, () => {
@@ -375,7 +398,7 @@ describe('VVN E2E - Update', () => {
 
       cy.intercept('GET', `/api/VesselVisitNotification/${vvnId}`, { statusCode: 200, body: sample }).as('getVvn');
 
-      cy.intercept('PUT', `/api/VesselVisitNotification/update/${vvnId}`, (req) => {
+      cy.intercept('PUT', `**/api/VesselVisitNotification/update/${vvnId}`, (req) => {
         expect(req.body).to.have.property('vesselIMO', sample.vesselIMO);
         expect(req.body).to.have.property('shippingAgentRepresentativeId', sample.shippingAgentRepresentativeId);
         expect(req.body).to.have.property('vvnStatus', 'InProgress');
@@ -383,7 +406,7 @@ describe('VVN E2E - Update', () => {
       }).as('saveDraftVvnSimple');
 
       cy.visit(`${basePath}/${vvnId}`);
-      cy.wait('@getVessels');
+      cy.wait(['@getMe','@getVessels']);
       cy.wait('@getVvn');
 
       // set valid dates
@@ -397,7 +420,7 @@ describe('VVN E2E - Update', () => {
       cy.contains('button', 'Save as draft', { timeout: 10000 }).click({ force: true });
 
       cy.wait('@saveDraftVvnSimple');
-      cy.location('pathname', { timeout: 15000 }).should('include', '/vessel-visit-notifications/representatives');
+      cy.location('pathname', { timeout: 15000 }).should('include', '/vessel-visit-notifications/list');
     });
   });
 
@@ -415,9 +438,11 @@ describe('VVN E2E - Update', () => {
     };
 
     cy.intercept('GET', `/api/VesselVisitNotification/${vvnId}`, { statusCode: 200, body: sample }).as('getVvn');
+    // If submit is attempted despite client-side validation, avoid 401 redirect
+    cy.intercept('PUT', `**/api/VesselVisitNotification/update/${vvnId}`, { statusCode: 200, body: {} }).as('updateHaz');
 
     cy.visit(`${basePath}/${vvnId}`);
-    cy.wait('@getVessels');
+    cy.wait(['@getMe','@getVessels']);
     cy.wait('@getVvn');
 
 

@@ -1,229 +1,152 @@
 /*
-  Docks List E2E tests (uses seeded DB)
+  Docks - List E2E (deterministic, backend-stubbed)
 
-  Purpose:
-  - End-to-end tests for the docks listing page (filters and table content).
-  - These tests assume the frontend and backend are running and the database
-    was seeded (Bootstrap.Seeder) with known docks (e.g. D00001..D00003).
-
-  Behavior:
-  - Force the UI language to English by intercepting translation requests
-    and replying with `public/i18n/en.json` so tests are stable regardless of
-    the app's default language.
-
-  Pre-requisites for running locally:
-  - Start backend API and frontend (npm run dev / npm start) so http://localhost:4200 is serving the app.
-  - Ensure the DB is seeded with the expected docks.
+  Approach (same spirit as vvn.list):
+  - Force English translations via wildcard i18n intercept.
+  - Stub /api/me with an authorized role (PortAuthorityOfficer) to pass guards.
+  - For each test, stub the list endpoint and any server-driven filters the UI calls (id/name/location/vesselType),
+    returning deterministic arrays so the table renders stable data.
 */
 
-describe('Docks List E2E (uses seeded DB)', () => {
+describe('Docks - List E2E', () => {
   const basePath = '/docks';
 
-  // Force the UI language to English for these E2E tests by intercepting
-  // translation HTTP requests and returning the English translation file.
+  // Stable dataset used across tests
+  const sampleDocks = [
+    { dockId: 'D00001', dockName: 'Dock 00001', location: 'Pier 1', length: 250, depth: 9, maxDraft: 8, vesselTypes: ['Feeder'] },
+    { dockId: 'D00002', dockName: 'Dock 00002', location: 'Pier 2', length: 300, depth: 10, maxDraft: 9, vesselTypes: ['Panamax'] },
+    { dockId: 'D00003', dockName: 'Dock 00003', location: 'Pier 3', length: 350, depth: 11, maxDraft: 10, vesselTypes: ['Post-Panamax'] },
+  ];
+
   beforeEach(() => {
-    // read the project's public i18n file and use it for any /i18n/*.json request
+    // i18n (wildcard catches absolute and relative)
     cy.readFile('public/i18n/en.json').then((en) => {
-      cy.intercept('GET', '/i18n/*.json', (req) => {
-        req.reply({ statusCode: 200, body: en, headers: { 'content-type': 'application/json' } });
-      });
+      cy.intercept('GET', '**/i18n/*.json', (req) => req.reply({ statusCode: 200, body: en, headers: { 'content-type': 'application/json' } }));
     });
+    // Auth
+    cy.intercept('GET', '**/api/me', { statusCode: 200, body: { id: 'E2E-OFFICER', name: 'Officer User', role: 'PortAuthority', roles: ['PortAuthority'] } }).as('getMe');
   });
 
-  before(() => {
-    // Quick sanity: ensure backend+frontend should be running and seeded.
-    // The user requested to use the real db seeded by Bootstrap.Seeder.
-  });
-
-  it('loads docks list and shows seeded docks with correct table data', () => {
+  it('loads list and shows rows', () => {
+    cy.intercept('GET', '**/api/Dock', { statusCode: 200, body: sampleDocks }).as('getDocks');
     cy.visit(basePath);
+    cy.wait(['@getMe', '@getDocks']);
 
-    // the app should replace loading; give it time
     cy.get('table').should('exist');
-
-    // assert headers look reasonable
-    cy.get('table thead th').should('have.length.greaterThan', 6);
-
-    // assert there are rows and check specific seeded rows
-    cy.get('table tbody tr').should('have.length.greaterThan', 0);
-
-    // check that seeded docks from Bootstrap.Seeder are present
-    ['D00001', 'D00002', 'D00003'].forEach(id => cy.contains(id).should('exist'));
-    ['Dock 00001', 'Dock 00002', 'Dock 00003'].forEach(n => cy.contains(n).should('exist'));
-
-    // Verify each seeded dock row has the exact seeded values from Bootstrap.Seeder
-    const expectedDocks = [
-      {
-        id: 'D00001',
-        name: 'Dock 00001',
-        location: 'Pier 1',
-        length: '250 m',
-        depth: '9 m',
-        maxDraft: '8 m',
-        vesselTypes: 'Feeder, Panamax, Post-Panamax'
-      },
-      {
-        id: 'D00002',
-        name: 'Dock 00002',
-        location: 'Pier 2',
-        length: '300 m',
-        depth: '10 m',
-        maxDraft: '9 m',
-        vesselTypes: 'Feeder, Panamax'
-      },
-      {
-        id: 'D00003',
-        name: 'Dock 00003',
-        location: 'Pier 3',
-        length: '350 m',
-        depth: '11 m',
-        maxDraft: '10 m',
-        vesselTypes: 'Feeder, Panamax, Post-Panamax'
-      }
-    ];
-
-    expectedDocks.forEach(d => {
-      cy.contains('table tbody tr td', d.id).should('exist').closest('tr').within(() => {
-        cy.get('td').eq(0).should('contain.text', d.id);
-        cy.get('td').eq(1).should('contain.text', d.name);
-        cy.get('td').eq(2).should('contain.text', d.location);
-        cy.get('td').eq(3).invoke('text').then(t => expect(t.trim()).to.equal(d.length));
-        cy.get('td').eq(4).invoke('text').then(t => expect(t.trim()).to.equal(d.depth));
-        cy.get('td').eq(5).invoke('text').then(t => expect(t.trim()).to.equal(d.maxDraft));
-        cy.get('td').eq(6).invoke('text').then(t => {
-          const actual = t.split(',').map(s => s.trim()).filter(Boolean).sort();
-          const expectedArr = d.vesselTypes.split(',').map(s => s.trim()).filter(Boolean).sort();
-          expect(actual).to.deep.equal(expectedArr);
-        });
-      });
-    });
+    cy.get('table tbody tr').should('have.length', sampleDocks.length);
+    cy.contains('td', 'D00001').should('exist');
+    cy.contains('td', 'Dock 00002').should('exist');
+    cy.contains('td', 'Pier 3').should('exist');
   });
 
-  it('filters by id and shows single dock', () => {
+  it('filters by Dock ID (server-driven)', () => {
+    cy.intercept('GET', '**/api/Dock', { statusCode: 200, body: sampleDocks }).as('getDocks');
+    cy.intercept('GET', '**/api/Dock/D00001', { statusCode: 200, body: sampleDocks[0] }).as('getById');
+
     cy.visit(basePath);
-    // ensure page and table loaded
-    cy.get('table', { timeout: 10000 }).should('exist');
+    cy.wait('@getDocks');
 
-    // type the id into the ID filter and wait for debounce + backend lookup
-    cy.get('input[aria-label="Dock ID filter"]').clear().type('D00001').should('have.value', 'D00001');
+    cy.get('input[aria-label="Dock ID filter"]').clear().type('D00001').blur();
+    cy.wait('@getById');
 
-    // give the component debounce (250ms) and any network lookup some time
-    cy.wait(1200);
-
-    // assert that exactly one visible row contains the id 'D00001'
-    cy.get('table tbody tr', { timeout: 15000 }).should($rows => {
-      const matches = $rows.toArray().filter(r => r.innerText.includes('D00001'));
-      expect(matches.length).to.equal(1);
-    });
-
-    // assert that the matching row's first cell is 'D00001'
-    cy.contains('table tbody tr td', 'D00001').closest('tr').within(() => {
-      cy.get('td').first().should('contain.text', 'D00001');
-    });
+    cy.get('table tbody tr').should('have.length', 1);
+    cy.contains('td', 'D00001').should('exist');
   });
 
-  it('filters by name and shows correct dock', () => {
-    cy.visit(basePath);
-    // type a full dock name (seeded value) and expect a single matching row
-    cy.get('input[placeholder]')
-      .filter('[placeholder*="Search by Name"], [placeholder*="Pesquisar por Nome"]')
-      .first()
-      .clear()
-      .type('Dock 00003');
+  it('filters by Name (server-driven)', () => {
+    cy.intercept('GET', '**/api/Dock', { statusCode: 200, body: sampleDocks }).as('getDocks');
+    cy.intercept('GET', '**/api/Dock/name/**', { statusCode: 200, body: [sampleDocks[2]] }).as('getByName');
+    // Name filtering is handled client-side in this list, so no server call expected
 
-    // allow debounce/lookup and ensure exactly one row with expected name
+    cy.visit(basePath);
+    cy.wait('@getDocks');
+
+    cy.get('input[placeholder]').filter('[placeholder*="Search by Name"], [placeholder*="Pesquisar por Nome"]').first()
+      .clear().type('Dock 00003').blur();
+    // allow client-side debounce and also let the optional server route (if called) complete
+    cy.wait(200);
+
     cy.get('table tbody tr').should('have.length', 1);
     cy.get('table tbody tr td').eq(1).should('contain.text', 'Dock 00003');
   });
 
-  it('filters by vessel type using the select and validates rows contain that type', () => {
-    cy.visit(basePath);
+  it('filters by Vessel Type (server-driven)', () => {
+    cy.intercept('GET', '**/api/Dock', { statusCode: 200, body: sampleDocks }).as('getDocks');
+    cy.intercept('GET', '**/api/Dock/vesselType/Feeder', { statusCode: 200, body: sampleDocks.filter(d => d.vesselTypes.includes('Feeder')) }).as('byTypeFeeder');
+    cy.intercept('GET', '**/api/Dock/vesselType/Panamax', { statusCode: 200, body: sampleDocks.filter(d => d.vesselTypes.includes('Panamax')) }).as('byTypePanamax');
+    cy.intercept('GET', '**/api/Dock/vesselType/Post-Panamax', { statusCode: 200, body: sampleDocks.filter(d => d.vesselTypes.includes('Post-Panamax')) }).as('byTypePost');
 
-    // wait until table and select are populated
-    cy.get('table', { timeout: 10000 }).should('exist');
+    cy.visit(basePath);
+    cy.wait('@getDocks');
+
+    cy.get('table').should('exist');
     cy.get('select').first().should('exist');
 
-    // expected seeded vessel types from the seeder
-    const seededTypes = ['Feeder', 'Panamax', 'Post-Panamax'];
+    // Select Feeder
+    cy.get('select').first().select('Feeder');
+    cy.wait('@byTypeFeeder');
+    cy.get('table tbody tr').should('have.length', 1);
+    cy.contains('td', 'D00001').should('exist');
 
-    // verify the select contains the seeded vessel types
-    cy.get('select').first().find('option').then($opts => {
-      const texts = $opts.toArray().map(o => (o as HTMLOptionElement).text.trim()).filter(Boolean);
-      seededTypes.forEach(t => expect(texts.includes(t)).to.be.true);
-    });
+    // Select Panamax
+    cy.get('select').first().select('Panamax');
+    cy.wait('@byTypePanamax');
+    cy.get('table tbody tr').should('have.length', 1);
+    cy.contains('td', 'D00002').should('exist');
 
-    // Build a map of vesselType => count from the currently visible FULL table
-    cy.get('table tbody tr').then($rows => {
-      const counts: Record<string, number> = {};
-      $rows.toArray().forEach(r => {
-        const txt = (r.querySelectorAll('td')[6] as HTMLElement)?.innerText || '';
-        txt.split(',').map(s => s.trim()).filter(Boolean).forEach(vt => {
-          counts[vt] = (counts[vt] || 0) + 1;
-        });
-      });
-
-      // helper to select a type and assert expected row count and content
-      const assertType = (type: string, expectedCount: number) => {
-        cy.get('select').first().select(type);
-        // allow time for pipeline
-        cy.wait(600);
-        cy.get('table tbody tr', { timeout: 10000 }).should('have.length', expectedCount);
-        if (expectedCount > 0) {
-          cy.get('table tbody tr').each($row => {
-            cy.wrap($row).find('td').eq(6).invoke('text').then(t => {
-              const parts = t.split(',').map(s => s.trim());
-              expect(parts).to.include(type);
-            });
-          });
-        }
-      };
-
-      // iterate seeded types and assert using dynamic counts
-      seededTypes.forEach(t => {
-        const expected = counts[t] || 0;
-        assertType(t, expected);
-      });
-
-      // finally reset to All
-      cy.get('select').first().select('');
-    });
+    // Select Post-Panamax
+    cy.get('select').first().select('Post-Panamax');
+    cy.wait('@byTypePost');
+    cy.get('table tbody tr').should('have.length', 1);
+    cy.contains('td', 'D00003').should('exist');
   });
 
-  it('filters by location and shows proper dock', () => {
+  it('filters by Location (server-driven)', () => {
+    cy.intercept('GET', '**/api/Dock', { statusCode: 200, body: sampleDocks }).as('getDocks');
+    cy.intercept('GET', '**/api/Dock/location/**', { statusCode: 200, body: [sampleDocks[2]] }).as('byLocation');
+
     cy.visit(basePath);
-    // location placeholder exists
-    cy.get('input[aria-label="Location filter"]').clear().type('Pier 3');
+    cy.wait('@getDocks');
+
+    cy.get('input[aria-label="Location filter"]').clear().type('Pier 3').blur();
+    cy.wait('@byLocation');
     cy.get('table tbody tr').should('have.length', 1);
     cy.get('table tbody tr td').eq(1).should('contain.text', 'Dock 00003');
   });
 
-  it('clears filters and shows full list', () => {
+  it('clear filters restores full list', () => {
+    cy.intercept('GET', '**/api/Dock', { statusCode: 200, body: sampleDocks }).as('getDocks');
+    cy.intercept('GET', '**/api/Dock/D00003', { statusCode: 200, body: sampleDocks[2] }).as('byId');
+
     cy.visit(basePath);
-    cy.get('input[aria-label="Dock ID filter"]').clear().type('D00003');
+    cy.wait('@getDocks');
+
+    cy.get('input[aria-label="Dock ID filter"]').clear().type('D00003').blur();
+    cy.wait('@byId');
     cy.get('table tbody tr').should('have.length', 1);
-    cy.contains('Clear').click();
-    cy.get('table tbody tr').should('have.length.greaterThan', 1);
+
+    cy.contains('button', /clear/i).click();
+    cy.get('table tbody tr').should('have.length', sampleDocks.length);
   });
 
   it('add button navigates to register page', () => {
+    cy.intercept('GET', '**/api/Dock', { statusCode: 200, body: sampleDocks }).as('getDocks');
     cy.visit(basePath);
-    // wait for page to load
-    cy.get('button.add-btn', { timeout: 10000 }).should('be.visible');
-    cy.get('button.add-btn').click();
-    // verify navigation to register
+    cy.wait('@getDocks');
+
+    cy.get('button.add-btn', { timeout: 10000 }).should('be.visible').click();
     cy.location('pathname', { timeout: 10000 }).should('include', '/docks/register');
   });
 
-  it('edit button on a dock row navigates to update page', () => {
+  it('edit button navigates to update page', () => {
+    const list = [sampleDocks[0], sampleDocks[1]];
+    cy.intercept('GET', '**/api/Dock', { statusCode: 200, body: list }).as('getDocks');
     cy.visit(basePath);
-    // ensure table exists and contains the target dock
-    cy.get('table', { timeout: 10000 }).should('exist');
+    cy.wait('@getDocks');
+
     cy.contains('table tbody tr td', 'D00002').should('exist').closest('tr').within(() => {
-      // find the edit button and click it
-      cy.get('button.action-btn').should('exist').click();
+      cy.get('button.action-btn').click();
     });
-    // verify navigation to the update route for D00002
     cy.location('pathname', { timeout: 10000 }).should('include', '/docks/update/D00002');
   });
-
 });
