@@ -1,6 +1,7 @@
 ﻿using Application.Services;
 using DataModel.DTO;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Api.routes
 {
@@ -28,10 +29,11 @@ namespace Api.routes
         /// </summary>
         /// <returns>A collection of VesselDTO representing all vessel.</returns>
         [HttpGet]
+        [Authorize(Roles = "Admin, PortAuthority, ShippingAgentRepresentative")]
         public async Task<ActionResult<IEnumerable<VesselDto>>> GetAll()
         {
             var vessels = await _vesselService.GetAllVtAsync();
-            if (vessels == null) return NotFound();
+            if (vessels == null || !vessels.Any()) return NotFound();
             return Ok(vessels);
         }
 
@@ -41,6 +43,7 @@ namespace Api.routes
         /// <param name="vesselImo">The IMO number of the vessel.</param>
         /// <returns>The VesselDto if found; otherwise NotFound.</returns>
         [HttpGet("{vesselImo}")]
+        [Authorize(Roles = "Admin, PortAuthority")]
         public async Task<ActionResult<VesselDto>> GetVesselByImo([FromRoute] string vesselImo)
         {
             var vessel = await _vesselService.GetVesselByImoAsync(vesselImo);
@@ -54,6 +57,7 @@ namespace Api.routes
         /// <param name="vesselName">The name of the vessel.</param>
         /// <returns>The VesselDto if found; otherwise NotFound.</returns>
         [HttpGet("Get Vessel By Name/vesselName")]
+        [Authorize(Roles = "Admin, PortAuthority")]
         public async Task<ActionResult<VesselDto>> GetVesselByName(string vesselName)
         {
             var vessel = await _vesselService.GetVesselByNameAsync(vesselName);
@@ -67,6 +71,7 @@ namespace Api.routes
         /// <param name="vesselTypeName">The name of the vessel.</param>
         /// <returns>The VesselDto if found; otherwise NotFound.</returns>
         [HttpGet("Get Vessel By Type/vesselTypeName")]
+        [Authorize(Roles = "Admin, PortAuthority")]
         public async Task<ActionResult<VesselDto>> GetVesselByType(string vesselTypeName)
         {
             var vessel = await _vesselService.GetVesselByTypeAsync(vesselTypeName);
@@ -79,6 +84,7 @@ namespace Api.routes
         /// <param name="vesselOperatorId">The operator name of the vessel.</param>
         /// <returns>The VesselDto if found; otherwise NotFound.</returns>
         [HttpGet("Get Vessel By Operator/vesselOperatorName")]
+        [Authorize(Roles = "Admin, PortAuthority")]
         public async Task<ActionResult<VesselDto>> GetVesselByOp(string vesselOperatorId)
         {
             var vessel = await _vesselService.GetVesselByOpAsync(vesselOperatorId);
@@ -92,6 +98,7 @@ namespace Api.routes
         /// <param name="vesselDto">DTO containing the vessel data to create.</param>
         /// <returns>Created vessel or errors if creation fails.</returns>
         [HttpPost("Create_Vessel")]
+        [Authorize(Roles = "Admin, PortAuthority")]
         public async Task<ActionResult<VesselDto>> AddVessel([FromBody] VesselDto vesselDto)
         {
             var (isSuccess, createdVessel, errorMessages) = await _vesselService.CreateAsync(vesselDto);
@@ -111,6 +118,7 @@ namespace Api.routes
         /// <param name="vesselDto">DTO containing the updated vessel information.</param>
         /// <returns>Ok if successful; otherwise NotFound or BadRequest with errors.</returns>
         [HttpPut("Update_Vessel/{vesselImo}")]
+        [Authorize(Roles = "Admin, PortAuthority")]
         public async Task<ActionResult> UpdVessel([FromRoute] string vesselImo, [FromBody] VesselDto vesselDto)
         {
             var errorMessages = new List<string>();

@@ -1,5 +1,6 @@
 ﻿using Domain.Model.PortAuthorityOfficer.Entities;
 using Domain.Model.PortAuthorityOfficer.ValueObjects;
+using Domain.Model.Shared;
 
 namespace Domain.Factories;
 
@@ -10,16 +11,12 @@ namespace Domain.Factories;
 public class PortAuthorityOfficerFactory : IPortAuthorityOfficerFactory
 {
     /// <summary>
-    /// Creates a new Port Authority Officer.
+    /// Creates a new Port Authority Officer with name.
     /// </summary>
-    /// <param name="portAuthorityOfficerId">
-    /// The unique identifier for the Port Authority Officer.
-    /// </param>
-    /// <returns>
-    /// A new instance of PortAuthorityOfficer.
-    /// </returns>
-    public PortAuthorityOfficer NewPortAuthorityOfficer(PortAuthorityOfficerId portAuthorityOfficerId)
+    /// <param name="portAuthorityOfficerId">The officer identifier.</param>
+    /// <param name="name">The officer name.</param>
+    public PortAuthorityOfficer NewPortAuthorityOfficer(PortAuthorityOfficerId portAuthorityOfficerId, Name name)
     {
-        return new PortAuthorityOfficer(portAuthorityOfficerId);
+        return new PortAuthorityOfficer(portAuthorityOfficerId, name);
     }
 }

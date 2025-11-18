@@ -102,6 +102,22 @@ public class DockMapper
         return dockDataModel;
     }
     
+    public DockDataModel? ToDataModeL(Dock? dock) {
+        if (dock == null)
+        {
+            return null;
+        }
+        List<VesselTypeModel> vesselTypeModels = new List<VesselTypeModel>();
+        foreach (var vesselType in dock.VesselTypes)
+        {
+            VesselTypeModel vesselTypeDataModel = _vesselTypeMapper.ToDataModel(vesselType);
+            vesselTypeModels.Add(vesselTypeDataModel);
+        }
+        DockDataModel dockDataModel = new DockDataModel(dock, vesselTypeModels);
+
+        return dockDataModel;
+    }
+    
     /// <summary>
     /// Updates an existing DockDataModel with values from a Dock domain entity.
     /// </summary>

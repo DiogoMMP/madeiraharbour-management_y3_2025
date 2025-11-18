@@ -1,0 +1,51 @@
+<div class="page">
+  <h2>{{ t.translate('ADMIN_ACCESS_LOG.TITLE') || 'Access Log' }}</h2>
+
+  <div class="filters">
+    <label>
+      {{ t.translate('ADMIN_ACCESS_LOG.PAGE_SIZE') || 'Page size' }}
+      <select name="pageSize" [value]="pageSize" (change)="onPageSizeSelectChange($event)">
+        <option value="10">10</option>
+        <option value="25">25</option>
+        <option value="50">50</option>
+        <option value="100">100</option>
+      </select>
+    </label>
+
+    <button (click)="reload()">{{ t.translate('COMMON.REFRESH') || 'Refresh' }}</button>
+  </div>
+
+  <div *ngIf="loading()" class="loading">{{ t.translate('COMMON.LOADING') || 'Loading' }}</div>
+  <div *ngIf="!loading() && items().length === 0" class="empty">{{ t.translate('ADMIN_ACCESS_LOG.EMPTY') || 'No entries' }}</div>
+
+  <div class="table-wrapper" *ngIf="!loading() && items().length > 0">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>{{ t.translate('ADMIN_ACCESS_LOG.TIME') || 'Time' }}</th>
+          <th>{{ t.translate('ADMIN_ACCESS_LOG.USER') || 'User' }}</th>
+          <th>{{ t.translate('ADMIN_ACCESS_LOG.ROLE') || 'Role' }}</th>
+          <th>{{ t.translate('ADMIN_ACCESS_LOG.ACTION') || 'Action' }}</th>
+          <th>{{ t.translate('ADMIN_ACCESS_LOG.STATUS') || 'Status' }}</th>
+          <th>{{ t.translate('ADMIN_ACCESS_LOG.IP') || 'IP' }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let it of items(); trackBy: trackByIndex">
+          <td>{{ formatTime(it) }}</td>
+          <td>{{ it.userName }}</td>
+          <td>{{ it.role }}</td>
+          <td>{{ it.method }}</td>
+          <td>{{ it.statusCode }}</td>
+          <td>{{ it.remoteIp || '-' }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="filters pager" *ngIf="total() > 0">
+    <button (click)="prev()" [disabled]="page() <= 1">{{ t.translate('ADMIN_ACCESS_LOG.PREV') || 'Prev' }}</button>
+    <span>{{ t.translate('ADMIN_ACCESS_LOG.PAGE') || 'Page' }} {{ page() }} / {{ totalPages() }}</span>
+    <button (click)="next()" [disabled]="page() >= totalPages()">{{ t.translate('ADMIN_ACCESS_LOG.NEXT') || 'Next' }}</button>
+  </div>
+</div>

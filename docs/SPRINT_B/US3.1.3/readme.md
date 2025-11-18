@@ -1,11 +1,17 @@
-# US 2.2.1
+# US 3.1.3
 
 ## 1. Context
 
-The purpose of this task is to enable Port Authority Officers to consistently classify vessels by defining vessel 
-types with attributes such as name, description, capacity, and operational constraints. This ensures proper 
-management and reference of vessels throughout the system. This task is part of Sprint A and is being implemented 
-for the first time.
+The purpose of this task is to ensure that the Single Page Application (SPA) displays only menu options relevant to
+the authenticated user's role, maintaining a clear and secure interface. This functionality implements role-based
+access control (RBAC) at the presentation layer, dynamically filtering navigation items according to user permissions.
+
+Additionally, this task prevents unauthorized navigation by blocking access to routes that users attempt to access
+directly via URL manipulation, even if those routes are not visible in the menu. This dual-layer protection (UI
+filtering + route guarding) guarantees both usability and security.
+
+This task is part of Sprint B and is being implemented for the first time, building upon the unified layout (US 3.1.2)
+and authentication infrastructure (US 3.2.1).
 
 ### 1.1 List of issues
 
@@ -19,259 +25,351 @@ Test: ✅ Done
 
 ## 2. Requirements
 
-**As** a Port Authority Officer,
+**As a** System User with a specific role,
 
-**I want** to create and update vessel types,
+**I want** the SPA to show only the menus relevant to my permissions,
 
-**So that** vessels can be classified consistently and operational constraints are defined.
+**So that** the interface remains clear and I can only access allowed features.
 
 ### Acceptance Criteria
 
-* ***AC01***: Vessel types must include attributes such as name, description, capacity, and operational 
-constraints (e.g.: maximum number of rows, bays, and tiers).
-* ***AC02***: Vessel types must be available for reference when registering vessel records.
-* ***AC03***: Vessel types must be searchable and filterable by name and description.
+* ***AC01***: Menu options must be rendered dynamically based on the logged-authenticated user's role.
+* ***AC02***: Navigation to unauthorized sections must be prevented (even if manually typed in the URL).
 
 ### Dependencies
 
-None.
+* US 3.1.2 - Implement Unified Layout for SPA
+* US 3.2.1 - Implement Authentication and Authorization
 
 ## 3. Analysis
 
-In the scope of US2.2.1, this functionality enables the creation and update of vessel types, ensuring that vessels 
-can be consistently classified and their operational constraints properly defined. The validation process guarantees 
-that all attributes comply with the system rules and that vessel types are ready for use when registering vessel records.
+In the scope of US 3.1.3, this functionality implements role-based access control (RBAC) at the frontend layer,
+ensuring that users see only the navigation options they are authorized to access, and preventing unauthorized
+navigation attempts.
 
-The `VesselType` aggregate encapsulates all the relevant information required to define a vessel type within the 
-port system. For this user story, the focus is on the value objects associated with `VesselType`, including 
-`VesselTypeName`, `Description`, `Capacity`, `Rows`, `Bays`, `Tiers`, and `Size`. These value objects ensure that each 
-vessel type carries a complete and consistent set of operational data, reflecting real-world constraints.
+The implementation consists of two complementary mechanisms:
 
-The following domain model represents all the relevant entities and value objects involved in vessel type definition 
-and their association with vessels and docks:
+1. **Dynamic Menu Filtering** – The navigation menu is dynamically filtered based on the authenticated user's role.
+   Each menu item in the system is associated with a list of allowed roles. When the menu is rendered, only items
+   matching the current user's role are displayed, ensuring a clean and relevant interface.
 
-![Domain Model - Vessel and VesselType Aggregate](../../global_artifacts/analysis/images/1.8_vessel.svg)
+2. **Route Guard Protection** – Even if a user manually types a URL or attempts to navigate via browser history,
+   the `RoleGuard` service intercepts the navigation and validates whether the target route is allowed for the
+   user's role. Unauthorized access attempts result in an automatic redirect to a safe location (e.g., home page).
+
+The architecture leverages Angular signals for reactive state management, ensuring that menu updates occur
+automatically when the user's authentication state changes (e.g., after login or logout).
+
+Key components involved:
+
+* **MenuService** – Maintains the complete menu structure with role annotations and exposes a `filteredForRole()`
+  method that returns a reactive signal containing only the menu items relevant to a given role.
+
+* **RoleGuard** – Implements Angular's `CanActivateChild` interface to protect child routes. It builds an allowed
+  route list from the menu structure and a hidden allowlist, then checks if the requested URL matches any allowed
+  route.
+
+* **AuthService** – Provides the current user's role via a signal (`user.role`), enabling reactive role-based
+  filtering throughout the application.
+
+* **NavComponent** – Consumes the filtered menu signal and renders navigation items dynamically. Because the menu
+  is a signal, the component automatically re-renders when the user's role changes.
+
+This design ensures both usability (users see only relevant options) and security (unauthorized routes are blocked),
+with minimal coupling between components and straightforward testability.
 
 ## 4. Design
 
-### Level 1 – Process View
+Brief explanation of the design
 
-This functionality allows the Port Authority Officer to create or update vessel types, with the system providing a 
-structured interface and ensuring data consistency.
+The role-based menu filtering and navigation protection design consists of two primary components working in tandem:
+the `MenuService` (responsible for menu structure and filtering logic) and the `RoleGuard` (responsible for route
+protection).
 
-The process begins when the Port Authority Officer initiates a request through the system interface. The UI responds by 
-displaying the vessel type creation/update form, prompting the officer to provide all required attributes: name, 
-description, capacity, and operational constraints (rows, bays, tiers).
+The main design decisions were:
 
-After completing the form, the Officer submits it through the UI, which forwards the information to the system backend. 
-The system validates the input, ensuring completeness and adherence to expected formats. If the data passes validation, 
-the system records the new vessel type or applies the requested updates to the existing record in the database.
+- **Signal-based reactivity** – Use Angular signals for the user role and filtered menu, enabling automatic UI updates
+  when authentication state changes without explicit RxJS subscriptions.
 
-Once the operation is successfully completed, the system sends a confirmation back to the UI, which then informs the 
-Port Authority Officer that the vessel type has been created or updated successfully.
+- **Declarative menu structure** – Define the complete menu hierarchy with role annotations in a single location
+  (`MenuService`), making it easy to maintain and audit access control rules.
 
-This process ensures that vessel type information remains accurate and standardized, supporting subsequent operations 
-such as vessel registration and visit notifications.
+- **Recursive filtering algorithm** – Implement a recursive filter that supports arbitrary menu depth, ensuring parent
+  items remain visible if any child item is accessible to the user's role.
 
-![Level 1 - Process View US2.2.1](images/level1_process_view_us2.2.1.svg)
+- **Dual-layer protection** – Combine UI filtering (menu visibility) with route guarding (navigation prevention) to
+  ensure security even if users attempt URL manipulation.
 
-### Level 2 – Process View
+- **Hidden allowlist** – Support routes that are accessible but not displayed in the menu (e.g., edit pages accessed
+  via row actions), managed centrally in the `RoleGuard`.
 
-This section gives a concise sequence-level view (UI ↔ Backend) that mirrors the Level 1 process but lists the 
-interaction steps clearly.
-
-1. Officer opens the Create/Update Vessel Type UI.
-2. UI asks whether to Create or Update.
-   - If Update: UI requests the Vessel Type name and issues GET /api/VesselType/Get_VesselType_to_Update/{name}; 
-if found the form is populated, otherwise a not-found message is shown.
-3. UI displays the creation/update form (blank for Create or populated for Update).
-4. Officer fills the form and submits it.
-   - Create: POST /api/VesselType/Create_VesselType
-   - Update: PUT /api/VesselType/Update_VesselType/{originalName}
-5. Backend validates input (name rules, numeric ranges, uniqueness). On validation failure it returns 400 with 
-error details.
-6. If validation passes, Backend persists the Vessel Type (or updates it) and returns 201 Created (Create) or 
-200 OK (Update).
-7. UI shows success or the returned errors to the Officer.
-
-Postconditions
-
-- On success: Vessel Type is stored and available for use.
-- On failure: no change is applied and the UI displays actionable error messages.
-
-![Level 2 - Process View US2.2.1](images/level2_process_view_us2.2.1.svg)
-
-### Level 3 – Process View
-
-This level describes the internal component interactions and responsibilities that implement the create/update 
-Vessel Type flow (API → Controller → Service → Repository → Database).
-
-1. Client/UI sends HTTP request to Backend API (POST for Create, PUT for Update, or GET to load existing data).
-2. API routing forwards request to the `VesselTypeController`.
-3. Controller is responsible for request model binding and basic validation; it converts incoming `VesselTypeDTO` 
-into domain-friendly objects and calls the `VesselTypeService`.
-4. `VesselTypeService` contains business rules (name validation, uniqueness checks, domain invariants) and 
-orchestrates transactions. It may call value object constructors and domain methods.
-5. Service delegates persistence to `VesselTypeRepository` which uses EF Core to query or save entities. 
-Repository handles mapping between domain models and EF entities and ensures the DbContext is used per-request 
-(no concurrent operations on the same context).
-6. The Repository executes database operations; on success it returns DTOs or confirmation values to the Service.
-7. Service returns the result to the Controller which maps it to an HTTP response:
-   - Success: 201 Created (Create) or 200 OK (Update) with VesselTypeDTO
-   - Validation failure: 400 Bad Request with details
-   - Not found (on GET/Update when original name missing): 404 Not Found
-   - Conflict (uniqueness): 409 Conflict
-   - Unexpected errors: 500 Internal Server Error
-
-Postconditions
-
-- On success: domain entity persisted and a DTO is returned to the client.
-- On failure: no partial changes remain and the API returns the appropriate error code.
-
-![Level 3 - Process View US2.2.1](images/level3_process_view_us2.2.1.svg)
-
-### Level 4 – Process View
-
-This level shows the runtime and deployment boundaries for the create/update Vessel Type flow: where components run, 
-external dependencies, and network/infra considerations.
-
-- Runtime placement:
-  - `WebApi` (ASP.NET Core) hosts the API, controllers and wiring to services and repositories.
-  - `Application` contains service logic and DTO mapping.
-  - `DataModel` contains EF Core entities, DbContext and repositories; the production DB is SQL Server 
-(or other relational DB) while tests use the InMemory provider.
-- Network and hosting:
-  - API exposed over HTTPS (Kestrel/IIS/Container). Swagger is enabled for local exploration at /swagger.
-  - Database is reachable from the API host; ensure connection string and migrations are configured in `appsettings.json`
-and startup.
-- Operational concerns:
-  - DbContext must be registered with scoped lifetime to avoid concurrent usage errors.
-  - Value objects mapped via EF Core should be configured as owned types or explicitly marked to avoid "no primary key" 
-errors.
-  - Use DB migrations for schema changes and consider a health-check endpoint for monitoring DB connectivity.
-
-Postconditions
-
-- The API endpoints run in the chosen hosting environment and persist Vessel Types into the configured database.
-
-![Level 4 - Process View US2.2.1](images/level4_process_view_us2.2.1.svg)
+This design prioritizes security, maintainability, and user experience. The separation of concerns between menu
+rendering and route protection allows each mechanism to be tested independently while providing defense-in-depth.
 
 ## 5. Implementation
 
-The implementation of **US2.2.1** follows the repository's layered architecture (Domain / Application / DataModel / WebApi) 
-and mirrors the Dock implementation patterns present in the project.
+The following describes the concrete implementation found in this repository (all paths are relative to the project root).
+This text is intentionally concise and maps directly to the sources under `frontend/src/app/services` and `frontend/src/app/guards`.
 
-Key implementation details (concrete mapping to project artifacts):
+### MenuService
 
-- Application layer
-  - `Application.Services.VesselTypeService` contains the business logic to create, update and query Vessel Types. It 
-performs domain-level validations (e.g. `VesselTypeName` rules) and coordinates repository calls.
-  - The service methods follow the existing pattern used in `DockService`: return shapes include a success flag, an 
-optional DTO on success, and a list of error messages on failure (e.g. `(bool IsSuccess, VesselTypeDTO? VesselType, 
-List<string> ErrorMessages)` for create; update uses an `out`/passed-in list of error messages in current implementations).
+- **File**: `frontend/src/app/services/menu/menu.service.ts`
+- **Responsibility**: Maintains the complete menu structure with role annotations and provides filtering logic.
 
-- Transport layer (DTO)
-  - `DataModel.DTO.VesselTypeDTO` defines the fields exchanged between API and application (VesselTypeName, Description, 
-Capacity, Rows, Bays, Tiers, etc.). DTO helpers are used to convert between domain and persistence models.
+Key implementation details:
 
-- Presentation layer (API)
-  - `Api.routes.VesselTypeController` exposes the REST endpoints used by the UI or HTTP clients. Implemented endpoints 
-in the project include (names taken from actual routes):
-    - POST `/api/VesselType/Create_VesselType` -> create a new Vessel Type
-    - PUT `/api/VesselType/Update_VesselType/{originalName}` -> update an existing Vessel Type
-    - GET `/api/VesselType/Get_VesselType_to_Update/{vesselTypeName}` -> get Vessel Type by name for updating
-    - GET `/api/VesselType/Get_VesselType_With_Name/{vesselTypeName}` -> get Vessel Type by name (read)
-    - GET `/api/VesselType/VesselType_With_Description/{description}` -> get by description
-    - GET `/api/VesselType` -> get all Vessel Types
+- **Menu structure**: The `all` signal holds the complete menu hierarchy as an array of `MenuItem` objects. Each item
+  includes:
+  - `id`: unique identifier
+  - `labelKey`: i18n translation key
+  - `route`: optional route path
+  - `roles`: array of allowed roles (`Role[]`)
+  - `children`: optional nested menu items
 
-- Persistence and repositories
-  - `DataModel.Repository.VesselTypeRepository` implements data access using EF Core and maps between domain models and 
-persistence data models (`VesselTypeDataModel`).
-  - The repository ensures the `DbContext` is used with a scoped lifetime per request; repositories follow the same 
-patterns as `DockRepository` (map domain -> data model -> save -> map back).
+- **filteredForRole method**: Returns a computed signal that filters the menu based on the provided role. The method
+  accepts either a static `Role` value or a function returning a role (signal/computed), enabling reactive updates.
 
-- Dependency Injection and Program configuration
-  - Repositories and services are registered in `Program.cs` (e.g. `services.AddScoped<IVesselTypeRepository, 
-VesselTypeRepository>(); services.AddScoped<IVesselTypeService, VesselTypeService>();`).
-  - EF Core `DatabaseContext` is registered with a scoped lifetime; in development the app falls back to InMemory 
-provider when a relational DB can't be created (this is why tests use the InMemory provider).
+- **Recursive filtering algorithm**: The `filterItem` helper function recursively processes menu items:
+  1. Recursively filter children first
+  2. Include an item if either:
+     - Its `roles` array includes the current role, OR
+     - Any of its filtered children remain (parent visibility for accessible children)
+  3. Return a shallow copy with or without children depending on the filter result
 
-- Value objects and EF mapping notes
-  - Value objects used by VesselType (for example `Size`/`Depth` or other small types) must be mapped correctly in EF 
-Core. If a type is not an entity and has no key, configure it as an owned type (preferred) or explicitly use `HasNoKey` 
-in `OnModelCreating` for query types. This avoids errors like "The entity type 'Depth' requires a primary key to be 
-defined". The Dock implementation shows how to resolve these mapping choices — follow the same pattern.
+- **Signal-based reactivity**: Because `filteredForRole` returns a computed signal, components consuming it automatically
+  re-render when the user's role changes, without manual subscription management.
 
-- Validation and error handling
-  - Business validation is enforced in the service layer (server-side). Controller-level validation (model binding) is 
-present; service-level checks handle uniqueness and domain invariants. Errors are returned as 4xx responses with 
-structured messages.
+Example menu structure snippet:
 
-- Tests and examples
-  - Unit tests for value objects and service behaviour live under `src/Domain/Domain.Tests` and 
-`src/Application/Domain.Tests` respectively. Integration tests that exercise the full pipeline are in 
-  - `src/WebApi/Integration/Tests` (see `VesselTypeControllerTest.cs`).
-
-## 6. Integration / Demonstration
-
-The Vessel Type create/update functionality is integrated into the backend API and registered in the DI container so 
-the UI or any HTTP client can consume the REST endpoints. The integration pattern mirrors `DockController` wiring and usage.
-
-Integration flow (concrete):
-
-- `VesselTypeController` receives HTTP requests and delegates operations to `VesselTypeService`.
-- `VesselTypeService` performs validations (name format and uniqueness) and uses `VesselTypeRepository` for persistence.
-- `VesselTypeRepository` maps domain -> data model and persists changes via EF Core `DatabaseContext`.
-
-How to run and test locally (quick demo):
-
-1. Start the application in development mode (from project root):
-
-2. Open Swagger UI: https://localhost:{port}/swagger to test endpoints interactively.
-
-3. Create a Vessel Type (POST `/api/VesselType/Create_VesselType`). Example payload (JSON):
-
-```json
+```
 {
-  "VesselTypeName": "Bulk Carrier",
-  "Description": "Bulk cargo vessel",
-  "Capacity": 1000,
-  "Rows": 10,
-  "Bays": 10,
-  "Tiers": 10
+    id: 'vessels',
+        labelKey: 'MENU.VESSELS',
+        roles: ['admin', 'user', 'guest'],
+        children: [
+        { id: 'vessels.list', labelKey: 'MENU.VESSELS_LIST', route: '/vessels', roles: ['admin', 'user', 'guest'] },
+        { id: 'vessels.add', labelKey: 'MENU.ADD_VESSEL', route: '/vessels/register', roles: ['admin', 'user', 'guest'] }
+    ]
 }
 ```
 
-- Expected response: `201 Created` with the created `VesselTypeDTO` on success; on validation errors expect `400 Bad 
-Request` with error messages.
+### RoleGuard
 
-4. Update a Vessel Type (PUT `/api/VesselType/Update_VesselType/{originalName}`) with a similar payload. Expected 
-response: `200 OK` with the updated DTO.
+- **File**: `frontend/src/app/guards/role.guard.ts`
+- **Responsibility**: Implements Angular's `CanActivateChild` interface to protect routes from unauthorized access.
 
-5. Use the GET endpoints to verify retrieval and filtering.
+Key implementation details:
 
-Notes about common issues and how the project handles them
+- **canActivateChild method**: Intercepts navigation attempts and validates authorization:
+  1. Retrieves the current user's role from `AuthService.role`
+  2. Builds a list of allowed routes by:
+     - Filtering the menu for the user's role using `MenuService.filteredForRole`
+     - Recursively collecting all route paths from menu items
+     - Adding hidden allowlist routes (accessible but not in menu, e.g., `/storage-areas/update`)
+  3. Checks if the requested URL matches any allowed route using `isUrlAllowedByRoute`
+  4. Returns `true` if authorized, or redirects to `/home` if unauthorized
 
-- EF Core "no primary key" errors for value types: map value objects as owned types or configure them appropriately in 
-`OnModelCreating` (see DataModel mappers and `DatabaseContext`).
-- "A second operation was started on this context instance" concurrency exceptions: ensure DbContext is registered as 
-scoped and avoid sharing repository instances across threads; repository methods should use async EF calls and not 
-enumerate async sequences while calling other async repository methods on the same context.
-- Tests: run the integration tests to exercise the full path and to validate that DI registration for repositories and 
-services matches the expected lifetimes:
+- **isUrlAllowedByRoute method**: Performs URL matching logic:
+  - Exact match: `url === allowedRoute`
+  - Subpath match: `url.startsWith(allowedRoute + '/')` (allows child routes)
 
-```powershell
-dotnet test "LEI-SEM5-PI-2025-26-3DI-01.sln"
+- **Hidden allowlist**: Some routes are accessible but not shown in the menu (e.g., edit pages). These are maintained
+  in the `hiddenAllowed` array within the guard:
+
+```typescript
+const hiddenAllowed: string[] = [
+  '/storage-areas/update'
+];
 ```
 
-This Implementation and Integration documentation follows the Dock (US2.2.3) structure and maps directly to the 
-concrete classes and patterns implemented in the project. It should help developers and QA exercise and extend the 
-Vessel Type functionality consistently.
+- **Redirect behavior**: Unauthorized navigation attempts result in a redirect to `/home` using
+  `this.router.parseUrl('/home')`.
+
+### Integration with NavComponent
+
+- **File**: `frontend/src/app/layout/nav/nav.component.ts`
+- **Responsibility**: Renders the filtered menu in the navigation UI.
+
+The NavComponent:
+
+1. Injects `MenuService` and `AuthService`
+2. Reads the current user's role from `AuthService.user` signal
+3. Calls `MenuService.filteredForRole(role)` to get a computed signal of filtered menu items
+4. Binds the filtered menu signal to the template using Angular's signal syntax
+5. Automatically re-renders when the role changes (reactive)
+
+### Integration with AuthService
+
+- **File**: `frontend/src/app/services/auth/auth.service.ts`
+- **Responsibility**: Provides the current user's role via a signal.
+
+The AuthService exposes:
+
+- `user` signal: contains the authenticated user object (or null if not authenticated)
+- `role` computed: returns the current user's role (or 'guest' as default)
+- `loadCurrentUser()` method: fetches the current user from the backend and updates the signal
+
+The role signal is consumed by both `MenuService.filteredForRole()` and `RoleGuard.canActivateChild()`, ensuring
+consistent authorization logic across menu rendering and navigation protection.
+
+### Dependency Injection and Configuration
+
+- **MenuService** and **RoleGuard** are registered with `providedIn: 'root'`, making them singleton services available
+  application-wide.
+
+- **RoleGuard** is applied to child routes in the routing configuration (typically in `app.routes.ts`):
+
+```
+{
+  path: '',
+  component: AppLayoutComponent,
+  canActivateChild: [RoleGuard],
+  children: [
+    // protected routes
+  ]
+}
+```
+
+### Testing Considerations
+
+- **MenuService tests**: Verify that `filteredForRole` correctly filters menu items based on role, handles nested
+  children, and maintains parent visibility when children are accessible.
+
+- **RoleGuard tests**: Mock `AuthService.role` and `MenuService.filteredForRole`, then verify that:
+  - Authorized routes return `true`
+  - Unauthorized routes return a redirect UrlTree to `/home`
+  - Hidden allowlist routes are accessible
+  - Subpath matching works correctly
+
+- **Integration tests**: Test the full flow: authenticate as a specific role, navigate to various routes, and verify
+  both menu visibility and navigation protection work together correctly.
+
+## 6. Integration / Demonstration
+
+The role-based menu filtering and navigation protection functionality is integrated into the frontend application and
+works seamlessly with the authentication system. The integration ensures that users see only relevant menu options and
+cannot access unauthorized routes.
+
+### Integration flow (concrete):
+
+1. **Authentication**: User logs in via `AuthService`, which loads the current user and populates the `user` signal
+   with role information.
+
+2. **Menu rendering**: `NavComponent` reads the user's role from `AuthService.user` signal and calls
+   `MenuService.filteredForRole(role)` to get a filtered menu. The menu automatically updates when the role changes.
+
+3. **Navigation protection**: When the user attempts to navigate (via menu click or URL), `RoleGuard.canActivateChild`
+   intercepts the navigation, validates the route against allowed routes for the user's role, and either permits or
+   redirects.
+
+4. **Reactive updates**: Because the implementation uses Angular signals, any change to the authentication state
+   (login, logout, role change) automatically triggers menu re-rendering without manual subscriptions.
+
+### How to run and test locally (quick demo):
+
+1. **Start the application**:
+
+   ```powershell
+   # Backend (from project root)
+   dotnet run --project src/WebApi/Api
+   
+   # Frontend (in separate terminal)
+   cd frontend
+   npm start
+   ```
+
+2. **Open the application**: Navigate to `https://localhost:4200` (or the configured port) in your browser.
+
+3. **Test menu filtering by role**:
+
+   - **Before login**: Observe the menu shows only options for 'guest' role
+   - **Login as admin**: Click "Login with Google" (or configured auth) → authenticate → observe menu expands to show
+     admin-specific options
+   - **Login as different role**: Log out and log in as a different role (user, logistics-operator) → observe menu
+     changes dynamically
+
+4. **Test navigation protection**:
+
+   - **Authorized route**: Navigate to an allowed route (e.g., `/vessels`) → page loads successfully
+   - **Unauthorized URL**: Manually type an unauthorized route in the address bar (e.g., `/admin-only-page` if not
+     admin) → observe automatic redirect to `/home`
+   - **Hidden allowlist route**: Navigate to `/storage-areas/update` (not in menu but allowed) → page loads if
+     authorized
+
+5. **Verify in DevTools**:
+
+   - Open browser DevTools → Console
+   - Watch for navigation events and guard logs (if logging is enabled)
+   - Check Network tab → verify no unauthorized API calls are made
+
+6. **Test cookie-based session**:
+
+   - Open DevTools → Application → Cookies → verify HttpOnly cookie present after login
+   - Refresh page → observe session restored (no re-login needed)
+   - Click "Logout" → verify cookie deleted and menu reverts to guest state
+
+### Expected behavior:
+
+- **Menu visibility**: Only menu items matching the user's role are displayed
+- **Parent visibility**: Parent menu items remain visible if any child is accessible (even if parent itself is not
+  directly accessible)
+- **Navigation blocking**: Typing unauthorized URLs redirects to `/home`
+- **Reactive updates**: Menu updates automatically on login/logout without page refresh
+- **Hidden routes**: Routes in hidden allowlist are accessible but not shown in menu
+
+### Common issues and troubleshooting:
+
+- **Menu not updating after login**: Ensure `AuthService.loadCurrentUser()` is called in `AppLayoutComponent.ngOnInit()`
+  and that the `user` signal is properly populated.
+
+- **Guard not blocking unauthorized routes**: Verify `RoleGuard` is applied to child routes in routing configuration
+  using `canActivateChild: [RoleGuard]`.
+
+- **All routes blocked**: Check that `MenuService.filteredForRole` returns correct routes for the role and that
+  `RoleGuard` combines menu routes with hidden allowlist.
+
+- **TypeScript errors**: Ensure `Role` type is properly imported from `AuthService` in both `MenuService` and
+  `RoleGuard`.
+
+### Testing the implementation:
+
+Run frontend tests to verify menu filtering and guard behavior:
+
+```powershell
+cd frontend
+npm test
+```
+
+Key test scenarios:
+
+- **MenuService tests**: Verify `filteredForRole` returns correct items for each role
+- **RoleGuard tests**: Mock auth state and verify guard allows/blocks routes appropriately
+- **NavComponent tests**: Verify menu renders filtered items correctly
+
+This integration documentation maps directly to the concrete implementation in the project and should help developers
+and QA validate the role-based access control functionality.
 
 ## 7. Observations
 
 Implementation notes and sources used:
 
-- Frameworks and libraries: ASP.NET Core (Web API), Entity Framework Core (relational providers + InMemory), and
-  lightweight DDD patterns (entities, value objects, repositories).
-- Architecture: Onion Architecture.
+- **Frameworks and libraries**: Angular for SPA development, Angular Router for navigation and route guards, Angular
+  signals for reactive state management.
+- **Architecture**: Component-based architecture with clear separation between presentation (NavComponent), business
+  logic (MenuService, RoleGuard), and authentication state (AuthService).
+- **Design patterns**: 
+  - **Guard pattern**: `RoleGuard` implements `CanActivateChild` to intercept and validate navigation
+  - **Service layer**: Centralized menu structure and filtering logic in `MenuService`
+  - **Signal-based reactivity**: Reactive state management using Angular signals instead of RxJS observables
+- **Security considerations**:
+  - Dual-layer protection: UI filtering + route guarding ensures defense-in-depth
+  - Hidden allowlist supports routes accessible but not visible in menu
+  - Automatic redirect on unauthorized access prevents error pages
+- **Internationalization**: Menu items use `labelKey` for i18n translation keys, supporting multilingual operation
+- **Testing approach**: Unit tests for services and guards with mocked dependencies; integration tests for full
+  navigation flows
+- **Best practices followed**:
+  - Single responsibility: Each component/service has a clear, focused purpose
+  - Declarative menu structure: Easy to maintain and audit
+  - Reactive updates: Automatic UI updates on state changes without manual subscriptions
+  - Type safety: Strong TypeScript typing for roles and menu items

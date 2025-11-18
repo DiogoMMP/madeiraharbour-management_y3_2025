@@ -1,0 +1,42 @@
+﻿@startuml
+
+skinparam folder {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam interface {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+folder "UI" as UI {
+  folder "Interface Grafica" as UI_Interface {
+    folder "Pages" as HTML_Pages {
+        
+    }
+  }
+  
+  folder "Services" as UI_Services {
+    folder "UI Services" as UI_App_Services {
+        
+    }
+  }
+  
+  folder "Components" as UI_Components {
+    folder "Models" as Models {
+        
+    }
+    
+    folder "Actions" as ActionsUI {
+        
+    }
+  }
+  
+  HTML_Pages .down.> Models
+  Models <.right. ActionsUI
+   ActionsUI .up.> UI_App_Services
+   HTML_Pages <.right. UI_App_Services
+}
+
+@enduml

@@ -7,7 +7,7 @@
 
 :root {
   --header-height: 100px;
-  --nav-height: 48px;
+  --nav-height: 80px;
   --footer-height: 48px;
 }
 
@@ -32,6 +32,16 @@ html, body {
   margin: 0;
   padding: 0;
 }
+
+/* Firefox */
+html { scrollbar-color: #ffffff transparent; scrollbar-width: thin; }
+/* WebKit */
+html::-webkit-scrollbar { width: 12px; height: 12px; }
+html::-webkit-scrollbar-track { background: transparent; }
+html::-webkit-scrollbar-thumb { background-color: #ffffff; border-radius: 999px; border: 3px solid transparent; background-clip: content-box; }
+html::-webkit-scrollbar-corner { background: transparent; }
+html::-webkit-scrollbar-thumb:hover { background-color: rgba(255,255,255,0.9); }
+html::-webkit-scrollbar-thumb:active { background-color: rgba(255,255,255,0.8); }
 
 /* Titles */
 h1, h2, h3, h4, h5, h6 {
@@ -253,6 +263,7 @@ form {
 .grid-form input[type="text"],
 .grid-form input[type="number"],
 .grid-form input[type="date"],
+.grid-form input[type="email"],
 .grid-form textarea,
 .grid-form select {
   -webkit-appearance: none;
@@ -735,3 +746,75 @@ form .secondary-btn:hover { background:#455A64; }
 /* Vertical stacked form inside popup */
 .popup-vertical { display: flex; flex-direction: column; gap: 0.8rem; }
 
+/* Responsive adjustments: tablet */
+@media (max-width: 1024px) {
+  :root {
+    --header-height: 80px;
+    --nav-height: 44px;
+    --footer-height: 44px;
+  }
+
+  /* Make filters and search stack more naturally on medium screens */
+  .filters {
+    gap: 0.75rem;
+    padding: 0 0.5rem;
+  }
+
+  /* Reduce button size a bit on tablets */
+  button {
+    padding: 0.45em 0.9em;
+    font-size: 14px;
+  }
+
+  /* Make tables and cards breathe less on tablet */
+  table { width: 100%; max-width: 100%; }
+  form { width: 95%; max-width: 720px; }
+
+  /* Popup/dialog sizing for tablet */
+  .popup-dialog { width: min(760px, 95%); }
+
+  /* Auth / home adjustments */
+  .auth-card { max-width: 560px; }
+}
+
+/* Responsive adjustments: mobile */
+@media (max-width: 520px) {
+  :root {
+    --header-height: 72px;
+    --nav-height: 44px;
+    --footer-height: 56px;
+  }
+
+  /* Stack filters into a column to fit narrow screens */
+  .filters { flex-direction: column; gap: 0.5rem; align-items: stretch; }
+
+  /* Make buttons and inputs touch-friendly */
+  button { padding: 0.5em 0.8em; font-size: 14px; border-radius: 16px; }
+  .filters select, .filters input { width: 100%; max-width: 100%; }
+
+  /* Prevent flex-driven growth of filter inputs on very narrow screens */
+  .filters input, .filters select {
+    flex: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+  }
+
+  /* Compact forms and popups */
+  form { width: 100%; padding: 0.75rem; }
+  .popup-dialog { width: 95%; max-height: 92vh; }
+
+  /* Auth card sizing for mobile */
+  .auth-card { max-width: 96%; padding: 1rem; border-radius: 10px; }
+  .auth { padding: 0.5rem; }
+}
+
+/* Page-specific tweaks: Admin Access Log */
+.page-admin-access-log .table { margin-top: 1rem; margin-bottom: 1rem; }
+.page-admin-access-log .pager { justify-content: center; gap: 1rem; }
+
+/* Center pager text with buttons on Admin Access Log */
+.page-admin-access-log .filters.pager { align-items: center; }
+.page-admin-access-log .filters.pager span { display: inline-flex; align-items: center; line-height: 1; }
+
+/* End of responsive blocks */

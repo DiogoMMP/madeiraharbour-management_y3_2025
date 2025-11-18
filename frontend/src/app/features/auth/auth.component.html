@@ -1,10 +1,36 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>Title</title>
-</head>
-<body>
+<section class="auth">
+  <img class="home-bg" src="/background.jpg" alt="" aria-hidden="true" />
 
-</body>
-</html>
+  <!-- Non-blocking bar overlays: top (header) and bottom (footer) -->
+  <div class="auth-bar-overlay auth-bar-overlay--top" aria-hidden="true"></div>
+  <div class="auth-bar-overlay auth-bar-overlay--bottom" aria-hidden="true"></div>
+
+  <!-- UI overlay: covers entire viewport, darkens and blocks header/nav/footer while auth is active -->
+  <div class="auth-ui-overlay" aria-hidden="true"></div>
+
+  <div class="auth-overlay" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+    <div class="auth-backdrop" (click)="close()" aria-hidden="true"></div>
+
+    <div class="auth-card" role="document" id="authCard">
+      <button class="close-btn" aria-label="Fechar" (click)="close()">×</button>
+
+      <h1 id="loginTitle" class="auth-title">{{ t.translate('AUTH.TITLE') || message() }}</h1>
+      <p class="auth-sub">{{ t.translate('AUTH.SUBTITLE') }}</p>
+
+      <div class="auth-actions">
+        <!-- Visible placeholder where the official Google button (rendered by the SDK) will appear -->
+        <div id="googleButtonDiv" class="google-btn-wrap" aria-live="polite"></div>
+
+        <!-- Keep a small fallback in case SDK doesn't load quickly -->
+        <div class="helper-text" *ngIf="!sdkReady()">{{ t.translate('AUTH.GOOGLE_LOADING') }}</div>
+
+        <div *ngIf="errorMessage()" class="error" role="alert">{{ errorMessage() }}</div>
+      </div>
+
+      <small class="auth-foot">{{ t.translate('AUTH.FOOTER') }}</small>
+    </div>
+
+    <!-- create-user modal removed: creation of users must be done by administrators. -->
+
+  </div>
+</section>

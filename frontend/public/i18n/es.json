@@ -1,11 +1,31 @@
 {
+  "AUTH": {
+    "TITLE": "Inicie sesión en su cuenta",
+    "SUBTITLE": "Por favor, inicie sesión con su cuenta de Google.",
+    "FOOTER": "Al iniciar sesión acepta nuestros Términos de Servicio y la Política de Privacidad.",
+    "BUTTON_LOAD_ERROR": "No se pudo cargar el botón de inicio de sesión de Google. Actualice la página, por favor.",
+    "GOOGLE_CREDENTIALS_MISSING": "No fue posible obtener las credenciales de Google. Intente iniciar sesión de nuevo.",
+    "LOGIN_SUCCESS": "Inicio de sesión exitoso. ¡Bienvenido!",
+    "USER_NOT_REGISTERED": "No existe una cuenta local asociada a esta cuenta de Google. Contacte con un administrador para crear su cuenta.",
+    "USER_NOT_REGISTERED_SHORT": "Cuenta no registrada — contacte con un administrador.",
+    "AUTHENTICATION_ERROR": "Ocurrió un error durante la autenticación. Intente de nuevo o contacte con soporte.",
+    "USER_INACTIVE": "Su cuenta está inactiva. Contacte con un administrador para activarla.",
+    "INVALID_GOOGLE_CREDENTIAL": "Credencial de Google inválida. Intente iniciar sesión nuevamente."
+  },
+
   "HEADER": {
     "LOGIN": "Iniciar sesión",
     "LOGOUT": "Cerrar sesión",
-    "HELLO": "Hola"
+    "HELLO": "Hola",
+    "LOGOUT_SUCCESS": "Cierre de sesión exitoso. ¡Hasta luego!"
   },
 
   "MENU": {
+    "ADMIN": "Admin",
+    "CREATE_USER": "Crear Usuario",
+    "ADD_ROLES": "Asignar Perfiles",
+    "LIST_USERS": "Listar Usuarios",
+
     "VESSELS": "Embarcaciones",
     "VESSELS_LIST": "Lista de Embarcaciones",
     "ADD_VESSEL": "Añadir Embarcación",
@@ -35,7 +55,6 @@
     "REVIEW_VESSEL_VISIT_NOTIFICATION": "Revisar Visita",
     "SUBMIT_VESSEL_VISIT_NOTIFICATION": "Enviar Visita",
     "UPDATE_VESSEL_VISIT_NOTIFICATION": "Actualizar Visita",
-    "VESSEL_VISIT_NOTIFICATIONS_BY_REPRESENTATIVE": "Visitas por Representante",
 
     "PHYSICAL_RESOURCES": "Recursos Físicos",
     "PHYSICAL_RESOURCES_LIST": "Lista de Recursos",
@@ -44,7 +63,11 @@
     "DEACTIVATE_PHYSICAL_RESOURCE": "Desactivar Recurso",
 
     "3D_MODULES": "Módulos 3D",
-    "CUBE_MODULE": "Módulo Cube"
+    "CUBE_MODULE": "Módulo Cube",
+
+    "PORT_VISUALIZATION": "Visualización del Puerto",
+
+    "ACCESS_LOG": "Registro de Accesos"
   },
 
   "HOME": {
@@ -89,7 +112,15 @@
     "FAILED_DEACTIVATE": "Error al desactivar el recurso.",
     "FAILED_ACTIVATE": "Error al activar el recurso.",
     "MISSING_ID": "ID faltante",
-    "MISSING_DATA": "Datos faltantes para mostrar esta página."
+    "MISSING_DATA": "Datos faltantes para mostrar esta página.",
+    "SET_DISTANCE_FAILED": "Error al definir la distancia",
+    "ADD_CONTAINER_FAILED": "Error al añadir contenedor",
+    "REMOVE_CONTAINER_FAILED": "Error al eliminar contenedor",
+    "REMOVE_DISTANCE_FAILED": "Error al eliminar distancia",
+    "UNKNOWN_ERROR": "Ocurrió un error inesperado",
+    "FAILED_LOOKUP": "Error al buscar datos.",
+    "NAVIGATION_FAILED": "Fallo en la navegación.",
+    "NAVIGATION_BLOCKED": "Navegación bloqueada por el guard."
   },
 
   "PHYSICAL_RESOURCES": {
@@ -219,6 +250,8 @@
     "ALL_LOCATIONS": "Todas las Ubicaciones",
     "UPDATE_TITLE": "Actualizar Área",
     "UPDATE_HINT": "Actualice los campos a continuación para modificar el área de almacenamiento.",
+    "STORAGE_ID_EXISTS": "ID de almacenamiento {storageId} ya existe.",
+    "STORAGE_ID_FORMAT": "El ID del área debe empezar con 'SA' seguido de 5 dígitos (ej.: SA00001)",
 
     "MENU_DISTANCE": "Distancias a los Muelles",
     "NO_DISTANCES": "No hay distancias configuradas",
@@ -235,7 +268,14 @@
     "PLEASE_SELECT": "Seleccione un ID de área para actualizar",
     "UPDATED": "Área de almacenamiento actualizada",
     "CONFIRM_REMOVE_DISTANCE": "¿Eliminar distancia del muelle?",
-    "CONFIRM_REMOVE_CONTAINER": "¿Eliminar contenedor del área?"
+    "CONFIRM_REMOVE_CONTAINER": "¿Eliminar contenedor del área?",
+
+    "DISTANCE_SET_OK": "Distancia definida correctamente",
+    "DISTANCE_UPDATED_OK": "Distancia actualizada correctamente",
+    "CONTAINER_ADDED_OK": "Contenedor añadido correctamente",
+    "CONTAINER_UPDATED_OK": "Contenedor actualizado correctamente",
+    "CONTAINER_REMOVED_OK": "Contenedor eliminado correctamente",
+    "DISTANCE_REMOVED_OK": "Distancia eliminada correctamente"
   },
 
   "VESSEL_VISIT_NOTIFICATIONS": {
@@ -249,10 +289,13 @@
     "NO_CONTAINERS": "Ningún contenedor añadido",
     "STATUS": "Estado",
     "ASSIGNED_DOCK": "Muelle asignado",
+    "VESSEL_VISIT_NOTIFICATIONS.REASON": "Motivo",
+    "FAILED_UPDATE": "No se pudo actualizar la notificación de visita",
+    "UPDATED": "Notificación de visita de embarcación actualizada con éxito",
     "FROM": "Desde",
     "TO": "Hasta",
     "REPRESENTATIVE_ID_PLACEHOLDER": "ID del Representante",
-    "ENTER_REP_ID_HELP": "Introduzca un ID de representante (ej.: REP-123) y haga clic en Ver",
+    "ENTER_REP_ID_HELP": "Introduzca un ID de representante (ej.: REP123) y haga clic en Ver",
     "LOADED": "Notificaciones de visita cargadas",
     "NOT_FOUND": "Representante no encontrado. Verifique el ID proporcionado.",
     "SERVER_ERROR_REP": "El servidor encontró un error al buscar el representante. Verifique el ID y vuelva a intentarlo. Si el problema persiste, contacte con soporte.",
@@ -270,6 +313,7 @@
     "SUBMIT": "Enviar",
     "SAVE_DRAFT": "Guardar borrador",
     "SAVED_DRAFT": "Borrador guardado",
+    "CANCELLED": "Operación cancelada",
 
     "REASON": "Motivo",
     "DECISIONS": "Decisiones",
@@ -285,6 +329,7 @@
     "APPROVE_TITLE": "Aprobar Notificación",
     "REJECT_TITLE": "Rechazar Notificación",
     "PORT_AUTHORITY_OFFICER_ID": "ID del Oficial de la Autoridad Portuaria",
+    "PORT_AUTHORITY_OFFICER": "Oficial de la Autoridad Portuaria",
     "PORT_AUTHORITY_OFFICER_ID_REQUIRED": "Ingrese el ID del Oficial de la Autoridad Portuaria.",
     "CREW_MANIFEST": "Manifiesto de Tripulación",
     "TOTAL_CREW": "Tripulación Total",
@@ -310,6 +355,10 @@
     "ERROR": "La página que busca no fue encontrada."
   },
 
+  "NOT_AUTHORIZED": {
+    "ERROR": "No está autorizado para acceder a esta página."
+  },
+
   "VESSELS": {
     "LIST_TITLE": "Embarcaciones",
     "PLACEHOLDER_ID": "Buscar por IMO...",
@@ -323,6 +372,7 @@
     "TYPE": "Tipo",
     "OPERATOR": "Operador",
     "DOCK_ID": "ID del Muelle",
+    "NO_DOCK_ASSIGNED": "Sin muelle asignado",
     "REGISTER_TITLE": "Añadir Embarcación",
     "REGISTER_HINT": "Complete los campos a continuación para añadir una nueva embarcación.",
     "EDIT_ACTION": "Editar Embarcación",
@@ -330,6 +380,9 @@
     "UPDATE_HINT": "Actualice los campos a continuación para modificar la embarcación.",
     "CREATED": "Embarcación creada",
     "FAILED_CREATE": "Error al crear la embarcación",
+    "UPDATED": "Embarcación actualizada con éxito",
+    "DOCK_NOT_SUPPORT_TYPE": "El muelle asignado no admite este tipo de embarcación",
+    "FAILED_LOAD_DOCK": "Error al cargar la información del muelle",
     "NO_VESSEL_TYPES": "No hay tipos de embarcación disponibles",
     "FAILED_LOAD_VESSEL_TYPES": "Error al cargar los tipos de embarcación",
     "EDIT_VESSEL": "Editar"
@@ -361,5 +414,65 @@
     "HAZMAT_REQUIREMENT": "La carga peligrosa requiere oficiales de seguridad.",
     "MIN_REQUIREMENT": "Se requiere al menos un miembro de tripulación.",
     "HAZMAT_FLAG": "Oficial de Seguridad"
+  },
+
+  "ADMIN_USERS": {
+    "LIST_TITLE": "Gestión de Usuarios",
+    "PLACEHOLDER_NAME": "Filtrar por nombre",
+    "PLACEHOLDER_EMAIL": "Filtrar por email",
+    "ALL_ROLES": "Todos los Roles",
+    "ALL_STATUSES": "Todos los Estados",
+    "USER_ID": "ID de Usuario",
+    "NAME": "Nombre",
+    "EMAIL": "Email",
+    "ROLE": "Rol",
+    "STATUS": "Estado",
+    "STATUS_ACTIVE": "Activo",
+    "STATUS_INACTIVE": "Inactivo",
+    "ACTIONS": "Acciones",
+    "ASSIGN_ROLE": "Asignar Rol",
+    "CREATE_USER": "Crear Usuario",
+    "ONLY_PENDING_CAN_ASSIGN_ROLE": "Solo los usuarios con estado Pendiente pueden recibir un rol",
+    "NO_USER_SELECTED": "Ningún usuario seleccionado. Por favor, vuelva a la lista y seleccione un usuario.",
+    "USER_NOT_FOUND": "Usuario no encontrado.",
+    "SELECT_ROLE": "Por favor, seleccione un rol",
+    "ROLE_ASSIGNED": "Rol asignado correctamente",
+    "ROLE_ASSIGNMENT_FAILED": "Error al asignar el rol",
+    "USER_DETAILS": "Detalles del Usuario",
+    "CURRENT_ROLE": "Rol Actual",
+    "SELECT_NEW_ROLE": "Seleccionar Nuevo Rol",
+    "CHOOSE_ROLE": "-- Elija un rol --",
+    "ASSIGN": "Asignar Rol"
+  },
+
+  "ADMIN_CREATE_USER": {
+    "TITLE": "Crear Usuario",
+    "DESCRIPTION": "Complete los campos a continuación para crear un nuevo usuario (administrador).",
+    "NAME": "Nombre",
+    "EMAIL": "Email",
+    "EMAIL_EXISTS": "Ya existe un usuario con este email.",
+    "USERID_EXISTS": "Ya existe un usuario con este ID.",
+    "EXTERNAL_AUTH_EXISTS": "Ya existe un usuario con este identificador de autenticación externa.",
+    "EMAIL_REQUIRED": "Se requiere un email.",
+    "INVALID_EMAIL": "Dirección de email inválida.",
+    "CREATED": "Usuario creado con éxito.",
+    "FAILED": "Error al crear el usuario."
+  },
+
+  "MISSING_FIELDS": "Campos obligatorios faltantes: UserId, Provider, ProviderId",
+
+  "ADMIN_ACCESS_LOG": {
+    "TITLE": "Registro de Accesos",
+    "PAGE": "Página",
+    "PREV": "Anterior",
+    "NEXT": "Siguiente",
+    "PAGE_SIZE": "Tamaño de página",
+    "TIME": "Hora",
+    "USER": "Usuario",
+    "ACTION": "Acción",
+    "ROLE": "Rol",
+    "STATUS": "Estado",
+    "IP": "IP",
+    "EMPTY": "Sin entradas"
   }
 }

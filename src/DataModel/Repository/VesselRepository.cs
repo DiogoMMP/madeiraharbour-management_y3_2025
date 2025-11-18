@@ -1,8 +1,6 @@
-﻿using Domain.Model.Dock.Entities;
-using Domain.Model.Dock.ValueObjects;
-using Domain.Model.ShippingAgent.ValueObjects;
+﻿using Domain.Model.ShippingAgent.ValueObjects;
 using Domain.Model.Vessel.ValueObjects;
-using Domain.Model.VesselType.Entities;
+
 using Domain.Model.VesselType.ValueObjects;
 
 namespace DataModel.Repository;
@@ -20,21 +18,17 @@ using DataModel.Model;
 public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
 {
     private readonly VesselMapper _vesselMapper;
-    private readonly VesselTypeMapper _vesselTypeMapper;
-    private readonly DockMapper _dockMapper;
+
 
     /// <summary>
     /// Initializes a new instance of the VesselRepository with given context and mappers.
     /// </summary>
     /// <param name="context">The EF Core database context.</param>
     /// <param name="mapper">Mapper for Vessel domain and data model.</param>
-    /// <param name="vesselTypeMapper">Mapper for VesselType domain and data model.</param>
-    /// <param name="dockMapper">Mapper for Dock domain and data model.</param>
-    public VesselRepository(DbContext context, VesselMapper mapper, VesselTypeMapper vesselTypeMapper, DockMapper dockMapper) : base(context)
+
+    public VesselRepository(DbContext context, VesselMapper mapper) : base(context)
     {
         _vesselMapper = mapper;
-        _vesselTypeMapper = vesselTypeMapper;
-        _dockMapper = dockMapper;
     }
 
     /// <summary>
@@ -47,8 +41,9 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
         {
             var vesselModel = await _context.Set<VesselModel>()
                 .Include(v => v.VesselType)
-                .Include(v => v.Dock)
                 .Include(v => v.ShippingAgent)
+                .Include(v => v.Dock)
+                .ThenInclude(d => d!.VesselTypes)
                 .ToListAsync();
             if (vesselModel.Count == 0)
             {
@@ -72,6 +67,7 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
             VesselModel? vesselModel = await _context.Set<VesselModel>()
                 .Include(v => v.VesselType)
                 .Include(v => v.Dock)
+                .ThenInclude(v => v!.VesselTypes)
                 .Include(v => v.ShippingAgent)
                 .FirstOrDefaultAsync(c => c.IMO == imo.Value);
             if (vesselModel == null)
@@ -91,6 +87,7 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
             VesselModel? vesselModel = await _context.Set<VesselModel>()
                 .Include(v => v.VesselType)
                 .Include(v => v.Dock)
+                .ThenInclude(d => d!.VesselTypes)
                 .Include(v => v.ShippingAgent)
                 .FirstOrDefaultAsync(c => c.VesselName == vesselName.Value);
             if (vesselModel == null)
@@ -105,20 +102,21 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
     /// <returns>The corresponding Vessel if found; otherwise null.</returns>
     public async Task<Vessel?> QueriesVesselByOp(ShippingAgentId vesselOperator)
     {
-        try
-        {
-            VesselModel? vesselModel = await _context.Set<VesselModel>()
-                .Include(v => v.VesselType)
-                .Include(v => v.Dock)
-                .Include(v => v.ShippingAgent)
-                .FirstOrDefaultAsync(c => c.ShippingAgent.ShippingAgentId == vesselOperator.Value);
-            return vesselModel == null ? null : _vesselMapper.ToDomain(vesselModel);
-        }
-        catch
-        {
-            return null;
-        }
-    }
+         try
+         {
+             VesselModel? vesselModel = await _context.Set<VesselModel>()
+                 .Include(v => v.VesselType)
+                 .Include(v => v.Dock)
+                 .ThenInclude(d => d!.VesselTypes)
+                 .Include(v => v.ShippingAgent)
+                 .FirstOrDefaultAsync(c => c.ShippingAgent.ShippingAgentId == vesselOperator.Value);
+             return vesselModel == null ? null : _vesselMapper.ToDomain(vesselModel);
+         }
+         catch
+         {
+             return null;
+         }
+     }
 
 
     /// <summary>
@@ -132,17 +130,18 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
     /// <returns>A list of Vessel domain objects.</returns>
     public async Task<IEnumerable<Vessel?>> QueriesVesselsByType(VesselTypeName vesselTypeName)
     {
-        // Query the Vessels table including the VesselType navigation property
-        var vessels = await _context.Set<VesselModel>()
-            .Include(v => v.VesselType)
-            .Include(v => v.ShippingAgent)
-            .Include(v => v.Dock)
-            .Where(v => v.VesselType.VesselTypeName == vesselTypeName.Value)
-            .ToListAsync();  // Execute the query
+         // Query the Vessels table including the VesselType navigation property
+         var vessels = await _context.Set<VesselModel>()
+             .Include(v => v.VesselType)
+             .Include(v => v.ShippingAgent)
+             .Include(v => v.Dock)
+             .ThenInclude(d => d!.VesselTypes)
+             .Where(v => v.VesselType.VesselTypeName == vesselTypeName.Value)
+             .ToListAsync();  // Execute the query
 
-        // Map data models to domain objects and return
-        return Task.FromResult(_vesselMapper.ToDomainList(vessels)).Result ;
-    }
+         // Map data models to domain objects and return
+         return Task.FromResult(_vesselMapper.ToDomainList(vessels)).Result ;
+     }
 
     /// <summary>
     /// Adds a new vessel to the database.
@@ -154,10 +153,13 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
         VesselModel vesselModel = _vesselMapper.ToDataModel(vessel);
         
         var trackedVesselType = await ResolveTrackedVesselTypeAsync(vesselModel.VesselType);
-        var trackedDock = await ResolveTrackedDockAsync(vesselModel.Dock);
-        
         vesselModel.VesselType = trackedVesselType;
-        vesselModel.Dock = trackedDock;
+        
+        if (vesselModel.Dock != null)
+        {
+            var trackedDock = await ResolveTrackedDockAsync(vesselModel.Dock);
+            vesselModel.Dock = trackedDock;
+        }
         
         Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<VesselModel> vesselModelEntityEntry = _context.Set<VesselModel>().Add(vesselModel);
 
@@ -192,9 +194,12 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
         
         var trackedVesselType = await ResolveTrackedVesselTypeAsync(vesselModel.VesselType);
         existingVesselModel.VesselType = trackedVesselType;
-        
-        var trackedDock = await ResolveTrackedDockAsync(vesselModel.Dock);
-        existingVesselModel.Dock = trackedDock;
+
+        if (vesselModel.Dock != null)
+        {
+                var trackedDock = await ResolveTrackedDockAsync(vesselModel.Dock);
+                existingVesselModel.Dock = trackedDock;
+        }
         
         var trackedShippingAgent = await ResolveTrackedShippingAgentAsync(vesselModel.ShippingAgent);
         existingVesselModel.ShippingAgent = trackedShippingAgent;
@@ -206,82 +211,83 @@ public class VesselRepository : GenericRepository<Vessel>, IVesselRepository
     
     private async Task<VesselTypeModel> ResolveTrackedVesselTypeAsync(VesselTypeModel incoming)
     {
-        if (incoming == null) throw new ArgumentNullException(nameof(incoming));
+         if (incoming == null) throw new ArgumentNullException(nameof(incoming));
 
-        // Normalize the name
-        var nameNormalized = incoming.VesselTypeName?.Trim();
-        if (string.IsNullOrEmpty(nameNormalized))
-            throw new ArgumentException("VesselTypeName cannot be null or empty", nameof(incoming));
+         // Normalize the name
+         var nameNormalized = incoming.VesselTypeName.Trim();
+         if (string.IsNullOrEmpty(nameNormalized))
+             throw new ArgumentException("VesselTypeName cannot be null or empty", nameof(incoming));
 
-        var lowerName = nameNormalized.ToLowerInvariant();
+         var lowerName = nameNormalized.ToLowerInvariant();
 
-        // Try to find existing vessel type in the database
-        var existing = await _context.Set<VesselTypeModel>()
-            .FirstOrDefaultAsync(vt => vt.VesselTypeName.ToLower() == lowerName);
+         // Try to find existing vessel type in the database
+         var existing = await _context.Set<VesselTypeModel>()
+             .FirstOrDefaultAsync(vt => vt.VesselTypeName.ToLower() == lowerName);
 
-        if (existing != null)
-            return existing;
+         if (existing != null)
+             return existing;
 
-        // If not found, create new and attach to context
-        var newModel = new VesselTypeModel { VesselTypeName = nameNormalized };
-        _context.Set<VesselTypeModel>().Add(newModel);
+         // If not found, create new and attach to context
+         var newModel = new VesselTypeModel { VesselTypeName = nameNormalized };
+         _context.Set<VesselTypeModel>().Add(newModel);
 
-        return newModel;
-    }
+         return newModel;
+     }
 
-    private async Task<DockDataModel> ResolveTrackedDockAsync(DockDataModel incoming)
-    {
-        if (incoming == null) throw new ArgumentNullException(nameof(incoming));
+     private async Task<DockDataModel> ResolveTrackedDockAsync(DockDataModel incoming)
+     {
+         if (incoming == null) throw new ArgumentNullException(nameof(incoming));
 
-        // Normalize the name
-        var nameNormalized = incoming.DockId.Trim();
-        if (string.IsNullOrEmpty(nameNormalized))
-            throw new ArgumentException("DockID cannot be null or empty", nameof(incoming));
+         // Normalize the name
+         var nameNormalized = incoming.DockId.Trim();
+         if (string.IsNullOrEmpty(nameNormalized))
+             throw new ArgumentException("DockID cannot be null or empty", nameof(incoming));
 
-        var lowerName = nameNormalized.ToLowerInvariant();
+         var lowerName = nameNormalized.ToLowerInvariant();
 
-        // Try to find existing vessel type in the database
-        var existing = await _context.Set<DockDataModel>()
-            .FirstOrDefaultAsync(vt => vt.DockId.ToLower() == lowerName);
+         // Try to find existing vessel type in the database
+         var existing = await _context.Set<DockDataModel>()
+             .FirstOrDefaultAsync(vt => vt.DockId.ToLower() == lowerName);
 
-        if (existing != null)
-            return existing;
+         if (existing != null)
+             return existing;
 
-        // If not found, create new and attach to context
-        var newModel = new DockDataModel { DockId = nameNormalized };
-        _context.Set<DockDataModel>().Add(newModel);
+         // If not found, create new and attach to context
+         var newModel = new DockDataModel { DockId = nameNormalized };
+         _context.Set<DockDataModel>().Add(newModel);
 
-        return newModel;
-    }
-    
-    private async Task<ShippingAgentModel> ResolveTrackedShippingAgentAsync(ShippingAgentModel incoming)
-    {
-        if (incoming == null) throw new ArgumentNullException(nameof(incoming));
+         return newModel;
+     }
+     
+     private async Task<ShippingAgentModel> ResolveTrackedShippingAgentAsync(ShippingAgentModel incoming)
+     {
+         if (incoming == null) throw new ArgumentNullException(nameof(incoming));
 
-        // Normalize the ID
-        var idNormalized = incoming.ShippingAgentId.Trim();
-        if (string.IsNullOrEmpty(idNormalized))
-            throw new ArgumentException("ShippingAgentId cannot be null or empty", nameof(incoming));
+         // Normalize the ID
+         var idNormalized = incoming.ShippingAgentId.Trim();
+         if (string.IsNullOrEmpty(idNormalized))
+             throw new ArgumentException("ShippingAgentId cannot be null or empty", nameof(incoming));
 
-        var lowerId = idNormalized.ToLowerInvariant();
+         var lowerId = idNormalized.ToLowerInvariant();
 
-        // Try to find existing ShippingAgent in the database
-        var existing = await _context.Set<ShippingAgentModel>()
-            .FirstOrDefaultAsync(sa => sa.ShippingAgentId.ToLower() == lowerId);
+         // Try to find existing ShippingAgent in the database
+         var existing = await _context.Set<ShippingAgentModel>()
+             .FirstOrDefaultAsync(sa => sa.ShippingAgentId.ToLower() == lowerId);
 
-        if (existing != null)
-            return existing;
+         if (existing != null)
+             return existing;
 
-        // If not found, create new and attach to context
-        var newModel = new ShippingAgentModel
-        {
-            ShippingAgentId = idNormalized,
-            Name = incoming.Name // keep the provided name
-        };
+         // If not found, create new and attach to context
+         var newModel = new ShippingAgentModel
+         {
+             ShippingAgentId = idNormalized,
+             Name = incoming.Name // keep the provided name
+         };
 
-        _context.Set<ShippingAgentModel>().Add(newModel);
+         _context.Set<ShippingAgentModel>().Add(newModel);
 
-        return newModel;
-    }
+         return newModel;
+     }
 
-}
+ }
+

@@ -59,14 +59,6 @@
         </div>
 
         <div class="row">
-          <label>{{ t.translate('VESSELS.DOCK_ID') }}</label>
-          <input type="text" formControlName="dockId" placeholder="" />
-          <div class="error" *ngIf="(form.get('dockId')?.errors?.['server'] && (form.get('dockId')?.touched || formSubmitted))">
-            <small>{{ form.get('dockId')?.errors?.['server'] }}</small>
-          </div>
-        </div>
-
-        <div class="row">
           <label>{{ t.translate('VESSELS.OPERATOR') }}</label>
           <input type="text" formControlName="shippingAgentId" placeholder="" />
           <div class="error" *ngIf="(form.get('shippingAgentId')?.errors?.['server'] && (form.get('shippingAgentId')?.touched || formSubmitted))">
@@ -81,7 +73,7 @@
             <svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 4h14v2H5V4zm3 6h8v8H8v-8z" fill="currentColor"/></svg>
             <span>{{ t.translate('COMMON.SAVE') }}</span>
           </button>
-          <button routerLink="/vessels" class="secondary-btn resource-cancel-btn">
+          <button type="button" routerLink="/vessels" class="secondary-btn resource-cancel-btn">
             <svg class="icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <span>{{ t.translate('COMMON.CANCEL') }}</span>
           </button>

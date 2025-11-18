@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using Domain.Model.PortAuthorityOfficer.ValueObjects;
+using Domain.Model.Shared;
 
 namespace Domain.Model.PortAuthorityOfficer.Entities;
 
@@ -9,23 +10,22 @@ namespace Domain.Model.PortAuthorityOfficer.Entities;
 public class PortAuthorityOfficer{
     
     /// <summary>
-    /// The unique identifier for the ORM.
-    /// </summary>
-    /// <returns></returns>
-    private long id { get; set; }
-    
-    /// <summary>
     /// The unique identifier for the Port Authority Officer.
     /// </summary>
-    [Key]
     public PortAuthorityOfficerId PortAuthorityOfficerId { get; private set;  }
     
     /// <summary>
-    /// Constructor for PortAuthorityOfficer.
+    /// The name of the Port Authority Officer.
+    /// </summary>  
+    public Name PortAuthorityOfficerName { get; private set; }
+    
+    /// <summary>
+    /// Constructor for PortAuthorityOfficer entity.
     /// </summary>
-    public PortAuthorityOfficer(PortAuthorityOfficerId portAuthorityOfficerId)
+    public PortAuthorityOfficer(PortAuthorityOfficerId portAuthorityOfficerId, Name portAuthorityOfficerName)
     {
         PortAuthorityOfficerId = portAuthorityOfficerId;
+        PortAuthorityOfficerName = portAuthorityOfficerName;
     }
     
     /// <summary>
@@ -35,5 +35,13 @@ public class PortAuthorityOfficer{
     /// The Port Authority Officer ID.
     /// </returns>
     public PortAuthorityOfficerId GetPortAuthorityOfficerId() => PortAuthorityOfficerId;
+    
+    /// <summary>
+    /// Get the Port Authority Officer Name.
+    /// </summary>
+    /// <returns>
+    /// The Port Authority Officer Name.
+    /// </returns>
+    public Name GetPortAuthorityOfficerName() => PortAuthorityOfficerName;
     
 }

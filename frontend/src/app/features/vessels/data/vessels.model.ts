@@ -8,6 +8,6 @@ export interface VesselDTO {
   vesselName: string;
   size: number;
   vesselTypeName: string;
-  dockId: string;
+  dockId?: string | null;
   shippingAgentId: string;
 }

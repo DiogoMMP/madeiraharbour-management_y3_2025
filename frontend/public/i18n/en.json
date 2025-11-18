@@ -1,11 +1,31 @@
 ﻿{
+  "AUTH": {
+    "TITLE": "Sign in to your account",
+    "SUBTITLE": "Please sign in using your Google account.",
+    "FOOTER": "By signing in you agree to our Terms of Service and Privacy Policy.",
+    "BUTTON_LOAD_ERROR": "Couldn't load the Google login button. Please refresh the page.",
+    "GOOGLE_CREDENTIALS_MISSING": "Couldn't obtain Google credentials. Please try signing in again.",
+    "LOGIN_SUCCESS": "Login successful. Welcome!",
+    "USER_NOT_REGISTERED": "No local account is associated with this Google account. Contact an administrator to create your account.",
+    "USER_NOT_REGISTERED_SHORT": "Account not registered — contact an administrator.",
+    "AUTHENTICATION_ERROR": "An error occurred during authentication. Try again or contact support.",
+    "USER_INACTIVE": "Your account is inactive. Contact an administrator to activate it.",
+    "INVALID_GOOGLE_CREDENTIAL": "Invalid Google credential. Please try signing in again."
+  },
+
   "HEADER": {
     "LOGIN": "Login",
     "LOGOUT": "Logout",
-    "HELLO": "Hello"
+    "HELLO": "Hello",
+    "LOGOUT_SUCCESS": "Logout successful. See you again soon!"
   },
 
   "MENU": {
+    "ADMIN": "Admin",
+    "CREATE_USER": "Create User",
+    "ADD_ROLES": "Assign Roles",
+    "LIST_USERS": "List Users",
+
     "VESSELS": "Vessels",
     "VESSELS_LIST": "Vessel List",
     "ADD_VESSEL": "Add Vessel",
@@ -35,7 +55,6 @@
     "REVIEW_VESSEL_VISIT_NOTIFICATION": "Review Visit",
     "SUBMIT_VESSEL_VISIT_NOTIFICATION": "Submit Visit",
     "UPDATE_VESSEL_VISIT_NOTIFICATION": "Update Visit",
-    "VESSEL_VISIT_NOTIFICATIONS_BY_REPRESENTATIVE": "Visits by Representative",
 
     "PHYSICAL_RESOURCES": "Physical Resources",
     "PHYSICAL_RESOURCES_LIST": "Resource List",
@@ -44,7 +63,11 @@
     "DEACTIVATE_PHYSICAL_RESOURCE": "Deactivate Resource",
 
     "3D_MODULES": "3D Modules",
-    "CUBE_MODULE": "Cube Module"
+    "CUBE_MODULE": "Cube Module",
+
+    "PORT_VISUALIZATION": "Port Visualization",
+
+    "ACCESS_LOG": "Access Log"
   },
 
   "HOME": {
@@ -89,7 +112,15 @@
     "FAILED_DEACTIVATE": "Failed to deactivate resource.",
     "FAILED_ACTIVATE": "Failed to activate resource.",
     "MISSING_ID": "Missing ID",
-    "MISSING_DATA": "Missing data to display this page."
+    "MISSING_DATA": "Missing data to display this page.",
+    "SET_DISTANCE_FAILED": "Failed to set distance",
+    "ADD_CONTAINER_FAILED": "Failed to add container",
+    "REMOVE_CONTAINER_FAILED": "Failed to remove container",
+    "REMOVE_DISTANCE_FAILED": "Failed to remove distance",
+    "UNKNOWN_ERROR": "An unexpected error occurred",
+    "FAILED_LOOKUP": "Failed to lookup data.",
+    "NAVIGATION_FAILED": "Navigation failed.",
+    "NAVIGATION_BLOCKED": "Navigation blocked by guard."
   },
 
   "PHYSICAL_RESOURCES": {
@@ -184,6 +215,16 @@
     "DOCK": "Dock"
   },
 
+  "DOCK_ERRORS": {
+    "FAILED_CREATE": "Failed to create dock.",
+    "DOCK_ID_EXISTS": "Dock ID {dockId} already exists.",
+    "VESSEL_TYPE_NOT_FOUND": "One or more vessel types were not found.",
+    "INVALID_LENGTH": "Invalid length value.",
+    "INVALID_DEPTH": "Invalid depth value.",
+    "INVALID_MAX_DRAFT": "Invalid max draft value.",
+    "REQUIRED_FIELDS": "Please fill all required fields."
+  },
+
   "STORAGE_AREAS": {
     "LIST_TITLE": "Storage Areas",
     "PLACEHOLDER_STORAGE_ID": "Search by ID...",
@@ -209,6 +250,8 @@
     "ALL_LOCATIONS": "All Locations",
     "UPDATE_TITLE": "Update Area",
     "UPDATE_HINT": "Update the fields below to modify the storage area.",
+    "STORAGE_ID_EXISTS": "Storage ID {storageId} already exists.",
+    "STORAGE_ID_FORMAT": "Area ID must start with 'SA' followed by 5 digits (e.g., SA00001)",
 
     "MENU_DISTANCE": "Distances to Docks",
     "NO_DISTANCES": "No distances configured",
@@ -225,7 +268,14 @@
     "PLEASE_SELECT": "Please select an area ID to update",
     "UPDATED": "Storage area updated",
     "CONFIRM_REMOVE_DISTANCE": "Remove dock distance?",
-    "CONFIRM_REMOVE_CONTAINER": "Remove container from area?"
+    "CONFIRM_REMOVE_CONTAINER": "Remove container from area?",
+
+    "DISTANCE_SET_OK": "Distance set successfully",
+    "DISTANCE_UPDATED_OK": "Distance updated successfully",
+    "CONTAINER_ADDED_OK": "Container added successfully",
+    "CONTAINER_UPDATED_OK": "Container updated successfully",
+    "CONTAINER_REMOVED_OK": "Container removed successfully",
+    "DISTANCE_REMOVED_OK": "Distance removed successfully"
   },
 
   "VESSEL_VISIT_NOTIFICATIONS": {
@@ -239,10 +289,12 @@
     "NO_CONTAINERS": "No containers added",
     "STATUS": "Status",
     "ASSIGNED_DOCK": "Assigned Dock",
+    "VESSEL_VISIT_NOTIFICATIONS.REASON": "Reason",
+    "FAILED_UPDATE": "Failed to update vessel visit notification",
     "FROM": "From",
     "TO": "To",
     "REPRESENTATIVE_ID_PLACEHOLDER": "Representative ID",
-    "ENTER_REP_ID_HELP": "Enter a representative ID (e.g., REP-123) and click View",
+    "ENTER_REP_ID_HELP": "Enter a representative ID (e.g., REP123) and click View",
     "LOADED": "Vessel visit notifications loaded",
     "NOT_FOUND": "Representative not found. Please check the provided ID.",
     "SERVER_ERROR_REP": "The server encountered an error while searching for the representative. Please check the ID and try again. If the issue persists, contact support.",
@@ -260,6 +312,7 @@
     "SUBMIT": "Submit",
     "SAVE_DRAFT": "Save as draft",
     "SAVED_DRAFT": "Saved as draft",
+    "CANCELLED": "Operation cancelled",
 
     "REASON": "Reason",
     "DECISIONS": "Decisions",
@@ -275,6 +328,7 @@
     "APPROVE_TITLE": "Approve Notification",
     "REJECT_TITLE": "Reject Notification",
     "PORT_AUTHORITY_OFFICER_ID": "Port Authority Officer ID",
+    "PORT_AUTHORITY_OFFICER": "Port Authority Officer",
     "PORT_AUTHORITY_OFFICER_ID_REQUIRED": "Please enter the Port Authority Officer ID.",
     "CREW_MANIFEST": "Crew Manifest",
     "TOTAL_CREW": "Total Crew",
@@ -296,18 +350,12 @@
     "NOT_FOUND": "Resource not found."
   },
 
-  "DOCK_ERRORS": {
-    "FAILED_CREATE": "Failed to create dock.",
-    "DOCK_ID_EXISTS": "Dock ID {dockId} already exists.",
-    "VESSEL_TYPE_NOT_FOUND": "One or more vessel types were not found.",
-    "INVALID_LENGTH": "Invalid length value.",
-    "INVALID_DEPTH": "Invalid depth value.",
-    "INVALID_MAX_DRAFT": "Invalid max draft value.",
-    "REQUIRED_FIELDS": "Please fill all required fields."
-  },
-
   "NOT_FOUND": {
     "ERROR": "The page you are looking for was not found."
+  },
+
+  "NOT_AUTHORIZED": {
+    "ERROR": "You are not authorized to access this page."
   },
 
   "VESSELS": {
@@ -323,6 +371,7 @@
     "TYPE": "Type",
     "OPERATOR": "Operator",
     "DOCK_ID": "Dock ID",
+    "NO_DOCK_ASSIGNED": "No dock assigned",
     "REGISTER_TITLE": "Add Vessel",
     "REGISTER_HINT": "Fill in the fields below to add a new vessel.",
     "EDIT_ACTION": "Edit Vessel",
@@ -330,6 +379,9 @@
     "UPDATE_HINT": "Update the fields below to modify the vessel.",
     "CREATED": "Vessel created",
     "FAILED_CREATE": "Failed to create vessel",
+    "UPDATED": "Vessel updated successfully",
+    "DOCK_NOT_SUPPORT_TYPE": "Assigned dock does not support this vessel type",
+    "FAILED_LOAD_DOCK": "Failed to load dock info",
     "NO_VESSEL_TYPES": "No vessel types available",
     "FAILED_LOAD_VESSEL_TYPES": "Failed to load vessel types",
     "EDIT_VESSEL": "Edit"
@@ -361,5 +413,65 @@
     "HAZMAT_REQUIREMENT": "Hazardous cargo requires safety officers.",
     "MIN_REQUIREMENT": "At least one crew member required.",
     "HAZMAT_FLAG": "Safety Officer"
+  },
+
+  "ADMIN_USERS": {
+    "LIST_TITLE": "User Management",
+    "PLACEHOLDER_NAME": "Filter by name",
+    "PLACEHOLDER_EMAIL": "Filter by email",
+    "ALL_ROLES": "All Roles",
+    "ALL_STATUSES": "All Statuses",
+    "USER_ID": "User ID",
+    "NAME": "Name",
+    "EMAIL": "Email",
+    "ROLE": "Role",
+    "STATUS": "Status",
+    "STATUS_ACTIVE": "Active",
+    "STATUS_INACTIVE": "Inactive",
+    "ACTIONS": "Actions",
+    "ASSIGN_ROLE": "Assign Role",
+    "CREATE_USER": "Create User",
+    "ONLY_PENDING_CAN_ASSIGN_ROLE": "Only users with Pending status can receive a role",
+    "NO_USER_SELECTED": "No user selected. Please return to the list and select a user.",
+    "USER_NOT_FOUND": "User not found.",
+    "SELECT_ROLE": "Please select a role",
+    "ROLE_ASSIGNED": "Role assigned successfully",
+    "ROLE_ASSIGNMENT_FAILED": "Failed to assign role",
+    "USER_DETAILS": "User Details",
+    "CURRENT_ROLE": "Current Role",
+    "SELECT_NEW_ROLE": "Select New Role",
+    "CHOOSE_ROLE": "-- Choose a role --",
+    "ASSIGN": "Assign Role"
+  },
+
+  "ADMIN_CREATE_USER": {
+    "TITLE": "Create User",
+    "DESCRIPTION": "Fill in the fields below to create a new user (administrator).",
+    "NAME": "Name",
+    "EMAIL": "Email",
+    "EMAIL_EXISTS": "A user with this email already exists.",
+    "USERID_EXISTS": "A user with this ID already exists.",
+    "EXTERNAL_AUTH_EXISTS": "A user with this external auth identifier already exists.",
+    "EMAIL_REQUIRED": "Email is required.",
+    "INVALID_EMAIL": "Invalid email address.",
+    "CREATED": "User created successfully.",
+    "FAILED": "Failed to create user."
+  },
+
+  "MISSING_FIELDS": "Missing required fields: UserId, Provider, ProviderId",
+
+  "ADMIN_ACCESS_LOG": {
+    "TITLE": "Access Log",
+    "PAGE": "Page",
+    "PREV": "Prev",
+    "NEXT": "Next",
+    "PAGE_SIZE": "Page size",
+    "TIME": "Time",
+    "USER": "User",
+    "ACTION": "Action",
+    "ROLE": "Role",
+    "STATUS": "Status",
+    "IP": "IP",
+    "EMPTY": "No entries"
   }
 }

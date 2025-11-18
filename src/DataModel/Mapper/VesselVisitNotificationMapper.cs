@@ -297,7 +297,11 @@ public class VesselVisitNotificationMapper
             domain.GetDateDeparture().Year);
 
         // Decisions
-        var decisionsDto = domain.GetDecisions().Select(d => d.ToString()).ToList();
+        var decisionsDto = domain.GetDecisions().Select(d =>
+        {
+            var officerName = domain.GetPortAuthorityOfficer()?.GetPortAuthorityOfficerName()?.ToString();
+            return officerName != null ? $"{d} (Officer: {officerName})" : d.ToString();
+        }).ToList();
 
         // Cargo manifest via mapper
         var cargoDto = _cargoManifestMapper.ToDTO(domain.GetCargoManifests());
@@ -305,14 +309,14 @@ public class VesselVisitNotificationMapper
         // Port authority officer via mapper - cache locally and use null-safe conversion
         var pao = domain.GetPortAuthorityOfficer();
         var portOfficer = pao?.GetPortAuthorityOfficerId()?.ToString() ?? null;
+        var portOfficerName = pao?.GetPortAuthorityOfficerName()?.ToString();
 
         // Shipping agent representative id - cache locally and use null-safe conversion
         var shippingRep = domain.GetShippingAgentRepresentative();
         var shippingRepId = shippingRep?.GetShippingAgentRepresentativeId()?.ToString() ?? string.Empty;
 
-        
         // Construct and return DTO
-        return new VesselVisitNotificationDTO(
+        var dto = new VesselVisitNotificationDTO(
             domain.GetVesselVisitNotificationId().Value,
             domain.GetVVNStatus().ToString(),
             crewDto,
@@ -326,6 +330,8 @@ public class VesselVisitNotificationMapper
             shippingRepId,
             domain.GetDock()?.GetDockId().ToString()
         );
+        dto.PortAuthorityOfficerName = portOfficerName;
+        return dto;
     }
 
     /// <summary>

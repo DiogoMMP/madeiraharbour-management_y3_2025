@@ -54,6 +54,11 @@ public class VesselVisitNotificationDTO
     public string? PortAuthorityOfficerId { get; set; }
 
     /// <summary>
+    /// Port Authority Officer Name associated with the Vessel Visit Notification.
+    /// </summary>
+    public string? PortAuthorityOfficerName { get; set; }
+
+    /// <summary>
     /// Vessel associated with the Vessel Visit Notification.
     /// </summary>
     public string VesselIMO { get; set; } = string.Empty;
@@ -75,7 +80,7 @@ public class VesselVisitNotificationDTO
     {
         
     }
-    
+
     /// <summary>
     /// Constructor to initialize properties
     /// </summary>
@@ -133,10 +138,10 @@ public class VesselVisitNotificationDTO
         {
             PortAuthorityOfficerId = portAuthorityOfficerId;
         }
-        
+
         VesselIMO = vesselIMO;
         ShippingAgentRepresentativeId = shippingAgentRepresentativeId;
-        
+
         if (assignedDock != null)
         {
             AssignedDock = assignedDock;

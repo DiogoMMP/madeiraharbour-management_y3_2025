@@ -1,0 +1,24 @@
+<div class="scene-wrapper">
+
+
+  <header class="header">
+    <div class="header-text">
+      <h1 class="title">{{ t.translate('PORT_VISUALIZATION.TITLE') }}</h1>
+      <p class="subtitle">{{ t.translate('PORT_VISUALIZATION.HINT') }}</p>
+    </div>
+  </header>
+
+  <div class="filters">
+    <select [(ngModel)]="selectedLayout" (ngModelChange)="onLayoutChange($event)">
+      <option [ngValue]="null" disabled> {{t.translate('PORT_VISUALIZATION.CHOOSE_LAYOUT')}} </option>
+      <option *ngFor="let l of availableLayouts" [ngValue]="l">{{ l.displayName }}</option>
+    </select>
+    <button class="reset-camera-btn" (click)="resetToGlobalView()" [disabled]="!selectedLayout">
+      {{t.translate('PORT_VISUALIZATION.RESET_VIEW')}}
+    </button>
+  </div>
+
+  <div class="canvas-container">
+    <canvas #canvas></canvas>
+  </div>
+</div>

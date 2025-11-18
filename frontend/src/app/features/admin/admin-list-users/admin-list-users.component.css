@@ -1,0 +1,35 @@
+﻿/* Component-local styles. Most styles are inherited from global src/styles.css */
+.role-pill {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  background: #bee3f8;
+  color: #2c5282;
+  border-radius: 1rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.status-active {
+  color: #22543d;
+  font-weight: 600;
+}
+
+.status-inactive {
+  color: #742a2a;
+  font-weight: 600;
+}
+
+.assign-role-btn {
+  background: #48bb78;
+}
+
+.assign-role-btn:hover {
+  background: #38a169;
+}
+
+.no-action {
+  color: #a0aec0;
+  font-size: 1.2rem;
+}
+
+
