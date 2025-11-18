@@ -53,19 +53,24 @@ public class DockingScheduleController : ControllerBase
     }
     
     /// <summary>
-    /// Remove a fact from the docking schedule.
+    /// Remove all facts for a vessel from the docking schedule.
+    /// Only requires the vessel IMO (raw string in the request body) - removes all scheduling entries for that vessel.
     /// </summary>
-    /// <param name="request">The request containing the fact to be removed.</param>
+    /// <param name="vesselImo">The IMO string of the vessel to remove.</param>
     /// <returns>An object indicating the result of the operation.</returns>
     [HttpPost("remove")]
-    public async Task<ActionResult<object>> RemoveFact([FromBody] DockingScheduleDTO request)
+    public async Task<ActionResult<object>> RemoveFact([FromBody] string vesselImo)
     {
+        if (string.IsNullOrWhiteSpace(vesselImo))
+            return BadRequest(new { success = false, message = "vesselIMO (string) is required in the request body." });
+
+        var request = new DockingScheduleDTO { VesselIMO = vesselImo };
         var res = await _scheduleService.RemoveFactAsync(request);
         return Ok(res);
     }
 
     /// <summary>
-    /// Run the docking schedule.
+    /// Run the docking schedule using the greedy approach.
     /// </summary>
     /// <returns>An object indicating the result of the operation.</returns>
     [HttpGet("run")]
@@ -74,4 +79,17 @@ public class DockingScheduleController : ControllerBase
         var res = await _scheduleService.RunScheduleAsync();
         return Ok(res);
     }
+
+    /// <summary>
+    /// Run the docking schedule using the brute-force approach.
+    /// Returns the same payload shape as the greedy endpoint.
+    /// </summary>
+    /// <returns>An object indicating the result of the operation.</returns>
+    [HttpGet("run/bruteforce")]
+    public async Task<ActionResult<object>> RunScheduleBruteforce()
+    {
+        var res = await _scheduleService.RunScheduleBruteforceAsync();
+        return Ok(res);
+    }
+    
 }

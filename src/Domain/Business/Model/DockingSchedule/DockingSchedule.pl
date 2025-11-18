@@ -1,20 +1,5 @@
-﻿:-dynamic shortest_delay/2.
-
-%vessel(IMO, ArrivalTime,DepartureTime,UnloadingTime, LoadingTime)
-vessel(zeus, 2, 12, 8, 3).
-vessel(poseidon, 6, 10, 4, 0).
-vessel(marenostrum, 24, 10, 0, 3).
-vessel(nautilus, 10, 20, 4, 0).
-vessel(floating, 14, 23, 5, 2).
-%vessel(vf, 40, 60, 8, 6).
-%vessel(vg, 52, 80, 9, 10).
-%vessel(vi, 61, 90, 13, 8).
-%vessel(vj, 74, 100, 7, 7).
-%vessel(vk, 81, 110, 6, 8).
-%vessel(vl, 90, 140, 22, 18).
-%vessel(vm, 112, 140, 8, 7).
-%vessel(vn, 82, 135, 13, 12).
-
+﻿:-dynamic shortest_delay/3.
+:-dynamic vessel/5.
 
 % Main predicate with 24-hour constraint
 sequence_temporization(LV,SeqTriplets):-
@@ -46,8 +31,14 @@ sequence_temporization1(_,[],[]).
 
 % Predicado principal para a sequenciação gulosa
 sequence_greedy(SeqTriplets) :-
-    findall(V, vessel(V,_,_,_,_), LV),
-    sequence_greedy_aux(0, LV, SeqTriplets).
+    % 1. Encontrar todos os navios com o seu TIn
+    findall(TIn-V, vessel(V,TIn,_,_,_), TInList),
+    % 2. Ordenar por TIn (keysort)
+    keysort(TInList, SortedTInList),
+    % 3. Extrair apenas os nomes dos navios (LV)
+    maplist(arg(2), SortedTInList, LV),
+    % 4. Iniciar a sequenciação gulosa
+    (LV = [] -> SeqTriplets = [] ; sequence_greedy_aux(0, LV, SeqTriplets)).
 
 % Predicado auxiliar recursivo
 sequence_greedy_aux(_, [], []).
@@ -103,8 +94,6 @@ sum_delays([(V,TInUnload,_)|LV],S):-
         ( (TInUnload > TIn,!, SV is TInUnload - TIn); SV is 0),
         sum_delays(LV,SLV),
         S is SV+SLV.
-
-% US3.4.4 - Greedy Approach
 obtain_seq_shortest_delay(SeqBetterTriplets, SShortestDelay):-
     get_time(Ti),
     obtain_seq_greedy_delay(SeqBetterTriplets, SShortestDelay),
@@ -112,11 +101,10 @@ obtain_seq_shortest_delay(SeqBetterTriplets, SShortestDelay):-
     T is Tf-Ti,
     write('Time to generate the solution (Greedy): '),write(T),nl.
 
-% US3.4.2 - Brute Force Approach
 obtain_seq_shortest_delay_bruteforce(SeqBetterTriplets, SShortestDelay):-
     get_time(Ti),
     (obtain_seq_shortest_delay_bruteforce1;true),
-    retract(shortest_delay(SeqBetterTriplets, SShortestDelay)),
+    retract(shortest_delay(SeqBetterTriplets, SShortestDelay, _)),
     write('Brute Force: '), nl,
     write('Best Sequence (Brute Force): '),write(SeqBetterTriplets),nl,
     write('Shortest Delay (Brute Force): '),write(SShortestDelay),nl,
@@ -126,15 +114,24 @@ obtain_seq_shortest_delay_bruteforce(SeqBetterTriplets, SShortestDelay):-
 
 
 obtain_seq_shortest_delay_bruteforce1:-
-    asserta(shortest_delay(_,100000)),
+    asserta(shortest_delay(_,100000,0)), % shortest_delay(Seq, Delay, Length)
     findall(V,vessel(V,_,_,_,_),LV),!,
     permutation(LV,SeqV),
     sequence_temporization(SeqV,SeqTriplets),
     sum_delays(SeqTriplets,S),
-    compare_shortest_delay(SeqTriplets,S),
+    length(SeqTriplets, L),
+    compare_shortest_delay(SeqTriplets,S,L),
     fail.
 
 
-compare_shortest_delay(SeqTriplets,S):-
-    shortest_delay(_,SLower),
-    ((S<SLower,!,retract(shortest_delay(_,_)),asserta(shortest_delay(SeqTriplets,S)));true).
+compare_shortest_delay(SeqTriplets,S,L):-
+    shortest_delay(_,SLower,LLower),
+    ( (S < SLower) ->
+        retract(shortest_delay(_,_,_)),
+        asserta(shortest_delay(SeqTriplets,S,L))
+    ; (S =:= SLower, L > LLower) ->
+        retract(shortest_delay(_,_,_)),
+        asserta(shortest_delay(SeqTriplets,S,L))
+    ;
+        true
+    ).
