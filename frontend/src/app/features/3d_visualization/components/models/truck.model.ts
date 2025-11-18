@@ -24,7 +24,7 @@ export async function createTruck(entity: LayoutEntity, models?: ModelLoaderServ
   const group = new THREE.Group();
 
   // prefer a truck-like GLB if present in the public glb folder; fallback model exists in repo
-  const preferred = '/glb/kama_king_cab_container.glb';
+  const preferred = '/glb/truck.glb';
 
   if (models) {
     try {
