@@ -16,5 +16,26 @@
 
   "warehouses": [
     { "id": "WH1", "x": 180, "y": 0, "z": -440, "width": 1000, "length": 500, "height": 80 }
+  ],
+
+  "vessels": [
+    { "id": "Vessel Dock A", "x": -470, "y": 0, "z": 110, "width": 120, "length": 240, "height": 60 , "rotationY": 270 },
+    { "id": "Vessel Dock B", "x": -470, "y": 0, "z": 400, "width": 120, "length": 240, "height": 60 , "rotationY": 270 }
+  ],
+
+  "cranes": [
+    { "id": "Crane Dock A", "x": -320, "y": -20, "z": 280, "width": 400, "length": 300, "height": 500, "rotationY": 270 },
+    { "id": "Crane Dock B", "x": -320, "y": -20, "z": 540, "width": 400, "length": 300, "height": 500, "rotationY": 270 },
+
+    { "id": "Crane Yard 1", "x": 20,  "y": -15, "z": 350, "width": 400, "length": 300, "height": 400, "rotationY": 180 },
+    { "id": "Crane Yard 2", "x": 420, "y": -15, "z": 350, "width": 400, "length": 300, "height": 400, "rotationY": 180 },
+    { "id": "Crane Yard 3", "x": 480, "y": -15, "z": 660, "width": 400, "length": 300, "height": 400, "rotationY": 180 },
+    { "id": "Crane Yard 4", "x": 80,  "y": -15, "z": 660, "width": 400, "length": 300, "height": 400, "rotationY": 180 }
+  ],
+
+  "trucks": [
+    { "id": "WH1-Truck-1", "x": 80,  "y": 0, "z": -140, "width": 80, "length": 150, "height": 80 },
+    { "id": "WH1-Truck-2", "x": 180, "y": 0, "z": -140, "width": 80, "length": 150, "height": 80 },
+    { "id": "WH1-Truck-3", "x": 280, "y": 0, "z": -140, "width": 80, "length": 150, "height": 80 }
   ]
 }

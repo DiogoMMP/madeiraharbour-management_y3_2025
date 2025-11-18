@@ -19,10 +19,14 @@ import { ModelLoaderService } from '../models/model-loader.service';
 import { createDock } from '../models/dock.model';
 import { createContainerYard } from '../models/container-yard.model';
 import { createWarehouse } from '../models/warehouse.model';
+import { createCrane } from '../models/crane.model';
+import { createTruck } from '../models/truck.model';
 import { LightingService } from '../lights/lighting.service';
 import { CameraControlService } from '../camera-control/camera-control.service';
-import { TranslationService } from '../../../../services/translation/translation.service';
-import { DEFAULT_SCENE_CONFIG, SceneConfig } from '../../config/scene-config';
+import {TranslationService} from '../../../../services/translation/translation.service';
+import { AuthService } from '../../../../services/auth/auth.service';
+import { firstValueFrom } from 'rxjs';
+import { createVessel } from '../models/vessel.model';
 
 /**
  * Component that sets up a Three.js scene to visualize port layouts in 3D.
@@ -46,7 +50,7 @@ export class SceneComponent implements OnInit, OnDestroy {
   /**
    * Reference to the canvas element where Three.js will render the scene.
    */
-  @ViewChild('canvas', { static: true }) canvasRef!: ElementRef<HTMLCanvasElement>;
+  @ViewChild('canvas', {static: true}) canvasRef!: ElementRef<HTMLCanvasElement>;
 
   /**
    * Three.js renderer for rendering the scene.
@@ -125,12 +129,6 @@ export class SceneComponent implements OnInit, OnDestroy {
   selectedLayout: PortLayoutMeta | null = null;
 
   /**
-   * Scene configuration (ground plane size, etc.)
-   * @private
-   */
-  private sceneConfig: SceneConfig = DEFAULT_SCENE_CONFIG;
-
-  /**
    * Constructor that injects necessary services and initializes the component.
    * @param zone - NgZone for running rendering outside Angular's zone.
    * @param data - ThreeDataService for fetching layout data.
@@ -151,6 +149,9 @@ export class SceneComponent implements OnInit, OnDestroy {
   ) {
     this.isBrowser = isPlatformBrowser(platformId);
   }
+
+  // inject auth via signal inside class (avoid changing constructor signature)
+  private auth = inject(AuthService);
 
   /**
    * Flag indicating if the code is running in a browser environment.
@@ -177,9 +178,6 @@ export class SceneComponent implements OnInit, OnDestroy {
     this.renderer = this.createRenderer(canvas);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
-
-    // Enable shadows based on lighting config
-    this.lighting.configureRenderer(this.renderer);
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x81979E);
@@ -213,7 +211,7 @@ export class SceneComponent implements OnInit, OnDestroy {
         this.cdr.markForCheck();
       },
       error: _ => {
-        const fallback: PortLayoutMeta = { fileName: 'port_layout_1', displayName: 'port_layout_1' };
+        const fallback: PortLayoutMeta = {fileName: 'port_layout_1', displayName: 'port_layout_1'};
         this.availableLayouts = [fallback];
         // Do not auto-select on failure either; still let user choose
         this.selectedLayout = null;
@@ -248,18 +246,6 @@ export class SceneComponent implements OnInit, OnDestroy {
   onLayoutChange(meta: PortLayoutMeta | null) {
     this.selectedLayout = meta;
     if (meta) this.loadSelectedLayout();
-  }
-
-  /**
-   * Update the ground plane scale multiplier.
-   * @param scale - New scale multiplier (e.g., 2.0 = ground plane is 2x the layout size)
-   * @param reloadLayout - If true, reload the current layout to apply the change immediately
-   */
-  setGroundPlaneScale(scale: number, reloadLayout: boolean = false): void {
-    this.sceneConfig.groundPlaneScale = scale;
-    if (reloadLayout && this.selectedLayout) {
-      this.loadSelectedLayout();
-    }
   }
 
   /**
@@ -323,7 +309,35 @@ export class SceneComponent implements OnInit, OnDestroy {
    */
   private loadSelectedLayout() {
     if (!this.selectedLayout) return;
-    this.data.getLayout(this.selectedLayout.fileName).subscribe(layout => this.renderLayout(layout));
+    // Fetch static layout first
+    this.data.getLayout(this.selectedLayout.fileName).subscribe(async layout => {
+      // Guests and other users can always see the static layout (docks/yards/warehouses).
+      // If the current user is authorized to see resource layouts, fetch resources and merge them into the layout
+      const role = this.auth.role;
+      // Guests should also have access to the full layout resources per request
+      if (role === 'LogisticsOperator' || role === 'PortAuthority' || role === 'Guest') {
+        try {
+          const res = await firstValueFrom(this.data.getLayoutResources(this.selectedLayout!.fileName));
+          console.debug('[3D] resources response:', res);
+           if (res && res.cranes && Array.isArray(res.cranes)) {
+             layout.cranes = (layout.cranes || []).concat(res.cranes);
+           }
+           if (res && res.trucks && Array.isArray(res.trucks)) {
+             layout.trucks = (layout.trucks || []).concat(res.trucks);
+           }
+           // Merge vessels from resources so renderLayout can instantiate them
+           if (res && res.vessels && Array.isArray(res.vessels)) {
+             layout.vessels = (layout.vessels || []).concat(res.vessels);
+           }
+          console.debug('[3D] layout after merging resources, vessels count:', layout.vessels?.length || 0);
+         } catch (err) {
+           console.warn('[3D] failed to fetch layout resources', this.selectedLayout?.fileName, err);
+         }
+      }
+
+      // Render using the (possibly merged) layout object
+      this.renderLayout(layout);
+    });
   }
 
   /**
@@ -337,19 +351,16 @@ export class SceneComponent implements OnInit, OnDestroy {
   private async renderLayout(layout: PortLayout) {
     this.rootGroup.clear();
 
-    // Use configurable ground plane scale multiplier
-    const gw = (layout.dimensions.width || 1000) * this.sceneConfig.groundPlaneScale;
-    const gl = (layout.dimensions.length || 1000) * this.sceneConfig.groundPlaneScale;
+    const gw = (layout.dimensions.width || 1000) * 1.8;
+    const gl = (layout.dimensions.length || 1000) * 1.8;
 
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(gw, gl),
-      new THREE.MeshStandardMaterial({ color: 0xffffff })
+      new THREE.MeshStandardMaterial({color: 0xffffff})
     );
     ground.rotation.x = -Math.PI / 2;
     ground.position.set(0, 0, 0);
     (ground as any).userData.kind = 'ground';
-    // Receive shadows on ground
-    ground.receiveShadow = true;
     this.rootGroup.add(ground);
 
     const all: THREE.Object3D[] = [];
@@ -395,6 +406,39 @@ export class SceneComponent implements OnInit, OnDestroy {
       this.rootGroup.add(water);
     }
 
+    // Add cranes defined in the layout (placed near docks / yards)
+    for (const c of layout.cranes || []) {
+      try {
+        const obj = await createCrane(c, this.models);
+        this.rootGroup.add(obj);
+        all.push(obj);
+      } catch (e) {
+        console.warn('[3D] failed to load crane model for', c.id, e);
+      }
+    }
+
+    // Add trucks defined in the layout
+    for (const t of layout.trucks || []) {
+      try {
+        const obj = await createTruck(t, this.models);
+        this.rootGroup.add(obj);
+        all.push(obj);
+      } catch (e) {
+        console.warn('[3D] failed to load truck model for', t.id, e);
+      }
+    }
+
+    // Add vessels defined in the layout
+    for (const v of layout.vessels || []) {
+      try {
+        const obj = await createVessel(v, this.models);
+        this.rootGroup.add(obj);
+        all.push(obj);
+      } catch (e) {
+        console.warn('[3D] failed to load vessel model for', v.id, e);
+      }
+    }
+
     for (const y of layout.yards || []) {
       const obj = await createContainerYard(y, this.models);
       (obj as any).userData.kind = 'containerYard';
@@ -425,10 +469,13 @@ export class SceneComponent implements OnInit, OnDestroy {
       };
     }
 
+    // Note: resources are fetched and merged before calling renderLayout in `loadSelectedLayout`.
+    // Do not load resources here to avoid double-fetching and ensure authorization check happens once.
+
     // Expose minimal stats for e2e tests (safe in browser only)
     try {
       const w = (window as any);
-      const stats = { objectCount: this.rootGroup.children.length } as any;
+      const stats = {objectCount: this.rootGroup.children.length} as any;
       let groundCount = 0, waterCount = 0;
       this.rootGroup.traverse(o => {
         const k = (o as any).userData?.kind;
@@ -438,7 +485,8 @@ export class SceneComponent implements OnInit, OnDestroy {
       stats.groundCount = groundCount;
       stats.waterCount = waterCount;
       w.__sceneStats = stats;
-    } catch {}
+    } catch {
+    }
   }
 
   /**
@@ -502,14 +550,14 @@ export class SceneComponent implements OnInit, OnDestroy {
     const hit = (intersects[0]?.object as THREE.Sprite) || null;
 
     if (this.hoveredLabel && this.hoveredLabel !== hit) {
-      const base = (this.hoveredLabel as any).userData?.baseScale || { x: 360, y: 120 };
+      const base = (this.hoveredLabel as any).userData?.baseScale || {x: 360, y: 120};
       this.hoveredLabel.scale.set(base.x, base.y, 1);
       this.hoveredLabel = null;
     }
 
     if (hit) {
       this.hoveredLabel = hit;
-      const base = (this.hoveredLabel as any).userData?.baseScale || { x: 360, y: 120 };
+      const base = (this.hoveredLabel as any).userData?.baseScale || {x: 360, y: 120};
       this.hoveredLabel.scale.set(base.x * 1.25, base.y * 1.25, 1);
     }
   };
@@ -587,6 +635,6 @@ export class SceneComponent implements OnInit, OnDestroy {
   };
 
   private createRenderer(canvas: HTMLCanvasElement): THREE.WebGLRenderer {
-    return new THREE.WebGLRenderer({ canvas, antialias: true });
+    return new THREE.WebGLRenderer({canvas, antialias: true});
   }
 }
