@@ -203,7 +203,7 @@ export class StorageAreasRegisterComponent implements OnInit, OnDestroy{
           this._submitting = false;
           if (res) {
             this.notification.success(this.t.translate('STORAGE_AREAS.CREATED') || this.t.translate('COMMON.SAVE'));
-            void this.router.navigate(['/storage-areas/list']);
+            void this.router.navigate(['/storage-areas']);
             return;
           }
 

@@ -88,7 +88,7 @@ describe('Storage Areas Register - core flows', () => {
     cy.get('.resource-save-btn').click();
 
     cy.wait('@create');
-    cy.location('pathname', { timeout: 10000 }).should('include', '/storage-areas/list');
+    cy.location('pathname', { timeout: 10000 }).should('include', '/storage-areas');
   });
 
   it('shows server validation message when duplicate id is returned as error string', () => {
