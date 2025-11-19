@@ -328,10 +328,23 @@ public class DockingScheduleService
             // Read local facts so we can enrich parsed triplets with durations/departure
             var facts = (await GetSampleScheduleAsync()).ToList();
 
-            // Build a Prolog goal that computes the best sequence then writes sequence and delay
-            // We use write/1 to print a readable list like: [(IMO,In,End),(...),... ] 27
-            var prologGoal = "obtain_seq_shortest_delay(Seq,Delay), write(Seq), write(' '), write(Delay)";
-            var prologArgs = $"-s \"{plPath}\" -g \"{prologGoal}\" -t halt";
+            // Resolve data.pl absolute path (normalize to forward slashes for Prolog)
+            var dataPath = FindPrologDataFile();
+            string dataLoadGoal;
+            if (!string.IsNullOrWhiteSpace(dataPath))
+            {
+                var norm = dataPath.Replace("\\", "/");
+                dataLoadGoal = $"ensure_loaded('{norm}')";
+            }
+            else
+            {
+                // fallback to relative consult
+                dataLoadGoal = "ensure_loaded('data.pl')";
+            }
+
+            // Build a Prolog goal that ensures facts are loaded, computes the best sequence, then writes sequence and delay
+            var prologGoal = $"{dataLoadGoal}, obtain_seq_shortest_delay(Seq,Delay), write(Seq), write(' '), write(Delay)";
+            var prologArgs = $"-q -s \"{plPath}\" -g \"{prologGoal}\" -t halt";
 
             var startInfo = new ProcessStartInfo
             {
@@ -343,6 +356,14 @@ public class DockingScheduleService
                 CreateNoWindow = true
             };
 
+            // Ensure Prolog runs with the .pl file directory as working directory so any relative includes/load will work
+            try
+            {
+                var plDir = Path.GetDirectoryName(plPath);
+                startInfo.WorkingDirectory = !string.IsNullOrWhiteSpace(plDir) ? plDir : Directory.GetCurrentDirectory();
+            }
+            catch { /* ignore, fallback to current directory */ }
+
             using (var process = Process.Start(startInfo))
             {
                 if (process == null) throw new InvalidOperationException("Failed to start Prolog process.");
@@ -352,6 +373,21 @@ public class DockingScheduleService
                 var error = await process.StandardError.ReadToEndAsync();
 
                 process.WaitForExit();
+
+                // Diagnostics: surface stdout/stderr when empty or on error to help debugging
+                if (string.IsNullOrWhiteSpace(output))
+                {
+                    Console.WriteLine($"Prolog produced no stdout. Stderr: {error}");
+                }
+                else
+                {
+                    Console.WriteLine($"Prolog stdout: {output}");
+                }
+
+                if (!string.IsNullOrWhiteSpace(error))
+                {
+                    Console.WriteLine($"Prolog stderr: {error}");
+                }
 
                 // Check for Prolog errors
                 if (process.ExitCode != 0)
@@ -400,9 +436,22 @@ public class DockingScheduleService
             // Read local facts for enrichment
             var facts = (await GetSampleScheduleAsync()).ToList();
 
+            // Resolve data.pl absolute path (normalize to forward slashes for Prolog)
+            var dataPath = FindPrologDataFile();
+            string dataLoadGoal;
+            if (!string.IsNullOrWhiteSpace(dataPath))
+            {
+                var norm = dataPath.Replace("\\", "/");
+                dataLoadGoal = $"ensure_loaded('{norm}')";
+            }
+            else
+            {
+                dataLoadGoal = "ensure_loaded('data.pl')";
+            }
+
             // Call brute-force predicate but force explicit output for stable parsing
-            var prologGoal = "obtain_seq_shortest_delay_bruteforce(Seq,Delay), write(Seq), write(' '), write(Delay)";
-            var prologArgs = $"-s \"{plPath}\" -g \"{prologGoal}\" -t halt";
+            var prologGoal = $"{dataLoadGoal}, obtain_seq_shortest_delay_bruteforce(Seq,Delay), write(Seq), write(' '), write(Delay)";
+            var prologArgs = $"-q -s \"{plPath}\" -g \"{prologGoal}\" -t halt";
 
             var startInfo = new ProcessStartInfo
             {
@@ -414,6 +463,14 @@ public class DockingScheduleService
                 CreateNoWindow = true
             };
 
+            // Ensure Prolog runs with the .pl file directory as working directory so any relative includes/load will work
+            try
+            {
+                var plDir = Path.GetDirectoryName(plPath);
+                startInfo.WorkingDirectory = !string.IsNullOrWhiteSpace(plDir) ? plDir : Directory.GetCurrentDirectory();
+            }
+            catch { /* ignore, fallback to current directory */ }
+
             using (var process = Process.Start(startInfo))
             {
                 if (process == null) throw new InvalidOperationException("Failed to start Prolog process.");
@@ -422,6 +479,21 @@ public class DockingScheduleService
                 var error = await process.StandardError.ReadToEndAsync();
 
                 process.WaitForExit();
+
+                // Diagnostics: surface stdout/stderr when empty or on error to help debugging
+                if (string.IsNullOrWhiteSpace(output))
+                {
+                    Console.WriteLine($"Prolog produced no stdout. Stderr: {error}");
+                }
+                else
+                {
+                    Console.WriteLine($"Prolog stdout: {output}");
+                }
+
+                if (!string.IsNullOrWhiteSpace(error))
+                {
+                    Console.WriteLine($"Prolog stderr: {error}");
+                }
 
                 if (process.ExitCode != 0)
                 {

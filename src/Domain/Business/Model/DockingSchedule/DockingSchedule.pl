@@ -1,6 +1,9 @@
 ﻿:-dynamic shortest_delay/3.
 :-dynamic vessel/5.
 
+% Ensure data facts are loaded from the local data.pl file
+:- ensure_loaded('data.pl').
+
 % Main predicate with 24-hour constraint
 sequence_temporization(LV,SeqTriplets):-
         sequence_temporization1(0,LV,SeqTriplets).
