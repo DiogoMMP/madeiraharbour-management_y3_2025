@@ -1,4 +1,4 @@
-﻿import { ComponentFixture, TestBed, fakeAsync, tick, flushMicrotasks } from '@angular/core/testing';
+﻿﻿import { ComponentFixture, TestBed, fakeAsync, tick, flushMicrotasks } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { VesselVisitNotificationsUpdateComponent } from './vessel_visit_notifications.update.component';
 import { VesselVisitNotificationsService } from '../data/vessel_visit_notifications.service';
@@ -87,7 +87,6 @@ describe('VesselVisitNotificationsUpdateComponent', () => {
     fixture.detectChanges();
 
     component.cancel();
-
     expect(mockRouter.navigate).toHaveBeenCalledWith(
       ['/vessel-visit-notifications', 'representatives', 'REP123', 'notifications'],
       { state: { suppressLoadedNotification: true } }
@@ -220,4 +219,3 @@ describe('VesselVisitNotificationsUpdateComponent', () => {
   }));
 
 });
-
