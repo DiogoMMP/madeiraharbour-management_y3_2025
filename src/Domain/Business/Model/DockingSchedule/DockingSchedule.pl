@@ -82,42 +82,62 @@ sequence_greedy_aux(_, _, []) :- !.
 obtain_seq_greedy_delay(SeqTriplets, SShortestDelay) :-
     sequence_greedy(SeqTriplets),
     sum_delays(SeqTriplets, SShortestDelay),
-    write('Greedy Sequence: '), write(SeqTriplets), nl,
-    write('Greedy Delay: '), write(SShortestDelay), nl, !.
+    !.
 
-% Calculate sum of delays for a given sequence (NOVA LÓGICA)
-% O atraso é o tempo que o navio atual (V) tem de esperar para além do seu tempo de chegada (TIn)
-% devido à ocupação do cais pelo navio anterior.
+% Calculate sum of delays for a given sequence
 sum_delays([],0).
-
 sum_delays([(V,TInUnload,_)|LV],S):-
-        vessel(V,TIn,_,_,_),
-        % Se o tempo de início de descarregamento (TInUnload) for maior que o tempo de chegada (TIn),
-        % significa que o navio teve de esperar. O atraso é a diferença.
-        ( (TInUnload > TIn,!, SV is TInUnload - TIn); SV is 0),
-        sum_delays(LV,SLV),
-        S is SV+SLV.
-obtain_seq_shortest_delay(SeqBetterTriplets, SShortestDelay):-
+    vessel(V,TIn,_,_,_),
+    ( (TInUnload > TIn,!, SV is TInUnload - TIn); SV is 0),
+    sum_delays(LV,SLV),
+    S is SV+SLV.
+
+% Main predicate for greedy algorithm
+obtain_seq_shortest_delay(Dock, StaffList, CraneList, SeqBetterTriplets, SShortestDelay):-
     get_time(Ti),
     obtain_seq_greedy_delay(SeqBetterTriplets, SShortestDelay),
     get_time(Tf),
     T is Tf-Ti,
-    write('Time to generate the solution (Greedy): '),write(T),nl.
+    nl,
+    write('========================================'), nl,
+    write('      GREEDY ALGORITHM RESULTS          '), nl,
+    write('========================================'), nl,
+    format('Assigned Dock: ~w~n', [Dock]),
+    format('Assigned Staff: ~w~n', [StaffList]),
+    format('Assigned Cranes: ~w~n', [CraneList]),
+    nl,
+    write('Greedy Sequence: '), write(SeqBetterTriplets), nl,
+    write('Greedy Delay: '), write(SShortestDelay), nl,
+    % --- ADDED: show per-vessel delays automatically ---
+    show_seq_with_delays(SeqBetterTriplets),
+    write('Time to generate the solution (Greedy): '),write(T),nl,
+    write('========================================'), nl.
 
-obtain_seq_shortest_delay_bruteforce(SeqBetterTriplets, SShortestDelay):-
+% Main predicate for brute force algorithm
+obtain_seq_shortest_delay_bruteforce(Dock, StaffList, CraneList, SeqBetterTriplets, SShortestDelay):-
     get_time(Ti),
     (obtain_seq_shortest_delay_bruteforce1;true),
     retract(shortest_delay(SeqBetterTriplets, SShortestDelay, _)),
-    write('Brute Force: '), nl,
-    write('Best Sequence (Brute Force): '),write(SeqBetterTriplets),nl,
-    write('Shortest Delay (Brute Force): '),write(SShortestDelay),nl,
     get_time(Tf),
     T is Tf-Ti,
-    write('Time to generate the shortest delay solution (Brute Force): '),write(T),nl.
+    nl,
+    write('========================================'), nl,
+    write('    BRUTE FORCE ALGORITHM RESULTS       '), nl,
+    write('========================================'), nl,
+    format('Assigned Dock: ~w~n', [Dock]),
+    format('Assigned Staff: ~w~n', [StaffList]),
+    format('Assigned Cranes: ~w~n', [CraneList]),
+    nl,
+    write('Best Sequence (Brute Force): '),write(SeqBetterTriplets),nl,
+    write('Shortest Delay (Brute Force): '),write(SShortestDelay),nl,
+    % --- ADDED: show per-vessel delays automatically ---
+    show_seq_with_delays(SeqBetterTriplets),
+    write('Time to generate the shortest delay solution (Brute Force): '),write(T),nl,
+    write('========================================'), nl.
 
 
 obtain_seq_shortest_delay_bruteforce1:-
-    asserta(shortest_delay(_,100000,0)), % shortest_delay(Seq, Delay, Length)
+    asserta(shortest_delay(_,100000,0)),
     findall(V,vessel(V,_,_,_,_),LV),!,
     permutation(LV,SeqV),
     sequence_temporization(SeqV,SeqTriplets),
@@ -137,4 +157,29 @@ compare_shortest_delay(SeqTriplets,S,L):-
         asserta(shortest_delay(SeqTriplets,S,L))
     ;
         true
+    ).
+
+% Compute delay of a single vessel triplet
+vessel_delay((V, TInUnload, _), Delay) :-
+    vessel(V, TIn, _, _, _),
+    (TInUnload > TIn -> Delay is TInUnload - TIn ; Delay is 0).
+
+% Pretty print a single vessel’s timing + delay
+print_vessel_delay((V, TInUnload, TEndLoad)) :-
+    vessel(V, TIn, _, TUnload, TLoad),
+    vessel_delay((V, TInUnload, TEndLoad), Delay),
+    format('~w: TIn=~w, TInUnload=~w, TUnload=~w, TLoad=~w, TEndLoad=~w, Delay=~w~n',
+        [V, TIn, TInUnload, TUnload, TLoad, TEndLoad, Delay]).
+
+% Print full per-vessel breakdown + total delay
+show_seq_with_delays(SeqTriplets) :-
+    ( SeqTriplets = [] ->
+        writeln('Sequence is empty; nothing to show.')
+    ;
+        writeln('Per-vessel details and delays:'),
+        writeln('--------------------------------'),
+        maplist(print_vessel_delay, SeqTriplets),
+        writeln('--------------------------------'),
+        sum_delays(SeqTriplets, TotalDelay),
+        format('Total delay: ~w~n', [TotalDelay])
     ).

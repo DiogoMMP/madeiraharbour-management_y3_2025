@@ -7,4 +7,4 @@ vessel(poseidon, 6, 10, 4, 0).
 vessel(marenostrum, 24, 10, 0, 3).
 vessel(nautilus, 10, 20, 4, 0).
 vessel(floating, 14, 23, 5, 2).
-vessel('2345674', 12, 12, 12, 12).
+vessel('2345674', 1, 2, 1, 0).
