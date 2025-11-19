@@ -14,6 +14,7 @@
           <input type="text" formControlName="vesselIMO" class="input-readonly" readonly />
         </div>
 
+
         <div class="row" formGroupName="cargoManifest">
           <label>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.VISIT_TYPE') }}</label>
           <p class="hint">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.VISIT_TYPE_HINT') }}</p>
@@ -133,90 +134,90 @@
 
 <!-- Container modal -->
 <div *ngIf="showContainerModal" class="popup-overlay" (click)="closeContainerModal()">
-   <div class="popup-dialog" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
-     <div class="popup-header">
-       <h2 class="popup-title">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.ADD_CONTAINER') || 'Add Container' }}</h2>
-       <button type="button" class="popup-close-btn" (click)="closeContainerModal()">{{ t.translate('COMMON.CLOSE') || 'Close' }}</button>
-     </div>
-     <div class="popup-body" [formGroup]="newContainerForm">
-       <div class="popup-grid">
-         <div class="popup-field">
-           <label>{{ t.translate('CONTAINER.CONTAINER_ID') }}</label>
-           <input type="text" formControlName="containerId" placeholder="ID" />
-         </div>
-         <div class="popup-field">
-           <label>{{ t.translate('CONTAINER.CARGO_TEU') }}</label>
-           <input type="number" min="1" formControlName="cargoTeu" placeholder="TEU >0" />
-         </div>
-         <div class="popup-field">
-           <label>{{ t.translate('CONTAINER.CARGO_TYPE') }}</label>
-           <select formControlName="cargoType">
+  <div class="popup-dialog" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+    <div class="popup-header">
+      <h2 class="popup-title">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.ADD_CONTAINER') || 'Add Container' }}</h2>
+      <button type="button" class="popup-close-btn" (click)="closeContainerModal()">{{ t.translate('COMMON.CLOSE') || 'Close' }}</button>
+    </div>
+    <div class="popup-body" [formGroup]="newContainerForm">
+      <div class="popup-grid">
+        <div class="popup-field">
+          <label>{{ t.translate('CONTAINER.CONTAINER_ID') }}</label>
+          <input type="text" formControlName="containerId" placeholder="ID" />
+        </div>
+        <div class="popup-field">
+          <label>{{ t.translate('CONTAINER.CARGO_TEU') }}</label>
+          <input type="number" min="1" formControlName="cargoTeu" placeholder="TEU >0" />
+        </div>
+        <div class="popup-field">
+          <label>{{ t.translate('CONTAINER.CARGO_TYPE') }}</label>
+          <select formControlName="cargoType">
             <option [ngValue]="'Regular'">{{ t.translate('CONTAINER.TYPE_REGULAR') }}</option>
             <option [ngValue]="'Hazardous'">{{ t.translate('CONTAINER.TYPE_HAZARDOUS') }}</option>
             <option [ngValue]="'Refrigerated'">{{ t.translate('CONTAINER.TYPE_REFRIGERATED') }}</option>
             <option [ngValue]="'Oversized'">{{ t.translate('CONTAINER.TYPE_OVERSIZED') }}</option>
           </select>
-         </div>
-         <div class="popup-field">
-           <label>{{ t.translate('CONTAINER.DESCRIPTION') }}</label>
-           <input type="text" formControlName="description" placeholder="Descrição" />
-         </div>
-         <div class="popup-field">
-           <label>{{ t.translate('CONTAINER.ROW') }}</label>
-           <input type="number" min="1" formControlName="row" placeholder="Fila >0" />
-         </div>
-         <div class="popup-field">
-           <label>{{ t.translate('CONTAINER.BAY') }}</label>
-           <input type="number" min="1" formControlName="bay" placeholder="Baía >0" />
-         </div>
-         <div class="popup-field">
-           <label>{{ t.translate('CONTAINER.TIER') }}</label>
-           <input type="number" min="1" formControlName="tier" placeholder="Nível >0" />
-         </div>
-         <div class="popup-field">
-           <label>{{ t.translate('CONTAINER.SIZE_TEU') }}</label>
-           <input type="number" min="1" formControlName="sizeTeu" placeholder="TEU >0" />
-         </div>
-       </div>
-     </div>
-     <div class="popup-footer">
-       <button type="button" (click)="closeContainerModal()" class="popup-action-btn">{{ t.translate('COMMON.CANCEL') || 'Cancel' }}</button>
-       <button type="button" (click)="newContainerForm.reset()" class="popup-action-btn">{{ t.translate('COMMON.CLEAR') || 'Clear' }}</button>
-       <button type="button" (click)="addContainerFromInline()" class="popup-action-btn primary">{{ t.translate('COMMON.ADD') || 'Add' }}</button>
-     </div>
-   </div>
+        </div>
+        <div class="popup-field">
+          <label>{{ t.translate('CONTAINER.DESCRIPTION') }}</label>
+          <input type="text" formControlName="description" placeholder="Descrição" />
+        </div>
+        <div class="popup-field">
+          <label>{{ t.translate('CONTAINER.ROW') }}</label>
+          <input type="number" min="1" formControlName="row" placeholder="Fila >0" />
+        </div>
+        <div class="popup-field">
+          <label>{{ t.translate('CONTAINER.BAY') }}</label>
+          <input type="number" min="1" formControlName="bay" placeholder="Baía >0" />
+        </div>
+        <div class="popup-field">
+          <label>{{ t.translate('CONTAINER.TIER') }}</label>
+          <input type="number" min="1" formControlName="tier" placeholder="Nível >0" />
+        </div>
+        <div class="popup-field">
+          <label>{{ t.translate('CONTAINER.SIZE_TEU') }}</label>
+          <input type="number" min="1" formControlName="sizeTeu" placeholder="TEU >0" />
+        </div>
+      </div>
+    </div>
+    <div class="popup-footer">
+      <button type="button" (click)="closeContainerModal()" class="popup-action-btn">{{ t.translate('COMMON.CANCEL') || 'Cancel' }}</button>
+      <button type="button" (click)="newContainerForm.reset()" class="popup-action-btn">{{ t.translate('COMMON.CLEAR') || 'Clear' }}</button>
+      <button type="button" (click)="addContainerFromInline()" class="popup-action-btn primary">{{ t.translate('COMMON.ADD') || 'Add' }}</button>
+    </div>
+  </div>
 </div>
 
 <!-- Crew Member Popup -->
 <div *ngIf="showCrewModal" class="popup-overlay" (click)="closeCrewModal()">
-   <div class="popup-dialog" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
-     <div class="popup-header">
-       <h2 class="popup-title">{{ t.translate('CREW.ADD_CREW_MEMBER') || 'Add Crew Member' }}</h2>
-     </div>
-     <div class="popup-body" [formGroup]="newCrewMemberForm">
-       <div class="popup-grid">
-         <div class="popup-field">
-           <label>{{ t.translate('CREW.CITIZEN_ID') }}</label>
-           <input type="text" formControlName="citizenId" placeholder="12345678" />
-         </div>
-         <div class="popup-field">
-           <label>{{ t.translate('CREW.NATIONALITY_CODE') }}</label>
-           <input type="text" formControlName="nationalityCode" placeholder="PT" />
-         </div>
-         <div class="popup-field">
-           <label>{{ t.translate('CREW.NATIONALITY_NAME') }}</label>
-           <input type="text" formControlName="nationalityName" placeholder="Portugal" />
-         </div>
-         <div class="popup-field">
-           <label>{{ t.translate('CREW.NAME') }}</label>
-           <input type="text" formControlName="name" placeholder="João Silva" />
-         </div>
-       </div>
-     </div>
-     <div class="popup-footer">
-       <button type="button" (click)="closeCrewModal()" class="popup-action-btn">{{ t.translate('COMMON.CANCEL') }}</button>
-       <button type="button" (click)="newCrewMemberForm.reset()" class="popup-action-btn">{{ t.translate('COMMON.CLEAR') }}</button>
-       <button type="button" (click)="addCrewMemberFromPopup()" class="popup-action-btn primary">{{ t.translate('COMMON.ADD') }}</button>
-     </div>
-   </div>
- </div>
+  <div class="popup-dialog" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+    <div class="popup-header">
+      <h2 class="popup-title">{{ t.translate('CREW.ADD_CREW_MEMBER') || 'Add Crew Member' }}</h2>
+    </div>
+    <div class="popup-body" [formGroup]="newCrewMemberForm">
+      <div class="popup-grid">
+        <div class="popup-field">
+          <label>{{ t.translate('CREW.CITIZEN_ID') }}</label>
+          <input type="text" formControlName="citizenId" placeholder="12345678" />
+        </div>
+        <div class="popup-field">
+          <label>{{ t.translate('CREW.NATIONALITY_CODE') }}</label>
+          <input type="text" formControlName="nationalityCode" placeholder="PT" />
+        </div>
+        <div class="popup-field">
+          <label>{{ t.translate('CREW.NATIONALITY_NAME') }}</label>
+          <input type="text" formControlName="nationalityName" placeholder="Portugal" />
+        </div>
+        <div class="popup-field">
+          <label>{{ t.translate('CREW.NAME') }}</label>
+          <input type="text" formControlName="name" placeholder="João Silva" />
+        </div>
+      </div>
+    </div>
+    <div class="popup-footer">
+      <button type="button" (click)="closeCrewModal()" class="popup-action-btn">{{ t.translate('COMMON.CANCEL') }}</button>
+      <button type="button" (click)="newCrewMemberForm.reset()" class="popup-action-btn">{{ t.translate('COMMON.CLEAR') }}</button>
+      <button type="button" (click)="addCrewMemberFromPopup()" class="popup-action-btn primary">{{ t.translate('COMMON.ADD') }}</button>
+    </div>
+  </div>
+</div>
