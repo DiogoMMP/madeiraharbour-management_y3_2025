@@ -82,7 +82,7 @@ public static class UserInjector
         {
             UserId = Guid.NewGuid().ToString(),
             Name = "Gonçalo Faria",
-            Email = "fariagoncal05@gmail.com",
+            Email = "fariagoncalo05@gmail.com",
             Role = "Admin",
             Status = "Active"
         };

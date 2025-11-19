@@ -61,5 +61,6 @@ export interface VesselVisitNotificationDTO {
   portAuthorityOfficerName?: string | null; // optional display name if backend provides it
   vesselIMO?: string | null;
   shippingAgentRepresentativeId?: string | null;
+  shippingAgentRepresentativeCode?: string | null; // REP code (e.g., REP001)
   assignedDock?: string | null;
 }
