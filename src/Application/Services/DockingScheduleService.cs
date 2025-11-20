@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Text;
 using System.Text.RegularExpressions;
 using DataModel.DTO;
 
@@ -16,14 +15,16 @@ public class DockingScheduleService
     private readonly VesselService _vesselService;
     private readonly StaffService _staffService;
     private readonly PhysicalResourceService _physicalResourceService;
+    private readonly DockService _dockService;
     private static readonly SemaphoreSlim FileLock = new(1, 1);
 
-    public DockingScheduleService(VesselVisitNotificationService vvnService, VesselService vesselService, StaffService staffService, PhysicalResourceService physicalResourceService)
+    public DockingScheduleService(VesselVisitNotificationService vvnService, VesselService vesselService, StaffService staffService, PhysicalResourceService physicalResourceService, DockService dockService)
     {
         _vvnService = vvnService;
         _vesselService = vesselService;
         _staffService = staffService;
         _physicalResourceService = physicalResourceService;
+        _dockService = dockService;
     }
 
     /// <summary>
@@ -65,9 +66,9 @@ public class DockingScheduleService
 
                 results.Add(new DockingScheduleDTO
                 {
-                    VesselIMO = imoRaw,
-                    RequestedArrivalHour = arrival,
-                    LatestDepartureHour = departure,
+                    VesselImo = imoRaw,
+                    ExpectedArrivalHour = arrival,
+                    ExpectedDepartureHour = departure,
                     UnloadHours = unload,
                     LoadHours = load
                 });
@@ -87,7 +88,7 @@ public class DockingScheduleService
     /// Runs the docking schedule computation.
     /// It will attempt to call SWI-Prolog if available, otherwise compute by enumerating permutations using the existing Prolog logic translated to C#.
     /// </summary>
-    public async Task<object?> RunScheduleAsync()
+    public async Task<object?> RunScheduleAsync(string dockId, List<string> staffIds, List<string> craneIds)
     {
         var result = new DockingScheduleResultDto();
 
@@ -118,41 +119,133 @@ public class DockingScheduleService
             }
             else
             {
-                // fallback to relative consult
                 dataLoadGoal = "ensure_loaded('data.pl')";
             }
 
-            // Build a Prolog goal that ensures facts are loaded, computes the best sequence, then writes sequence and delay
-            var prologGoal = $"{dataLoadGoal}, obtain_seq_shortest_delay(Seq,Delay), write(Seq), write(' '), write(Delay)";
-            var prologArgs = $"-q -s \"{plPath}\" -g \"{prologGoal}\" -t halt";
-
-            var startInfo = new ProcessStartInfo
+            // Use the provided dock/staff/crane lists. Validate inputs and existence.
+            if (string.IsNullOrWhiteSpace(dockId))
             {
-                FileName = prologExe,
-                Arguments = prologArgs,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true
-            };
-
-            // Ensure Prolog runs with the .pl file directory as working directory so any relative includes/load will work
-            try
-            {
-                var plDir = Path.GetDirectoryName(plPath);
-                startInfo.WorkingDirectory = !string.IsNullOrWhiteSpace(plDir) ? plDir : Directory.GetCurrentDirectory();
+                result.Success = false;
+                result.Message = "dockId is required.";
+                return result;
             }
-            catch { /* ignore, fallback to current directory */ }
 
-            using (var process = Process.Start(startInfo))
+            if (!staffIds.Any())
             {
-                if (process == null) throw new InvalidOperationException("Failed to start Prolog process.");
+                result.Success = false;
+                result.Message = "staffIds is required and must contain at least one staff id.";
+                return result;
+            }
 
-                // Read output and error streams
-                var output = await process.StandardOutput.ReadToEndAsync();
-                var error = await process.StandardError.ReadToEndAsync();
+            if (!craneIds.Any())
+            {
+                result.Success = false;
+                result.Message = "craneIds is required and must contain at least one crane id.";
+                return result;
+            }
 
-                process.WaitForExit();
+            // Validate staff existence via StaffService
+            var missingStaff = new List<string>();
+            foreach (var s in staffIds)
+            {
+                var staff = await _staffService.GetByStaffIdAsync(s);
+                if (staff == null) missingStaff.Add(s);
+            }
+            if (missingStaff.Any())
+            {
+                result.Success = false;
+                result.Message = "Missing staff ids: " + string.Join(',', missingStaff);
+                return result;
+            }
+
+            // Validate crane existence via PhysicalResourceService.GetByIdAsync (service returns tuple)
+            var missingCranes = new List<string>();
+            foreach (var c in craneIds)
+            {
+                var (prDto, _) = await _physicalResourceService.GetByIdAsync(c);
+                if (prDto == null) missingCranes.Add(c);
+            }
+            if (missingCranes.Any())
+            {
+                result.Success = false;
+                result.Message = "Missing crane ids: " + string.Join(',', missingCranes);
+                return result;
+            }
+
+            var dockName = await _dockService.GetByDockId(dockId);
+            if (dockName == null)
+            {
+                result.Success = false;
+                result.Message = $"Dock '{dockId}' not found.";
+                return result;
+            }
+            // Validate dock existence by asking for resources assigned to that dock
+            var (dockResources, dockErrors) = await _physicalResourceService.GetByAssignedDockAsync(dockName.DockName);
+            if (!dockResources.Any() && !dockErrors.Any())
+            {
+                // No resources attached to provided dock name -> treat dock as missing
+                result.Success = false;
+                result.Message = $"Dock '{dockId}' not found or has no assigned resources.";
+                return result;
+            }
+
+            // proceed with given dockId/staffIds/craneIds
+            var dockAtom = dockId;
+
+             // Helpers for formatting identifiers for Prolog
+             string FormatIdentifierForProlog(string id)
+             {
+                 if (string.IsNullOrWhiteSpace(id)) return "''";
+                 var trimmed = id.Trim();
+                 // Always return a single-quoted Prolog atom to avoid parsing ambiguity
+                 var escaped = trimmed.Replace("'", "''");
+                 return $"'{escaped}'";
+             }
+
+             string FormatIdentifierListForProlog(IEnumerable<string>? ids)
+             {
+                 if (ids == null) return "[]";
+                 var list = ids.Where(x => !string.IsNullOrWhiteSpace(x)).Select(FormatIdentifierForProlog);
+                 return "[" + string.Join(",", list) + "]";
+             }
+
+             var dockForProlog = FormatIdentifierForProlog(dockAtom);
+             var staffListForProlog = FormatIdentifierListForProlog(staffIds);
+             var craneListForProlog = FormatIdentifierListForProlog(craneIds);
+
+             // Build a Prolog goal that ensures facts are loaded, computes the best sequence, then writes sequence and delay
+             var prologGoal = $"{dataLoadGoal}, obtain_seq_shortest_delay({dockForProlog},{staffListForProlog},{craneListForProlog},Seq,Delay), write(Seq), write(' '), write(Delay)";
+             var prologArgs = $"-q -s \"{plPath}\" -g \"{prologGoal}\" -t halt";
+
+             var startInfo = new ProcessStartInfo
+             {
+                 FileName = prologExe,
+                 Arguments = prologArgs,
+                 RedirectStandardOutput = true,
+                 RedirectStandardError = true,
+                 UseShellExecute = false,
+                 CreateNoWindow = true
+             };
+
+             var sw = Stopwatch.StartNew();
+             // Ensure Prolog runs with the .pl file directory as working directory so any relative includes/load will work
+             try
+             {
+                 var plDir = Path.GetDirectoryName(plPath);
+                 startInfo.WorkingDirectory = !string.IsNullOrWhiteSpace(plDir) ? plDir : Directory.GetCurrentDirectory();
+             }
+             catch { /* ignore, fallback to current directory */ }
+
+             using (var process = Process.Start(startInfo))
+             {
+                 if (process == null) throw new InvalidOperationException("Failed to start Prolog process.");
+
+                 // Read output and error streams
+                 var output = await process.StandardOutput.ReadToEndAsync();
+                 var error = await process.StandardError.ReadToEndAsync();
+
+                 process.WaitForExit();
+                 sw.Stop();
 
                 // Diagnostics: surface stdout/stderr when empty or on error to help debugging
                 if (string.IsNullOrWhiteSpace(output))
@@ -180,8 +273,21 @@ public class DockingScheduleService
                 // Parse Prolog output which should be like:
                 // [(9438509,8,24),(9096349,25,32),... ] 27
                 result = ParsePrologOutput(output, facts);
+                // populate metadata
+                result.ScheduleGenerationTimeSeconds = sw.Elapsed.TotalSeconds;
+                result.AssignedDockId = dockId;
+                result.AssignedStaffIds = staffIds;
+                result.AssignedCraneIds = craneIds;
+
+                foreach (var s in result.Schedules)
+                {
+                    s.AssignedDockId = dockId;
+                    s.AssignedStaffIds = new List<string>(staffIds);
+                    s.AssignedCraneIds = new List<string>(craneIds);
+                }
+
                 return result;
-            }
+             }
         }
         catch (Exception ex)
         {
@@ -196,7 +302,7 @@ public class DockingScheduleService
     /// Runs the docking schedule computation using the brute-force Prolog predicate.
     /// It mirrors RunScheduleAsync but calls obtain_seq_shortest_delay_bruteforce/2 and expects the same output format.
     /// </summary>
-    public async Task<object?> RunScheduleBruteforceAsync()
+    public async Task<object?> RunScheduleBruteforceAsync(string dockId, List<string> staffIds, List<string> craneIds)
     {
         var result = new DockingScheduleResultDto();
 
@@ -211,27 +317,79 @@ public class DockingScheduleService
 
         try
         {
-            var prologExe = "swipl";
+             var prologExe = "swipl";
 
-            // Read local facts for enrichment
-            var facts = (await GetSampleScheduleAsync()).ToList();
+             // Read local facts for enrichment
+             var facts = (await GetSampleScheduleAsync()).ToList();
 
-            // Resolve data.pl absolute path (normalize to forward slashes for Prolog)
-            var dataPath = FindPrologDataFile();
-            string dataLoadGoal;
-            if (!string.IsNullOrWhiteSpace(dataPath))
+             // Resolve data.pl absolute path (normalize to forward slashes for Prolog)
+             var dataPath = FindPrologDataFile();
+             string dataLoadGoal;
+             if (!string.IsNullOrWhiteSpace(dataPath))
+             {
+                 var norm = dataPath.Replace("\\", "/");
+                 dataLoadGoal = $"ensure_loaded('{norm}')";
+             }
+             else
+             {
+                 dataLoadGoal = "ensure_loaded('data.pl')";
+             }
+
+            // Validate inputs (use provided parameters)
+            if (string.IsNullOrWhiteSpace(dockId))
             {
-                var norm = dataPath.Replace("\\", "/");
-                dataLoadGoal = $"ensure_loaded('{norm}')";
+                result.Success = false;
+                result.Message = "dockId is required.";
+                return result;
             }
-            else
+            if (!staffIds.Any())
             {
-                dataLoadGoal = "ensure_loaded('data.pl')";
+                result.Success = false;
+                result.Message = "staffIds is required and must contain at least one staff id.";
+                return result;
+            }
+            if (!craneIds.Any())
+            {
+                result.Success = false;
+                result.Message = "craneIds is required and must contain at least one crane id.";
+                return result;
             }
 
-            // Call brute-force predicate but force explicit output for stable parsing
-            var prologGoal = $"{dataLoadGoal}, obtain_seq_shortest_delay_bruteforce(Seq,Delay), write(Seq), write(' '), write(Delay)";
-            var prologArgs = $"-q -s \"{plPath}\" -g \"{prologGoal}\" -t halt";
+            // validate staff existence
+            var missingStaff2 = new List<string>();
+            foreach (var s in staffIds)
+            {
+                var st = await _staffService.GetByStaffIdAsync(s);
+                if (st == null) missingStaff2.Add(s);
+            }
+            if (missingStaff2.Any())
+            {
+                result.Success = false;
+                result.Message = "Missing staff ids: " + string.Join(',', missingStaff2);
+                return result;
+            }
+
+            // validate cranes
+            var missingCranes2 = new List<string>();
+            foreach (var c in craneIds)
+            {
+                var (dto, _) = await _physicalResourceService.GetByIdAsync(c);
+                if (dto == null) missingCranes2.Add(c);
+            }
+            if (missingCranes2.Any())
+            {
+                result.Success = false;
+                result.Message = "Missing crane ids: " + string.Join(',', missingCranes2);
+                return result;
+            }
+
+             var dockForProlog = FormatIdentifierForProlog(dockId);
+             var staffListForProlog = FormatIdentifierListForProlog(staffIds);
+             var craneListForProlog = FormatIdentifierListForProlog(craneIds);
+
+             // Call brute-force predicate with dock, staff and crane lists
+             var prologGoal = $"{dataLoadGoal}, obtain_seq_shortest_delay_bruteforce({dockForProlog},{staffListForProlog},{craneListForProlog},Seq,Delay), write(Seq), write(' '), write(Delay)";
+             var prologArgs = $"-q -s \"{plPath}\" -g \"{prologGoal}\" -t halt";
 
             var startInfo = new ProcessStartInfo
             {
@@ -243,6 +401,7 @@ public class DockingScheduleService
                 CreateNoWindow = true
             };
 
+            var sw = Stopwatch.StartNew();
             // Ensure Prolog runs with the .pl file directory as working directory so any relative includes/load will work
             try
             {
@@ -259,6 +418,7 @@ public class DockingScheduleService
                 var error = await process.StandardError.ReadToEndAsync();
 
                 process.WaitForExit();
+                sw.Stop();
 
                 // Diagnostics: surface stdout/stderr when empty or on error to help debugging
                 if (string.IsNullOrWhiteSpace(output))
@@ -283,6 +443,18 @@ public class DockingScheduleService
                 }
 
                 result = ParsePrologOutput(output, facts);
+                result.ScheduleGenerationTimeSeconds = sw.Elapsed.TotalSeconds;
+                result.AssignedDockId = dockId;
+                result.AssignedStaffIds = staffIds;
+                result.AssignedCraneIds = craneIds;
+
+                foreach (var s in result.Schedules)
+                {
+                    s.AssignedDockId = dockId;
+                    s.AssignedStaffIds = new List<string>(staffIds);
+                    s.AssignedCraneIds = new List<string>(craneIds);
+                }
+
                 return result;
             }
         }
@@ -364,6 +536,22 @@ public class DockingScheduleService
         // Always wrap in single quotes and escape any internal single quotes by doubling them
         var escaped = trimmed.Replace("'", "''");
         return $"'{escaped}'";
+    }
+
+    // Helper used to format arbitrary identifiers (dock/staff/crane) for the Prolog call.
+    private string FormatIdentifierForProlog(string id)
+    {
+        if (string.IsNullOrWhiteSpace(id)) return "''";
+        var trimmed = id.Trim();
+        var escaped = trimmed.Replace("'", "''");
+        return $"'{escaped}'";
+    }
+
+    private string FormatIdentifierListForProlog(IEnumerable<string>? ids)
+    {
+        if (ids == null) return "[]";
+        var list = ids.Where(x => !string.IsNullOrWhiteSpace(x)).Select(FormatIdentifierForProlog);
+        return "[" + string.Join(",", list) + "]";
     }
 
     private bool FactExistsInText(string fileText, string imoForFact, int arrival, int departure, int unload, int load)
@@ -502,12 +690,12 @@ public class DockingScheduleService
                 };
 
                 // Try to enrich with unload/load hours and estimated departure from facts
-                var fact = facts.FirstOrDefault(f => f.VesselIMO == imoToken);
+                var fact = facts.FirstOrDefault(f => f.VesselImo == imoToken);
                 if (fact != null)
                 {
                     trip.UnloadHours = fact.UnloadHours;
                     trip.LoadHours = fact.LoadHours;
-                    trip.EstimatedDeparture = fact.LatestDepartureHour;
+                    trip.EstimatedDeparture = fact.ExpectedDepartureHour;
                 }
 
                 triplets.Add(trip);
@@ -519,16 +707,56 @@ public class DockingScheduleService
         result.SequenceTriplets = triplets;
         result.TotalDelay = totalDelay;
 
-        // Build Schedules list preserving order
+        // Build Schedules list preserving order and enrich each vessel with scheduling results
         var schedules = new List<DockingScheduleDTO>();
+        int order = 1;
         foreach (var t in triplets)
         {
-            var f = facts.FirstOrDefault(ff => ff.VesselIMO == t.VesselImo);
-            if (f != null) schedules.Add(f);
+            // t.InUnload represents actual arrival (TInActual) from Prolog output and t.EndLoad is actual departure (ToutActual)
+            var f = facts.FirstOrDefault(ff => string.Equals(ff.VesselImo, t.VesselImo, StringComparison.OrdinalIgnoreCase));
+            DockingScheduleDTO dto;
+            if (f != null)
+            {
+                // clone base info from fact so we keep expected values and unload/load estimates
+                dto = new DockingScheduleDTO
+                {
+                    VesselImo = f.VesselImo,
+                    ExpectedArrivalHour = f.ExpectedArrivalHour,
+                    ExpectedDepartureHour = f.ExpectedDepartureHour,
+                    UnloadHours = f.UnloadHours,
+                    LoadHours = f.LoadHours,
+                    AssignedDockId = string.Empty,
+                    AssignedStaffIds = new List<string>(),
+                    AssignedCraneIds = new List<string>()
+                };
+            }
             else
             {
-                schedules.Add(new DockingScheduleDTO { VesselIMO = t.VesselImo, RequestedArrivalHour = t.InUnload, LatestDepartureHour = t.EstimatedDeparture, UnloadHours = t.UnloadHours, LoadHours = t.LoadHours });
+                dto = new DockingScheduleDTO
+                {
+                    VesselImo = t.VesselImo,
+                    ExpectedArrivalHour = t.InUnload,
+                    ExpectedDepartureHour = t.EstimatedDeparture,
+                    UnloadHours = t.UnloadHours,
+                    LoadHours = t.LoadHours,
+                    AssignedDockId = string.Empty,
+                    AssignedStaffIds = new List<string>(),
+                    AssignedCraneIds = new List<string>()
+                };
             }
+
+            // Populate actual times and compute per-vessel delay (Prolog used TInActual > TIn -> Delay = TInActual - TIn)
+            dto.ActualArrivalHour = t.InUnload;
+            dto.ActualDepartureHour = t.EndLoad;
+            dto.DelayHours = Math.Max(0, dto.ActualArrivalHour - dto.ExpectedArrivalHour);
+
+            // Sequence order
+            dto.SequenceOrder = order++;
+
+            // Assigned resources: the scheduler call-level assigned dock/staff/cranes are attached to every vessel here
+            // (the user requested that in this stage all vessels receive the provided dock/staff/crane assignments)
+            // We fill these after ParsePrologOutput returns by the caller; here keep them empty placeholders.
+            schedules.Add(dto);
         }
 
         result.Schedules = schedules;

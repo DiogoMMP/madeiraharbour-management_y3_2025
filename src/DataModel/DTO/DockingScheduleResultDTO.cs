@@ -24,4 +24,12 @@ public class DockingScheduleResultDto
     public List<DockingScheduleTripletDto> SequenceTriplets { get; set; } = new List<DockingScheduleTripletDto>();
 
     public int TotalDelay { get; set; }
+
+    // Time taken to generate the schedule in seconds (optional)
+    public double? ScheduleGenerationTimeSeconds { get; set; }
+
+    // Assigned resources used for the run
+    public string? AssignedDockId { get; set; }
+    public List<string>? AssignedStaffIds { get; set; }
+    public List<string>? AssignedCraneIds { get; set; }
 }

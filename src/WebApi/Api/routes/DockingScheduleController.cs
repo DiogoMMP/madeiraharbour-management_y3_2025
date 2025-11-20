@@ -45,9 +45,9 @@ public class DockingScheduleController : ControllerBase
     /// </summary>
     /// <returns>An object indicating the result of the operation.</returns>
     [HttpGet("run")]
-    public async Task<ActionResult<object>> RunSchedule()
+    public async Task<ActionResult<object>> RunSchedule([FromQuery] string dockId, [FromQuery] List<string> staffIds, [FromQuery] List<string> craneIds)
     {
-        var res = await _scheduleService.RunScheduleAsync();
+        var res = await _scheduleService.RunScheduleAsync(dockId, staffIds , craneIds );
         return Ok(res);
     }
 
@@ -57,9 +57,9 @@ public class DockingScheduleController : ControllerBase
     /// </summary>
     /// <returns>An object indicating the result of the operation.</returns>
     [HttpGet("run/bruteforce")]
-    public async Task<ActionResult<object>> RunScheduleBruteforce()
+    public async Task<ActionResult<object>> RunScheduleBruteforce([FromQuery] string dockId, [FromQuery] List<string> staffIds, [FromQuery] List<string> craneIds)
     {
-        var res = await _scheduleService.RunScheduleBruteforceAsync();
+        var res = await _scheduleService.RunScheduleBruteforceAsync(dockId, staffIds , craneIds );
         return Ok(res);
     }
     
