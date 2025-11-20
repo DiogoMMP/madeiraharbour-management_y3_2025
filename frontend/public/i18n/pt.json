@@ -477,5 +477,37 @@
     "STATUS": "Estado",
     "IP": "IP",
     "EMPTY": "Sem entradas"
+  },
+
+  "VESSEL_SCHEDULING": {
+    "TITLE": "Agendamento de Embarcações",
+    "HINT": "Escolha uma data para carregar as visitas e configurar o agendamento.",
+    "SELECT_DATE": "Selecionar data",
+    "LIST_TITLE": "Lista de Visitas de Embarcações Agendadas",
+    "NO_VVNS": "Nenhuma Visita de Embarcação encontrada para a data selecionada.",
+    "CONFIGURE": "Configurar",
+    "CONFIGURED": "Configurado",
+    "CONFIGURE_VESSEL": "Configurar Embarcação",
+    "VESSEL_IMO": "IMO da embarcação",
+    "REQUESTED_ARRIVAL_HOUR": "Hora de chegada solicitada",
+    "LATEST_DEPARTURE_HOUR": "Hora de partida mais tardia",
+    "UNLOAD_HOURS": "Horas de descarga",
+    "LOAD_HOURS": "Horas de carga",
+    "RUN_BRUTEFORCE": "Executar Brute Force",
+    "RUN_SCHEDULING": "Executar Agendamento",
+    "CLEAR_ALL": "Limpar Tudo",
+    "RUNNING": "Agendamento em execução...",
+    "NO_RESULTS": "Nenhum resultado de agendamento disponível.",
+    "ORDER": "Ordem",
+    "IMO": "IMO",
+    "ACTUAL_ARRIVAL": "Hora real de chegada",
+    "ESTIMATED_DEPARTURE": "Hora estimada de partida",
+    "FILTER_CRANE": "Grua",
+    "FILTER_DOCK": "Doca",
+    "FILTER_STAFF": "Staff",
+    "DELAY": "Atraso",
+    "TOTAL_DELAY": "Atraso total",
+    "CLEAR_OUTPUT": "Limpar output",
+    "CONFIGURED_INDICATOR": "Configurado"
   }
 }

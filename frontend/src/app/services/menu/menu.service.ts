@@ -103,6 +103,14 @@ export class MenuService {
       ]
     },
 
+    // Vessel Scheduling
+    {
+      id: 'vessel_scheduling',
+      labelKey: 'MENU.VESSEL_SCHEDULING',
+      route: '/vessel-scheduling',
+      roles: ['Admin', 'LogisticsOperator']
+    },
+
     // Physical Resources
     {
       id: 'physical-resources',
