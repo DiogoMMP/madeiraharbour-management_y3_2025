@@ -26,10 +26,10 @@ public class UserController : ControllerBase
     }
     
     /// <summary>
-    /// Create a new application user in Pending/Inactive state. This is called by the frontend
-    /// when the user confirms account creation after Google sign-in.
+    /// Create a new application user in Pending/Inactive state. Only Admin users can create new users.
+    /// After creation, an activation email is automatically sent to the user.
     /// </summary>
-    [AllowAnonymous]
+    [Authorize(Roles = "Admin")] // Only Admin can create users
     [HttpPost("create-user")]
     public async Task<IActionResult> CreateUser([FromBody] CreateUserRequestDto req)
     {

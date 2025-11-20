@@ -2,11 +2,16 @@
 using DataModel.DTO;
 using Domain.Repository;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage; // for IDbContextTransaction
+using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.Configuration; // for IDbContextTransaction
+using System.IdentityModel.Tokens.Jwt;
+using Microsoft.IdentityModel.Tokens;
+using System.Security.Claims;
+using System.Text;
 
 namespace Application.Services
 {
-    
+
     /// <summary>
     /// Auth application service that encapsulates the authentication and user linking workflows.
     /// This service is web-agnostic; the caller handles HTTP concerns like cookies and headers.
@@ -16,6 +21,8 @@ namespace Application.Services
         private readonly IUserRepository _userRepository;
         private readonly DataModel.Repository.ExternalIdentityRepository _externalIdentityRepository;
         private readonly DbContext _dbContext;
+        private readonly EmailService? _emailService;
+        private readonly IConfiguration? _configuration;
 
         /// <summary>
         /// Constructor
@@ -29,14 +36,24 @@ namespace Application.Services
         /// <param name="dbContext">
         /// The database context for transaction management.
         /// </param>
+        /// <param name="emailService">
+        /// The email service for sending activation emails.
+        /// </param>
+        /// <param name="configuration">
+        /// The configuration service for accessing app settings.
+        /// </param>
         public AuthService(
             IUserRepository userRepository,
             DataModel.Repository.ExternalIdentityRepository externalIdentityRepository,
-            DbContext dbContext)
+            DbContext dbContext,
+            EmailService? emailService = null,
+            IConfiguration? configuration = null)
         {
             _userRepository = userRepository;
             _externalIdentityRepository = externalIdentityRepository;
             _dbContext = dbContext;
+            _emailService = emailService;
+            _configuration = configuration;
         }
 
         /// <summary>
@@ -44,14 +61,21 @@ namespace Application.Services
         /// </summary>
         public async Task<AuthResult<AuthUserDto>> SignInWithGoogleAsync(GooglePayloadDto payload)
         {
-            var email = payload.Email ;
-            var name = payload.Name ;
-            var subject = payload.Subject ;
+            var email = payload.Email;
+            var name = payload.Name;
+            var subject = payload.Subject;
             var emailVerified = payload.EmailVerified;
             var provider = "google";
 
             IDbContextTransaction? tx = null;
-            try { tx = await _dbContext.Database.BeginTransactionAsync(); } catch { /* non-relational provider (e.g., InMemory) */ }
+            try
+            {
+                tx = await _dbContext.Database.BeginTransactionAsync();
+            }
+            catch
+            {
+                /* non-relational provider (e.g., InMemory) */
+            }
 
             try
             {
@@ -66,11 +90,30 @@ namespace Application.Services
                         return AuthResult<AuthUserDto>.NotFound(new { Message = "AUTH.USER_NOT_REGISTERED" });
                     }
 
-                    // If the user exists but is inactive, do not auto-activate — deny access
+                    // If the user exists but is inactive, activate automatically on first login attempt after email confirmation
                     if (appUser.GetStatus() != Domain.Model.User.ValueObjects.Status.Active)
                     {
-                        if (tx != null) await tx.RollbackAsync();
-                        return AuthResult<AuthUserDto>.Unauthorized(new { Errors = new[] { "AUTH.USER_INACTIVE" } });
+                        // Activate the user automatically
+                        var activatedUser = await _userRepository.UpdateStatusAsync(appUser.GetUserId(),
+                            Domain.Model.User.ValueObjects.Status.Active);
+                        if (activatedUser == null)
+                        {
+                            if (tx != null) await tx.RollbackAsync();
+                            return AuthResult<AuthUserDto>.Unauthorized(new
+                                { Errors = new[] { "AUTH.USER_ACTIVATION_FAILED" } });
+                        }
+
+                        if (tx != null) await tx.CommitAsync();
+
+                        var activatedDto = new AuthUserDto
+                        {
+                            Id = activatedUser.GetUserId(),
+                            Name = activatedUser.GetName(),
+                            Role = activatedUser.GetRole().ToString(),
+                            IsActive = true,
+                            Locale = payload.Locale
+                        };
+                        return AuthResult<AuthUserDto>.Ok(activatedDto, userIdCookie: activatedUser.GetUserId());
                     }
 
                     if (tx != null) await tx.CommitAsync();
@@ -92,6 +135,23 @@ namespace Application.Services
                     var existingUserByEmail = await _userRepository.GetByEmailAsync(email);
                     if (existingUserByEmail != null)
                     {
+                        // If the local user exists but is inactive -> activate automatically on login attempt
+                        if (existingUserByEmail.GetStatus() != Domain.Model.User.ValueObjects.Status.Active)
+                        {
+                            var activatedUser = await _userRepository.UpdateStatusAsync(existingUserByEmail.GetUserId(),
+                                Domain.Model.User.ValueObjects.Status.Active);
+                            if (activatedUser == null)
+                            {
+                                if (tx != null) await tx.RollbackAsync();
+                                return AuthResult<AuthUserDto>.Unauthorized(new
+                                    { Errors = new[] { "AUTH.USER_ACTIVATION_FAILED" } });
+                            }
+
+                            // Continue to link external identity after activation
+                            existingUserByEmail = activatedUser;
+                        }
+
+                        // If user is active and provider email verified, link external identity and sign in
                         if (emailVerified)
                         {
                             try
@@ -103,14 +163,8 @@ namespace Application.Services
                                     UserId = existingUserByEmail.GetUserId()
                                 });
 
-                                // Do NOT auto-activate; preserve current status
+                                // preserve current status (already active)
                                 if (tx != null) await tx.CommitAsync();
-
-                                var isActiveLinked = existingUserByEmail.GetStatus() == Domain.Model.User.ValueObjects.Status.Active;
-                                if (!isActiveLinked)
-                                {
-                                    return AuthResult<AuthUserDto>.Unauthorized(new { Errors = new[] { "AUTH.USER_INACTIVE" } });
-                                }
 
                                 var dto = new AuthUserDto
                                 {
@@ -131,7 +185,6 @@ namespace Application.Services
                                     var appUser2 = await _userRepository.GetByUserIdAsync(extRetry.UserId);
                                     if (appUser2 != null)
                                     {
-                                        // Preserve status; if inactive, deny
                                         if (appUser2.GetStatus() == Domain.Model.User.ValueObjects.Status.Active)
                                         {
                                             var dto2 = new AuthUserDto
@@ -145,20 +198,52 @@ namespace Application.Services
                                             return AuthResult<AuthUserDto>.Ok(dto2, userIdCookie: appUser2.GetUserId());
                                         }
 
-                                        return AuthResult<AuthUserDto>.Unauthorized(new { Errors = new[] { "AUTH.USER_INACTIVE" } });
+                                        // If user is inactive, activate automatically
+                                        var activatedUser2 = await _userRepository.UpdateStatusAsync(
+                                            appUser2.GetUserId(), Domain.Model.User.ValueObjects.Status.Active);
+                                        if (activatedUser2 != null)
+                                        {
+                                            var dtoActivated = new AuthUserDto
+                                            {
+                                                Id = activatedUser2.GetUserId(),
+                                                Name = activatedUser2.GetName(),
+                                                Role = activatedUser2.GetRole().ToString(),
+                                                IsActive = true,
+                                                Locale = payload.Locale
+                                            };
+                                            return AuthResult<AuthUserDto>.Ok(dtoActivated,
+                                                userIdCookie: activatedUser2.GetUserId());
+                                        }
+
+                                        return AuthResult<AuthUserDto>.Unauthorized(new
+                                            { Errors = new[] { "AUTH.USER_ACTIVATION_FAILED" } });
                                     }
                                 }
-                                return AuthResult<AuthUserDto>.Conflict(new { Message = "Failed to link external account due to concurrent operation. Try signing in again." });
+
+                                return AuthResult<AuthUserDto>.Conflict(new
+                                {
+                                    Message =
+                                        "Failed to link external account due to concurrent operation. Try signing in again."
+                                });
                             }
                         }
 
+                        // If we reach here, the provider did not verify the email and the user is active (or other case)
                         if (tx != null) await tx.RollbackAsync();
-                        return AuthResult<AuthUserDto>.Unauthorized(new { Message = "Email not verified by provider; confirm linking on the client.", SuggestLink = true, Email = email });
+                        return AuthResult<AuthUserDto>.Unauthorized(new
+                        {
+                            Message = "Email not verified by provider; confirm linking on the client.",
+                            SuggestLink = true, Email = email
+                        });
                     }
                 }
 
                 if (tx != null) await tx.RollbackAsync();
-                return AuthResult<AuthUserDto>.NotFound(new { Message = "No local user found for this email. The account must be created by an administrator.", Email = email, Name = name });
+                return AuthResult<AuthUserDto>.NotFound(new
+                {
+                    Message = "No local user found for this email. The account must be created by an administrator.",
+                    Email = email, Name = name
+                });
             }
             finally
             {
@@ -234,8 +319,10 @@ namespace Application.Services
         /// </returns>
         public async Task<AuthResult<object>> LinkExternalAsync(LinkExternalRequestDto? req)
         {
-            if (req == null || string.IsNullOrWhiteSpace(req.UserId) || string.IsNullOrWhiteSpace(req.Provider) || string.IsNullOrWhiteSpace(req.ProviderId))
-                return AuthResult<object>.BadRequest(new { Errors = new[] { "Missing required fields: UserId, Provider, ProviderId" } });
+            if (req == null || string.IsNullOrWhiteSpace(req.UserId) || string.IsNullOrWhiteSpace(req.Provider) ||
+                string.IsNullOrWhiteSpace(req.ProviderId))
+                return AuthResult<object>.BadRequest(new
+                    { Errors = new[] { "Missing required fields: UserId, Provider, ProviderId" } });
 
             var user = await _userRepository.GetByUserIdAsync(req.UserId);
             if (user == null)
@@ -255,9 +342,11 @@ namespace Application.Services
             {
                 var existing = await _externalIdentityRepository.FindAsync(req.Provider, req.ProviderId);
                 if (existing != null)
-                    return AuthResult<object>.Conflict(new { Message = "This external identity is already linked to a user." });
+                    return AuthResult<object>.Conflict(new
+                        { Message = "This external identity is already linked to a user." });
 
-                return AuthResult<object>.Conflict(new { Message = "Failed to link external identity due to a database error." });
+                return AuthResult<object>.Conflict(new
+                    { Message = "Failed to link external identity due to a database error." });
             }
         }
     }

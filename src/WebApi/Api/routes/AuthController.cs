@@ -3,6 +3,8 @@ using Application.Services;
 using DataModel.DTO;
 using Google.Apis.Auth;
 using Microsoft.AspNetCore.Authorization;
+using System.Net.Http;
+using System.Text.Json;
 
 namespace Api.routes;
 
@@ -13,16 +15,17 @@ namespace Api.routes;
 [ApiController]
 public class AuthController : ControllerBase
 {
-    
+
     /// <summary>
     /// The authentication service.
     /// </summary>
     private readonly AuthService _authService;
-    
+
     /// <summary>
     /// The application configuration.
     /// </summary>
     private readonly IConfiguration _configuration;
+
     private readonly IHostEnvironment? _env;
 
     private bool IsDev => _env?.IsDevelopment() ?? false;
@@ -76,7 +79,9 @@ public class AuthController : ControllerBase
                     {
                         HttpOnly = true,
                         Secure = (isHttps && !IsDev), // require Secure only outside local development
-                        SameSite = IsDev ? SameSiteMode.Lax : SameSiteMode.None, // Lax for local dev, None for cross-site in prod
+                        SameSite = IsDev
+                            ? SameSiteMode.Lax
+                            : SameSiteMode.None, // Lax for local dev, None for cross-site in prod
                         Expires = DateTimeOffset.UtcNow.AddDays(expirationDays),
                         Path = "/"
                     };
@@ -85,6 +90,7 @@ public class AuthController : ControllerBase
                     {
                         cookieOptions.Domain = cookieDomain; // e.g., yourdomain.com
                     }
+
                     // Note: do NOT set Domain = "localhost" explicitly. Browsers may reject cookies with Domain=localhost.
                     Response.Cookies.Append("user-id", result.UserIdCookie, cookieOptions);
                 }
@@ -159,6 +165,7 @@ public class AuthController : ControllerBase
                 {
                     delOptions.Domain = cookieDomain;
                 }
+
                 Response.Cookies.Delete("user-id", delOptions);
             }
             catch
@@ -223,9 +230,12 @@ public class AuthController : ControllerBase
     [HttpGet("whoami")]
     public IActionResult WhoAmI()
     {
-        var name = User.Identity?.Name ?? User.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        var name = User.Identity?.Name ??
+                   User.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         var roles = User.Claims
-            .Where(c => c.Type == System.Security.Claims.ClaimTypes.Role || c.Type.EndsWith("/role") || c.Type.Equals("role", StringComparison.OrdinalIgnoreCase) || c.Type.Equals("roles", StringComparison.OrdinalIgnoreCase))
+            .Where(c => c.Type == System.Security.Claims.ClaimTypes.Role || c.Type.EndsWith("/role") ||
+                        c.Type.Equals("role", StringComparison.OrdinalIgnoreCase) ||
+                        c.Type.Equals("roles", StringComparison.OrdinalIgnoreCase))
             .Select(c => c.Value)
             .ToArray();
         return Ok(new { name, roles });
@@ -238,7 +248,9 @@ public class AuthController : ControllerBase
         if (string.IsNullOrWhiteSpace(role)) return BadRequest();
         // Normalize role name
         var hasRole = User.IsInRole(role) || User.Claims.Any(c =>
-            (c.Type == System.Security.Claims.ClaimTypes.Role || c.Type.EndsWith("/role") || c.Type.Equals("role", StringComparison.OrdinalIgnoreCase) || c.Type.Equals("roles", StringComparison.OrdinalIgnoreCase))
+            (c.Type == System.Security.Claims.ClaimTypes.Role || c.Type.EndsWith("/role") ||
+             c.Type.Equals("role", StringComparison.OrdinalIgnoreCase) ||
+             c.Type.Equals("roles", StringComparison.OrdinalIgnoreCase))
             && string.Equals(c.Value, role, StringComparison.OrdinalIgnoreCase));
         if (hasRole) return Ok();
         return Forbid();
@@ -271,5 +283,5 @@ public class AuthController : ControllerBase
         Response.Cookies.Append("user-id", u.Id, cookieOptions);
         return Ok(new UserResponseDto(u.Id, u.Name, u.Role, u.Locale) { IsActive = u.IsActive });
     }
-}
 
+}

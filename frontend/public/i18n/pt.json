@@ -10,6 +10,7 @@
     "USER_NOT_REGISTERED_SHORT": "Conta não registada — contacte um administrador.",
     "AUTHENTICATION_ERROR": "Ocorreu um erro durante a autenticação. Tente novamente ou contacte o suporte.",
     "USER_INACTIVE": "A sua conta está inativa. Contacte um administrador para a ativar.",
+    "USER_INACTIVE_EMAIL_SENT": "A sua conta está inativa. Enviámos um email com um link para ativar a sua conta — verifique a sua caixa de entrada.",
     "INVALID_GOOGLE_CREDENTIAL": "Credencial Google inválida. Tente iniciar sessão novamente."
   },
 
