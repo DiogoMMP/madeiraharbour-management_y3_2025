@@ -309,33 +309,6 @@ describe('CameraControlService', () => {
       expect(controls.rotateSpeed).toBe(OBJECT_CAMERA_CONFIGS['warehouse'].rotateSpeed);
       expect(controls.zoomSpeed).toBe(OBJECT_CAMERA_CONFIGS['warehouse'].zoomSpeed);
     });
-
-    it('should apply dock-specific configuration', () => {
-      const mesh = new THREE.Mesh(
-        new THREE.BoxGeometry(150, 50, 200),
-        new THREE.MeshBasicMaterial()
-      );
-
-      service.focusOnObject(camera, controls, mesh, 'dock');
-
-      expect(controls.minDistance).toBe(OBJECT_CAMERA_CONFIGS['dock'].minDistance);
-      expect(controls.maxDistance).toBe(OBJECT_CAMERA_CONFIGS['dock'].maxDistance);
-      expect(controls.rotateSpeed).toBe(OBJECT_CAMERA_CONFIGS['dock'].rotateSpeed);
-      expect(controls.zoomSpeed).toBe(OBJECT_CAMERA_CONFIGS['dock'].zoomSpeed);
-    });
-
-    it('should apply containerYard-specific configuration', () => {
-      const mesh = new THREE.Mesh(
-        new THREE.BoxGeometry(250, 60, 250),
-        new THREE.MeshBasicMaterial()
-      );
-
-      service.focusOnObject(camera, controls, mesh, 'containerYard');
-
-      expect(controls.minDistance).toBe(OBJECT_CAMERA_CONFIGS['containerYard'].minDistance);
-      expect(controls.maxDistance).toBe(OBJECT_CAMERA_CONFIGS['containerYard'].maxDistance);
-    });
-
     it('should use default configuration for unknown object type', () => {
       const mesh = new THREE.Mesh(
         new THREE.BoxGeometry(100, 100, 100),

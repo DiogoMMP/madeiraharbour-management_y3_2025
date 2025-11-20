@@ -83,23 +83,9 @@ export const OBJECT_CAMERA_CONFIGS: Record<string, ObjectCameraConfig> = {
     zoomSpeed: 0.7,
     offsetY: 0.3, // Look slightly down at warehouse
   },
-  dock: {
-    minDistance: 200,
-    maxDistance: 400,
-    rotateSpeed: 0.9,
-    zoomSpeed: 0.8,
-    offsetY: 0.4, // Look down at dock from above
-  },
-  containerYard: {
-    minDistance: 200,
-    maxDistance: 400,
-    rotateSpeed: 1.0,
-    zoomSpeed: 0.9,
-    offsetY: 0.5, // Higher view for yard overview
-  },
   default: {
-    minDistance: 800,
-    maxDistance: 1000,
+    minDistance: 500,
+    maxDistance: 800,
     rotateSpeed: 0.9,
     zoomSpeed: 0.8,
     offsetY: 0.4,
