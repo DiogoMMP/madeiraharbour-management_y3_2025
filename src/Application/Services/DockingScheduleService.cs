@@ -13,12 +13,17 @@ namespace Application.Services;
 public class DockingScheduleService
 {
     private readonly VesselVisitNotificationService _vvnService;
-    // file write lock
+    private readonly VesselService _vesselService;
+    private readonly StaffService _staffService;
+    private readonly PhysicalResourceService _physicalResourceService;
     private static readonly SemaphoreSlim FileLock = new(1, 1);
 
-    public DockingScheduleService(VesselVisitNotificationService vvnService)
+    public DockingScheduleService(VesselVisitNotificationService vvnService, VesselService vesselService, StaffService staffService, PhysicalResourceService physicalResourceService)
     {
         _vvnService = vvnService;
+        _vesselService = vesselService;
+        _staffService = staffService;
+        _physicalResourceService = physicalResourceService;
     }
 
     /// <summary>
@@ -77,232 +82,7 @@ public class DockingScheduleService
             return new List<DockingScheduleDTO>();
         }
     }
-
-    /// <summary>
-    /// Validates input IMO and optional dock and, if valid, appends a vessel fact to the DockingSchedule.pl file.
-    /// This method does not persist operational data in the application's database - it only appends facts to the .pl file
-    /// as requested by the user (the user requested the file to be used as a persistent facts store). Appends are additive only.
-    /// </summary>
-    public async Task<object?> ComputeScheduleAsync(DockingScheduleDTO request)
-    {
-        var result = new Dictionary<string, object?>();
-        
-        // Fetch all Approved VVNs
-        IEnumerable<VesselVisitNotificationDTO> vvnList;
-        try
-        {
-            vvnList = await _vvnService.GetByStatus("Approved");
-        }
-        catch (Exception ex)
-        {
-            result["success"] = false;
-            result["message"] = $"Error fetching approved VVNs: {ex.Message}";
-            return result;
-        }
-
-        // Validate that the vessel exists in at least one Approved VVN
-        var vesselVvns = vvnList.Where(v => string.Equals(v.VesselIMO, request.VesselIMO, StringComparison.OrdinalIgnoreCase)).ToList();
-        if (vesselVvns.Count == 0)
-        {
-            result["success"] = false;
-            result["message"] = $"No approved VVN found for vessel IMO '{request.VesselIMO}'.";
-            return result;
-        }
-
-        // Validate that at least one Approved VVN has BOTH the vessel AND the assigned dock
-        var vvnWithDock = vesselVvns.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v.AssignedDock));
-        if (vvnWithDock == null)
-        {
-            result["success"] = false;
-            result["message"] = $"No approved VVN found for vessel '{request.VesselIMO}' with an assigned dock.";
-            return result;
-        }
-
-        // If a preferred dock is provided, validate it matches an approved VVN's assigned dock
-        if (!string.IsNullOrWhiteSpace(request.PreferredDockId))
-        {
-            var matchingDock = vesselVvns.FirstOrDefault(v => string.Equals(v.AssignedDock, request.PreferredDockId, StringComparison.OrdinalIgnoreCase));
-            if (matchingDock == null)
-            {
-                var availableDocks = string.Join(", ", vesselVvns.Where(v => !string.IsNullOrWhiteSpace(v.AssignedDock)).Select(v => v.AssignedDock).Distinct());
-                result["success"] = false;
-                result["message"] = $"No approved VVN found for vessel '{request.VesselIMO}' with dock '{request.PreferredDockId}'. Available dock(s): {availableDocks}";
-                return result;
-            }
-        }
-
-        // Validate numeric inputs
-        if (request.RequestedArrivalHour <= 0 || request.RequestedArrivalHour > 24)
-        {
-            result["success"] = false;
-            result["message"] = "RequestedArrivalHour is required and must be between 1 and 24.";
-            return result;
-        }
-        if (request.UnloadHours < 0)
-        {
-            result["success"] = false;
-            result["message"] = "UnloadHours is required and must be a positive integer.";
-            return result;
-        }
-        if (request.LoadHours < 0)
-        {
-            result["success"] = false;
-            result["message"] = "LoadHours is required and must be a positive integer.";
-            return result;
-        }
-        if (request.LatestDepartureHour < 0)
-        {
-            result["success"] = false;
-            result["message"] = "LatestDepartureHour is required and must be greater than 0.";
-            return result;
-        }
-
-        // Build prolog fact line
-        var imoForFact = FormatImoForProlog(request.VesselIMO);
-        var fact = $"vessel({imoForFact}, {request.RequestedArrivalHour}, {request.LatestDepartureHour}, {request.UnloadHours}, {request.LoadHours}).";
-
-        // Locate prolog data file
-        var dataPath = FindPrologDataFile();
-        if (dataPath == null)
-        {
-            result["success"] = false;
-            result["message"] = "Prolog facts file data.pl not found in repository.";
-            return result;
-        }
-
-        try
-        {
-            await FileLock.WaitAsync();
-            var fileText = await File.ReadAllTextAsync(dataPath);
-
-            // Check if vessel IMO is already present in data.pl (any fact with this IMO)
-            if (VesselExistsInText(fileText, imoForFact))
-            {
-                result["success"] = false;
-                result["message"] = $"Vessel '{request.VesselIMO}' is already present in data.pl. Remove it first if you want to update it.";
-                return result;
-            }
-
-            // Append fact to end of file with newline
-            var appendLine = Environment.NewLine + fact + Environment.NewLine;
-            await File.AppendAllTextAsync(dataPath, appendLine, Encoding.UTF8);
-
-            result["success"] = true;
-            result["message"] = "Fact inserted into data.pl successfully.";
-            result["fact"] = fact;
-            return result;
-        }
-        catch (Exception ex)
-        {
-            result["success"] = false;
-            result["message"] = $"Failed to insert fact into data.pl: {ex.Message}";
-            return result;
-        }
-        finally
-        {
-            FileLock.Release();
-        }
-    }
-
-    /// <summary>
-    /// Removes all vessel facts for the specified IMO from the data.pl file.
-    /// Only requires the vessel IMO - removes all facts regardless of hours.
-    /// This method validates via approved VVNs before allowing removal.
-    /// </summary>
-    public async Task<object?> RemoveFactAsync(DockingScheduleDTO request)
-    {
-        var result = new Dictionary<string, object?>();
-
-        // Validate input IMO
-        if (string.IsNullOrWhiteSpace(request.VesselIMO))
-        {
-            result["success"] = false;
-            result["message"] = "VesselIMO is required.";
-            return result;
-        }
-
-        // Fetch all Approved VVNs and validate the vessel exists in them
-        IEnumerable<VesselVisitNotificationDTO> vvnList;
-        try
-        {
-            vvnList = await _vvnService.GetByStatus("Approved");
-        }
-        catch (Exception ex)
-        {
-            result["success"] = false;
-            result["message"] = $"Error fetching approved VVNs: {ex.Message}";
-            return result;
-        }
-
-        var vesselVvns = vvnList.Where(v => string.Equals(v.VesselIMO, request.VesselIMO, StringComparison.OrdinalIgnoreCase)).ToList();
-        if (vesselVvns.Count == 0)
-        {
-            result["success"] = false;
-            result["message"] = $"No approved VVN found for vessel IMO '{request.VesselIMO}'. Cannot remove from schedule.";
-            return result;
-        }
-
-        // Format IMO for matching
-        var imoForFact = FormatImoForProlog(request.VesselIMO);
-
-        // Locate prolog file
-        var dataPath = FindPrologDataFile();
-        if (dataPath == null)
-        {
-            result["success"] = false;
-            result["message"] = "Prolog facts file data.pl not found in repository.";
-            return result;
-        }
-
-        try
-        {
-            await FileLock.WaitAsync();
-            var fileText = await File.ReadAllTextAsync(dataPath);
-            
-            // Check if vessel exists in data.pl before trying to remove
-            if (!VesselExistsInText(fileText, imoForFact))
-            {
-                result["success"] = false;
-                result["message"] = $"Vessel '{request.VesselIMO}' is not present in data.pl (nothing to remove).";
-                return result;
-            }
-
-            // Remove ALL lines that contain this vessel IMO (both quoted and unquoted forms)
-            var lines = fileText.Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.None);
-            string altImo;
-            if (imoForFact.StartsWith("'") && imoForFact.EndsWith("'"))
-                altImo = imoForFact[1..^1];
-            else
-                altImo = $"'{imoForFact}'";
-
-            // Keep all lines that DON'T start with vessel(IMO,
-            var newLines = lines.Where(line =>
-            {
-                var trimmed = line.Trim();
-                bool isFact = trimmed.StartsWith($"vessel({imoForFact},", StringComparison.OrdinalIgnoreCase)
-                               || trimmed.StartsWith($"vessel({altImo},", StringComparison.OrdinalIgnoreCase);
-                return !isFact; // keep line only if it's NOT a fact for this vessel
-            });
-
-            var newText = string.Join(Environment.NewLine, newLines);
-            await File.WriteAllTextAsync(dataPath, newText, Encoding.UTF8);
-
-            result["success"] = true;
-            result["message"] = $"All facts for vessel '{request.VesselIMO}' removed from data.pl successfully.";
-            return result;
-        }
-        catch (Exception ex)
-        {
-            result["success"] = false;
-            result["message"] = $"Failed to remove fact from data.pl: {ex.Message}";
-            return result;
-        }
-        finally
-        {
-            FileLock.Release();
-        }
-    }
-
+    
     /// <summary>
     /// Runs the docking schedule computation.
     /// It will attempt to call SWI-Prolog if available, otherwise compute by enumerating permutations using the existing Prolog logic translated to C#.

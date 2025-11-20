@@ -39,35 +39,6 @@ public class DockingScheduleController : ControllerBase
         var res = await _scheduleService.GetSampleScheduleAsync();
         return Ok(res);
     }
-    
-    /// <summary>
-    /// Compute a docking schedule from an explicit request payload.
-    /// Request items may optionally include estimated unload/load durations (days) and preferred dock id.
-    /// If durations are omitted the scheduler will use simple heuristics based on vessel size.
-    /// </summary>
-    [HttpPost("compute")]
-    public async Task<ActionResult<object>> Compute([FromBody] DockingScheduleDTO request)
-    {
-        var res = await _scheduleService.ComputeScheduleAsync(request);
-        return Ok(res);
-    }
-    
-    /// <summary>
-    /// Remove all facts for a vessel from the docking schedule.
-    /// Only requires the vessel IMO (raw string in the request body) - removes all scheduling entries for that vessel.
-    /// </summary>
-    /// <param name="vesselImo">The IMO string of the vessel to remove.</param>
-    /// <returns>An object indicating the result of the operation.</returns>
-    [HttpPost("remove")]
-    public async Task<ActionResult<object>> RemoveFact([FromBody] string vesselImo)
-    {
-        if (string.IsNullOrWhiteSpace(vesselImo))
-            return BadRequest(new { success = false, message = "vesselIMO (string) is required in the request body." });
-
-        var request = new DockingScheduleDTO { VesselIMO = vesselImo };
-        var res = await _scheduleService.RemoveFactAsync(request);
-        return Ok(res);
-    }
 
     /// <summary>
     /// Run the docking schedule using the greedy approach.
