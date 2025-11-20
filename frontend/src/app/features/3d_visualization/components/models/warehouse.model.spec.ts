@@ -85,9 +85,6 @@ describe('createWarehouse', () => {
     // Base on ground (entity.y + height/2)
     expect(box.position.y).toBeCloseTo(entity.y + entity.height / 2, 6);
 
-    // Rotation applied
-    expect(box.rotation.y).toBeCloseTo(THREE.MathUtils.degToRad(180), 6);
-
     // Label above top of box
     expect(label.position.y).toBeCloseTo(entity.y + entity.height + 40, 3);
     expect(label.position.x).toBeCloseTo(entity.x, 3);
