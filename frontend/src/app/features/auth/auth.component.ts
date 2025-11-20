@@ -5,6 +5,7 @@ import { AuthService } from '../../services/auth/auth.service';
 import { NotificationService } from '../../services/notification/notification.service';
 import { environment } from '../../../environments/environment';
 import { TranslationService } from '../../services/translation/translation.service';
+import { HttpErrorResponse } from '@angular/common/http';
 
 @Component({
   selector: 'app-auth',

@@ -182,6 +182,9 @@ builder.Services.AddScoped<IUserRepository, UserRepository>();
 // External identity repository for provider account linking
 builder.Services.AddScoped<ExternalIdentityRepository>();
 
+// Email service for sending activation emails (US 3.2.6)
+builder.Services.AddScoped<EmailService>();
+
 // Auth service for authentication and external identity linking
 builder.Services.AddScoped<AuthService>();
 
