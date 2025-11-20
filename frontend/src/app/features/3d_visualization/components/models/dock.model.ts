@@ -33,6 +33,7 @@ function scaleToFootprint(obj: THREE.Object3D, targetW: number, targetL: number)
  */
 export async function createDock(entity: LayoutEntity, models: ModelLoaderService): Promise<THREE.Object3D> {
   const group = new THREE.Group();
+  (group as any).userData = { kind: 'dock', name: entity.id };
 
   // Dock model (GLB) with footprint scale and base alignment
   const path = '/glb/dock.glb';

@@ -61,6 +61,8 @@ export async function createVessel(entity: LayoutEntity, models?: ModelLoaderSer
   const mastGeo = new THREE.CylinderGeometry(0.2, 0.2, hullHeight * 1.2, 6);
   const mastMat = new THREE.MeshStandardMaterial({ color: 0x333333 });
   const mast = new THREE.Mesh(mastGeo, mastMat);
+  mast.castShadow = true;
+  mast.receiveShadow = true;
   mast.position.set(hullWidth * 0.1, hullHeight * 1.2, hullLength * 0.25);
 
   group.add(hull, sup, mast);

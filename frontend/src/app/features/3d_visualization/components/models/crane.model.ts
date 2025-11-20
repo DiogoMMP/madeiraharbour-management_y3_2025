@@ -37,6 +37,14 @@ export async function createCrane(entity: LayoutEntity, models: ModelLoaderServi
   // Load the GLB model; let errors propagate to caller if loading fails
   const obj = await models.loadModel(path, 1);
 
+  // Enable shadows for all meshes in the crane model
+  obj.traverse((n: any) => {
+    if (n.isMesh) {
+      n.castShadow = true;
+      n.receiveShadow = true;
+    }
+  });
+
   // Scale to footprint (use a somewhat narrow target for cranes)
   const targetW = Math.max(10, entity.width);
   const targetL = Math.max(10, entity.length);

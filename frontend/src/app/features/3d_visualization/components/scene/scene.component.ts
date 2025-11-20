@@ -179,6 +179,9 @@ export class SceneComponent implements OnInit, OnDestroy {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
 
+    // Configurar sombras no renderer
+    this.lighting.configureRenderer(this.renderer);
+
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x81979E);
 
@@ -311,28 +314,57 @@ export class SceneComponent implements OnInit, OnDestroy {
     if (!this.selectedLayout) return;
     // Fetch static layout first
     this.data.getLayout(this.selectedLayout.fileName).subscribe(async layout => {
+      console.log('[3D] Static layout loaded:', {
+        cranes: layout.cranes?.length || 0,
+        trucks: layout.trucks?.length || 0,
+        vessels: layout.vessels?.length || 0
+      });
+
       // Guests and other users can always see the static layout (docks/yards/warehouses).
       // If the current user is authorized to see resource layouts, fetch resources and merge them into the layout
       const role = this.auth.role;
+      console.log('[3D] Current user role:', role);
+
       // Guests should also have access to the full layout resources per request
-      if (role === 'LogisticsOperator' || role === 'PortAuthority' || role === 'Guest') {
+      if (role === 'LogisticsOperator' || role === 'PortAuthority' || role === 'Guest' || role === 'Admin') {
+        console.log('[3D] Role authorized, fetching resources...');
         try {
           const res = await firstValueFrom(this.data.getLayoutResources(this.selectedLayout!.fileName));
-          console.debug('[3D] resources response:', res);
-           if (res && res.cranes && Array.isArray(res.cranes)) {
-             layout.cranes = (layout.cranes || []).concat(res.cranes);
-           }
-           if (res && res.trucks && Array.isArray(res.trucks)) {
-             layout.trucks = (layout.trucks || []).concat(res.trucks);
-           }
-           // Merge vessels from resources so renderLayout can instantiate them
-           if (res && res.vessels && Array.isArray(res.vessels)) {
-             layout.vessels = (layout.vessels || []).concat(res.vessels);
-           }
-          console.debug('[3D] layout after merging resources, vessels count:', layout.vessels?.length || 0);
-         } catch (err) {
-           console.warn('[3D] failed to fetch layout resources', this.selectedLayout?.fileName, err);
-         }
+          console.log('[3D] resources response:', res);
+
+          if (res && res.cranes && Array.isArray(res.cranes)) {
+            console.log('[3D] Merging', res.cranes.length, 'cranes from resources');
+            layout.cranes = (layout.cranes || []).concat(res.cranes);
+          } else {
+            console.warn('[3D] No cranes in resources response');
+          }
+
+          if (res && res.trucks && Array.isArray(res.trucks)) {
+            console.log('[3D] Merging', res.trucks.length, 'trucks from resources');
+            layout.trucks = (layout.trucks || []).concat(res.trucks);
+          } else {
+            console.warn('[3D] No trucks in resources response');
+          }
+
+          // Merge vessels from resources so renderLayout can instantiate them
+          if (res && res.vessels && Array.isArray(res.vessels)) {
+            console.log('[3D] Merging', res.vessels.length, 'vessels from resources');
+            layout.vessels = (layout.vessels || []).concat(res.vessels);
+          } else {
+            console.warn('[3D] No vessels in resources response');
+          }
+
+          console.log('[3D] Layout after merging resources:', {
+            cranes: layout.cranes?.length || 0,
+            trucks: layout.trucks?.length || 0,
+            vessels: layout.vessels?.length || 0
+          });
+        } catch (err) {
+          console.error('[3D] ERROR fetching layout resources:', err);
+          console.warn('[3D] failed to fetch layout resources', this.selectedLayout?.fileName, err);
+        }
+      } else {
+        console.warn('[3D] Role not authorized to fetch resources:', role);
       }
 
       // Render using the (possibly merged) layout object
@@ -351,82 +383,385 @@ export class SceneComponent implements OnInit, OnDestroy {
   private async renderLayout(layout: PortLayout) {
     this.rootGroup.clear();
 
+    // DEBUG: Verificar o que está no layout
+    console.log('[3D DEBUG] Layout received:', {
+      cranes: layout.cranes?.length || 0,
+      trucks: layout.trucks?.length || 0,
+      vessels: layout.vessels?.length || 0,
+      yards: layout.yards?.length || 0,
+      warehouses: layout.warehouses?.length || 0
+    });
+
+    // ===================================================================
+    // CONFIGURAÇÃO DO CHÃO - CUSTOMIZA AQUI
+    // ===================================================================
+
     const gw = (layout.dimensions.width || 1000) * 1.8;
     const gl = (layout.dimensions.length || 1000) * 1.8;
 
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(gw, gl),
-      new THREE.MeshStandardMaterial({color: 0xffffff})
-    );
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.set(0, 0, 0);
+    // 1. ESPESSURA DO CHÃO (em unidades 3D)
+    const groundThickness = 20;
+
+    // 2. FORMA CUSTOMIZADA DO CHÃO
+    // Define os pontos do polígono do chão (vista de cima, XZ plane)
+    // Coordenadas: [x, z] relativas ao centro (0,0)
+    const groundShapePoints = [
+      // EXEMPLO 1: Retângulo simples (comentado)
+      // [-gw/2, -gl/2],   // Canto inferior esquerdo
+      // [gw/2, -gl/2],    // Canto inferior direito
+      // [gw/2, gl/2],     // Canto superior direito
+      // [-gw/2, gl/2],    // Canto superior esquerdo
+
+      // Forma com 2 tiras paralelas para docas - cada tira com espaço para 2 barcos
+      [-gw/2, -gl/2],               // Começa no canto inferior esquerdo (corpo principal)
+      [-gw/2 - 1600, -gl/2],        // Estende primeira tira (1600 unidades para 2 barcos) - DOCA 1
+      [-gw/2 - 1600, -gl/2 - 200],  // Desce a primeira tira (200 unidades de largura)
+      [-gw/2, -gl/2 - 200],         // Volta para o corpo principal
+      [-gw/2, -gl/2 - 700],         // Folga de 500 unidades entre tiras
+      [-gw/2 - 1600, -gl/2 - 700],  // Estende segunda tira (1600 unidades para 2 barcos) - DOCA 2
+      [-gw/2 - 1600, -gl/2 - 900],  // Desce a segunda tira (200 unidades de largura)
+      [-gw/2, -gl/2 - 900],         // Volta para o corpo principal
+      [gw/2, -gl/2 - 900],          // Vai para a direita
+      [gw/2, gl/2],                 // Sobe para o canto superior direito
+      [-gw/2, gl/2],                // Volta para a esquerda
+      [-gw/2, -gl/2]                // Fecha o polígono
+
+      // EXEMPLO 3: Forma em T (comentado)
+      // [-gw/2, -gl/2],
+      // [gw/2, -gl/2],
+      // [gw/2, 0],
+      // [gw/2 + 300, 0],       // Extensão direita
+      // [gw/2 + 300, gl/2],
+      // [-gw/2 - 300, gl/2],   // Extensão esquerda
+      // [-gw/2 - 300, 0],
+      // [-gw/2, 0]
+    ];
+
+    // 3. TEXTURAS DO CHÃO (paths para as texturas)
+    const groundTexturePaths = {
+      color: '/app/features/3d_visualization/components/textures/files/Ground021_8K-JPG/Ground021_2K-JPG_Color.jpg',
+      roughness: '/app/features/3d_visualization/components/textures/files/Ground021_8K-JPG/Ground021_2K-JPG_Roughness.jpg',
+      normal: '/app/features/3d_visualization/components/textures/files/Ground021_8K-JPG/Ground021_2K-JPG_NormalGL.jpg'
+    };
+
+    // 4. REPEAT DA TEXTURA (quanto maior, mais vezes a textura se repete)
+    const textureRepeatFactor = 100;
+
+    // 5. PROPRIEDADES DO MATERIAL
+    const groundMaterialProps = {
+      roughness: 0.9,
+      metalness: 0.0,
+      color: 0x888888
+    };
+
+    // 6. CONFIGURAÇÃO DO GRID (linhas de grade)
+    const gridConfig = {
+      enabled: true,
+      divisions: 50,
+      opacity: 0.2,
+      colorCenter: 0x888888,
+      colorGrid: 0xaaaaaa,
+      heightOffset: 0.1
+    };
+
+    // ===================================================================
+    // APLICAÇÃO - CRIAÇÃO DO CHÃO COM FORMA CUSTOMIZADA
+    // ===================================================================
+
+    let groundMaterial: THREE.MeshStandardMaterial;
+
+    try {
+      // Carregar texturas
+      const colorTexture = await this.models.getTexture(groundTexturePaths.color);
+      const roughnessTexture = await this.models.getTexture(groundTexturePaths.roughness);
+      const normalTexture = await this.models.getTexture(groundTexturePaths.normal);
+
+      // Configurar wrapping e repeat
+      const textures = [colorTexture, roughnessTexture, normalTexture];
+      const repeatX = gw / textureRepeatFactor;
+      const repeatZ = gl / textureRepeatFactor;
+
+      textures.forEach(tex => {
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeatX, repeatZ);
+        tex.needsUpdate = true;
+      });
+
+      groundMaterial = new THREE.MeshStandardMaterial({
+        map: colorTexture,
+        roughnessMap: roughnessTexture,
+        normalMap: normalTexture,
+        normalScale: new THREE.Vector2(1, 1),
+        roughness: groundMaterialProps.roughness,
+        metalness: groundMaterialProps.metalness,
+        side: THREE.DoubleSide // Garantir que é visível de ambos os lados
+      });
+      console.log('Ground texture loaded successfully');
+    } catch (e) {
+      console.warn('Failed to load ground texture, using solid color:', e);
+      groundMaterial = new THREE.MeshStandardMaterial({
+        color: groundMaterialProps.color,
+        roughness: groundMaterialProps.roughness,
+        metalness: groundMaterialProps.metalness,
+        side: THREE.DoubleSide
+      });
+    }
+
+    // Criar forma customizada do chão usando Shape e ExtrudeGeometry
+    const groundShape = new THREE.Shape();
+    groundShape.moveTo(groundShapePoints[0][0], groundShapePoints[0][1]);
+    for (let i = 1; i < groundShapePoints.length; i++) {
+      groundShape.lineTo(groundShapePoints[i][0], groundShapePoints[i][1]);
+    }
+
+    const extrudeSettings = {
+      depth: groundThickness,
+      bevelEnabled: false,
+      UVGenerator: {
+        generateTopUV: function(geometry: any, vertices: any, indexA: number, indexB: number, indexC: number) {
+          const a_x = vertices[indexA * 3];
+          const a_y = vertices[indexA * 3 + 1];
+          const b_x = vertices[indexB * 3];
+          const b_y = vertices[indexB * 3 + 1];
+          const c_x = vertices[indexC * 3];
+          const c_y = vertices[indexC * 3 + 1];
+
+          const scale = 1 / textureRepeatFactor;
+          return [
+            new THREE.Vector2(a_x * scale, a_y * scale),
+            new THREE.Vector2(b_x * scale, b_y * scale),
+            new THREE.Vector2(c_x * scale, c_y * scale)
+          ];
+        },
+        generateSideWallUV: function(geometry: any, vertices: any, indexA: number, indexB: number, indexC: number, indexD: number) {
+          const a_x = vertices[indexA * 3];
+          const a_y = vertices[indexA * 3 + 1];
+          const b_x = vertices[indexB * 3];
+          const b_y = vertices[indexB * 3 + 1];
+          const c_x = vertices[indexC * 3];
+          const c_y = vertices[indexC * 3 + 1];
+          const d_x = vertices[indexD * 3];
+          const d_y = vertices[indexD * 3 + 1];
+
+          const scale = 1 / textureRepeatFactor;
+          return [
+            new THREE.Vector2(a_x * scale, a_y * scale),
+            new THREE.Vector2(b_x * scale, b_y * scale),
+            new THREE.Vector2(c_x * scale, c_y * scale),
+            new THREE.Vector2(d_x * scale, d_y * scale)
+          ];
+        }
+      }
+    };
+
+    const groundGeometry = new THREE.ExtrudeGeometry(groundShape, extrudeSettings);
+
+    // Rotacionar a geometria para que fique na horizontal (XZ plane)
+    groundGeometry.rotateX(-Math.PI / 2);
+
+    const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+    ground.position.set(0, -groundThickness, 0); // Posicionar com o topo em Y=0
+    ground.receiveShadow = true;
+    ground.castShadow = true;
     (ground as any).userData.kind = 'ground';
     this.rootGroup.add(ground);
+
+    console.log('Ground mesh added to scene with custom shape');
+
+    // Adicionar grid helper (opcional)
+    if (gridConfig.enabled) {
+      const gridSize = Math.max(gw, gl) + 500; // Aumentar para cobrir extensões
+      const gridDivisions = Math.floor(gridSize / gridConfig.divisions);
+      const gridHelper = new THREE.GridHelper(
+        gridSize,
+        gridDivisions,
+        gridConfig.colorCenter,
+        gridConfig.colorGrid
+      );
+      gridHelper.position.y = gridConfig.heightOffset;
+      gridHelper.material.opacity = gridConfig.opacity;
+      gridHelper.material.transparent = true;
+      (gridHelper as any).userData.kind = 'grid';
+      this.rootGroup.add(gridHelper);
+    }
 
     const all: THREE.Object3D[] = [];
     const docksLoaded: THREE.Object3D[] = [];
 
-    for (const d of layout.docks || []) {
-      const obj = await createDock(d, this.models);
-      (obj as any).userData.kind = 'dock';
-      (obj as any).userData.name = d.id;
-      this.rootGroup.add(obj);
-      all.push(obj);
-      docksLoaded.push(obj);
+    // ===================================================================
+    // CRIAÇÃO DAS DOCAS CUSTOMIZADAS NAS TIRAS (GEOMETRIA SIMPLES)
+    // ===================================================================
+    // Criar 4 docas como geometria simples (metade da largura da tira, lado interior)
+
+    const stripWidth = 200;
+    const dockLength = 800;  // Comprimento de cada doca
+    const stripSpacing = 500; // Espaçamento entre tiras
+    const dockWidth = stripWidth / 2;  // Doca ocupa metade da tira (lado interior)
+    const dockHeight = 5;  // Altura da plataforma da doca
+
+    // Helper function para criar doca simples
+    const createSimpleDock = (id: string, x: number, z: number) => {
+      const group = new THREE.Group();
+
+      // Plataforma da doca (superfície cinza)
+      const dockGeometry = new THREE.BoxGeometry(dockLength, dockHeight, dockWidth);
+      const dockMaterial = new THREE.MeshStandardMaterial({
+        color: 0x808080,
+        roughness: 0.8,
+        metalness: 0.2
+      });
+      const dockMesh = new THREE.Mesh(dockGeometry, dockMaterial);
+      dockMesh.position.y = dockHeight / 2;
+      dockMesh.castShadow = true;
+      dockMesh.receiveShadow = true;
+      group.add(dockMesh);
+
+      // Bordas da doca (mais escuras)
+      const edgeMaterial = new THREE.MeshStandardMaterial({
+        color: 0x505050,
+        roughness: 0.9,
+        metalness: 0.1
+      });
+
+      // Borda frontal (lado da água)
+      const edgeGeometry = new THREE.BoxGeometry(dockLength, dockHeight * 1.5, 10);
+      const frontEdge = new THREE.Mesh(edgeGeometry, edgeMaterial);
+      frontEdge.position.set(0, dockHeight * 0.75, -dockWidth/2 - 5);
+      frontEdge.castShadow = true;
+      group.add(frontEdge);
+
+      // Label da doca
+      const canvas = document.createElement('canvas');
+      const context = canvas.getContext('2d')!;
+      canvas.width = 512;
+      canvas.height = 128;
+      context.fillStyle = '#333333';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.fillStyle = '#FFFFFF';
+      context.font = 'bold 60px Arial';
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+      context.fillText(id, canvas.width / 2, canvas.height / 2);
+
+      const texture = new THREE.CanvasTexture(canvas);
+      const labelMaterial = new THREE.SpriteMaterial({map: texture});
+      const label = new THREE.Sprite(labelMaterial);
+      label.scale.set(400, 100, 1);
+      label.position.set(0, dockHeight + 50, 0);
+      (label as any).userData = {
+        isLabel: true,
+        parentObject: group,
+        baseScale: {x: 400, y: 100}
+      };
+      group.add(label);
+
+      group.position.set(x, 0, z);
+      (group as any).userData = {
+        kind: 'dock',
+        name: id
+      };
+
+      return group;
+    };
+
+    // Definir posições das 4 docas (metade interior de cada tira)
+    const dockPositions = [
+      // TIRA 1 - DOCAS 1 e 2 (lado interior, próximo ao corpo principal)
+      {
+        id: 'Dock 1',
+        x: -gw/2 - 400,
+        z: -gl/2 - dockWidth/2  // Metade interior da tira 1
+      },
+      {
+        id: 'Dock 2',
+        x: -gw/2 - 1200,
+        z: -gl/2 - dockWidth/2
+      },
+      // TIRA 2 - DOCAS 3 e 4 (lado interior)
+      {
+        id: 'Dock 3',
+        x: -gw/2 - 400,
+        z: -gl/2 - stripWidth - stripSpacing - dockWidth/2  // Metade interior da tira 2
+      },
+      {
+        id: 'Dock 4',
+        x: -gw/2 - 1200,
+        z: -gl/2 - stripWidth - stripSpacing - dockWidth/2
+      }
+    ];
+
+    // Criar as docas
+    for (const pos of dockPositions) {
+      try {
+        const dockObj = createSimpleDock(pos.id, pos.x, pos.z);
+        this.rootGroup.add(dockObj);
+        all.push(dockObj);
+        docksLoaded.push(dockObj);
+        console.log('[3D] ✓ Dock created:', pos.id, 'at position', pos.x, 0, pos.z);
+      } catch (e) {
+        console.warn('[3D] ✗ Failed to create dock:', pos.id, e);
+      }
     }
 
+    // Criar água cobrindo as duas tiras das docas
     if (docksLoaded.length > 0) {
-      const dockBox = new THREE.Box3();
-      docksLoaded.forEach(d => dockBox.expandByObject(d));
+      // Calcular área total das tiras para a água
+      const waterWidth = 1600 + 200;  // Comprimento das tiras + margem
+      const waterLength = stripWidth * 2 + stripSpacing + 400;  // Largura das 2 tiras + espaçamento + margem
 
-      const size = new THREE.Vector3();
-      dockBox.getSize(size);
-
-      const center = new THREE.Vector3();
-      dockBox.getCenter(center);
-
-      const waterW = size.x + 40;
-      const waterL = size.z + 60;
+      // Posição central entre as duas tiras
+      const waterX = -gw/2 - 800;  // Centro das tiras no eixo X
+      const waterZ = -gl/2 - stripWidth - stripSpacing/2 - stripWidth/2;  // Centro entre as duas tiras
 
       const water = new THREE.Mesh(
-        new THREE.PlaneGeometry(waterW, waterL),
+        new THREE.PlaneGeometry(waterWidth, waterLength),
         new THREE.MeshStandardMaterial({
           color: 0x0a3d62,
-          opacity: 0.9,
+          opacity: 0.85,
           transparent: true,
-          metalness: 0.02,
-          roughness: 0.35
+          metalness: 0.1,
+          roughness: 0.3
         })
       );
 
       water.rotation.x = -Math.PI / 2;
-      water.position.set(center.x, -0.05, center.z);
+      water.position.set(waterX, -0.5, waterZ);  // Ligeiramente abaixo do chão
+      water.receiveShadow = true;
       (water as any).userData.kind = 'water';
 
       this.rootGroup.add(water);
+      console.log('[3D] ✓ Water plane created covering dock areas');
     }
 
     // Add cranes defined in the layout (placed near docks / yards)
+    console.log('[3D] Starting to load cranes, count:', layout.cranes?.length || 0);
     for (const c of layout.cranes || []) {
       try {
+        console.log('[3D] Loading crane:', c.id, 'at', c.x, c.y, c.z);
         const obj = await createCrane(c, this.models);
         this.rootGroup.add(obj);
         all.push(obj);
+        console.log('[3D] ✓ Crane loaded successfully:', c.id);
       } catch (e) {
-        console.warn('[3D] failed to load crane model for', c.id, e);
+        console.warn('[3D] ✗ failed to load crane model for', c.id, e);
       }
     }
+    console.log('[3D] Finished loading cranes. Total objects in all:', all.length);
 
     // Add trucks defined in the layout
+    console.log('[3D] Starting to load trucks, count:', layout.trucks?.length || 0);
     for (const t of layout.trucks || []) {
       try {
+        console.log('[3D] Loading truck:', t.id, 'at', t.x, t.y, t.z);
         const obj = await createTruck(t, this.models);
         this.rootGroup.add(obj);
         all.push(obj);
+        console.log('[3D] ✓ Truck loaded successfully:', t.id);
       } catch (e) {
-        console.warn('[3D] failed to load truck model for', t.id, e);
+        console.warn('[3D] ✗ failed to load truck model for', t.id, e);
       }
     }
+    console.log('[3D] Finished loading trucks. Total objects in all:', all.length);
 
     // Add vessels defined in the layout
     for (const v of layout.vessels || []) {
@@ -499,33 +834,28 @@ export class SceneComponent implements OnInit, OnDestroy {
 
   /**
    * Start the requestAnimationFrame loop that renders the scene every frame.
-   * Rendering runs outside Angular's zone to avoid unnecessary change detection.
    */
   private startLoop() {
     this.zone.runOutsideAngular(() => {
       const loop = () => {
         this.animationId = requestAnimationFrame(loop);
-
         // Update controls for damping
         this.controls?.update();
 
-        // Enforce camera Y position >= 0 (stay above ground)
-        this.cameraControl.enforceCameraConstraints(this.camera, 0);
-
+        // Camera livre - sem restrições de posição
+        // this.cameraControl.enforceCameraConstraints(this.camera, -1000);
 
         this.renderer.render(this.scene, this.camera);
       };
       loop();
     });
   }
-
   /**
    * Resize handler that updates renderer size and camera projection.
    */
   private handleResize = () => {
     const canvas = this.renderer.domElement;
     this.renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
-    this.cameraControl.updateOnResize(this.camera, canvas);
   };
 
   /**

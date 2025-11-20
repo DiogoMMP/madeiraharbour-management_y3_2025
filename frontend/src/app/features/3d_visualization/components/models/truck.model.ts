@@ -39,6 +39,14 @@ export async function createTruck(entity: LayoutEntity, models?: ModelLoaderServ
       obj.position.set(entity.x, entity.y - minY + 0.01, entity.z);
       if (entity.rotationY !== undefined) obj.rotation.y = THREE.MathUtils.degToRad(entity.rotationY);
 
+      // Enable shadows for truck meshes
+      obj.traverse((n: any) => {
+        if (n.isMesh) {
+          n.castShadow = true;
+          n.receiveShadow = true;
+        }
+      });
+
       group.add(obj);
     } catch (err) {
       // fall through to fallback geometry
@@ -52,10 +60,15 @@ export async function createTruck(entity: LayoutEntity, models?: ModelLoaderServ
       new THREE.BoxGeometry(entity.width * 0.4 || 2, entity.height || 2, entity.length * 0.4 || 3),
       new THREE.MeshStandardMaterial({ color: 0xff8c00 })
     );
+    cab.castShadow = true;
+    cab.receiveShadow = true;
+
     const trailer = new THREE.Mesh(
       new THREE.BoxGeometry(entity.width * 0.9 || 3, (entity.height || 2) * 0.9, entity.length * 0.9 || 5),
       new THREE.MeshStandardMaterial({ color: 0x333333 })
     );
+    trailer.castShadow = true;
+    trailer.receiveShadow = true;
 
     // position cab at front of trailer
     cab.position.set(entity.x - (entity.width || 3) * 0.25, entity.y + (entity.height || 2) / 2, entity.z);

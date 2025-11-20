@@ -32,64 +32,79 @@ function scaleToFootprint(obj: THREE.Object3D, targetW: number, targetL: number)
  * - Promise resolving to a THREE.Object3D containing the warehouse and label.
  */
 export async function createWarehouse(entity: LayoutEntity, models?: ModelLoaderService): Promise<THREE.Object3D> {
+
   const path = '/glb/warehouses.glb';
 
   if (models) {
-
     try {
+      console.log('Loading warehouse model from:', path);
       const obj = await models.loadModel(path, 1);
+      console.log('Warehouse model loaded successfully');
 
+      // Aplicar cor cinza aos materiais sem textura
+      obj.traverse((child: any) => {
+        if (!child.isMesh) return;
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        for (const m of mats) {
+          if (!m) continue;
+          m.color.setHex(0x999999);
+          m.metalness = 0.0;
+          m.roughness = 0.8;
+          m.needsUpdate = true;
+        }
+      });
+
+      // restante código de posicionamento…
       scaleToFootprint(obj, entity.width, entity.length);
 
       const box = new THREE.Box3().setFromObject(obj);
       const minY = box.min.y;
       const size = new THREE.Vector3(); box.getSize(size);
+
       obj.position.set(entity.x, entity.y - minY, entity.z);
 
       // Ensure GLB meshes cast/receive shadows
       obj.traverse((n: any) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
-
-      if (entity.rotationY !== undefined) {
+      if (entity.rotationY !== undefined)
         obj.rotation.y = THREE.MathUtils.degToRad(entity.rotationY);
-      }
 
       const group = new THREE.Group();
-
+      (group as any).userData = { kind: 'warehouse', name: entity.id };
       group.add(obj);
 
       const label = createLabelSprite(entity.id);
-
       label.position.set(entity.x, entity.y + size.y + 40, entity.z);
-      (label as any).userData.parentObject = group; // Store reference to parent for click handling
+      (label as any).userData.parentObject = group;
 
       group.add(label);
 
       return group;
-
-    } catch {}
-
+    }
+    catch (e) {
+      console.error('Failed to load warehouse model:', e);
+    }
   }
 
-  // Fallback box when GLB cannot be loaded
+  // fallback - usar material simples
   const geom = new THREE.BoxGeometry(entity.width, entity.height, entity.length);
-  const mat = new THREE.MeshStandardMaterial({ color: 0x8b4513 });
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xaaaaaa,
+    roughness: 0.8,
+    metalness: 0.0
+  });
   const mesh = new THREE.Mesh(geom, mat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
 
-  mesh.castShadow = true; mesh.receiveShadow = true;
   mesh.position.set(entity.x, entity.y + entity.height / 2, entity.z);
 
-  if (entity.rotationY !== undefined) {
-    mesh.rotation.y = THREE.MathUtils.degToRad(entity.rotationY);
-  }
-
   const group = new THREE.Group();
-
+  (group as any).userData = { kind: 'warehouse', name: entity.id };
   group.add(mesh);
 
   const label = createLabelSprite(entity.id);
-
   label.position.set(entity.x, entity.y + entity.height + 40, entity.z);
-  (label as any).userData.parentObject = group; // Store reference to parent for click handling
+  (label as any).userData.parentObject = group;
 
   group.add(label);
 

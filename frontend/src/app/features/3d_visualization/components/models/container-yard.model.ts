@@ -37,6 +37,7 @@ function scaleToFootprint(obj: THREE.Object3D, targetW: number, targetL: number,
  */
 export async function createContainerYard(entity: LayoutEntity, models?: ModelLoaderService): Promise<THREE.Object3D> {
   const group = new THREE.Group();
+  (group as any).userData = { kind: 'yard', name: entity.id };
 
   // Concrete base under the yard
   const baseW = entity.width * 1.30;
