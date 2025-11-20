@@ -179,7 +179,7 @@ export class SceneComponent implements OnInit, OnDestroy {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
 
-    // Configurar sombras no renderer
+    // Configure shadows on the renderer
     this.lighting.configureRenderer(this.renderer);
 
     this.scene = new THREE.Scene();
@@ -383,7 +383,7 @@ export class SceneComponent implements OnInit, OnDestroy {
   private async renderLayout(layout: PortLayout) {
     this.rootGroup.clear();
 
-    // DEBUG: Verificar o que está no layout
+    // Log layout contents for debugging purposes
     console.log('[3D DEBUG] Layout received:', {
       cranes: layout.cranes?.length || 0,
       trucks: layout.trucks?.length || 0,
@@ -393,90 +393,62 @@ export class SceneComponent implements OnInit, OnDestroy {
     });
 
     // ===================================================================
-    // CONFIGURAÇÃO DO CHÃO - CUSTOMIZA AQUI
+    // GROUND CONFIGURATION PARAMETERS
     // ===================================================================
 
     const gw = (layout.dimensions.width || 1000) * 1.8;
     const gl = (layout.dimensions.length || 1000) * 1.8;
 
-    // 1. ESPESSURA DO CHÃO (em unidades 3D)
+    // 1. GROUND THICKNESS (in 3D units)
     const groundThickness = 20;
 
-    // 2. FORMA CUSTOMIZADA DO CHÃO
-    // Define os pontos do polígono do chão (vista de cima, XZ plane)
-    // Coordenadas: [x, z] relativas ao centro (0,0)
+    // 2. CUSTOM GROUND SHAPE
+    // Define the top-down polygon points that form the ground surface (XZ plane).
+    // Coordinates are specified relative to the scene origin (0,0).
     const groundShapePoints = [
-      // EXEMPLO 1: Retângulo simples (comentado)
-      // [-gw/2, -gl/2],   // Canto inferior esquerdo
-      // [gw/2, -gl/2],    // Canto inferior direito
-      // [gw/2, gl/2],     // Canto superior direito
-      // [-gw/2, gl/2],    // Canto superior esquerdo
-
-      // Forma com 2 tiras paralelas para docas - cada tira com espaço para 2 barcos
-      [-gw/2, -gl/2],               // Começa no canto inferior esquerdo (corpo principal)
-      [-gw/2 - 1600, -gl/2],        // Estende primeira tira (1600 unidades para 2 barcos) - DOCA 1
-      [-gw/2 - 1600, -gl/2 - 200],  // Desce a primeira tira (200 unidades de largura)
-      [-gw/2, -gl/2 - 200],         // Volta para o corpo principal
-      [-gw/2, -gl/2 - 700],         // Folga de 500 unidades entre tiras
-      [-gw/2 - 1600, -gl/2 - 700],  // Estende segunda tira (1600 unidades para 2 barcos) - DOCA 2
-      [-gw/2 - 1600, -gl/2 - 900],  // Desce a segunda tira (200 unidades de largura)
-      [-gw/2, -gl/2 - 900],         // Volta para o corpo principal
-      [gw/2, -gl/2 - 900],          // Vai para a direita
-      [gw/2, gl/2],                 // Sobe para o canto superior direito
-      [-gw/2, gl/2],                // Volta para a esquerda
-      [-gw/2, -gl/2]                // Fecha o polígono
-
-      // EXEMPLO 3: Forma em T (comentado)
-      // [-gw/2, -gl/2],
-      // [gw/2, -gl/2],
-      // [gw/2, 0],
-      // [gw/2 + 300, 0],       // Extensão direita
-      // [gw/2 + 300, gl/2],
-      // [-gw/2 - 300, gl/2],   // Extensão esquerda
-      // [-gw/2 - 300, 0],
-      // [-gw/2, 0]
+      // two parallel strips for docks
+      [-gw/2, -gl/2],               // start at bottom-left of main area
+      [-gw/2 - 1600, -gl/2],        // extend first strip (1600 units for 2 vessels) - DOCK 1
+      [-gw/2 - 1600, -gl/2 - 200],  // lower the first strip (200 units width)
+      [-gw/2, -gl/2 - 200],         // back to main area
+      [-gw/2, -gl/2 - 700],         // gap between strips (500 units)
+      [-gw/2 - 1600, -gl/2 - 700],  // extend second strip (1600 units for 2 vessels) - DOCK 2
+      [-gw/2 - 1600, -gl/2 - 900],  // lower the second strip (200 units width)
+      [-gw/2, -gl/2 - 900],         // back to main area
+      [gw/2, -gl/2 - 900],          // move to right edge
+      [gw/2, gl/2],                 // top-right corner
+      [-gw/2, gl/2],                // top-left corner
+      [-gw/2, -gl/2]                // close polygon
     ];
 
-    // 3. TEXTURAS DO CHÃO (paths para as texturas)
+    // 3. GROUND TEXTURE PATHS
     const groundTexturePaths = {
-      color: '/app/features/3d_visualization/components/textures/files/Ground021_8K-JPG/Ground021_2K-JPG_Color.jpg',
-      roughness: '/app/features/3d_visualization/components/textures/files/Ground021_8K-JPG/Ground021_2K-JPG_Roughness.jpg',
-      normal: '/app/features/3d_visualization/components/textures/files/Ground021_8K-JPG/Ground021_2K-JPG_NormalGL.jpg'
+      // Use absolute paths into the `public/textures` folder so the dev server serves them reliably
+      color: '/textures/Ground021_2K-JPG_Color.jpg',
+      roughness: '/textures/Ground021_2K-JPG_Roughness.jpg',
+      normal: '/textures/Ground021_2K-JPG_NormalGL.jpg'
     };
 
-    // 4. REPEAT DA TEXTURA (quanto maior, mais vezes a textura se repete)
+    // 4. TEXTURE REPEAT FACTOR (bigger -> more repeats)
     const textureRepeatFactor = 100;
 
-    // 5. PROPRIEDADES DO MATERIAL
+    // 5. MATERIAL PROPERTIES
     const groundMaterialProps = {
       roughness: 0.9,
       metalness: 0.0,
       color: 0x888888
     };
 
-    // 6. CONFIGURAÇÃO DO GRID (linhas de grade)
-    const gridConfig = {
-      enabled: true,
-      divisions: 50,
-      opacity: 0.2,
-      colorCenter: 0x888888,
-      colorGrid: 0xaaaaaa,
-      heightOffset: 0.1
-    };
-
-    // ===================================================================
-    // APLICAÇÃO - CRIAÇÃO DO CHÃO COM FORMA CUSTOMIZADA
-    // ===================================================================
-
+    // APPLICATION - CREATE CUSTOM SHAPED GROUND
     let groundMaterial: THREE.MeshStandardMaterial;
 
     try {
-      // Carregar texturas
+      // Load textures
       const colorTexture = await this.models.getTexture(groundTexturePaths.color);
       const roughnessTexture = await this.models.getTexture(groundTexturePaths.roughness);
       const normalTexture = await this.models.getTexture(groundTexturePaths.normal);
 
-      // Configurar wrapping e repeat
+      // Configure wrapping and repeat
       const textures = [colorTexture, roughnessTexture, normalTexture];
       const repeatX = gw / textureRepeatFactor;
       const repeatZ = gl / textureRepeatFactor;
@@ -494,7 +466,7 @@ export class SceneComponent implements OnInit, OnDestroy {
         normalScale: new THREE.Vector2(1, 1),
         roughness: groundMaterialProps.roughness,
         metalness: groundMaterialProps.metalness,
-        side: THREE.DoubleSide // Garantir que é visível de ambos os lados
+        side: THREE.DoubleSide // Ensure the material is visible from both sides
       });
       console.log('Ground texture loaded successfully');
     } catch (e) {
@@ -507,60 +479,50 @@ export class SceneComponent implements OnInit, OnDestroy {
       });
     }
 
-    // Criar forma customizada do chão usando Shape e ExtrudeGeometry
+    // Create custom-shaped ground using Shape and ExtrudeGeometry
     const groundShape = new THREE.Shape();
     groundShape.moveTo(groundShapePoints[0][0], groundShapePoints[0][1]);
     for (let i = 1; i < groundShapePoints.length; i++) {
       groundShape.lineTo(groundShapePoints[i][0], groundShapePoints[i][1]);
     }
 
+    // Insert a rectangular hole between the two dock strips to create a water area.
+    // The hole coordinates are computed using the same offsets as the dock strips so
+    // the resulting water patch aligns with the intended quay area.
+    try {
+      const holeMargin = 0; // margin from strip edges when constructing the hole
+      const holeLeft = -gw/2 - 1600 + holeMargin; // left X of the hole (local layout units)
+      const holeRight = -gw/2 - holeMargin;       // right X of the hole
+      const holeTop = -gl/2 - 200 + holeMargin;   // top Z of the hole (closer to first strip)
+      const holeBottom = -gl/2 - 700 - holeMargin; // bottom Z of the hole (closer to second strip)
+
+      // Always add the hole for the water area, assuming dimensions are correct
+      // if (holeRight - holeLeft > 10 && holeTop - holeBottom < -10) {
+      const holePath = new THREE.Path();
+      holePath.moveTo(holeLeft, holeTop);
+      holePath.lineTo(holeRight, holeTop);
+      holePath.lineTo(holeRight, holeBottom);
+      holePath.lineTo(holeLeft, holeBottom);
+      groundShape.holes = groundShape.holes || [];
+      groundShape.holes.push(holePath);
+      console.log('[3D] ✓ Added ground hole for central water at', {holeLeft, holeRight, holeTop, holeBottom});
+      // }
+    } catch (e) {
+      console.warn('[3D] Failed to add central water hole to ground shape', e);
+    }
+
     const extrudeSettings = {
       depth: groundThickness,
-      bevelEnabled: false,
-      UVGenerator: {
-        generateTopUV: function(geometry: any, vertices: any, indexA: number, indexB: number, indexC: number) {
-          const a_x = vertices[indexA * 3];
-          const a_y = vertices[indexA * 3 + 1];
-          const b_x = vertices[indexB * 3];
-          const b_y = vertices[indexB * 3 + 1];
-          const c_x = vertices[indexC * 3];
-          const c_y = vertices[indexC * 3 + 1];
-
-          const scale = 1 / textureRepeatFactor;
-          return [
-            new THREE.Vector2(a_x * scale, a_y * scale),
-            new THREE.Vector2(b_x * scale, b_y * scale),
-            new THREE.Vector2(c_x * scale, c_y * scale)
-          ];
-        },
-        generateSideWallUV: function(geometry: any, vertices: any, indexA: number, indexB: number, indexC: number, indexD: number) {
-          const a_x = vertices[indexA * 3];
-          const a_y = vertices[indexA * 3 + 1];
-          const b_x = vertices[indexB * 3];
-          const b_y = vertices[indexB * 3 + 1];
-          const c_x = vertices[indexC * 3];
-          const c_y = vertices[indexC * 3 + 1];
-          const d_x = vertices[indexD * 3];
-          const d_y = vertices[indexD * 3 + 1];
-
-          const scale = 1 / textureRepeatFactor;
-          return [
-            new THREE.Vector2(a_x * scale, a_y * scale),
-            new THREE.Vector2(b_x * scale, b_y * scale),
-            new THREE.Vector2(c_x * scale, c_y * scale),
-            new THREE.Vector2(d_x * scale, d_y * scale)
-          ];
-        }
-      }
+      bevelEnabled: false
     };
 
     const groundGeometry = new THREE.ExtrudeGeometry(groundShape, extrudeSettings);
 
-    // Rotacionar a geometria para que fique na horizontal (XZ plane)
+    // Rotate geometry to lie on the horizontal XZ plane
     groundGeometry.rotateX(-Math.PI / 2);
 
     const ground = new THREE.Mesh(groundGeometry, groundMaterial);
-    ground.position.set(0, -groundThickness, 0); // Posicionar com o topo em Y=0
+    ground.position.set(0, -groundThickness, 0); // Position so top sits at Y=0
     ground.receiveShadow = true;
     ground.castShadow = true;
     (ground as any).userData.kind = 'ground';
@@ -568,169 +530,77 @@ export class SceneComponent implements OnInit, OnDestroy {
 
     console.log('Ground mesh added to scene with custom shape');
 
-    // Adicionar grid helper (opcional)
-    if (gridConfig.enabled) {
-      const gridSize = Math.max(gw, gl) + 500; // Aumentar para cobrir extensões
-      const gridDivisions = Math.floor(gridSize / gridConfig.divisions);
-      const gridHelper = new THREE.GridHelper(
-        gridSize,
-        gridDivisions,
-        gridConfig.colorCenter,
-        gridConfig.colorGrid
-      );
-      gridHelper.position.y = gridConfig.heightOffset;
-      gridHelper.material.opacity = gridConfig.opacity;
-      gridHelper.material.transparent = true;
-      (gridHelper as any).userData.kind = 'grid';
-      this.rootGroup.add(gridHelper);
-    }
-
-    const all: THREE.Object3D[] = [];
-    const docksLoaded: THREE.Object3D[] = [];
-
-    // ===================================================================
-    // CRIAÇÃO DAS DOCAS CUSTOMIZADAS NAS TIRAS (GEOMETRIA SIMPLES)
-    // ===================================================================
-    // Criar 4 docas como geometria simples (metade da largura da tira, lado interior)
-
-    const stripWidth = 200;
-    const dockLength = 800;  // Comprimento de cada doca
-    const stripSpacing = 500; // Espaçamento entre tiras
-    const dockWidth = stripWidth / 2;  // Doca ocupa metade da tira (lado interior)
-    const dockHeight = 5;  // Altura da plataforma da doca
-
-    // Helper function para criar doca simples
-    const createSimpleDock = (id: string, x: number, z: number) => {
-      const group = new THREE.Group();
-
-      // Plataforma da doca (superfície cinza)
-      const dockGeometry = new THREE.BoxGeometry(dockLength, dockHeight, dockWidth);
-      const dockMaterial = new THREE.MeshStandardMaterial({
-        color: 0x808080,
-        roughness: 0.8,
-        metalness: 0.2
-      });
-      const dockMesh = new THREE.Mesh(dockGeometry, dockMaterial);
-      dockMesh.position.y = dockHeight / 2;
-      dockMesh.castShadow = true;
-      dockMesh.receiveShadow = true;
-      group.add(dockMesh);
-
-      // Bordas da doca (mais escuras)
-      const edgeMaterial = new THREE.MeshStandardMaterial({
-        color: 0x505050,
-        roughness: 0.9,
-        metalness: 0.1
-      });
-
-      // Borda frontal (lado da água)
-      const edgeGeometry = new THREE.BoxGeometry(dockLength, dockHeight * 1.5, 10);
-      const frontEdge = new THREE.Mesh(edgeGeometry, edgeMaterial);
-      frontEdge.position.set(0, dockHeight * 0.75, -dockWidth/2 - 5);
-      frontEdge.castShadow = true;
-      group.add(frontEdge);
-
-      // Label da doca
-      const canvas = document.createElement('canvas');
-      const context = canvas.getContext('2d')!;
-      canvas.width = 512;
-      canvas.height = 128;
-      context.fillStyle = '#333333';
-      context.fillRect(0, 0, canvas.width, canvas.height);
-      context.fillStyle = '#FFFFFF';
-      context.font = 'bold 60px Arial';
-      context.textAlign = 'center';
-      context.textBaseline = 'middle';
-      context.fillText(id, canvas.width / 2, canvas.height / 2);
-
-      const texture = new THREE.CanvasTexture(canvas);
-      const labelMaterial = new THREE.SpriteMaterial({map: texture});
-      const label = new THREE.Sprite(labelMaterial);
-      label.scale.set(400, 100, 1);
-      label.position.set(0, dockHeight + 50, 0);
-      (label as any).userData = {
-        isLabel: true,
-        parentObject: group,
-        baseScale: {x: 400, y: 100}
-      };
-      group.add(label);
-
-      group.position.set(x, 0, z);
-      (group as any).userData = {
-        kind: 'dock',
-        name: id
-      };
-
-      return group;
-    };
-
-    // Definir posições das 4 docas (metade interior de cada tira)
-    const dockPositions = [
-      // TIRA 1 - DOCAS 1 e 2 (lado interior, próximo ao corpo principal)
-      {
-        id: 'Dock 1',
-        x: -gw/2 - 400,
-        z: -gl/2 - dockWidth/2  // Metade interior da tira 1
-      },
-      {
-        id: 'Dock 2',
-        x: -gw/2 - 1200,
-        z: -gl/2 - dockWidth/2
-      },
-      // TIRA 2 - DOCAS 3 e 4 (lado interior)
-      {
-        id: 'Dock 3',
-        x: -gw/2 - 400,
-        z: -gl/2 - stripWidth - stripSpacing - dockWidth/2  // Metade interior da tira 2
-      },
-      {
-        id: 'Dock 4',
-        x: -gw/2 - 1200,
-        z: -gl/2 - stripWidth - stripSpacing - dockWidth/2
-      }
-    ];
-
-    // Criar as docas
-    for (const pos of dockPositions) {
-      try {
-        const dockObj = createSimpleDock(pos.id, pos.x, pos.z);
-        this.rootGroup.add(dockObj);
-        all.push(dockObj);
-        docksLoaded.push(dockObj);
-        console.log('[3D] ✓ Dock created:', pos.id, 'at position', pos.x, 0, pos.z);
-      } catch (e) {
-        console.warn('[3D] ✗ Failed to create dock:', pos.id, e);
-      }
-    }
-
-    // Criar água cobrindo as duas tiras das docas
-    if (docksLoaded.length > 0) {
-      // Calcular área total das tiras para a água
-      const waterWidth = 1600 + 200;  // Comprimento das tiras + margem
-      const waterLength = stripWidth * 2 + stripSpacing + 400;  // Largura das 2 tiras + espaçamento + margem
-
-      // Posição central entre as duas tiras
-      const waterX = -gw/2 - 800;  // Centro das tiras no eixo X
-      const waterZ = -gl/2 - stripWidth - stripSpacing/2 - stripWidth/2;  // Centro entre as duas tiras
-
-      const water = new THREE.Mesh(
-        new THREE.PlaneGeometry(waterWidth, waterLength),
-        new THREE.MeshStandardMaterial({
-          color: 0x0a3d62,
+    // Add water only in holes inside the ground shape (if any holes are defined).
+    // If the ground shape contains hole paths, create a water mesh matching each hole.
+    try {
+      if (groundShape.holes && groundShape.holes.length > 0) {
+        const waterMaterialBase = new THREE.MeshStandardMaterial({
+          color: 0x0077be,
           opacity: 0.85,
           transparent: true,
           metalness: 0.1,
-          roughness: 0.3
-        })
-      );
+          roughness: 0.3,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: 1,
+          side: THREE.DoubleSide
+        });
 
-      water.rotation.x = -Math.PI / 2;
-      water.position.set(waterX, -0.5, waterZ);  // Ligeiramente abaixo do chão
-      water.receiveShadow = true;
-      (water as any).userData.kind = 'water';
+        let holeIndex = 0;
+        for (const holePath of groundShape.holes) {
+          const pts = holePath.getPoints();
+          if (!pts || pts.length < 3) {
+            holeIndex++;
+            continue;
+          }
 
-      this.rootGroup.add(water);
-      console.log('[3D] ✓ Water plane created covering dock areas');
+          // Build a shape geometry for the hole and orient it to lie on the XZ plane
+          const holeShape = new THREE.Shape(pts as any);
+          const holeGeo = new THREE.ShapeGeometry(holeShape);
+          holeGeo.rotateX(-Math.PI / 2);
+
+          const waterMesh = new THREE.Mesh(holeGeo, waterMaterialBase.clone());
+          // Position water slightly below the ground top to avoid z-fighting while keeping it visible
+          waterMesh.position.set(0, -0.1, 0);
+          waterMesh.renderOrder = 999; // ensure water renders after ground where necessary
+          waterMesh.receiveShadow = true;
+          (waterMesh as any).userData = { kind: 'water', holeIndex };
+          this.rootGroup.add(waterMesh);
+
+          holeIndex++;
+        }
+
+        console.log('[3D] ✓ Water added for ground holes:', groundShape.holes.length);
+      } else {
+        console.log('[3D] No ground holes found — no water meshes added.');
+      }
+    } catch (e) {
+      console.warn('[3D] failed to create water-for-holes', e);
+    }
+
+    const all: THREE.Object3D[] = [];
+
+    // ===================================================================
+    // DOCK CREATION
+    // ===================================================================
+    // Prefer docks provided by the loaded layout (HTTP resources). Instantiate
+    // each dock using the GLB-based factory `createDock`.
+
+    if (layout.docks && layout.docks.length > 0) {
+      for (const d of layout.docks) {
+        try {
+          const dockObj = await createDock(d as any, this.models);
+          this.rootGroup.add(dockObj);
+          all.push(dockObj);
+          console.log('[3D] ✓ Dock created from layout:', (d as any).id || (d as any).name || 'unknown');
+        } catch (e) {
+          console.warn('[3D] ✗ failed to create dock from layout', (d as any).id, e);
+        }
+      }
+    } else {
+      // No procedural fallback: this scene expects docks to come from layout resources.
+      console.warn('[3D] No layout.docks found — no docks will be created.');
     }
 
     // Add cranes defined in the layout (placed near docks / yards)
@@ -842,7 +712,7 @@ export class SceneComponent implements OnInit, OnDestroy {
         // Update controls for damping
         this.controls?.update();
 
-        // Camera livre - sem restrições de posição
+        // Free camera - no position constraints
         // this.cameraControl.enforceCameraConstraints(this.camera, -1000);
 
         this.renderer.render(this.scene, this.camera);

@@ -4,70 +4,116 @@ import { LayoutEntity } from '../../3d-data.service';
 import { createLabelSprite } from '../../three-helpers';
 
 /**
- * Scale the given object uniformly so that it fits within the target width and length footprint.
- * @param obj - THREE.Object3D to scale
- * @param targetW - target width
- * @param targetL - target length
+ * Scales an object uniformly so that it fits within a given footprint.
  */
 function scaleToFootprint(obj: THREE.Object3D, targetW: number, targetL: number) {
   const box = new THREE.Box3().setFromObject(obj);
-  const size = new THREE.Vector3(); box.getSize(size);
+  const size = new THREE.Vector3();
+  box.getSize(size);
   const sx = size.x ? targetW / size.x : 1;
   const sz = size.z ? targetL / size.z : 1;
-  const s = Math.min(sx, sz);
-  obj.scale.setScalar(s);
+  obj.scale.setScalar(Math.min(sx, sz));
 }
 
 /**
- * Create a dock as a THREE.Group positioned by the layout entity.
- * The function loads a GLB dock model, scales it to the requested footprint,
- * aligns its base with the Y plane, places it by (x, y, z), and adds a text label above.
- * If loading fails, a simple box mesh is used as a fallback.
- *
- * Parameters:
- * - entity: LayoutEntity with x, y, z, width, length, height and id.
- * - models: ModelLoaderService to load the GLB model.
- *
- * Returns:
- * - Promise resolving to a THREE.Object3D containing the dock and its label.
+ * Creates a dock element using geometric components and optional GLB models.
+ * All components are placed in local coordinates relative to the dock center.
  */
 export async function createDock(entity: LayoutEntity, models: ModelLoaderService): Promise<THREE.Object3D> {
   const group = new THREE.Group();
   (group as any).userData = { kind: 'dock', name: entity.id };
 
-  // Dock model (GLB) with footprint scale and base alignment
-  const path = '/glb/dock.glb';
+  const baseY = entity.y;
 
+  // Safety stripe block
   try {
-    const obj = await models.loadModel(path, 1);
-    scaleToFootprint(obj, entity.width, entity.length);
-    const box = new THREE.Box3().setFromObject(obj);
-    const minY = box.min.y;
-    obj.position.set(entity.x, entity.y - minY, entity.z);
-    // Enable shadow casting/receiving on all descendant meshes
-    obj.traverse((n: any) => {
-      if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; }
+    const stripeWidth = Math.max(1, entity.width);
+    const stripeDepth = Math.max(1, Math.floor(entity.length * 0.08));
+    const stripeHeight = Math.max(2, Math.floor((entity.height || 20) * 0.6));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d')!;
+    const stripes = 6;
+    const sw = Math.ceil(canvas.width / stripes);
+
+    for (let i = 0; i < stripes; i++) {
+      ctx.fillStyle = i % 2 === 0 ? '#FFD400' : '#111111';
+      ctx.fillRect(i * sw, 0, sw, canvas.height);
+    }
+
+    ctx.fillStyle = 'rgba(255,255,255,0.05)';
+    for (let x = -canvas.width; x < canvas.width * 2; x += 40) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x + 20, 0);
+      ctx.lineTo(x - canvas.width, canvas.height);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+
+    const stripeMat = new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide });
+    const stripeGeom = new THREE.BoxGeometry(stripeWidth, stripeHeight, stripeDepth);
+    const stripe = new THREE.Mesh(stripeGeom, stripeMat);
+
+    const stripeLocalZ = -(entity.length / 2) + stripeDepth / 2 + 1;
+    stripe.position.set(0, stripeHeight / 2, stripeLocalZ);
+
+    stripe.castShadow = true;
+    stripe.receiveShadow = true;
+    group.add(stripe);
+  } catch (e) {
+    console.warn('[3D] stripe creation failed', e);
+  }
+
+  // Optional quay model
+  try {
+    const quay = await models.loadModel('/glb/quay.glb', 1);
+
+    quay.rotation.set(0, 0, 0);
+
+    const scaleFactor = 0.6;
+    const targetW = Math.max(10, entity.width * scaleFactor);
+    const targetL = Math.max(10, entity.length * scaleFactor);
+    scaleToFootprint(quay, targetW, targetL);
+
+    const qb = new THREE.Box3().setFromObject(quay);
+    const minY = qb.min.y;
+    const size = new THREE.Vector3();
+    qb.getSize(size);
+
+    const offsetX = entity.width / 2 - size.x / 2 + 1;
+    const offsetZ = -(entity.length / 2) + size.z / 2 + 10;
+
+    quay.position.set(offsetX, -minY, offsetZ);
+
+    quay.traverse((n: any) => {
+      if (n.isMesh) {
+        n.castShadow = true;
+        n.receiveShadow = true;
+      }
     });
-    group.add(obj);
 
-    // Label above dock
-    const label = createLabelSprite(entity.id);
-    label.position.set(entity.x, entity.y + 50, entity.z);
-    (label as any).userData.parentObject = group; // Store reference to parent for click handling
-    group.add(label);
+    group.add(quay);
+  } catch (e) {
+    console.warn('[3D] quay load failed', e);
+  }
 
-  } catch {
-    const geom = new THREE.BoxGeometry(entity.width, entity.height, entity.length);
-    const mat = new THREE.MeshStandardMaterial({ color: 0x556677 });
-    const mesh = new THREE.Mesh(geom, mat);
-    mesh.castShadow = true; mesh.receiveShadow = true;
-    mesh.position.set(entity.x, entity.y + entity.height / 2, entity.z);
-    group.add(mesh);
+  // Label
+  const label = createLabelSprite(entity.id);
+  label.position.set(0, 90, 0);
+  (label as any).userData.parentObject = group;
+  group.add(label);
 
-    const label = createLabelSprite(entity.id);
-    label.position.set(entity.x, entity.y + entity.height + 40, entity.z);
-    (label as any).userData.parentObject = group; // Store reference to parent for click handling
-    group.add(label);
+  // World placement
+  group.position.set(entity.x, baseY, entity.z);
+
+  if ((entity as any).rotationY !== undefined) {
+    group.rotation.y = THREE.MathUtils.degToRad((entity as any).rotationY);
   }
 
   return group;
