@@ -42,24 +42,26 @@ public class DockingScheduleController : ControllerBase
 
     /// <summary>
     /// Run the docking schedule using the greedy approach.
+    /// Accepts a list of DockingScheduleDTO in the request body and query parameters for dock/staff/cranes.
     /// </summary>
     /// <returns>An object indicating the result of the operation.</returns>
-    [HttpGet("run")]
-    public async Task<ActionResult<object>> RunSchedule([FromQuery] string dockId, [FromQuery] List<string> staffIds, [FromQuery] List<string> craneIds)
+    [HttpPost("run")]
+    public async Task<ActionResult<object>> RunSchedule([FromQuery] string dockId, [FromQuery] List<string> staffIds, [FromQuery] List<string> craneIds, [FromBody] List<DockingScheduleDTO> schedules)
     {
-        var res = await _scheduleService.RunScheduleAsync(dockId, staffIds , craneIds );
+        var res = await _scheduleService.RunScheduleAsync(dockId, staffIds , craneIds, schedules);
         return Ok(res);
     }
 
     /// <summary>
     /// Run the docking schedule using the brute-force approach.
+    /// Accepts a list of DockingScheduleDTO in the request body and query parameters for dock/staff/cranes.
     /// Returns the same payload shape as the greedy endpoint.
     /// </summary>
     /// <returns>An object indicating the result of the operation.</returns>
-    [HttpGet("run/bruteforce")]
-    public async Task<ActionResult<object>> RunScheduleBruteforce([FromQuery] string dockId, [FromQuery] List<string> staffIds, [FromQuery] List<string> craneIds)
+    [HttpPost("run/bruteforce")]
+    public async Task<ActionResult<object>> RunScheduleBruteforce([FromQuery] string dockId, [FromQuery] List<string> staffIds, [FromQuery] List<string> craneIds, [FromBody] List<DockingScheduleDTO> schedules)
     {
-        var res = await _scheduleService.RunScheduleBruteforceAsync(dockId, staffIds , craneIds );
+        var res = await _scheduleService.RunScheduleBruteforceAsync(dockId, staffIds , craneIds, schedules);
         return Ok(res);
     }
     
