@@ -1,10 +1,13 @@
+using System.IdentityModel.Tokens.Jwt;
 using Microsoft.AspNetCore.Mvc;
 using Application.Services;
 using DataModel.DTO;
 using Google.Apis.Auth;
 using Microsoft.AspNetCore.Authorization;
 using System.Net.Http;
+using System.Text;
 using System.Text.Json;
+using Microsoft.IdentityModel.Tokens;
 
 namespace Api.routes;
 
@@ -284,4 +287,95 @@ public class AuthController : ControllerBase
         return Ok(new UserResponseDto(u.Id, u.Name, u.Role, u.Locale) { IsActive = u.IsActive });
     }
 
+    /// <summary>
+    /// Activates a user account using a token sent via email and redirects to frontend homepage.
+    /// GET /api/auth/activate?token=...&redirect=...
+    /// </summary>
+    [HttpGet("activate")]
+    [AllowAnonymous]
+    public async Task<IActionResult> ActivateUser([FromQuery] string token, [FromQuery] string? redirect)
+    {
+        if (string.IsNullOrWhiteSpace(token))
+            return BadRequest(new { Message = "Missing activation token" });
+
+        // 1) Validate JWT token
+        var secret = _configuration?["ActivationToken:Secret"] ?? _configuration?["Jwt:Secret"];
+        if (string.IsNullOrWhiteSpace(secret))
+            return StatusCode(500, new { Message = "Server configuration error" });
+
+        var tokenHandler = new JwtSecurityTokenHandler();
+        var key = Encoding.UTF8.GetBytes(secret);
+        var frontendBase = _configuration?["Frontend:BaseUrl"] ?? "http://localhost:4200";
+
+        try
+        {
+            var principal = tokenHandler.ValidateToken(token, new TokenValidationParameters
+            {
+                ValidateIssuerSigningKey = true,
+                IssuerSigningKey = new SymmetricSecurityKey(key),
+                ValidateIssuer = false,
+                ValidateAudience = false,
+                ClockSkew = TimeSpan.Zero // expira exatamente após 1 minuto
+            }, out var validatedToken);
+
+            var userIdClaim = principal.FindFirst("userId")?.Value;
+            if (string.IsNullOrWhiteSpace(userIdClaim))
+                return Unauthorized(new { Message = "Invalid token: missing userId" });
+
+            // 2) Activate user via AuthService
+            var activationResult = await _authService.ActivateUserByIdAsync(userIdClaim);
+            if (activationResult.Status != AuthResultStatus.Ok)
+            {
+                return Redirect(
+                    $"{frontendBase}/activation?status=failed&message={Uri.EscapeDataString("Falha ao ativar conta. Por favor, contacte o administrador.")}");
+            }
+
+            // 3) Set cookie (opcional, mas útil para já ficar autenticado)
+            if (_configuration != null)
+            {
+                var expirationDays = _configuration.GetValue<double>("Auth:CookieExpirationDays", 7);
+                var cookieOptions = new CookieOptions
+                {
+                    HttpOnly = true,
+                    Secure = (Request.IsHttps && !IsDev),
+                    SameSite = IsDev ? SameSiteMode.Lax : SameSiteMode.None,
+                    Expires = DateTimeOffset.UtcNow.AddDays(expirationDays),
+                    Path = "/"
+                };
+                var cookieDomain = _configuration["Auth:CookieDomain"];
+                if (!string.IsNullOrWhiteSpace(cookieDomain))
+                    cookieOptions.Domain = cookieDomain;
+
+                Response.Cookies.Append("user-id", userIdClaim, cookieOptions);
+            }
+
+            // 4) Extract message from activation result if available
+            var message = "Conta ativada com sucesso!";
+            try
+            {
+                if (activationResult.Extra != null)
+                {
+                    var extraDict = activationResult.Extra as System.Collections.Generic.IDictionary<string, object>;
+                    if (extraDict != null && extraDict.ContainsKey("Message"))
+                    {
+                        message = extraDict["Message"]?.ToString() ?? message;
+                    }
+                }
+
+
+                // 5) Redirect to activation success page
+                return Redirect($"{frontendBase}/activation?status=success&message={Uri.EscapeDataString(message)}");
+            }
+            catch (SecurityTokenExpiredException)
+            {
+                return Redirect(
+                    $"{frontendBase}/activation?status=expired&message={Uri.EscapeDataString("O link de ativação expirou. Por favor, tente fazer login novamente para receber um novo link.")}");
+            }
+        }
+        catch (Exception)
+        {
+            return Redirect(
+                $"{frontendBase}/activation?status=failed&message={Uri.EscapeDataString("Erro ao ativar conta. Por favor, contacte o administrador.")}");
+        }
+    }
 }

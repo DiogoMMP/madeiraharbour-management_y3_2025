@@ -1,4 +1,5 @@
 ﻿// filepath: src/Application/Services/AuthService.cs
+
 using DataModel.DTO;
 using Domain.Repository;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +12,6 @@ using System.Text;
 
 namespace Application.Services
 {
-
     /// <summary>
     /// Auth application service that encapsulates the authentication and user linking workflows.
     /// This service is web-agnostic; the caller handles HTTP concerns like cookies and headers.
@@ -90,30 +90,45 @@ namespace Application.Services
                         return AuthResult<AuthUserDto>.NotFound(new { Message = "AUTH.USER_NOT_REGISTERED" });
                     }
 
-                    // If the user exists but is inactive, activate automatically on first login attempt after email confirmation
+                    // If the user exists but is inactive, send activation link
                     if (appUser.GetStatus() != Domain.Model.User.ValueObjects.Status.Active)
                     {
-                        // Activate the user automatically
-                        var activatedUser = await _userRepository.UpdateStatusAsync(appUser.GetUserId(),
-                            Domain.Model.User.ValueObjects.Status.Active);
-                        if (activatedUser == null)
+                        if (tx != null) await tx.RollbackAsync();
+
+                        // Send activation link to user's email
+                        try
                         {
-                            if (tx != null) await tx.RollbackAsync();
-                            return AuthResult<AuthUserDto>.Unauthorized(new
-                                { Errors = new[] { "AUTH.USER_ACTIVATION_FAILED" } });
+                            var activationResult = await SendActivationLinkAsync(appUser.GetUserId());
+                            
+                            if (activationResult.Status == AuthResultStatus.Ok)
+                            {
+                                return AuthResult<AuthUserDto>.Unauthorized(new
+                                {
+                                    Errors = new[] { "AUTH.USER_INACTIVE" },
+                                    Message = "A sua conta está inativa. Foi enviada uma mensagem para o seu email para ativar a conta. Por favor, verifique a sua caixa de entrada.",
+                                    ActivationEmailSent = true
+                                });
+                            }
+                            else
+                            {
+                                return AuthResult<AuthUserDto>.Unauthorized(new
+                                {
+                                    Errors = new[] { "AUTH.USER_INACTIVE" },
+                                    Message = "A sua conta está inativa. Não foi possível enviar o email de ativação. Por favor, contacte um administrador.",
+                                    ActivationEmailSent = false
+                                });
+                            }
                         }
-
-                        if (tx != null) await tx.CommitAsync();
-
-                        var activatedDto = new AuthUserDto
+                        catch (Exception ex)
                         {
-                            Id = activatedUser.GetUserId(),
-                            Name = activatedUser.GetName(),
-                            Role = activatedUser.GetRole().ToString(),
-                            IsActive = true,
-                            Locale = payload.Locale
-                        };
-                        return AuthResult<AuthUserDto>.Ok(activatedDto, userIdCookie: activatedUser.GetUserId());
+                            Console.WriteLine($"[AuthService] Error sending activation link: {ex.Message}");
+                            return AuthResult<AuthUserDto>.Unauthorized(new
+                            {
+                                Errors = new[] { "AUTH.USER_INACTIVE" },
+                                Message = "A sua conta está inativa. Contacte um administrador para a ativar.",
+                                ActivationEmailSent = false
+                            });
+                        }
                     }
 
                     if (tx != null) await tx.CommitAsync();
@@ -135,20 +150,45 @@ namespace Application.Services
                     var existingUserByEmail = await _userRepository.GetByEmailAsync(email);
                     if (existingUserByEmail != null)
                     {
-                        // If the local user exists but is inactive -> activate automatically on login attempt
+                        // If the local user exists but is inactive -> send activation link
                         if (existingUserByEmail.GetStatus() != Domain.Model.User.ValueObjects.Status.Active)
                         {
-                            var activatedUser = await _userRepository.UpdateStatusAsync(existingUserByEmail.GetUserId(),
-                                Domain.Model.User.ValueObjects.Status.Active);
-                            if (activatedUser == null)
-                            {
-                                if (tx != null) await tx.RollbackAsync();
-                                return AuthResult<AuthUserDto>.Unauthorized(new
-                                    { Errors = new[] { "AUTH.USER_ACTIVATION_FAILED" } });
-                            }
+                            if (tx != null) await tx.RollbackAsync();
 
-                            // Continue to link external identity after activation
-                            existingUserByEmail = activatedUser;
+                            // Send activation link to user's email
+                            try
+                            {
+                                var activationResult = await SendActivationLinkAsync(existingUserByEmail.GetUserId());
+                                
+                                if (activationResult.Status == AuthResultStatus.Ok)
+                                {
+                                    return AuthResult<AuthUserDto>.Unauthorized(new
+                                    {
+                                        Errors = new[] { "AUTH.USER_INACTIVE" },
+                                        Message = "A sua conta está inativa. Foi enviada uma mensagem para o seu email para ativar a conta. Por favor, verifique a sua caixa de entrada.",
+                                        ActivationEmailSent = true
+                                    });
+                                }
+                                else
+                                {
+                                    return AuthResult<AuthUserDto>.Unauthorized(new
+                                    {
+                                        Errors = new[] { "AUTH.USER_INACTIVE" },
+                                        Message = "A sua conta está inativa. Não foi possível enviar o email de ativação. Por favor, contacte um administrador.",
+                                        ActivationEmailSent = false
+                                    });
+                                }
+                            }
+                            catch (Exception ex)
+                            {
+                                Console.WriteLine($"[AuthService] Error sending activation link: {ex.Message}");
+                                return AuthResult<AuthUserDto>.Unauthorized(new
+                                {
+                                    Errors = new[] { "AUTH.USER_INACTIVE" },
+                                    Message = "A sua conta está inativa. Contacte um administrador para a ativar.",
+                                    ActivationEmailSent = false
+                                });
+                            }
                         }
 
                         // If user is active and provider email verified, link external identity and sign in
@@ -198,25 +238,40 @@ namespace Application.Services
                                             return AuthResult<AuthUserDto>.Ok(dto2, userIdCookie: appUser2.GetUserId());
                                         }
 
-                                        // If user is inactive, activate automatically
-                                        var activatedUser2 = await _userRepository.UpdateStatusAsync(
-                                            appUser2.GetUserId(), Domain.Model.User.ValueObjects.Status.Active);
-                                        if (activatedUser2 != null)
+                                        // If user is inactive, send activation link
+                                        try
                                         {
-                                            var dtoActivated = new AuthUserDto
+                                            var activationResult = await SendActivationLinkAsync(appUser2.GetUserId());
+                                            
+                                            if (activationResult.Status == AuthResultStatus.Ok)
                                             {
-                                                Id = activatedUser2.GetUserId(),
-                                                Name = activatedUser2.GetName(),
-                                                Role = activatedUser2.GetRole().ToString(),
-                                                IsActive = true,
-                                                Locale = payload.Locale
-                                            };
-                                            return AuthResult<AuthUserDto>.Ok(dtoActivated,
-                                                userIdCookie: activatedUser2.GetUserId());
+                                                return AuthResult<AuthUserDto>.Unauthorized(new
+                                                {
+                                                    Errors = new[] { "AUTH.USER_INACTIVE" },
+                                                    Message = "A sua conta está inativa. Foi enviada uma mensagem para o seu email para ativar a conta. Por favor, verifique a sua caixa de entrada.",
+                                                    ActivationEmailSent = true
+                                                });
+                                            }
+                                            else
+                                            {
+                                                return AuthResult<AuthUserDto>.Unauthorized(new
+                                                {
+                                                    Errors = new[] { "AUTH.USER_INACTIVE" },
+                                                    Message = "A sua conta está inativa. Não foi possível enviar o email de ativação. Por favor, contacte um administrador.",
+                                                    ActivationEmailSent = false
+                                                });
+                                            }
                                         }
-
-                                        return AuthResult<AuthUserDto>.Unauthorized(new
-                                            { Errors = new[] { "AUTH.USER_ACTIVATION_FAILED" } });
+                                        catch (Exception ex)
+                                        {
+                                            Console.WriteLine($"[AuthService] Error sending activation link: {ex.Message}");
+                                            return AuthResult<AuthUserDto>.Unauthorized(new
+                                            {
+                                                Errors = new[] { "AUTH.USER_INACTIVE" },
+                                                Message = "A sua conta está inativa. Contacte um administrador para a ativar.",
+                                                ActivationEmailSent = false
+                                            });
+                                        }
                                     }
                                 }
 
@@ -348,6 +403,122 @@ namespace Application.Services
                 return AuthResult<object>.Conflict(new
                     { Message = "Failed to link external identity due to a database error." });
             }
+        }
+
+        /// <summary>
+        /// Sends an activation link to the user's email. The link expires after 1 minute.
+        /// </summary>
+        /// <param name="userId">The business user ID (e.g., "u1234").</param>
+        /// <returns>AuthResult with success/error message.</returns>
+        public async Task<AuthResult<ActivationLinkResponseDto>> SendActivationLinkAsync(string userId)
+        {
+            // 1) Lookup user
+            var user = await _userRepository.GetByUserIdAsync(userId);
+            if (user == null)
+                return AuthResult<ActivationLinkResponseDto>.NotFound(new { Message = "User not found" });
+
+            if (user.GetStatus() == Domain.Model.User.ValueObjects.Status.Active)
+                return AuthResult<ActivationLinkResponseDto>.BadRequest(new { Message = "User is already active" });
+
+            // 2) Generate JWT token (valid for 1 minute)
+            var secret = _configuration?["ActivationToken:Secret"] ?? _configuration?["Jwt:Secret"];
+            if (string.IsNullOrWhiteSpace(secret))
+                return AuthResult<ActivationLinkResponseDto>.BadRequest(new
+                    { Message = "Server configuration error: missing JWT secret" });
+
+            var tokenHandler = new JwtSecurityTokenHandler();
+            var key = Encoding.UTF8.GetBytes(secret);
+            var expiresAt = DateTime.UtcNow.AddMinutes(1);
+
+            var tokenDescriptor = new SecurityTokenDescriptor
+            {
+                Subject = new ClaimsIdentity(new[] { new Claim("userId", userId) }),
+                Expires = expiresAt,
+                SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key),
+                    SecurityAlgorithms.HmacSha256Signature)
+            };
+
+            var token = tokenHandler.CreateToken(tokenDescriptor);
+            var tokenString = tokenHandler.WriteToken(token);
+
+            // 3) Build activation URL pointing to backend endpoint
+            var backendBase = _configuration?["Backend:BaseUrl"] ??
+                              _configuration?["WebApi:BaseUrl"] ?? "https://localhost:7166";
+            var frontendBase = _configuration?["Frontend:BaseUrl"] ?? "http://localhost:4200";
+            var activationUrl =
+                $"{backendBase}/api/auth/activate?token={tokenString}&redirect={Uri.EscapeDataString(frontendBase)}";
+
+            // 4) Send email
+            if (_emailService == null)
+                return AuthResult<ActivationLinkResponseDto>.BadRequest(new
+                    { Message = "Email service not configured" });
+
+            try
+            {
+                await _emailService.SendActivationEmailAsync(user.GetEmail(), user.GetName(), activationUrl);
+
+                var response = new ActivationLinkResponseDto
+                {
+                    Message = "Aguarde pela confirmação no email",
+                    ExpiresAt = expiresAt,
+                    ActivationUrl = activationUrl // apenas para debug/dev
+                };
+
+                return AuthResult<ActivationLinkResponseDto>.Ok(response);
+            }
+            catch
+            {
+                return AuthResult<ActivationLinkResponseDto>.BadRequest(new
+                    { Message = "Failed to send activation email. Please contact support." });
+            }
+        }
+
+        /// <summary>
+        /// Activates a user by ID (sets status to Active).
+        /// If user has Role=Pending, also updates it to Guest.
+        /// </summary>
+        /// <param name="userId">The business user ID.</param>
+        /// <returns>AuthResult indicating success or failure.</returns>
+        public async Task<AuthResult<object>> ActivateUserByIdAsync(string userId)
+        {
+            if (string.IsNullOrWhiteSpace(userId))
+                return AuthResult<object>.BadRequest(new { Message = "User ID is required" });
+
+            var user = await _userRepository.GetByUserIdAsync(userId);
+            if (user == null)
+                return AuthResult<object>.NotFound(new { Message = "User not found" });
+
+            if (user.GetStatus() == Domain.Model.User.ValueObjects.Status.Active)
+                return AuthResult<object>.Ok(new { Message = "User is already active" });
+
+            // Check if role is Pending before activation
+            var rolePending = user.GetRole() == Domain.Model.User.ValueObjects.Role.Pending;
+
+            // Activate the user
+            var activatedUser =
+                await _userRepository.UpdateStatusAsync(userId, Domain.Model.User.ValueObjects.Status.Active);
+            if (activatedUser == null)
+                return AuthResult<object>.BadRequest(new { Message = "Failed to activate user" });
+
+            // If user has Role=Pending, update it to Guest
+            if (rolePending)
+            {
+                var updatedUser = await _userRepository.AddRoleAsync(userId, Domain.Model.User.ValueObjects.Role.Guest);
+                if (updatedUser == null)
+                {
+                    Console.WriteLine($"[AuthService] Warning: Failed to update role from Pending to Guest for user {userId}");
+                }
+                
+                // Return specific message for pending role activation
+                return AuthResult<object>.Ok(new 
+                { 
+                    Message = "Ativação feita com sucesso! Por favor, contacte um administrador para atribuir um role definitivo.",
+                    RoleChanged = true,
+                    NewRole = "Guest"
+                });
+            }
+
+            return AuthResult<object>.Ok(new { Message = "User activated successfully" });
         }
     }
 }
