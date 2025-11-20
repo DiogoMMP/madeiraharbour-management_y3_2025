@@ -1,0 +1,28 @@
+﻿<div class="activation-container">
+  <div class="activation-card" [ngClass]="statusClass">
+    <div class="icon-container" style="margin-bottom: 24px;">
+      <svg *ngIf="status === 'success'" class="icon success-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width: 64px; height: 64px; margin: 0 auto; display: block;">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+      </svg>
+      <svg *ngIf="status === 'expired'" class="icon warning-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width: 64px; height: 64px; margin: 0 auto; display: block;">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+      <svg *ngIf="status === 'failed'" class="icon error-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width: 64px; height: 64px; margin: 0 auto; display: block;">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    </div>
+
+    <h1 class="title" style="font-size: 32px; font-weight: 700; color: #1f2937; margin-bottom: 20px; text-align: center;">{{ title }}</h1>
+    <p class="message" style="font-size: 18px; color: #6b7280; line-height: 1.6; margin-bottom: 32px; text-align: center;">{{ message }}</p>
+
+    <div class="actions" style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+      <button *ngIf="status === 'success'" class="btn btn-primary" (click)="goToHome()" style="padding: 14px 32px; border-radius: 8px; font-size: 18px; font-weight: 600; min-width: 220px;">
+        Ir para a página inicial
+      </button>
+      <button *ngIf="status !== 'success'" class="btn btn-secondary" (click)="goToLogin()" style="padding: 14px 32px; border-radius: 8px; font-size: 18px; font-weight: 600; min-width: 220px;">
+        Ir para o login
+      </button>
+    </div>
+  </div>
+</div>
+
