@@ -41,6 +41,22 @@ public class AccessLogMiddleware
         var status = context.Response.StatusCode;
         if (status == StatusCodes.Status401Unauthorized || status == StatusCodes.Status403Forbidden)
         {
+            // If this is a 401 caused purely by anonymous browsing (no cookie/auth attempted), skip logging.
+            // This prevents noisy logs when the frontend opens and no user is logged in.
+            if (status == StatusCodes.Status401Unauthorized)
+            {
+                var hadCookie = context.Request.Cookies.TryGetValue("user-id", out var rawUserId) && !string.IsNullOrWhiteSpace(rawUserId);
+                var hasAuthHeader = context.Request.Headers.ContainsKey("Authorization");
+                var userAuthenticated = context.User?.Identity?.IsAuthenticated == true;
+
+                if (!hadCookie && !hasAuthHeader && !userAuthenticated)
+                {
+                    // Nothing to trace - anonymous user simply accessed a public/unauthenticated endpoint which resulted in 401
+                    _logger.LogDebug("Skipping access log for anonymous 401 on {Path}", context.Request.Path);
+                    return;
+                }
+            }
+
             // Determine user name
             string? userName = null;
             var user = context.User;

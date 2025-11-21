@@ -64,7 +64,7 @@ export class MenuService {
         {
           id: 'storage-areas.list',
           labelKey: 'MENU.STORAGE_AREAS_LIST',
-          route: '/storage-areas/list',
+          route: '/storage-areas',
           roles: ['Admin', 'PortAuthority']
         },
         {

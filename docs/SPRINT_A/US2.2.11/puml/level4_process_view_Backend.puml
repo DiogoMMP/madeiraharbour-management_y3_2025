@@ -25,6 +25,18 @@ activate BackendApi
 alt Updating Staff
 BackendApi -> Controller : 2.1 Get request to get qualifications by staff ID
 activate Controller
+Controller -> Controller: Validate User Permissions
+activate Controller
+Controller -> Controller : Check User Role
+activate Controller
+Controller --> Controller : User Role Validated
+deactivate Controller
+Controller -> Controller : Validate User Cookies/Token
+activate Controller
+Controller --> Controller : JWT Validation Complete
+deactivate Controller
+Controller --> Controller: User Authorized
+deactivate Controller
 Controller -> Service: 2.2 route()
 activate Service
 Service --> Controller : 2.3 service

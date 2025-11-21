@@ -1,16 +1,4 @@
-﻿/*
-  VVN Update E2E tests
-
-  Covers:
-  - Loading an existing VVN and ensuring fields (IMO, representative) are readonly and populated.
-  - Invalid dates validation (departure before arrival).
-  - Server-side validation error mapping to form controls.
-  - Successful update: payload assertions (preserve original IMO and representative id) and navigation back to representative list.
-
-  Conventions matched to `vvn.submit.cy.ts` (translations stubbing, /api/me stub, vessel selection helpers).
-*/
-
-describe('VVN E2E - Update', () => {
+﻿describe('VVN E2E - Update', () => {
   const basePath = '/vessel-visit-notifications/update';
 
   const ensureVesselsLoaded = (retries = 4) => {
@@ -107,7 +95,7 @@ describe('VVN E2E - Update', () => {
     }).as('getVessels');
   });
 
-  it('loads existing VVN and shows readonly IMO and representative', () => {
+  it('loads existing VVN and shows readonly IMO', () => {
     const vvnId = 'VVN-TEST-1';
 
     // stub GET for the specific VVN to return a known object
@@ -147,8 +135,7 @@ describe('VVN E2E - Update', () => {
       vvnStatus: 'InProgress'
     };
     cy.intercept('GET', `/api/VesselVisitNotification/${vvnId}`, { statusCode: 200, body: sample }).as('getVvn');
-    // Prevent real backend call and keep UI on page: return 400 validation on invalid dates
-    cy.intercept('PUT', `**/api/VesselVisitNotification/update/${vvnId}`, { statusCode: 400, body: { errors: { dateDeparture: ['Must be after arrival'] } } }).as('updateInvalidDates');
+    // Note: client-side validation will prevent the request from being made, so no need to stub PUT
 
     cy.visit(`${basePath}/${vvnId}`);
     cy.wait(['@getMe','@getVessels']);
@@ -162,11 +149,11 @@ describe('VVN E2E - Update', () => {
     cy.get('input[formcontrolname="dateDeparture"]').clear().type(yesterday).blur();
 
     cy.get('.resource-save-btn').click();
-    cy.wait('@updateInvalidDates');
 
+    // Client-side validation should prevent submit and show error immediately
     // wait and assert error appears (increase timeout)
     cy.get('input[formcontrolname="dateDeparture"]').parents('.row', { timeout: 15000 }).within(() => {
-      cy.get('.error', { timeout: 15000 }).should('exist');
+      cy.get('.error', { timeout: 15000 }).should('exist').and('be.visible');
     });
   });
 
@@ -186,277 +173,276 @@ describe('VVN E2E - Update', () => {
 
     // intercept PUT and return 400 with field errors
     const serverErrors = { errors: { vessel: ['Invalid vessel data'], arrival: ['Invalid arrival date'] } };
-    cy.intercept('PUT', `**/api/VesselVisitNotification/update/${vvnId}`, (req) => {
-      req.reply({ statusCode: 400, body: serverErrors });
-    }).as('updateVvnFail');
-
-    cy.visit(`${basePath}/${vvnId}`);
-    cy.wait(['@getMe','@getVessels']);
-    cy.wait('@getVvn');
-
-    // make form dirty to ensure submit triggers the PUT (set both dates)
-    const today = new Date();
-    const d1 = new Date(today.getTime() + 24*60*60*1000).toISOString().slice(0,10);
-    const d2 = new Date(today.getTime() + 48*60*60*1000).toISOString().slice(0,10);
-    cy.get('input[formcontrolname="dateArrival"]').clear().type(d1).blur();
-    cy.get('input[formcontrolname="dateDeparture"]').clear().type(d2).blur();
-
-    // trigger submit
-    cy.get('.resource-save-btn').click({ force: true });
-
-    cy.wait('@updateVvnFail');
-
-    // global error should be present (error() in template)
-    cy.get('.error', { timeout: 15000 }).should('contain.text', 'Invalid');
-
-    // the arrival field should display server error
-    cy.get('input[formcontrolname="dateArrival"]').parents('.row').within(() => {
-      cy.get('.error', { timeout: 15000 }).should('exist').and('contain.text', 'Invalid arrival date');
-    });
-  });
-
-  it('submits update preserving original IMO and representative id, then navigates back', () => {
-    const vvnId = 'VVN-TEST-4';
-    const sample = {
-      vesselVisitNotificationId: vvnId,
-      vesselIMO: '1234567',
-      shippingAgentRepresentativeId: 'REP123',
-      cargoManifest: { loading: false, unloading: false, containers: [] },
-      crewManifest: { crewMembers: [{ citizenId: '11111111', name: 'Updater', nationalityCode: 'PT', nationalityName: 'Portugal' }] },
-      dateArrival: { day: 1, month: 6, year: 2026 },
-      dateDeparture: { day: 2, month: 6, year: 2026 },
-      vvnStatus: 'InProgress'
-    };
-    cy.intercept('GET', `/api/VesselVisitNotification/${vvnId}`, { statusCode: 200, body: sample }).as('getVvn');
-
-    // spy on PUT to assert payload
-    cy.intercept('PUT', `**/api/VesselVisitNotification/update/${vvnId}`, (req) => {
-      // ensure payload preserved original
-      expect(req.body.vesselIMO).to.equal('1234567');
-      expect(req.body.shippingAgentRepresentativeId).to.equal('REP123');
-
-      // should contain dates and possibly crew/containers
-      expect(req.body.dateArrival).to.be.ok;
-      expect(req.body.dateDeparture).to.be.ok;
-
-      req.reply({ statusCode: 200, body: req.body });
-    }).as('updateVvn');
-
-    cy.visit(`${basePath}/${vvnId}`);
-    cy.wait(['@getMe','@getVessels']);
-    cy.wait('@getVvn');
-
-    // attempt to change readonly fields in DOM (they are readonly but tests emulate user JS change) - the component should ignore them
-    cy.get('input[formcontrolname="vesselIMO"]').should('have.value', '1234567').and('have.attr', 'readonly');
-    cy.get('input[formcontrolname="vesselIMO"]').invoke('val', '0000000');
-    // representative input removed; do not access non-existing control
-
-    // set valid dates
-    const now = new Date();
-    const arrival = now.toISOString().slice(0,10);
-    const tomorrow = new Date(now.getTime() + 24*60*60*1000).toISOString().slice(0,10);
-    cy.get('input[formcontrolname="dateArrival"]').clear().type(arrival).blur();
-    cy.get('input[formcontrolname="dateDeparture"]').clear().type(tomorrow).blur();
-
-    cy.get('.resource-save-btn').click();
-
-    cy.wait('@updateVvn');
-
-    // navigation should go back to representatives list (component uses router.navigate)
-    cy.location('pathname', { timeout: 15000 }).should('include', '/vessel-visit-notifications/list');
-  });
-
-  // Simplified update scenarios: only loading-only, unloading-only and both are relevant for UPDATE.
-  const simplifiedScenarios = [
-    { name: 'loading-only', loading: true, unloading: false },
-    { name: 'unloading-only', loading: false, unloading: true },
-    { name: 'both', loading: true, unloading: true }
-  ];
-
-  simplifiedScenarios.forEach(s => {
-    it(`${s.name} - rejects departure before arrival on update (shows date error)`, () => {
-      const vvnId = `VVN-UPD-SIMPLE-${s.name}-1`;
-      // prepopulate sample with containers and crew when manifest selected to avoid modals
-      const sample = {
-        vesselVisitNotificationId: vvnId,
-        vesselIMO: '2000000',
-        shippingAgentRepresentativeId: 'REP-SIMP',
-        cargoManifest: {
-          loading: s.loading,
-          unloading: s.unloading,
-          containers: s.loading || s.unloading ? [
-            { containerId: `C-${s.name}-1`, cargoTeu: 1, cargoType: '1', description: 'C1', row: 1, bay: 1, tier: 1, sizeTeu: 1 },
-            { containerId: `C-${s.name}-2`, cargoTeu: 1, cargoType: s.unloading ? '2' : '1', description: 'C2', row: 1, bay: 1, tier: 1, sizeTeu: 1 }
-          ] : []
-        },
-        crewManifest: { crewMembers: s.loading || s.unloading ? [
-          { citizenId: '70000001', name: 'Crew A', nationalityCode: 'PT', nationalityName: 'Portugal' },
-          { citizenId: '70000002', name: 'Crew B', nationalityCode: 'PT', nationalityName: 'Portugal' }
-        ] : [ { citizenId: '70000003', name: 'Crew Solo', nationalityCode: 'PT', nationalityName: 'Portugal' } ] },
-        dateArrival: { day: 1, month: 1, year: 2026 },
-        dateDeparture: { day: 2, month: 1, year: 2026 },
-        vvnStatus: 'InProgress'
-      };
-
-      cy.intercept('GET', `/api/VesselVisitNotification/${vvnId}`, { statusCode: 200, body: sample }).as('getVvn');
-      // return 400 for invalid date submit to avoid 401 redirect
-      cy.intercept('PUT', `**/api/VesselVisitNotification/update/${vvnId}`, { statusCode: 400, body: { errors: { dateDeparture: ['Must be after arrival'] } } }).as('updateInvalid');
+      cy.intercept('PUT', `**/api/VesselVisitNotification/update/${vvnId}`, (req) => {
+        req.reply({ statusCode: 400, body: serverErrors });
+      }).as('updateVvnFail');
 
       cy.visit(`${basePath}/${vvnId}`);
       cy.wait(['@getMe','@getVessels']);
       cy.wait('@getVvn');
 
-      // invalid dates
-      const now = new Date();
-      const arrival = now.toISOString().slice(0,10);
-      const yesterday = new Date(now.getTime() - 24*60*60*1000).toISOString().slice(0,10);
-      cy.get('input[formcontrolname="dateArrival"]').clear().type(arrival).blur();
-      cy.get('input[formcontrolname="dateDeparture"]').clear().type(yesterday).blur();
+      // make form dirty to ensure submit triggers the PUT (set both dates)
+      const today = new Date();
+      const d1 = new Date(today.getTime() + 24*60*60*1000).toISOString().slice(0,10);
+      const d2 = new Date(today.getTime() + 48*60*60*1000).toISOString().slice(0,10);
+      cy.get('input[formcontrolname="dateArrival"]').clear().type(d1).blur();
+      cy.get('input[formcontrolname="dateDeparture"]').clear().type(d2).blur();
 
-      cy.get('.resource-save-btn').click();
-      cy.wait('@updateInvalid');
+      // trigger submit
+      cy.get('.resource-save-btn').click({ force: true });
 
-      cy.get('input[formcontrolname="dateDeparture"]').parents('.row', { timeout: 15000 }).within(() => {
-        cy.get('.error', { timeout: 15000 }).should('exist');
+      cy.wait('@updateVvnFail');
+
+      // global error should be present (error() in template)
+      cy.get('.error', { timeout: 15000 }).should('contain.text', 'Invalid');
+
+      // the arrival field should display server error
+      cy.get('input[formcontrolname="dateArrival"]').parents('.row').within(() => {
+        cy.get('.error', { timeout: 15000 }).should('exist').and('contain.text', 'Invalid arrival date');
       });
     });
 
-    it(`${s.name} - submits valid update and server receives correct DTO`, () => {
-      const vvnId = `VVN-UPD-SIMPLE-${s.name}-2`;
+    it('submits update preserving original IMO and representative id, then navigates back', () => {
+      const vvnId = 'VVN-TEST-4';
       const sample = {
         vesselVisitNotificationId: vvnId,
-        vesselIMO: '2000001',
-        shippingAgentRepresentativeId: 'REP-SIMP2',
-        cargoManifest: { loading: s.loading, unloading: s.unloading, containers: s.loading || s.unloading ? [
-          { containerId: `C-${s.name}-1`, cargoTeu: 1, cargoType: '1', description: 'C1', row: 1, bay: 1, tier: 1, sizeTeu: 1 },
-          { containerId: `C-${s.name}-2`, cargoTeu: 1, cargoType: '2', description: 'C2', row: 1, bay: 1, tier: 1, sizeTeu: 1 }
-        ] : [] },
-        crewManifest: { crewMembers: s.loading || s.unloading ? [
-          { citizenId: '71000001', name: 'Crew A', nationalityCode: 'PT', nationalityName: 'Portugal' },
-          { citizenId: '71000002', name: 'Crew B', nationalityCode: 'PT', nationalityName: 'Portugal' }
-        ] : [ { citizenId: '71000003', name: 'Crew Solo', nationalityCode: 'PT', nationalityName: 'Portugal' } ] },
-        dateArrival: { day: 1, month: 1, year: 2026 },
-        dateDeparture: { day: 2, month: 1, year: 2026 },
+        vesselIMO: '1234567',
+        shippingAgentRepresentativeId: 'REP123',
+        cargoManifest: { loading: false, unloading: false, containers: [] },
+        crewManifest: { crewMembers: [{ citizenId: '11111111', name: 'Updater', nationalityCode: 'PT', nationalityName: 'Portugal' }] },
+        dateArrival: { day: 1, month: 6, year: 2026 },
+        dateDeparture: { day: 2, month: 6, year: 2026 },
         vvnStatus: 'InProgress'
       };
-
       cy.intercept('GET', `/api/VesselVisitNotification/${vvnId}`, { statusCode: 200, body: sample }).as('getVvn');
 
-      cy.intercept('PUT', `**/api/VesselVisitNotification/update/${vvnId}`, (req) => {
-        expect(req.body).to.have.property('vesselIMO', sample.vesselIMO);
-        expect(req.body).to.have.property('shippingAgentRepresentativeId', sample.shippingAgentRepresentativeId);
-        const containers = req.body.cargoManifest?.containers || [];
-        if (s.loading || s.unloading) {
-          expect(containers.length).to.equal(2);
-        } else {
-          expect(containers.length).to.equal(0);
-        }
-        const crew = req.body.crewManifest?.crewMembers || [];
-        if (s.loading || s.unloading) expect(crew.length).to.be.gte(2);
-        else expect(crew.length).to.be.gte(1);
-        expect(req.body.dateArrival).to.be.ok;
-        expect(req.body.dateDeparture).to.be.ok;
-        req.reply({ statusCode: 200, body: req.body });
-      }).as('updateVvnSimple');
+      // spy on PUT to assert payload
+        cy.intercept('PUT', `**/api/VesselVisitNotification/update/${vvnId}`, (req) => {
+          // ensure payload preserved original
+          expect(req.body.vesselIMO).to.equal('1234567');
+          expect(req.body.shippingAgentRepresentativeId).to.equal('REP123');
 
-      cy.visit(`${basePath}/${vvnId}`);
-      cy.wait(['@getMe','@getVessels']);
-      cy.wait('@getVvn');
+          // should contain dates and possibly crew/containers
+          expect(req.body.dateArrival).to.be.ok;
+          expect(req.body.dateDeparture).to.be.ok;
 
-      // set valid dates
-      const now = new Date();
-      const arrival = now.toISOString().slice(0,10);
-      const tomorrow = new Date(now.getTime() + 24*60*60*1000).toISOString().slice(0,10);
-      cy.get('input[formcontrolname="dateArrival"]').clear().type(arrival).blur();
-      cy.get('input[formcontrolname="dateDeparture"]').clear().type(tomorrow).blur();
+          req.reply({ statusCode: 200, body: req.body });
+        }).as('updateVvn');
 
-      cy.get('.resource-save-btn').click();
+        cy.visit(`${basePath}/${vvnId}`);
+        cy.wait(['@getMe','@getVessels']);
+        cy.wait('@getVvn');
 
-      cy.wait('@updateVvnSimple');
+        // attempt to change readonly fields in DOM (they are readonly but tests emulate user JS change) - the component should ignore them
+        cy.get('input[formcontrolname="vesselIMO"]').should('have.value', '1234567').and('have.attr', 'readonly');
+        cy.get('input[formcontrolname="vesselIMO"]').invoke('val', '0000000');
+        // representative input removed; do not access non-existing control
 
-      cy.location('pathname', { timeout: 15000 }).should('include', '/vessel-visit-notifications/list');
-    });
+        // set valid dates
+        const now = new Date();
+        const arrival = now.toISOString().slice(0,10);
+        const tomorrow = new Date(now.getTime() + 24*60*60*1000).toISOString().slice(0,10);
+        cy.get('input[formcontrolname="dateArrival"]').clear().type(arrival).blur();
+        cy.get('input[formcontrolname="dateDeparture"]').clear().type(tomorrow).blur();
 
-    it(`${s.name} - saves draft on update and sends InProgress status`, () => {
-      const vvnId = `VVN-UPD-SIMPLE-${s.name}-3`;
-      const sample = {
-        vesselVisitNotificationId: vvnId,
-        vesselIMO: '2000002',
-        shippingAgentRepresentativeId: 'REP-SIMP3',
-        cargoManifest: { loading: s.loading, unloading: s.unloading, containers: s.loading || s.unloading ? [
-          { containerId: `C-${s.name}-1`, cargoTeu: 1, cargoType: '1', description: 'C1', row: 1, bay: 1, tier: 1, sizeTeu: 1 },
-          { containerId: `C-${s.name}-2`, cargoTeu: 1, cargoType: '2', description: 'C2', row: 1, bay: 1, tier: 1, sizeTeu: 1 }
-        ] : [] },
-        crewManifest: { crewMembers: s.loading || s.unloading ? [
-          { citizenId: '72000001', name: 'Crew A', nationalityCode: 'PT', nationalityName: 'Portugal' },
-          { citizenId: '72000002', name: 'Crew B', nationalityCode: 'PT', nationalityName: 'Portugal' }
-        ] : [ { citizenId: '72000003', name: 'Crew Solo', nationalityCode: 'PT', nationalityName: 'Portugal' } ] },
-        dateArrival: { day: 1, month: 1, year: 2026 },
-        dateDeparture: { day: 2, month: 1, year: 2026 },
-        vvnStatus: 'Draft'
-      };
+        cy.get('.resource-save-btn').click();
 
-      cy.intercept('GET', `/api/VesselVisitNotification/${vvnId}`, { statusCode: 200, body: sample }).as('getVvn');
+        cy.wait('@updateVvn');
 
-      cy.intercept('PUT', `**/api/VesselVisitNotification/update/${vvnId}`, (req) => {
-        expect(req.body).to.have.property('vesselIMO', sample.vesselIMO);
-        expect(req.body).to.have.property('shippingAgentRepresentativeId', sample.shippingAgentRepresentativeId);
-        expect(req.body).to.have.property('vvnStatus', 'InProgress');
-        req.reply({ statusCode: 200, body: req.body });
-      }).as('saveDraftVvnSimple');
+        // navigation should go back to representatives list (component uses router.navigate)
+        cy.location('pathname', { timeout: 15000 }).should('include', '/vessel-visit-notifications/list');
+      });
 
-      cy.visit(`${basePath}/${vvnId}`);
-      cy.wait(['@getMe','@getVessels']);
-      cy.wait('@getVvn');
+      // Simplified update scenarios: only loading-only, unloading-only and both are relevant for UPDATE.
+      const simplifiedScenarios = [
+        { name: 'loading-only', loading: true, unloading: false },
+        { name: 'unloading-only', loading: false, unloading: true },
+        { name: 'both', loading: true, unloading: true }
+      ];
 
-      // set valid dates
-      const now = new Date();
-      const arrival = now.toISOString().slice(0,10);
-      const tomorrow = new Date(now.getTime() + 24*60*60*1000).toISOString().slice(0,10);
-      cy.get('input[formcontrolname="dateArrival"]').clear().type(arrival).blur();
-      cy.get('input[formcontrolname="dateDeparture"]').clear().type(tomorrow).blur();
+      simplifiedScenarios.forEach(s => {
+        it(`${s.name} - rejects departure before arrival on update (shows date error)`, () => {
+          const vvnId = `VVN-UPD-SIMPLE-${s.name}-1`;
+          // prepopulate sample with containers and crew when manifest selected to avoid modals
+          const sample = {
+            vesselVisitNotificationId: vvnId,
+            vesselIMO: '2000000',
+            shippingAgentRepresentativeId: 'REP-SIMP',
+            cargoManifest: {
+              loading: s.loading,
+              unloading: s.unloading,
+              containers: s.loading || s.unloading ? [
+                { containerId: `C-${s.name}-1`, cargoTeu: 1, cargoType: '1', description: 'C1', row: 1, bay: 1, tier: 1, sizeTeu: 1 },
+                { containerId: `C-${s.name}-2`, cargoTeu: 1, cargoType: s.unloading ? '2' : '1', description: 'C2', row: 1, bay: 1, tier: 1, sizeTeu: 1 }
+              ] : []
+            },
+            crewManifest: { crewMembers: s.loading || s.unloading ? [
+                { citizenId: '70000001', name: 'Crew A', nationalityCode: 'PT', nationalityName: 'Portugal' },
+                { citizenId: '70000002', name: 'Crew B', nationalityCode: 'PT', nationalityName: 'Portugal' }
+              ] : [ { citizenId: '70000003', name: 'Crew Solo', nationalityCode: 'PT', nationalityName: 'Portugal' } ] },
+            dateArrival: { day: 1, month: 1, year: 2026 },
+            dateDeparture: { day: 2, month: 1, year: 2026 },
+            vvnStatus: 'InProgress'
+          };
 
-      // click Save as draft (button label is translated)
-      cy.contains('button', 'Save as draft', { timeout: 10000 }).click({ force: true });
+          cy.intercept('GET', `/api/VesselVisitNotification/${vvnId}`, { statusCode: 200, body: sample }).as('getVvn');
+          // Note: client-side validation will prevent the request from being made
 
-      cy.wait('@saveDraftVvnSimple');
-      cy.location('pathname', { timeout: 15000 }).should('include', '/vessel-visit-notifications/list');
-    });
-  });
+          cy.visit(`${basePath}/${vvnId}`);
+          cy.wait(['@getMe','@getVessels']);
+          cy.wait('@getVvn');
 
-  it('hazardous container with single crew member on update shows hazmat requirement error', () => {
-    const vvnId = 'VVN-UPDATE-HAZ-1';
-    const sample = {
-      vesselVisitNotificationId: vvnId,
-      vesselIMO: '5566778',
-      shippingAgentRepresentativeId: 'REP-HAZ-1',
-      cargoManifest: { loading: true, unloading: false, containers: [ { containerId: 'UPD-HAZ-SINGLE', cargoTeu: 1, cargoType: '2', description: 'Hazardous', row: 1, bay: 1, tier: 1, sizeTeu: 1 } ] },
-      crewManifest: { crewMembers: [ { citizenId: '93000001', name: 'Solo Hazard', nationalityCode: 'PT', nationalityName: 'Portugal' } ] },
-      dateArrival: { day: 1, month: 1, year: 2026 },
-      dateDeparture: { day: 2, month: 1, year: 2026 },
-      vvnStatus: 'InProgress'
-    };
+          // invalid dates
+          const now = new Date();
+          const arrival = now.toISOString().slice(0,10);
+          const yesterday = new Date(now.getTime() - 24*60*60*1000).toISOString().slice(0,10);
+          cy.get('input[formcontrolname="dateArrival"]').clear().type(arrival).blur();
+          cy.get('input[formcontrolname="dateDeparture"]').clear().type(yesterday).blur();
 
-    cy.intercept('GET', `/api/VesselVisitNotification/${vvnId}`, { statusCode: 200, body: sample }).as('getVvn');
-    // If submit is attempted despite client-side validation, avoid 401 redirect
-    cy.intercept('PUT', `**/api/VesselVisitNotification/update/${vvnId}`, { statusCode: 200, body: {} }).as('updateHaz');
+          cy.get('.resource-save-btn').click();
 
-    cy.visit(`${basePath}/${vvnId}`);
-    cy.wait(['@getMe','@getVessels']);
-    cy.wait('@getVvn');
+          // Client-side validation should prevent submit and show error immediately
+          cy.get('input[formcontrolname="dateDeparture"]').parents('.row', { timeout: 15000 }).within(() => {
+            cy.get('.error', { timeout: 15000 }).should('exist').and('be.visible');
+          });
+        });
+
+        it(`${s.name} - submits valid update and server receives correct DTO`, () => {
+          const vvnId = `VVN-UPD-SIMPLE-${s.name}-2`;
+          const sample = {
+            vesselVisitNotificationId: vvnId,
+            vesselIMO: '2000001',
+            shippingAgentRepresentativeId: 'REP-SIMP2',
+            cargoManifest: { loading: s.loading, unloading: s.unloading, containers: s.loading || s.unloading ? [
+                { containerId: `C-${s.name}-1`, cargoTeu: 1, cargoType: '1', description: 'C1', row: 1, bay: 1, tier: 1, sizeTeu: 1 },
+                { containerId: `C-${s.name}-2`, cargoTeu: 1, cargoType: '2', description: 'C2', row: 1, bay: 1, tier: 1, sizeTeu: 1 }
+              ] : [] },
+            crewManifest: { crewMembers: s.loading || s.unloading ? [
+                { citizenId: '71000001', name: 'Crew A', nationalityCode: 'PT', nationalityName: 'Portugal' },
+                { citizenId: '71000002', name: 'Crew B', nationalityCode: 'PT', nationalityName: 'Portugal' }
+              ] : [ { citizenId: '71000003', name: 'Crew Solo', nationalityCode: 'PT', nationalityName: 'Portugal' } ] },
+            dateArrival: { day: 1, month: 1, year: 2026 },
+            dateDeparture: { day: 2, month: 1, year: 2026 },
+            vvnStatus: 'InProgress'
+          };
+
+          cy.intercept('GET', `/api/VesselVisitNotification/${vvnId}`, { statusCode: 200, body: sample }).as('getVvn');
+
+            cy.intercept('PUT', `**/api/VesselVisitNotification/update/${vvnId}`, (req) => {
+              expect(req.body).to.have.property('vesselIMO', sample.vesselIMO);
+              expect(req.body).to.have.property('shippingAgentRepresentativeId', sample.shippingAgentRepresentativeId);
+              const containers = req.body.cargoManifest?.containers || [];
+              if (s.loading || s.unloading) {
+                expect(containers.length).to.equal(2);
+              } else {
+                expect(containers.length).to.equal(0);
+              }
+              const crew = req.body.crewManifest?.crewMembers || [];
+              if (s.loading || s.unloading) expect(crew.length).to.be.gte(2);
+              else expect(crew.length).to.be.gte(1);
+              expect(req.body.dateArrival).to.be.ok;
+              expect(req.body.dateDeparture).to.be.ok;
+              req.reply({ statusCode: 200, body: req.body });
+            }).as('updateVvnSimple');
+
+            cy.visit(`${basePath}/${vvnId}`);
+            cy.wait(['@getMe','@getVessels']);
+            cy.wait('@getVvn');
+
+            // set valid dates
+            const now = new Date();
+            const arrival = now.toISOString().slice(0,10);
+            const tomorrow = new Date(now.getTime() + 24*60*60*1000).toISOString().slice(0,10);
+            cy.get('input[formcontrolname="dateArrival"]').clear().type(arrival).blur();
+            cy.get('input[formcontrolname="dateDeparture"]').clear().type(tomorrow).blur();
+
+            cy.get('.resource-save-btn').click();
+
+            cy.wait('@updateVvnSimple');
+
+            cy.location('pathname', { timeout: 15000 }).should('include', '/vessel-visit-notifications/list');
+          });
+
+          it(`${s.name} - saves draft on update and sends InProgress status`, () => {
+            const vvnId = `VVN-UPD-SIMPLE-${s.name}-3`;
+            const sample = {
+              vesselVisitNotificationId: vvnId,
+              vesselIMO: '2000002',
+              shippingAgentRepresentativeId: 'REP-SIMP3',
+              cargoManifest: { loading: s.loading, unloading: s.unloading, containers: s.loading || s.unloading ? [
+                  { containerId: `C-${s.name}-1`, cargoTeu: 1, cargoType: '1', description: 'C1', row: 1, bay: 1, tier: 1, sizeTeu: 1 },
+                  { containerId: `C-${s.name}-2`, cargoTeu: 1, cargoType: '2', description: 'C2', row: 1, bay: 1, tier: 1, sizeTeu: 1 }
+                ] : [] },
+              crewManifest: { crewMembers: s.loading || s.unloading ? [
+                  { citizenId: '72000001', name: 'Crew A', nationalityCode: 'PT', nationalityName: 'Portugal' },
+                  { citizenId: '72000002', name: 'Crew B', nationalityCode: 'PT', nationalityName: 'Portugal' }
+                ] : [ { citizenId: '72000003', name: 'Crew Solo', nationalityCode: 'PT', nationalityName: 'Portugal' } ] },
+              dateArrival: { day: 1, month: 1, year: 2026 },
+              dateDeparture: { day: 2, month: 1, year: 2026 },
+              vvnStatus: 'Draft'
+            };
+
+            cy.intercept('GET', `/api/VesselVisitNotification/${vvnId}`, { statusCode: 200, body: sample }).as('getVvn');
+
+              cy.intercept('PUT', `**/api/VesselVisitNotification/update/${vvnId}`, (req) => {
+                expect(req.body).to.have.property('vesselIMO', sample.vesselIMO);
+                expect(req.body).to.have.property('shippingAgentRepresentativeId', sample.shippingAgentRepresentativeId);
+                expect(req.body).to.have.property('vvnStatus', 'InProgress');
+                req.reply({ statusCode: 200, body: req.body });
+              }).as('saveDraftVvnSimple');
+
+              cy.visit(`${basePath}/${vvnId}`);
+              cy.wait(['@getMe','@getVessels']);
+              cy.wait('@getVvn');
+
+              // set valid dates
+              const now = new Date();
+              const arrival = now.toISOString().slice(0,10);
+              const tomorrow = new Date(now.getTime() + 24*60*60*1000).toISOString().slice(0,10);
+              cy.get('input[formcontrolname="dateArrival"]').clear().type(arrival).blur();
+              cy.get('input[formcontrolname="dateDeparture"]').clear().type(tomorrow).blur();
+
+              // click Save as draft (button label is translated)
+              cy.contains('button', 'Save as draft', { timeout: 10000 }).click({ force: true });
+
+              cy.wait('@saveDraftVvnSimple');
+              cy.location('pathname', { timeout: 15000 }).should('include', '/vessel-visit-notifications/list');
+            });
+          });
+
+          it('hazardous container with single crew member on update shows hazmat requirement error', () => {
+            const vvnId = 'VVN-UPDATE-HAZ-1';
+            const sample = {
+              vesselVisitNotificationId: vvnId,
+              vesselIMO: '5566778',
+              shippingAgentRepresentativeId: 'REP-HAZ-1',
+              cargoManifest: { loading: true, unloading: false, containers: [ { containerId: 'UPD-HAZ-SINGLE', cargoTeu: 1, cargoType: '2', description: 'Hazardous', row: 1, bay: 1, tier: 1, sizeTeu: 1 } ] },
+              crewManifest: { crewMembers: [ { citizenId: '93000001', name: 'Solo Hazard', nationalityCode: 'PT', nationalityName: 'Portugal' } ] },
+              dateArrival: { day: 1, month: 1, year: 2026 },
+              dateDeparture: { day: 2, month: 1, year: 2026 },
+              vvnStatus: 'InProgress'
+            };
+
+            cy.intercept('GET', `/api/VesselVisitNotification/${vvnId}`, { statusCode: 200, body: sample }).as('getVvn');
+            // If submit is attempted despite client-side validation, avoid 401 redirect
+            cy.intercept('PUT', `**/api/VesselVisitNotification/update/${vvnId}`, { statusCode: 200, body: {} }).as('updateHaz');
+
+            cy.visit(`${basePath}/${vvnId}`);
+            cy.wait(['@getMe','@getVessels']);
+            cy.wait('@getVvn');
 
 
-    const now = new Date();
-    const arrival = now.toISOString().slice(0,10);
-    const tomorrow = new Date(now.getTime() + 24*60*60*1000).toISOString().slice(0,10);
-    cy.get('input[formcontrolname="dateArrival"]').clear().type(arrival).blur();
-    cy.get('input[formcontrolname="dateDeparture"]').clear().type(tomorrow).blur();
+            const now = new Date();
+            const arrival = now.toISOString().slice(0,10);
+            const tomorrow = new Date(now.getTime() + 24*60*60*1000).toISOString().slice(0,10);
+            cy.get('input[formcontrolname="dateArrival"]').clear().type(arrival).blur();
+            cy.get('input[formcontrolname="dateDeparture"]').clear().type(tomorrow).blur();
 
-    cy.get('.resource-save-btn').click();
+            cy.get('.resource-save-btn').click();
 
-    cy.get('[formarrayname="crewMembers"]', { timeout: 10000 }).within(() => {
-      cy.contains('Hazardous cargo requires safety officers.').should('be.visible');
-    });
-  });
+            cy.get('[formarrayname="crewMembers"]', { timeout: 10000 }).within(() => {
+              cy.contains('Hazardous cargo requires safety officers.').should('be.visible');
+            });
+          });
 
-});
+        });

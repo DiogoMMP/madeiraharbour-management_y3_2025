@@ -2,6 +2,7 @@
 
 # =====================================
 # LEI SEM5 PI - Bootstrap Seeder Script
+# (Conexão Direta ao PostgreSQL)
 # =====================================
 
 # Enable immediate exit on error
@@ -9,7 +10,6 @@ set -e
 
 # Variables
 PROJECT="src/Bootstrap.Seeder/Bootstrap.Seeder.csproj"
-SKIP_DB="1" # Default: skip Docker Compose
 
 # Function to display error messages and exit
 error_exit() {
@@ -19,21 +19,11 @@ error_exit() {
 }
 
 # -------------------------------------
-# 1. Argument Processing
+# 1. Tool Check
 # -------------------------------------
-
-# Allow optional command-line flag: run-seeder.sh --run-db
-if [ "$1" == "--run-db" ]; then
-    SKIP_DB="0"
-    echo "[INFO] --run-db argument detected. Database will be started."
-fi
 
 echo ""
-echo "Checking for required tools: docker and dotnet..."
-
-# -------------------------------------
-# 2. Tool Check
-# -------------------------------------
+echo "Checking for required tool: dotnet..."
 
 # Check for dotnet
 if ! command -v dotnet &> /dev/null; then
@@ -42,65 +32,28 @@ fi
 echo "[OK] 'dotnet' found."
 
 # -------------------------------------
-# 3. Docker Compose Management
-# -------------------------------------
-
-# allow skipping DB startup for users without Docker (set SKIP_DB=1 to skip)
-if [ "$SKIP_DB" == "1" ]; then
-    echo "[INFO] SKIP_DB=1 detected; skipping Docker Compose step."
-    # Corresponds to goto :skip_docker in the original script
-else
-    # Check for docker
-    if ! command -v docker &> /dev/null; then
-        echo "[WARN] 'docker' not found in PATH - continuing (you can set SKIP_DB=1 to skip DB startup)."
-    else
-        echo "[OK] 'docker' found."
-        
-        # Check if Docker daemon is reachable
-        if ! docker info &> /dev/null; then
-            echo "[WARN] Docker daemon not reachable. Attempting to wait for it to become available..."
-            
-            DOCKER_WAIT_MAX=30
-            DOCKER_WAIT=0
-            echo "Waiting up to $DOCKER_WAIT_MAX seconds for Docker to become available..."
-            
-            while [ $DOCKER_WAIT -lt $DOCKER_WAIT_MAX ]; do
-                if docker info &> /dev/null; then
-                    echo "[OK] Docker daemon available."
-                    break
-                fi
-                sleep 2 # Using 2 seconds as in the original script's timeout /t 2
-                DOCKER_WAIT=$((DOCKER_WAIT + 1))
-            done
-            
-            if [ $DOCKER_WAIT -ge $DOCKER_WAIT_MAX ]; then
-                error_exit "Docker daemon did not become available after waiting. Please start Docker Desktop/daemon manually, or run the script without --run-db to skip DB startup."
-            fi
-        else
-            echo "[OK] Docker daemon available."
-        fi
-
-        echo "Starting PostgreSQL with Docker Compose (if not already running)..."
-        # Use 'docker compose' (new CLI)
-        if ! docker compose up -d; then
-            error_exit "Failed to run 'docker compose up -d'. See Docker output above for details."
-        fi
-        echo "[OK] Docker Compose command completed."
-    fi
-fi
-
-# -------------------------------------
-# 4. .NET Project Processing
+# 2. Database Connection Check (Placeholder)
 # -------------------------------------
 
 echo ""
-# Check if project file exists (using -f for file check, though the original checked for a directory implicitly)
+echo "ATTENTION: This script assumes the PostgreSQL database is already running and accessible."
+echo "The original script's Docker logic has been removed."
+echo "Ensure your connection string in the .NET project is configured for a direct connection."
+# A verificação de conexão real exigiria credenciais e ferramentas como 'psql', 
+# o que não é ideal para um script genérico. Apenas avisamos o utilizador.
+
+# -------------------------------------
+# 3. .NET Project Processing
+# -------------------------------------
+
+echo ""
+# Check if project file exists
 if [ ! -f "$PROJECT" ]; then
     error_exit "Project not found: $PROJECT. Please ensure the path is correct."
 fi
 echo "Found project: $PROJECT"
 
-# Add dotnet clean before build as requested
+# Add dotnet clean before build
 echo "Cleaning project..."
 if ! dotnet clean "$PROJECT"; then
     error_exit "dotnet clean failed."
@@ -127,7 +80,5 @@ else
     error_exit "dotnet run (Seeder) failed with exit code $EXIT_CODE."
 fi
 
-# The original script ended with 'pause'. 
-# In a non-interactive shell, the script ends here. 
-# For an interactive experience, you can uncomment the line below.
-# read -p "Press [Enter] to exit..."
+# Make the script executable
+chmod +x /home/ubuntu/run-seeder-direct.sh
