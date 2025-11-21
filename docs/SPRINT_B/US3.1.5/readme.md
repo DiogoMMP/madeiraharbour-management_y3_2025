@@ -79,9 +79,21 @@ Because several functionalities are mission-critical (e.g., Vessel Visit Notific
 
 ## **4. Design**
 
-### **Level 1 – Process View**
+### **Process View Diagrams**
 
-![Level 3](../../SPRINT_A/US2.2.11/images/level3_process_view_Backend.svg "Level 3 - Component Diagram")
+#### **Level 3 - Component Diagram**
+
+![Level 3](../../SPRINT_B/US3.1.5/images/level3_process_view_us2.2.1.svg "Level 3 - Component Diagram")
+
+#### **Level 4 - Get Request diagram**
+
+![Level 4 Get Request](../../SPRINT_B/US3.1.5/images/level4_process_view_get.svg "Level 4 - Get Request")
+
+#### **Level 4 - Post/Put Request diagrams**
+
+![Level 4 Post Request](../../SPRINT_B/US3.1.5/images/level4_process_view_post.svg "Level 4 - Post Request")
+
+![Level 4 Put Request](../../SPRINT_B/US3.1.5/images/level4_process_view_put.svg "Level 4 - Put Request")
 
 ---
 
