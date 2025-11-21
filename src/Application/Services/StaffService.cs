@@ -470,4 +470,26 @@ public class StaffService
         errors.Add("No physical resource found with the provided id or code.");
         throw new Exception("No physical resource found with the provided id or code.");
     }
+
+    /// <summary>
+    /// Get staff assigned to a given physical resource (crane) by its business id/string.
+    /// </summary>
+    /// <param name="physicalResourceId">business id/code of the physical resource</param>
+    /// <returns>Collection of StaffDto assigned to the crane</returns>
+    public async Task<IEnumerable<StaffDto>> GetStaffByAssignedPhysicalResourceIdAsync(string? physicalResourceId)
+    {
+        if (string.IsNullOrWhiteSpace(physicalResourceId)) return Enumerable.Empty<StaffDto>();
+
+        // The repository exposes a method that returns StaffDto directly for efficiency
+        try
+        {
+            var staffs = await _staffRepository.GetStaffByAssignedPhysicalResourceIdAsync(physicalResourceId);
+            return _staffMapper.ToDto(staffs);
+        }
+        catch
+        {
+            // On any error, return empty list to avoid bubbling internal exceptions to callers; callers can change behaviour if needed
+            return Enumerable.Empty<StaffDto>();
+        }
+    }
 }

@@ -8,8 +8,58 @@
 
   <!-- Date picker and fetch -->
   <div class="filters">
+    <div class="filter-block">
     <label>{{ t.translate('VESSEL_SCHEDULING.SELECT_DATE') }}</label>
-    <input type="date" [(ngModel)]="selectedDate" (ngModelChange)="onDateChange($event)"/>
+      <div>
+        <input type="date" [(ngModel)]="selectedDate" (ngModelChange)="onDateChange($event)"/>
+      </div>
+    </div>
+
+    <!-- Show dock selector only after a date is selected and VVNs have been loaded for that date -->
+    <div class="filter-block" *ngIf="selectedDate && vvnLoaded && vvnKeys.length > 0">
+      <label>{{ t.translate('VESSEL_SCHEDULING.DOCK') }}</label>
+      <div *ngIf="approvedDocksLoading">{{ t.translate('COMMON.LOADING') }}</div>
+      <div *ngIf="approvedDocksError" class="error">{{ approvedDocksError }} <button type="button" class="secondary-btn" (click)="fetchVvnsForDate()">{{ t.translate('COMMON.REFRESH') }}</button></div>
+      <div *ngIf="!approvedDocksLoading && !approvedDocksError">
+        <select [(ngModel)]="selectedApprovedDock" (ngModelChange)="onApprovedDockSelected($event)">
+          <option [ngValue]="null">{{ t.translate('COMMON.SELECT') }}</option>
+          <option *ngFor="let d of approvedDocksOptions" [ngValue]="d.id">{{ d.name || d.id }}</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Crane select only appears after a dock is chosen -->
+    <div class="filter-block" *ngIf="selectedApprovedDock">
+      <label>{{ t.translate('VESSEL_SCHEDULING.CRANE') }}</label>
+      <div *ngIf="dockCranesLoading">{{ t.translate('COMMON.LOADING') }}</div>
+      <div *ngIf="dockCranesError" class="error">{{ dockCranesError }} <button type="button" class="secondary-btn" (click)="onApprovedDockSelected(selectedApprovedDock)">{{ t.translate('COMMON.REFRESH') }}</button></div>
+      <div *ngIf="!dockCranesLoading && !dockCranesError">
+        <select [(ngModel)]="filterCrane" (ngModelChange)="onCraneSelected($event)">
+          <option [ngValue]="null">{{ t.translate('COMMON.SELECT') || 'Select...' }}</option>
+          <option *ngFor="let c of dockCranesOptions" [ngValue]="c.id">{{ c.desc || c.id }}</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="filters">
+        <!-- Staff only shown when a crane is selected -->
+    <div class="filter-block" *ngIf="filterCrane">
+      <label>{{ t.translate('VESSEL_SCHEDULING.STAFF') }}</label>
+      <div *ngIf="staffLoading">{{ t.translate('COMMON.LOADING') }}</div>
+      <div *ngIf="staffError" class="error">
+        {{ staffError }}
+        <button type="button" class="secondary-btn" (click)="refreshStaff()">{{ t.translate('COMMON.REFRESH') }}</button>
+      </div>
+      <div *ngIf="!staffLoading && !staffError">
+        <div class="checkbox-list">
+          <label class="checkbox-item" *ngFor="let s of staffOptions">
+            <input type="checkbox" [checked]="isStaffSelected(s.id)" (change)="toggleStaff(s.id, $event)" />
+            <span class="checkbox-label">{{ s.name }}</span>
+          </label>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- List unique vessel IMOs and editable schedule fields -->
@@ -32,13 +82,7 @@
     </ul>
   </div>
 
-  <div class="filters">
-    <input placeholder="Crane" [(ngModel)]="filterCrane" (ngModelChange)="onFiltersChange()" />
-    <input placeholder="Dock" [(ngModel)]="filterDock" (ngModelChange)="onFiltersChange()" />
-    <input placeholder="Staff" [(ngModel)]="filterStaff" (ngModelChange)="onFiltersChange()" />
-  </div>
-
-  <div class="action-group">
+  <div class="action-group" *ngIf="isReadyToRun">
     <button class="primary-btn" (click)="runSchedulingBruteforce()">{{ t.translate('VESSEL_SCHEDULING.RUN_BRUTEFORCE') }}</button>
     <button class="primary-btn" (click)="runScheduling()">{{ t.translate('VESSEL_SCHEDULING.RUN_SCHEDULING')}}</button>
   </div>
@@ -71,9 +115,9 @@
             <th>{{ t.translate('VESSEL_SCHEDULING.ESTIMATED_DEPARTURE') || 'Estimated departure' }}</th>
             <th>{{ t.translate('VESSEL_SCHEDULING.UNLOAD_HOURS') }}</th>
             <th>{{ t.translate('VESSEL_SCHEDULING.LOAD_HOURS') }}</th>
-            <th>{{ t.translate('VESSEL_SCHEDULING.FILTER_CRANE') || 'Crane' }}</th>
-            <th>{{ t.translate('VESSEL_SCHEDULING.FILTER_DOCK') || 'Dock' }}</th>
-            <th>{{ t.translate('VESSEL_SCHEDULING.FILTER_STAFF') || 'Staff' }}</th>
+            <th>{{ t.translate('VESSEL_SCHEDULING.CRANE') || 'Crane' }}</th>
+            <th>{{ t.translate('VESSEL_SCHEDULING.DOCK') || 'Dock' }}</th>
+            <th>{{ t.translate('VESSEL_SCHEDULING.STAFF') || 'Staff' }}</th>
             <th>{{ t.translate('VESSEL_SCHEDULING.DELAY') || 'Delay' }}</th>
           </tr>
         </thead>

@@ -1,7 +1,11 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { VesselVisitNotificationDTO, CreateVesselVisitNotificationDTO } from './vessel_visit_notifications.model';
+import {
+  VesselVisitNotificationDTO,
+  CreateVesselVisitNotificationDTO,
+  DockVvnsGroupDTO
+} from './vessel_visit_notifications.model';
 
 /**
  * Service for interacting with Vessel Visit Notification API endpoints.
@@ -30,6 +34,10 @@ export class VesselVisitNotificationsService {
 
   getBySubmissionDateRange(startIso: string, endIso: string): Observable<VesselVisitNotificationDTO[]> {
     return this.http.get<VesselVisitNotificationDTO[]>(`${this.baseUrl}/submissionDateRange?start=${encodeURIComponent(startIso)}&end=${encodeURIComponent(endIso)}`, { withCredentials: true });
+  }
+
+  getApprovedBySubmissionDateRangeGroupedByDock(startIso: string, endIso: string): Observable<DockVvnsGroupDTO[]> {
+    return this.http.get<DockVvnsGroupDTO[]>(`${this.baseUrl}/approvedBySubmissionDateRangeGroupedByDock?start=${encodeURIComponent(startIso)}&end=${encodeURIComponent(endIso)}`, { withCredentials: true });
   }
 
   // create using the creation-only DTO expected by Register on the server

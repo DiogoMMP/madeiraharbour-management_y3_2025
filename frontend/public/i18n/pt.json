@@ -63,7 +63,9 @@
     "DEACTIVATE_PHYSICAL_RESOURCE": "Desativar Recurso",
 
     "PORT_VISUALIZATION": "Visualização do Porto",
-    "ACCESS_LOG": "Registo de Acessos"
+    "ACCESS_LOG": "Registo de Acessos",
+
+    "VESSEL_SCHEDULING": "Agendamento de Embarcações"
   },
 
   "HOME": {
@@ -98,7 +100,8 @@
     "APPROVE": "Aprovar",
     "REJECT": "Rejeitar",
     "REASON_OPTIONAL": "Motivo (opcional)",
-    "REASON_PLACEHOLDER": "Introduza o motivo (opcional)"
+    "REASON_PLACEHOLDER": "Introduza o motivo (opcional)",
+    "SELECT": "Selecionar"
   },
 
   "ERRORS": {
@@ -493,8 +496,8 @@
     "LATEST_DEPARTURE_HOUR": "Hora de partida mais tardia",
     "UNLOAD_HOURS": "Horas de descarga",
     "LOAD_HOURS": "Horas de carga",
-    "RUN_BRUTEFORCE": "Executar Brute Force",
-    "RUN_SCHEDULING": "Executar Agendamento",
+    "RUN_BRUTEFORCE": "Executar Agendamento Ótimo",
+    "RUN_SCHEDULING": "Executar Agendamento Rápido",
     "CLEAR_ALL": "Limpar Tudo",
     "RUNNING": "Agendamento em execução...",
     "NO_RESULTS": "Nenhum resultado de agendamento disponível.",
@@ -502,12 +505,21 @@
     "IMO": "IMO",
     "ACTUAL_ARRIVAL": "Hora real de chegada",
     "ESTIMATED_DEPARTURE": "Hora estimada de partida",
-    "FILTER_CRANE": "Grua",
-    "FILTER_DOCK": "Doca",
-    "FILTER_STAFF": "Staff",
+    "CRANE": "Grua",
+    "DOCK": "Doca",
+    "STAFF": "Staff",
     "DELAY": "Atraso",
     "TOTAL_DELAY": "Atraso total",
     "CLEAR_OUTPUT": "Limpar output",
-    "CONFIGURED_INDICATOR": "Configurado"
+    "CONFIGURED_INDICATOR": "Configurado",
+    "NO_SCHEDULE_DATA": "Não foi possível gerar o agendamento. Verifique se todas as visitas têm horas de carga/descarga válidas e se os recursos físicos necessários estão disponíveis.",
+
+    "SCHEDULING_COMPLETED": "Agendamento rápido concluído.",
+    "SCHEDULING_FAILED": "Falha ao executar o agendamento rápido.",
+    "BRUTEFORCE_COMPLETED": "Agendamento ótimo concluído.",
+    "BRUTEFORCE_FAILED": "Falha ao executar o agendamento ótimo.",
+    "BRUTEFORCE_TAKE_LONGER": "O agendamento ótimo pode demorar vários minutos. Por favor, seja paciente.",
+    "TAKE_LONGER": "O agendamento rápido pode demorar algum tempo. Por favor, seja paciente.",
+    "PLEASE_CONFIGURE": "Por favor, configure todas as visitas antes de executar o agendamento."
   }
 }

@@ -139,6 +139,26 @@ namespace Api.routes
                 return StatusCode(500, new { Errors = new[] { $"Error while getting qualifications by name: {e.Message}" } });
             }
         }
+        
+        /// <summary>
+        /// Get staff assigned to a given physical resource (crane) by its business id/string.
+        /// </summary>
+        /// <param name="physicalResourceId">The business id/code of the physical resource</param>
+        /// <returns>A list of staff members assigned to the specified physical resource</returns>
+        [HttpGet("assigned/{physicalResourceId}")]
+        public async Task<ActionResult<IEnumerable<StaffDto>>> GetStaffAssignedToPhysicalResource([FromRoute] string physicalResourceId)
+        {
+            if (string.IsNullOrWhiteSpace(physicalResourceId)) return BadRequest(new { Errors = new[] { "physicalResourceId is required" } });
+            try
+            {
+                var staffs = await _staffService.GetStaffByAssignedPhysicalResourceIdAsync(physicalResourceId);
+                return Ok(staffs);
+            }
+            catch (Exception e)
+            {
+                return StatusCode(500, new { Errors = new[] { $"Error while getting staff assigned to physical resource: {e.Message}" } });
+            }
+        }
 
         /// <summary>
         /// Create a new staff member

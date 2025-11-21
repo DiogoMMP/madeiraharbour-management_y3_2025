@@ -74,7 +74,7 @@ public static class VesselVisitNotificationInjector
         cargoManifestA.Unloading = false;
         cargoManifestA.Containers = new List<ContainerModel>();
         var containerA = (ContainerModel?)Activator.CreateInstance(typeof(ContainerModel), true);
-        containerA!.ContainerId = "MSKU3881447";
+        containerA!.ContainerId = GenerateIso6346ContainerId("MSKU", existingCount + 1);
         containerA.CargoTeu = 1m;
         containerA.CargoType = "General";
         containerA.Description = "Draft container";
@@ -127,7 +127,7 @@ public static class VesselVisitNotificationInjector
         cargoManifestB.Unloading = true;
         cargoManifestB.Containers = new List<ContainerModel>();
         var containerB = (ContainerModel?)Activator.CreateInstance(typeof(ContainerModel), true);
-        containerB!.ContainerId = "CMAU1234564";
+        containerB!.ContainerId = GenerateIso6346ContainerId("CMAU", existingCount + 2);
         containerB.CargoTeu = 2m;
         containerB.CargoType = "Reefer";
         containerB.Description = "Submitted container";
@@ -190,7 +190,7 @@ public static class VesselVisitNotificationInjector
         cargoManifestC.Unloading = true;
         cargoManifestC.Containers = new List<ContainerModel>();
         var containerC = (ContainerModel?)Activator.CreateInstance(typeof(ContainerModel), true);
-        containerC!.ContainerId = "TGHU9101257";
+        containerC!.ContainerId = GenerateIso6346ContainerId("TGHU", existingCount + 3);
         containerC.CargoTeu = 1m;
         containerC.CargoType = "General";
         containerC.Description = "Approved with history container";
@@ -251,7 +251,7 @@ public static class VesselVisitNotificationInjector
         cargoManifestD.Unloading = true;
         cargoManifestD.Containers = new List<ContainerModel>();
         var containerD = (ContainerModel?)Activator.CreateInstance(typeof(ContainerModel), true);
-        containerD!.ContainerId = "TRIU2028458";
+        containerD!.ContainerId = GenerateIso6346ContainerId("TRIU", existingCount + 4);
         containerD.CargoTeu = 1m;
         containerD.CargoType = "General";
         containerD.Description = "Refused container";
@@ -303,7 +303,7 @@ public static class VesselVisitNotificationInjector
         cargoManifestE.Unloading = false;
         cargoManifestE.Containers = new List<ContainerModel>();
         var containerE = (ContainerModel?)Activator.CreateInstance(typeof(ContainerModel), true);
-        containerE!.ContainerId = "HLXU8003456";
+        containerE!.ContainerId = GenerateIso6346ContainerId("HLXU", existingCount + 5);
         containerE.CargoTeu = 2m;
         containerE.CargoType = "General";
         containerE.Description = "Approved no history container";
@@ -335,6 +335,145 @@ public static class VesselVisitNotificationInjector
 
         // add the new VVNs and save
         set.AddRange(vvnC, vvnD, vvnE);
+
+        // --- New block: create 10 Approved VVNs (5 on day1, 5 on day2) ---
+        // Ensure we have enough vessels; use available vessels and wrap if necessary
+        var totalExisting = set.Count();
+        var startIndex = totalExisting + 1;
+
+        var day1 = DateTime.Today.AddDays(15);
+        var day2 = DateTime.Today.AddDays(16);
+
+        // base manifests reused for each VVN
+        var commonCrew = (CrewManifestModel?)Activator.CreateInstance(typeof(CrewManifestModel), true);
+        commonCrew!.CrewMembers = new List<CrewMemberModel>();
+        var commonCrewMember = (CrewMemberModel?)Activator.CreateInstance(typeof(CrewMemberModel), true);
+        commonCrewMember!.CitizenId = "90000001";
+        commonCrewMember.NationalityCode = "PT";
+        commonCrewMember.NationalityName = "Portugal";
+        commonCrewMember.Name = "Approved Crew";
+        commonCrew.CrewMembers.Add(commonCrewMember);
+
+        var commonCargo = (CargoManifestModel?)Activator.CreateInstance(typeof(CargoManifestModel), true);
+        commonCargo!.Loading = true;
+        commonCargo.Unloading = false;
+        commonCargo.Containers = new List<ContainerModel>();
+        var baseContainer = (ContainerModel?)Activator.CreateInstance(typeof(ContainerModel), true);
+        baseContainer!.ContainerId = GenerateIso6346ContainerId("APRU", existingCount + 10);
+        baseContainer.CargoTeu = 1m;
+        baseContainer.CargoType = "General";
+        baseContainer.Description = "Approved container";
+        baseContainer.Row = 1; baseContainer.Bay = 1; baseContainer.Tier = 1; baseContainer.SizeTeu = 1;
+        commonCargo.Containers.Add(baseContainer);
+
+        for (int i = 0; i < 10; i++)
+        {
+            var vvnIndex = startIndex + i;
+            var id = $"{year}-APRAM-{(vvnIndex + 6):D6}";
+            var model = (VesselVisitNotificationModel?)Activator.CreateInstance(typeof(VesselVisitNotificationModel), true);
+
+            var date = i < 5 ? day1 : day2;
+            var arrival = (DateModel?)Activator.CreateInstance(typeof(DateModel), true);
+            arrival!.Day = date.Day; arrival.Month = date.Month; arrival.Year = date.Year;
+            var departure = (DateModel?)Activator.CreateInstance(typeof(DateModel), true);
+            departure!.Day = date.Day; departure.Month = date.Month; departure.Year = date.Year;
+
+            var decision = new Decision(new PortAuthorityOfficerId(pa.PortAuthorityOfficerId), DateTimeOffset.UtcNow, VVNStatus.Approved, new Reason("Auto-approved (batch seed)"));
+
+            // choose vessel (ensure index within range)
+            var vessel = vessels.Count > i ? vessels[i] : vessels[i % vessels.Count];
+
+            model!.VesselVisitNotificationId = id;
+            model.VVNStatus = VVNStatus.Approved.ToString();
+
+            // Create fresh crew manifest with one crew member (do not reuse the same CrewManifestModel instance)
+            var crew = (CrewManifestModel?)Activator.CreateInstance(typeof(CrewManifestModel), true);
+            crew!.CrewMembers = new System.Collections.Generic.List<CrewMemberModel>();
+            var cm = (CrewMemberModel?)Activator.CreateInstance(typeof(CrewMemberModel), true);
+            cm!.CitizenId = "90000001";
+            cm.NationalityCode = "PT";
+            cm.NationalityName = "Portugal";
+            cm.Name = "Approved Crew";
+            crew.CrewMembers.Add(cm);
+
+            // Create fresh cargo manifest with a single ISO6346 container
+            var cargo = (CargoManifestModel?)Activator.CreateInstance(typeof(CargoManifestModel), true);
+            cargo!.Loading = true;
+            cargo.Unloading = false;
+            cargo.Containers = new System.Collections.Generic.List<ContainerModel>();
+            var cont = (ContainerModel?)Activator.CreateInstance(typeof(ContainerModel), true);
+            cont!.ContainerId = GenerateIso6346ContainerId("APRU", startIndex + i);
+            cont.CargoTeu = 1m;
+            cont.CargoType = "General";
+            cont.Description = "Approved container";
+            cont.Row = 1; cont.Bay = 1; cont.Tier = 1; cont.SizeTeu = 1;
+            cargo.Containers.Add(cont);
+
+            model.CrewManifest = crew;
+            model.DateArrival = arrival;
+            model.DateDeparture = departure;
+            model.Reason = "Batch approved";
+            model.Decisions = new System.Collections.Generic.List<string>() { decision.ToString() };
+            model.CargoManifest = cargo;
+            model.PortAuthorityOfficer = pa;
+            model.Vessel = vessel;
+            model.ShippingAgentRepresentative = rep;
+            model.AssignedDock = dockFirst;
+
+            set.Add(model);
+        }
+
+        // final save of all inserted VVNs
         ctx.SaveChanges();
+    }
+
+    // Helper: generate ISO 6346 compliant container id (owner 3-letter + category U OR full 4-letter prefix + 6-digit serial + check digit)
+    static string GenerateIso6346ContainerId(string ownerCode, int serial)
+    {
+        // Normalize ownerCode
+        ownerCode = (ownerCode ?? string.Empty).ToUpperInvariant().Trim();
+        string prefix;
+        if (ownerCode.Length >= 4)
+        {
+            // Treat provided first 4 chars as full prefix (owner + category)
+            prefix = ownerCode.Substring(0, 4);
+        }
+        else
+        {
+            // If only 3 chars provided (owner code without category), append category 'U'
+            var owner3 = ownerCode.PadRight(3, 'X').Substring(0, 3);
+            prefix = owner3 + 'U';
+        }
+
+        // Serial: 6 digits
+        var serialStr = Math.Abs(serial % 1000000).ToString().PadLeft(6, '0');
+
+        // Core to compute check: prefix (4 chars) + serialStr (6 chars) => 10 chars
+        var core = prefix + serialStr; // length 10
+
+        // mapping per ISO 6346 for letters
+        var letterValues = new System.Collections.Generic.Dictionary<char,int>
+        {
+            ['A']=10,['B']=12,['C']=13,['D']=14,['E']=15,['F']=16,['G']=17,['H']=18,['I']=19,['J']=20,
+            ['K']=21,['L']=23,['M']=24,['N']=25,['O']=26,['P']=27,['Q']=28,['R']=29,['S']=30,['T']=31,
+            ['U']=32,['V']=34,['W']=35,['X']=36,['Y']=37,['Z']=38
+        };
+
+        long sum = 0;
+        for (int pos = 0; pos < core.Length; pos++)
+        {
+            var c = core[pos];
+            int val;
+            if (char.IsDigit(c)) val = c - '0';
+            else if (letterValues.ContainsKey(c)) val = letterValues[c];
+            else val = 0;
+            long weight = 1L << pos; // 2^pos
+            sum += val * weight;
+        }
+
+        int remainder = (int)(sum % 11);
+        int check = remainder == 10 ? 0 : remainder;
+
+        return core + check.ToString();
     }
 }

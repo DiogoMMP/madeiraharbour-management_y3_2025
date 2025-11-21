@@ -1,4 +1,5 @@
-﻿using DataModel.Mapper;
+﻿using DataModel.DTO;
+using DataModel.Mapper;
 using Domain.Model.Qualification.Entities;
 using Domain.Model.Staff.Entities;
 using Domain.Model.Staff.ValueObjects;
@@ -370,5 +371,27 @@ public class StaffRepository : GenericRepository<Staff>, IStaffRepository
     public async Task<bool> StaffExistsPhoneNumber(string phoneNumber)
     {
         return await _context.Set<StaffModel>().AnyAsync(e => e.PhoneNumber == phoneNumber);
+    }
+
+    /// <summary>
+    /// Gets staff members assigned to a specific physical resource ID asynchronously.
+    /// </summary>
+    /// <param name="physicalResourceId">
+    /// The physical resource ID.
+    /// </param>
+    /// <returns>
+    /// A task that represents the asynchronous operation. The task result contains an enumerable of <see cref="Staff"/> entities assigned to the specified physical resource ID.
+    /// </returns>
+    public async Task<IEnumerable<Staff>> GetStaffByAssignedPhysicalResourceIdAsync(string physicalResourceId)
+    {
+        if (string.IsNullOrWhiteSpace(physicalResourceId)) return Enumerable.Empty<Staff>();
+
+        var staffModels = await _context.Set<StaffModel>()
+            .Include(s => s.Qualifications)
+            .Where(s => s.AssignedPhysicalResourceId == physicalResourceId)
+            .ToListAsync();
+
+        var domains = _staffMapper.ToDomain(staffModels);
+        return domains;
     }
 }

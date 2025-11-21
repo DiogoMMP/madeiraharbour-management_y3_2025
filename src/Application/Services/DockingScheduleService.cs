@@ -586,29 +586,47 @@ public class DockingScheduleService
             return result;
         }
 
-        // Normalize lines and find the last non-empty line to parse total delay if present
+        // Try to isolate the sequence bracket content (between first '[' and last ']')
+        string? seqContent = null;
+        try
+        {
+            var start = output.IndexOf('[');
+            var end = output.LastIndexOf(']');
+            if (start >= 0 && end > start)
+                seqContent = output.Substring(start, end - start + 1);
+        }
+        catch { /* ignore */ }
+
+        // Fallback: fallback to trimming lines
         var lines = output.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(l => l.Trim()).Where(l => !string.IsNullOrWhiteSpace(l)).ToList();
-        if (!lines.Any())
+        if (seqContent == null)
         {
-            result.Success = false;
-            result.Message = "Prolog produced empty output.";
-            return result;
+            if (!lines.Any())
+            {
+                result.Success = false;
+                result.Message = "Prolog produced empty output.";
+                return result;
+            }
+            seqContent = string.Join(" ", lines);
         }
 
+        // Extract total delay: prefer the last standalone integer in the output
         int totalDelay = 0;
-        var lastLine = lines.Last();
-        if (int.TryParse(lastLine, out var parsedDelay))
+        var delayMatch = System.Text.RegularExpressions.Regex.Match(output, @"(\d+)\s*$");
+        if (delayMatch.Success)
         {
-            totalDelay = parsedDelay;
-            // sequence text is everything before the last line
-            lines = lines.Take(lines.Count - 1).ToList();
+            int.TryParse(delayMatch.Groups[1].Value, out totalDelay);
+        }
+        else
+        {
+            // try last line
+            var lastLine = lines.LastOrDefault() ?? string.Empty;
+            if (int.TryParse(lastLine, out var parsed)) totalDelay = parsed;
         }
 
-        var sequenceText = string.Join(" ", lines);
-
-        // Regex to find tuples like (imo, arrival, departure) where imo may be quoted or unquoted
-        var tupleRegex = new Regex(@"\(\s*(?:'([^']*)'|""([^""]*)""|([^,()]+))\s*,\s*([0-9]+)\s*,\s*([0-9]+)\s*\)");
-        var matches = tupleRegex.Matches(sequenceText);
+        // Regex to find tuples like (imo, inUnload, endLoad) where imo may be quoted with single or double quotes or unquoted
+        var tupleRegex = new System.Text.RegularExpressions.Regex(@"\(\s*(?:'([^']*)'|""([^""]*)""|([^,()]+))\s*,\s*([0-9]+)\s*,\s*([0-9]+)\s*\)");
+        var matches = tupleRegex.Matches(seqContent);
         if (matches.Count == 0)
         {
             result.Success = false;
@@ -616,19 +634,20 @@ public class DockingScheduleService
             return result;
         }
 
+        var schedules = new List<DockingScheduleDTO>();
+        var triplets = new List<DockingScheduleTripletDto>();
         int seqOrder = 1;
-        foreach (Match m in matches)
+        foreach (System.Text.RegularExpressions.Match m in matches)
         {
             if (!m.Success) continue;
             string imo = m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Success ? m.Groups[2].Value : m.Groups[3].Value;
             if (string.IsNullOrWhiteSpace(imo)) continue;
 
-            if (!int.TryParse(m.Groups[4].Value, out int actualArrival)) actualArrival = 0;
-            if (!int.TryParse(m.Groups[5].Value, out int actualDeparture)) actualDeparture = 0;
+            if (!int.TryParse(m.Groups[4].Value, out int inUnload)) inUnload = 0;
+            if (!int.TryParse(m.Groups[5].Value, out int endLoad)) endLoad = 0;
 
             // Find matching fact for enrichment (by IMO)
             var fact = facts.FirstOrDefault(f => string.Equals(f.VesselImo, imo, StringComparison.OrdinalIgnoreCase));
-            // If no fact found, create a minimal one
             if (fact == null)
             {
                 fact = new DockingScheduleDTO
@@ -641,25 +660,41 @@ public class DockingScheduleService
                 };
             }
 
+            // Build triplet
+            var trip = new DockingScheduleTripletDto
+            {
+                VesselImo = imo,
+                InUnload = inUnload,
+                EndLoad = endLoad,
+                EstimatedDeparture = endLoad,
+                UnloadHours = fact.UnloadHours,
+                LoadHours = fact.LoadHours
+            };
+            triplets.Add(trip);
+
+            // Build schedule DTO per triplet (one item per tuple)
             var schedule = new DockingScheduleDTO
             {
                 VesselImo = fact.VesselImo,
                 ExpectedArrivalHour = fact.ExpectedArrivalHour,
-                ActualArrivalHour = actualArrival,
+                ActualArrivalHour = inUnload,
                 ExpectedDepartureHour = fact.ExpectedDepartureHour,
-                ActualDepartureHour = actualDeparture,
+                ActualDepartureHour = endLoad,
                 UnloadHours = fact.UnloadHours,
                 LoadHours = fact.LoadHours,
-                DelayHours = Math.Max(0, actualArrival - fact.ExpectedArrivalHour),
+                DelayHours = Math.Max(0, inUnload - fact.ExpectedArrivalHour),
                 SequenceOrder = seqOrder++
             };
 
-            result.Schedules = result.Schedules.Append(schedule);
+            schedules.Add(schedule);
         }
 
+        result.Schedules = schedules;
+        result.SequenceTriplets = triplets;
         result.Success = true;
         result.Message = "Schedule computed successfully.";
         result.TotalDelay = totalDelay;
+
         return result;
     }
 

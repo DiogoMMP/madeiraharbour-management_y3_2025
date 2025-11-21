@@ -258,5 +258,16 @@ namespace Api.routes
             var names = Enum.GetNames(typeof(PhysicalResourceType));
             return Ok(names);
         }
+
+        /// <summary>
+        /// Get cranes assigned to a specific dock name.
+        /// </summary>
+        [HttpGet("assigned/dock/{dockId}/cranes")]
+        public async Task<ActionResult<IEnumerable<PhysicalResourceDto>>> GetCranesByAssignedDock([FromRoute] string dockId)
+        {
+            var (results, errors) = await _service.GetCranesByAssignedDockAsync(dockId);
+            if (errors != null && errors.Any()) return BadRequest(new { Errors = errors });
+            return Ok(results);
+        }
     }
 }
