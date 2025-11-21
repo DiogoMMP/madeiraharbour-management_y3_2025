@@ -1,4 +1,4 @@
-﻿:- dynamic vessel/5.
+:- dynamic vessel/5.
 
 vessel('1234567', 1, 1, 1, 1).
 vessel('2345674', 1, 1, 1, 1).
