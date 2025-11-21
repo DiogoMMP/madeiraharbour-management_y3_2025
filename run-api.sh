@@ -95,6 +95,3 @@ echo "  https://localhost:7166/swagger"
 echo "  http://localhost:5137/swagger"
 echo ""
 echo "[OK] Done."
-
-# Make the script executable
-chmod +x /home/ubuntu/run-api-nodocker.sh
