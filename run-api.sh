@@ -1,13 +1,20 @@
 #!/usr/bin/env bash
+set -euo pipefail
+
 #
 # run-api.sh - Startup script running backend API in background
 # Usage:
-#   ./run-api.sh
+#   ./run-api.sh [--skip-db]
 
 # Force skipping DB startup (like the .bat script)
 SKIP_DB=1
 
-ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
+# Allow command-line override
+if [[ "${1:-}" == "--skip-db" ]]; then
+  SKIP_DB=1
+fi
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT_DIR"
 
 echo "================================"
@@ -23,20 +30,38 @@ fi
 
 # Trust development HTTPS certificates (equivalent to .bat)
 echo "Trusting development HTTPS certificates..."
-dotnet dev-certs https --trust || echo "[WARN] Could not trust dev certs (requires GUI prompt)"
+dotnet dev-certs https --trust 2>/dev/null || echo "[WARN] Could not trust dev certs (may require GUI prompt or sudo)"
 
 # Skipping Docker/DB startup
-if [ "$SKIP_DB" -eq 1 ]; then
+if [[ "$SKIP_DB" -eq 1 ]]; then
   echo "[INFO] SKIP_DB=1 detected; skipping Docker Compose step."
+else
+  # Docker logic would go here if needed
+  echo "[INFO] Checking for Docker..."
+  if command -v docker >/dev/null 2>&1; then
+    if docker info >/dev/null 2>&1; then
+      echo "[OK] Docker daemon available."
+      echo "Starting PostgreSQL with Docker Compose..."
+      docker compose up -d || {
+        echo "[ERROR] Failed to run 'docker compose up -d'"
+        exit 1
+      }
+      echo "[OK] Docker Compose command completed."
+    else
+      echo "[WARN] Docker found but daemon not running. Start Docker manually or use SKIP_DB=1"
+    fi
+  else
+    echo "[WARN] Docker not found. Skipping database startup."
+  fi
 fi
 
 # Find the project .csproj (prefer src/WebApi)
 PROJECT_PATH=""
 if [ -d "src/WebApi" ]; then
-  PROJECT_PATH=$(find src/WebApi -maxdepth 3 -name "*.csproj" -print -quit || true)
+  PROJECT_PATH=$(find src/WebApi -maxdepth 3 -name "*.csproj" -print -quit 2>/dev/null || true)
 fi
-if [ -z "$PROJECT_PATH" ]; then
-  PROJECT_PATH=$(find src -maxdepth 3 -name "*.csproj" -print -quit || true)
+if [ -z "$PROJECT_PATH" ] && [ -d "src" ]; then
+  PROJECT_PATH=$(find src -maxdepth 3 -name "*.csproj" -print -quit 2>/dev/null || true)
 fi
 
 if [ -z "$PROJECT_PATH" ]; then
@@ -54,7 +79,9 @@ if ! dotnet restore "$PROJECT_PATH"; then
 fi
 
 echo "Cleaning project..."
-dotnet clean "$PROJECT_PATH" --force || echo "[WARN] dotnet clean failed, continuing..."
+if ! dotnet clean "$PROJECT_PATH"; then
+  echo "[WARN] dotnet clean failed, continuing..."
+fi
 
 echo "Building project..."
 if ! dotnet build "$PROJECT_PATH"; then
@@ -67,20 +94,30 @@ fi
 # -------------------------------
 echo "Starting the API (HTTPS launch profile) in background..."
 
-URL_ARGS="http://localhost:5137;https://localhost:7166"
 LOG_FILE="$ROOT_DIR/api.log"
 
 # Run dotnet in background using nohup
-nohup dotnet run --no-build --project "$PROJECT_PATH" --launch-profile https --urls "$URL_ARGS" \
+# Note: --urls argument may not work with --launch-profile, so remove one or the other
+nohup dotnet run --no-build --project "$PROJECT_PATH" --launch-profile https \
   > "$LOG_FILE" 2>&1 &
 
 API_PID=$!
-echo "[INFO] API started in background with PID=${API_PID}"
+
+# IMPORTANT: Don't save PID here since start-all.sh will save it
+echo "[INFO] API process started with PID=${API_PID}"
 echo "[INFO] Logs are being written to $LOG_FILE"
+
+# If run directly (not from start-all.sh), save the PID
+if [ ! -f "$ROOT_DIR/api.pid" ]; then
+    echo $API_PID > "$ROOT_DIR/api.pid"
+    echo "[INFO] PID saved to $ROOT_DIR/api.pid"
+fi
+
 
 echo ""
 echo "The API is running in the background."
 echo "Access the following links:"
-echo "https://localhost:7166/swagger"
-echo "http://localhost:5137/swagger"
+echo "  https://localhost:7166/swagger"
+echo "  http://localhost:5137/swagger"
 echo ""
+echo "[OK] Done."
