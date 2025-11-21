@@ -722,4 +722,29 @@ public class PhysicalResourceService
             return (new List<PhysicalResourceDto>(), errors);
         }
     }
+
+    /// <summary>
+    /// Get cranes (fixed or mobile) assigned to a dock id (string representation of DockId).
+    /// </summary>
+    public async Task<(List<PhysicalResourceDto> Results, List<string> Errors)> GetCranesByAssignedDockAsync(string dockId)
+    {
+        var errors = new List<string>();
+        if (string.IsNullOrWhiteSpace(dockId))
+        {
+            errors.Add("Invalid dock id");
+            return (new List<PhysicalResourceDto>(), errors);
+        }
+
+        try
+        {
+            var domains = await _repo.GetCranesByAssignedDockAsync(dockId);
+            var dtos = domains.Select(_mapper.ToDto).ToList();
+            return (dtos, errors);
+        }
+        catch (Exception ex)
+        {
+            errors.Add(ex.Message);
+            return (new List<PhysicalResourceDto>(), errors);
+        }
+    }
 }

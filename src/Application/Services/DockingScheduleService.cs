@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Text;
 using System.Text.RegularExpressions;
 using DataModel.DTO;
 
@@ -12,17 +11,15 @@ namespace Application.Services;
 /// </summary>
 public class DockingScheduleService
 {
-    private readonly VesselVisitNotificationService _vvnService;
-    private readonly VesselService _vesselService;
-    private readonly DockService _dockService; // keep internal name consistent
-    // file write lock
-    private static readonly SemaphoreSlim _fileLock = new(1, 1);
+    private readonly StaffService _staffService;
+    private readonly PhysicalResourceService _physicalResourceService;
+    private readonly DockService _dockService;
+    private static readonly SemaphoreSlim FileLock = new(1, 1);
 
-    public DockingScheduleService(VesselVisitNotificationService vvnService, VesselService vesselService,
-        DockService dockService)
+    public DockingScheduleService(StaffService staffService, PhysicalResourceService physicalResourceService, DockService dockService)
     {
-        _vvnService = vvnService;
-        _vesselService = vesselService;
+        _staffService = staffService;
+        _physicalResourceService = physicalResourceService;
         _dockService = dockService;
     }
 
@@ -32,9 +29,9 @@ public class DockingScheduleService
     /// </summary>
     public async Task<IEnumerable<DockingScheduleDTO>> GetSampleScheduleAsync()
     {
-        // Try to locate the prolog file
-        var plPath = FindPrologFile();
-        if (plPath == null || !File.Exists(plPath))
+        // Read from data.pl which stores the vessel facts
+        var dataPath = FindPrologDataFile();
+        if (dataPath == null || !File.Exists(dataPath))
         {
             // Return a default sample DTO so the API remains functional
             return new List<DockingScheduleDTO>
@@ -45,7 +42,7 @@ public class DockingScheduleService
 
         try
         {
-            var text = await File.ReadAllTextAsync(plPath);
+            var text = await File.ReadAllTextAsync(dataPath);
             // Pattern: vessel(IMO, ArrivalTime, DepartureTime, UnloadingTime, LoadingTime).
             var matches = Regex.Matches(text, @"vessel\(([^,\)]+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\)\.", RegexOptions.IgnoreCase);
             var results = new List<DockingScheduleDTO>();
@@ -56,7 +53,7 @@ public class DockingScheduleService
 
                 var imoRaw = m.Groups[1].Value.Trim();
                 // Remove surrounding single quotes if present
-                if (imoRaw.StartsWith("'") && imoRaw.EndsWith("'")) imoRaw = imoRaw.Substring(1, imoRaw.Length - 2);
+                if (imoRaw.StartsWith("'") && imoRaw.EndsWith("'")) imoRaw = imoRaw[1..^1];
 
                 if (!int.TryParse(m.Groups[2].Value, out int arrival)) continue;
                 if (!int.TryParse(m.Groups[3].Value, out int departure)) continue;
@@ -65,9 +62,9 @@ public class DockingScheduleService
 
                 results.Add(new DockingScheduleDTO
                 {
-                    VesselIMO = imoRaw,
-                    RequestedArrivalHour = arrival,
-                    LatestDepartureHour = departure,
+                    VesselImo = imoRaw,
+                    ExpectedArrivalHour = arrival,
+                    ExpectedDepartureHour = departure,
                     UnloadHours = unload,
                     LoadHours = load
                 });
@@ -82,235 +79,12 @@ public class DockingScheduleService
             return new List<DockingScheduleDTO>();
         }
     }
-
-    /// <summary>
-    /// Validates input IMO and optional dock and, if valid, appends a vessel fact to the DockingSchedule.pl file.
-    /// This method does not persist operational data in the application's database - it only appends facts to the .pl file
-    /// as requested by the user (the user requested the file to be used as a persistent facts store). Appends are additive only.
-    /// </summary>
-    public async Task<object?> ComputeScheduleAsync(DockingScheduleDTO request)
-    {
-        var result = new Dictionary<string, object?>();
-
-        // Validate vessel exists in VesselService
-        try
-        {
-            var vessel = await _vesselService.GetVesselByImoAsync(request.VesselIMO);
-            if (vessel == null)
-            {
-                result["success"] = false;
-                result["message"] = $"Vessel with IMO '{request.VesselIMO}' not found.";
-                return result;
-            }
-        }
-        catch (Exception ex)
-        {
-            result["success"] = false;
-            result["message"] = $"Error validating vessel: {ex.Message}";
-            return result;
-        }
-
-        // Validate preferred dock if provided
-        if (!string.IsNullOrWhiteSpace(request.PreferredDockId))
-        {
-            try
-            {
-                var dock = await _dockService.GetByDockId(request.PreferredDockId);
-                if (dock == null)
-                {
-                    result["success"] = false;
-                    result["message"] = $"Dock with id '{request.PreferredDockId}' not found.";
-                    return result;
-                }
-            }
-            catch (Exception ex)
-            {
-                result["success"] = false;
-                result["message"] = $"Error validating dock: {ex.Message}";
-                return result;
-            }
-        }
-        
-        if (request.RequestedArrivalHour < 0 || request.RequestedArrivalHour >= 24)
-        {
-            result["success"] = false;
-            result["message"] = "RequestedArrivalHour is required and must be a positive integer.";
-            return result;
-        }
-        if (request.UnloadHours <= 0)
-        {
-            result["success"] = false;
-            result["message"] = "UnloadHours is required and must be a positive integer.";
-            return result;
-        }
-        if ( request.LoadHours <= 0)
-        {
-            result["success"] = false;
-            result["message"] = "LoadHours is required and must be a positive integer.";
-            return result;
-        }
-        // Compute departure default if missing
-        if (request.LatestDepartureHour <= 0)
-        {
-            result["success"] = false;
-            result["message"] = "LatestDepartureHour is required and must be greater than RequestedArrivalHour.";
-            return result;
-        }
-        // Build prolog fact line
-        var imoForFact = FormatImoForProlog(request.VesselIMO);
-        var fact = $"vessel({imoForFact}, {request.RequestedArrivalHour}, {request.LatestDepartureHour}, {request.UnloadHours}, {request.LoadHours}).";
-
-        // Locate prolog file
-        var plPath = FindPrologFile();
-        if (plPath == null)
-        {
-            result["success"] = false;
-            result["message"] = "DockingSchedule.pl not found in repository (searched upward from runtime directory).";
-            return result;
-        }
-
-        try
-        {
-            await _fileLock.WaitAsync();
-            var fileText = await File.ReadAllTextAsync(plPath);
-            if (FactExistsInText(fileText, imoForFact, request.RequestedArrivalHour, request.LatestDepartureHour, request.UnloadHours, request.LoadHours))
-            {
-                result["success"] = true;
-                result["message"] = "Fact already exists in DockingSchedule.pl (no changes made).";
-                result["fact"] = fact;
-                return result;
-            }
-
-            // Insert fact after the marker comment if present, otherwise append at EOF.
-            var marker = "% vessel(IMO, ArrivalTime, DepartureTime, UnloadingTime, LoadingTime)";
-            var comparison = StringComparison.OrdinalIgnoreCase;
-            int insertPos = -1;
-
-            int markerIndex = fileText.IndexOf(marker, comparison);
-            if (markerIndex >= 0)
-            {
-                // Find all vessel(...) facts that appear after the marker
-                var afterMarkerText = fileText.Substring(markerIndex + marker.Length);
-                var vesselRegex = new Regex(@"vessel\(([^,\)]+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\)\.", RegexOptions.IgnoreCase);
-                var matches = vesselRegex.Matches(afterMarkerText);
-                if (matches.Count > 0)
-                {
-                    // place after last match
-                    var last = matches[matches.Count - 1];
-                    // compute insertion position relative to full text
-                    int relativeInsert = markerIndex + marker.Length + last.Index + last.Length;
-                    insertPos = relativeInsert;
-                }
-                else
-                {
-                    // No existing vessels after marker -> insert right after marker (preserve newline)
-                    insertPos = markerIndex + marker.Length;
-                }
-            }
-
-            string newText;
-            var appendLine = Environment.NewLine + fact + Environment.NewLine;
-            if (insertPos >= 0 && insertPos <= fileText.Length)
-            {
-                newText = fileText.Substring(0, insertPos) + appendLine + fileText.Substring(insertPos);
-            }
-            else
-            {
-                // fallback to append
-                newText = fileText + appendLine;
-            }
-
-            // Write back safely (overwrite)
-            await File.WriteAllTextAsync(plPath, newText, Encoding.UTF8);
-
-            result["success"] = true;
-            result["message"] = "Fact inserted into DockingSchedule.pl successfully.";
-            result["fact"] = fact;
-            return result;
-        }
-        catch (Exception ex)
-        {
-            result["success"] = false;
-            result["message"] = $"Failed to insert fact: {ex.Message}";
-            return result;
-        }
-        finally
-        {
-            _fileLock.Release();
-        }
-    }
-
-    /// <summary>
-    /// Removes a vessel fact from the DockingSchedule.pl file if it exists.
-    /// This method only removes the fact from the .pl file - it does not affect the application's database.
-    /// </summary>
-    public async Task<object?> RemoveFactAsync(DockingScheduleDTO request)
-    {
-        var result = new Dictionary<string, object?>();
-
-        // Validate input IMO
-        if (string.IsNullOrWhiteSpace(request.VesselIMO))
-        {
-            result["success"] = false;
-            result["message"] = "VesselIMO is required.";
-            return result;
-        }
-
-        // Build prolog fact line
-        var imoForFact = FormatImoForProlog(request.VesselIMO);
-        var fact = $"vessel({imoForFact}, {request.RequestedArrivalHour}, {request.LatestDepartureHour}, {request.UnloadHours}, {request.LoadHours}).";
-
-        // Locate prolog file
-        var plPath = FindPrologFile();
-        if (plPath == null)
-        {
-            result["success"] = false;
-            result["message"] = "DockingSchedule.pl not found in repository (searched upward from runtime directory).";
-            return result;
-        }
-
-        try
-        {
-            await _fileLock.WaitAsync();
-            var fileText = await File.ReadAllTextAsync(plPath);
-            if (!FactExistsInText(fileText, imoForFact, request.RequestedArrivalHour, request.LatestDepartureHour, request.UnloadHours, request.LoadHours))
-            {
-                result["success"] = true;
-                result["message"] = "Fact does not exist in DockingSchedule.pl (no changes made).";
-                result["fact"] = fact;
-                return result;
-            }
-
-            // Remove fact by filtering out the line containing the fact
-            var lines = fileText.Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.None);
-            var newLines = lines.Where(line => !line.Trim().StartsWith($"vessel({imoForFact},", StringComparison.OrdinalIgnoreCase));
-            var newText = string.Join(Environment.NewLine, newLines);
-
-            // Write back safely (overwrite)
-            await File.WriteAllTextAsync(plPath, newText, Encoding.UTF8);
-
-            result["success"] = true;
-            result["message"] = "Fact removed from DockingSchedule.pl successfully.";
-            result["fact"] = fact;
-            return result;
-        }
-        catch (Exception ex)
-        {
-            result["success"] = false;
-            result["message"] = $"Failed to remove fact: {ex.Message}";
-            return result;
-        }
-        finally
-        {
-            _fileLock.Release();
-        }
-    }
-
+    
     /// <summary>
     /// Runs the docking schedule computation.
     /// It will attempt to call SWI-Prolog if available, otherwise compute by enumerating permutations using the existing Prolog logic translated to C#.
     /// </summary>
-    public async Task<object?> RunScheduleAsync()
+    public async Task<object?> RunScheduleAsync(string dockId, List<string> staffIds, List<string> craneIds, List<DockingScheduleDTO> inputSchedules)
     {
         var result = new DockingScheduleResultDto();
 
@@ -325,16 +99,106 @@ public class DockingScheduleService
 
         try
         {
+            // Before running Prolog, update data.pl with provided vessel facts from the DTO list
+            var dataPath = FindPrologDataFile();
+            await UpdatePrologDataFileAsync(dataPath, inputSchedules);
+
             // First, try to call SWI-Prolog directly
             var prologExe = "swipl"; 
 
             // Read local facts so we can enrich parsed triplets with durations/departure
             var facts = (await GetSampleScheduleAsync()).ToList();
 
-            // Build a Prolog goal that computes the best sequence then writes sequence and delay
-            // We use write/1 to print a readable list like: [(IMO,In,End),(...),... ] 27
-            var prologGoal = "obtain_seq_shortest_delay(Seq,Delay), write(Seq), write(' '), write(Delay)";
-            var prologArgs = $"-s \"{plPath}\" -g \"{prologGoal}\" -t halt";
+            // Resolve data.pl absolute path (normalize to forward slashes for Prolog)
+            string dataLoadGoal;
+            if (!string.IsNullOrWhiteSpace(dataPath))
+            {
+                var norm = dataPath.Replace("\\", "/");
+                dataLoadGoal = $"ensure_loaded('{norm}')";
+            }
+            else
+            {
+                dataLoadGoal = "ensure_loaded('data.pl')";
+            }
+
+            // Use the provided dock/staff/crane lists. Validate inputs and existence.
+            if (string.IsNullOrWhiteSpace(dockId))
+            {
+                result.Success = false;
+                result.Message = "dockId is required.";
+                return result;
+            }
+
+            if (!staffIds.Any())
+            {
+                result.Success = false;
+                result.Message = "staffIds is required and must contain at least one staff id.";
+                return result;
+            }
+
+            if (!craneIds.Any())
+            {
+                result.Success = false;
+                result.Message = "craneIds is required and must contain at least one crane id.";
+                return result;
+            }
+
+            // Validate staff existence via StaffService
+            var missingStaff = new List<string>();
+            foreach (var s in staffIds)
+            {
+                var staff = await _staffService.GetByStaffIdAsync(s);
+                if (staff == null) missingStaff.Add(s);
+            }
+            if (missingStaff.Any())
+            {
+                result.Success = false;
+                result.Message = "Missing staff ids: " + string.Join(',', missingStaff);
+                return result;
+            }
+
+            // Validate crane existence via PhysicalResourceService.GetByIdAsync (service returns tuple)
+            var missingCranes = new List<string>();
+            foreach (var c in craneIds)
+            {
+                var (prDto, _) = await _physicalResourceService.GetByIdAsync(c);
+                if (prDto == null) missingCranes.Add(c);
+            }
+            if (missingCranes.Any())
+            {
+                result.Success = false;
+                result.Message = "Missing crane ids: " + string.Join(',', missingCranes);
+                return result;
+            }
+
+            var dockName = await _dockService.GetByDockId(dockId);
+            if (dockName == null)
+            {
+                result.Success = false;
+                result.Message = $"Dock '{dockId}' not found.";
+                return result;
+            }
+            // Validate dock existence by asking for resources assigned to that dock
+            var (dockResources, dockErrors) = await _physicalResourceService.GetByAssignedDockAsync(dockName.DockName);
+            if (!dockResources.Any() && !dockErrors.Any())
+            {
+                // No resources attached to provided dock name -> treat dock as missing
+                result.Success = false;
+                result.Message = $"Dock '{dockId}' not found or has no assigned resources.";
+                return result;
+            }
+
+            // proceed with given dockId/staffIds/craneIds
+            var dockAtom = dockId;
+
+            // Use private helpers (FormatIdentifierForProlog / FormatIdentifierListForProlog) to build Prolog atoms/lists
+            var dockForProlog = FormatIdentifierForProlog(dockAtom);
+            var staffListForProlog = FormatIdentifierListForProlog(staffIds);
+            var craneListForProlog = FormatIdentifierListForProlog(craneIds);
+
+            // Build a Prolog goal that ensures facts are loaded, computes the best sequence, then writes sequence and delay
+            var prologGoal = $"{dataLoadGoal}, obtain_seq_shortest_delay({dockForProlog},{staffListForProlog},{craneListForProlog},Seq,Delay), write(Seq), write(' '), write(Delay)";
+            var prologArgs = $"-q -s \"{plPath}\" -g \"{prologGoal}\" -t halt";
 
             var startInfo = new ProcessStartInfo
             {
@@ -346,15 +210,40 @@ public class DockingScheduleService
                 CreateNoWindow = true
             };
 
-            using (var process = Process.Start(startInfo))
-            {
-                if (process == null) throw new InvalidOperationException("Failed to start Prolog process.");
+             var sw = Stopwatch.StartNew();
+             // Ensure Prolog runs with the .pl file directory as working directory so any relative includes/load will work
+             try
+             {
+                 var plDir = Path.GetDirectoryName(plPath);
+                 startInfo.WorkingDirectory = !string.IsNullOrWhiteSpace(plDir) ? plDir : Directory.GetCurrentDirectory();
+             }
+             catch { /* ignore, fallback to current directory */ }
 
-                // Read output and error streams
-                var output = await process.StandardOutput.ReadToEndAsync();
-                var error = await process.StandardError.ReadToEndAsync();
+             using (var process = Process.Start(startInfo))
+             {
+                 if (process == null) throw new InvalidOperationException("Failed to start Prolog process.");
 
-                process.WaitForExit();
+                 // Read output and error streams
+                 var output = await process.StandardOutput.ReadToEndAsync();
+                 var error = await process.StandardError.ReadToEndAsync();
+
+                 process.WaitForExit();
+                 sw.Stop();
+
+                // Diagnostics: surface stdout/stderr when empty or on error to help debugging
+                if (string.IsNullOrWhiteSpace(output))
+                {
+                    Console.WriteLine($"Prolog produced no stdout. Stderr: {error}");
+                }
+                else
+                {
+                    Console.WriteLine($"Prolog stdout: {output}");
+                }
+
+                if (!string.IsNullOrWhiteSpace(error))
+                {
+                    Console.WriteLine($"Prolog stderr: {error}");
+                }
 
                 // Check for Prolog errors
                 if (process.ExitCode != 0)
@@ -367,8 +256,21 @@ public class DockingScheduleService
                 // Parse Prolog output which should be like:
                 // [(9438509,8,24),(9096349,25,32),... ] 27
                 result = ParsePrologOutput(output, facts);
+                // populate metadata
+                result.ScheduleGenerationTimeSeconds = sw.Elapsed.TotalSeconds;
+                result.AssignedDockId = dockId;
+                result.AssignedStaffIds = staffIds;
+                result.AssignedCraneIds = craneIds;
+
+                foreach (var s in result.Schedules)
+                {
+                    s.AssignedDockId = dockId;
+                    s.AssignedStaffIds = new List<string>(staffIds);
+                    s.AssignedCraneIds = new List<string>(craneIds);
+                }
+
                 return result;
-            }
+             }
         }
         catch (Exception ex)
         {
@@ -376,6 +278,222 @@ public class DockingScheduleService
             result.Success = false;
             result.Message = $"Failed to run Prolog: {ex.Message}";
             return result;
+        }
+    }
+
+    /// <summary>
+    /// Runs the docking schedule computation using the brute-force Prolog predicate.
+    /// It mirrors RunScheduleAsync but calls obtain_seq_shortest_delay_bruteforce/2 and expects the same output format.
+    /// </summary>
+    public async Task<object?> RunScheduleBruteforceAsync(string dockId, List<string> staffIds, List<string> craneIds, List<DockingScheduleDTO> inputSchedules)
+    {
+        var result = new DockingScheduleResultDto();
+
+        // Locate prolog file
+        var plPath = FindPrologFile();
+        if (plPath == null)
+        {
+            result.Success = false;
+            result.Message = "DockingSchedule.pl not found in repository (searched upward from runtime directory).";
+            return result;
+        }
+
+        try
+        {
+             var prologExe = "swipl";
+
+             // Before running Prolog, update data.pl with provided vessel facts from the DTO list
+             var dataPath = FindPrologDataFile();
+             await UpdatePrologDataFileAsync(dataPath, inputSchedules);
+
+             // Read local facts for enrichment
+             var facts = (await GetSampleScheduleAsync()).ToList();
+
+             // Resolve data.pl absolute path (normalize to forward slashes for Prolog)
+             string dataLoadGoal;
+             if (!string.IsNullOrWhiteSpace(dataPath))
+             {
+                 var norm = dataPath.Replace("\\", "/");
+                 dataLoadGoal = $"ensure_loaded('{norm}')";
+             }
+             else
+             {
+                 dataLoadGoal = "ensure_loaded('data.pl')";
+             }
+
+            // Validate inputs (use provided parameters)
+            if (string.IsNullOrWhiteSpace(dockId))
+            {
+                result.Success = false;
+                result.Message = "dockId is required.";
+                return result;
+            }
+            if (!staffIds.Any())
+            {
+                result.Success = false;
+                result.Message = "staffIds is required and must contain at least one staff id.";
+                return result;
+            }
+            if (!craneIds.Any())
+            {
+                result.Success = false;
+                result.Message = "craneIds is required and must contain at least one crane id.";
+                return result;
+            }
+
+            // validate staff existence
+            var missingStaff2 = new List<string>();
+            foreach (var s in staffIds)
+            {
+                var st = await _staffService.GetByStaffIdAsync(s);
+                if (st == null) missingStaff2.Add(s);
+            }
+            if (missingStaff2.Any())
+            {
+                result.Success = false;
+                result.Message = "Missing staff ids: " + string.Join(',', missingStaff2);
+                return result;
+            }
+
+            // validate cranes
+            var missingCranes2 = new List<string>();
+            foreach (var c in craneIds)
+            {
+                var (dto, _) = await _physicalResourceService.GetByIdAsync(c);
+                if (dto == null) missingCranes2.Add(c);
+            }
+            if (missingCranes2.Any())
+            {
+                result.Success = false;
+                result.Message = "Missing crane ids: " + string.Join(',', missingCranes2);
+                return result;
+            }
+
+             var dockForProlog = FormatIdentifierForProlog(dockId);
+             var staffListForProlog = FormatIdentifierListForProlog(staffIds);
+             var craneListForProlog = FormatIdentifierListForProlog(craneIds);
+
+             // Call brute-force predicate with dock, staff and crane lists
+             var prologGoal = $"{dataLoadGoal}, obtain_seq_shortest_delay_bruteforce({dockForProlog},{staffListForProlog},{craneListForProlog},Seq,Delay), write(Seq), write(' '), write(Delay)";
+             var prologArgs = $"-q -s \"{plPath}\" -g \"{prologGoal}\" -t halt";
+
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = prologExe,
+                Arguments = prologArgs,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+
+            var sw = Stopwatch.StartNew();
+            // Ensure Prolog runs with the .pl file directory as working directory so any relative includes/load will work
+            try
+            {
+                var plDir = Path.GetDirectoryName(plPath);
+                startInfo.WorkingDirectory = !string.IsNullOrWhiteSpace(plDir) ? plDir : Directory.GetCurrentDirectory();
+            }
+            catch { /* ignore, fallback to current directory */ }
+
+            using (var process = Process.Start(startInfo))
+            {
+                if (process == null) throw new InvalidOperationException("Failed to start Prolog process.");
+
+                var output = await process.StandardOutput.ReadToEndAsync();
+                var error = await process.StandardError.ReadToEndAsync();
+
+                process.WaitForExit();
+                sw.Stop();
+
+                // Diagnostics: surface stdout/stderr when empty or on error to help debugging
+                if (string.IsNullOrWhiteSpace(output))
+                {
+                    Console.WriteLine($"Prolog produced no stdout. Stderr: {error}");
+                }
+                else
+                {
+                    Console.WriteLine($"Prolog stdout: {output}");
+                }
+
+                if (!string.IsNullOrWhiteSpace(error))
+                {
+                    Console.WriteLine($"Prolog stderr: {error}");
+                }
+
+                if (process.ExitCode != 0)
+                {
+                    result.Success = false;
+                    result.Message = $"Prolog error: {error.Trim()}";
+                    return result;
+                }
+
+                result = ParsePrologOutput(output, facts);
+                result.ScheduleGenerationTimeSeconds = sw.Elapsed.TotalSeconds;
+                result.AssignedDockId = dockId;
+                result.AssignedStaffIds = staffIds;
+                result.AssignedCraneIds = craneIds;
+
+                foreach (var s in result.Schedules)
+                {
+                    s.AssignedDockId = dockId;
+                    s.AssignedStaffIds = new List<string>(staffIds);
+                    s.AssignedCraneIds = new List<string>(craneIds);
+                }
+
+                return result;
+            }
+        }
+        catch (Exception ex)
+        {
+            result.Success = false;
+            result.Message = $"Failed to run Prolog (brute force): {ex.Message}";
+            return result;
+        }
+    }
+
+    /// <summary>
+    /// Safely rewrites the Prolog data.pl file with the provided vessel schedule DTOs.
+    /// Ensures the file always contains the ':- dynamic vessel/5.' directive.
+    /// If dataPath is null the method will attempt to find a reasonable default path next to the DockingSchedule.pl file.
+    /// This method is threadsafe using a semaphore to avoid concurrent writes.
+    /// </summary>
+    private async Task UpdatePrologDataFileAsync(string? dataPath, List<DockingScheduleDTO> schedules)
+    {
+        await FileLock.WaitAsync();
+        try
+        {
+            string targetPath = dataPath ?? Path.Combine(Path.GetDirectoryName(FindPrologFile() ?? Directory.GetCurrentDirectory()) ?? Directory.GetCurrentDirectory(), "data.pl");
+
+            // Ensure directory exists
+            var dir = Path.GetDirectoryName(targetPath);
+            if (!string.IsNullOrWhiteSpace(dir) && !Directory.Exists(dir)) Directory.CreateDirectory(dir);
+
+            using (var sw = new StreamWriter(targetPath, false))
+            {
+                // Always write the dynamic directive first
+                await sw.WriteLineAsync(":- dynamic vessel/5.");
+                await sw.WriteLineAsync();
+
+                // Write each vessel fact in Prolog syntax: vessel('imo', ExpectedArrival, ExpectedDeparture, UnloadHours, LoadHours).
+                foreach (var s in schedules)
+                {
+                    var imo = s.VesselImo;
+                    var imoFor = imo.Contains('"') || imo.Contains('\'') ? imo.Replace("'", "''") : imo;
+                    // Ensure numbers are non-negative
+                    var arrival = Math.Max(0, s.ExpectedArrivalHour);
+                    var departure = Math.Max(0, s.ExpectedDepartureHour);
+                    var unload = Math.Max(0, s.UnloadHours);
+                    var load = Math.Max(0, s.LoadHours);
+
+                    // Write quoted IMO
+                    await sw.WriteLineAsync($"vessel('{imoFor}', {arrival}, {departure}, {unload}, {load}).");
+                }
+            }
+        }
+        finally
+        {
+            FileLock.Release();
         }
     }
 
@@ -412,24 +530,49 @@ public class DockingScheduleService
         }
     }
 
-    // Formats IMO for a Prolog fact. If it's purely numeric, return digits. Otherwise wrap in single quotes escaping existing quotes.
-    private string FormatImoForProlog(string imo)
+    private string? FindPrologDataFile()
     {
-        if (string.IsNullOrWhiteSpace(imo)) return "''";
-        var trimmed = imo.Trim();
-        if (Regex.IsMatch(trimmed, "^\\d+$")) return trimmed;
-        // escape single quotes by doubling them
+        try
+        {
+            var current = AppContext.BaseDirectory;
+            var dir = new DirectoryInfo(current);
+            for (int i = 0; i < 8 && dir != null; i++)
+            {
+                var candidate = Path.Combine(dir.FullName, "src", "Domain", "Business", "Model", "DockingSchedule", "data.pl");
+                if (File.Exists(candidate)) return candidate;
+
+                candidate = Path.Combine(dir.FullName, "Domain", "Business", "Model", "DockingSchedule", "data.pl");
+                if (File.Exists(candidate)) return candidate;
+
+                dir = dir.Parent;
+            }
+
+            // fallback: check working directory directly
+            var fallback = Path.Combine(Directory.GetCurrentDirectory(), "src", "Domain", "Business", "Model", "DockingSchedule", "data.pl");
+            if (File.Exists(fallback)) return fallback;
+
+            return null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    // Helper used to format arbitrary identifiers (dock/staff/crane) for the Prolog call.
+    private string FormatIdentifierForProlog(string id)
+    {
+        if (string.IsNullOrWhiteSpace(id)) return "''";
+        var trimmed = id.Trim();
         var escaped = trimmed.Replace("'", "''");
         return $"'{escaped}'";
     }
 
-    private bool FactExistsInText(string fileText, string imoForFact, int arrival, int departure, int unload, int load)
+    private string FormatIdentifierListForProlog(IEnumerable<string>? ids)
     {
-        if (string.IsNullOrWhiteSpace(fileText)) return false;
-        // Build a normalized search pattern (simple contains check should be enough)
-        var normalized = Regex.Replace(fileText, "\r\n|\n|\r", "\n");
-        var target = $"vessel({imoForFact}, {arrival}, {departure}, {unload}, {load}).";
-        return normalized.Contains(target);
+        if (ids == null) return "[]";
+        var list = ids.Where(x => !string.IsNullOrWhiteSpace(x)).Select(FormatIdentifierForProlog);
+        return "[" + string.Join(",", list) + "]";
     }
 
     // Parses the output from Prolog and converts it to DockingScheduleResultDto
@@ -443,96 +586,116 @@ public class DockingScheduleService
             return result;
         }
 
-        // Take the first non-empty line from output
-        var lines = output.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-        if (lines.Length == 0)
+        // Try to isolate the sequence bracket content (between first '[' and last ']')
+        string? seqContent = null;
+        try
         {
-            result.Success = false;
-            result.Message = "Prolog produced no output lines.";
-            return result;
+            var start = output.IndexOf('[');
+            var end = output.LastIndexOf(']');
+            if (start >= 0 && end > start)
+                seqContent = output.Substring(start, end - start + 1);
+        }
+        catch { /* ignore */ }
+
+        // Fallback: fallback to trimming lines
+        var lines = output.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(l => l.Trim()).Where(l => !string.IsNullOrWhiteSpace(l)).ToList();
+        if (seqContent == null)
+        {
+            if (!lines.Any())
+            {
+                result.Success = false;
+                result.Message = "Prolog produced empty output.";
+                return result;
+            }
+            seqContent = string.Join(" ", lines);
         }
 
-        var line = lines[0].Trim();
-
-        // Find the list between the first '[' and the last ']'
-        int idxOpen = line.IndexOf('[');
-        int idxClose = line.LastIndexOf(']');
-        if (idxOpen < 0 || idxClose < 0 || idxClose <= idxOpen)
-        {
-            result.Success = false;
-            result.Message = "Unexpected Prolog output format (no bracketed sequence).";
-            return result;
-        }
-
-        var listPart = line.Substring(idxOpen + 1, idxClose - idxOpen - 1).Trim();
-        // The delay should follow after the closing bracket
-        var after = line.Substring(idxClose + 1).Trim();
-        // Extract trailing number (delay)
-        var delayMatch = Regex.Match(after, @"(\d+)");
+        // Extract total delay: prefer the last standalone integer in the output
         int totalDelay = 0;
-        if (delayMatch.Success) totalDelay = int.Parse(delayMatch.Groups[1].Value);
-
-        var triplets = new List<DockingScheduleTripletDto>();
-
-        if (!string.IsNullOrWhiteSpace(listPart))
+        var delayMatch = System.Text.RegularExpressions.Regex.Match(output, @"(\d+)\s*$");
+        if (delayMatch.Success)
         {
-            // Split triplets by '),(' but handle single triplet specially
-            var items = Regex.Split(listPart, @"\)\s*,\s*\(");
-            for (int i = 0; i < items.Length; i++)
-            {
-                var item = items[i].Trim();
-                // Remove any leading '(' or trailing ')'
-                if (item.StartsWith("(")) item = item.Substring(1);
-                if (item.EndsWith(")")) item = item.Substring(0, item.Length - 1);
-
-                var parts = item.Split(',').Select(p => p.Trim()).ToArray();
-                if (parts.Length < 3) continue;
-
-                var imoToken = parts[0];
-                // strip quotes if present
-                if (imoToken.StartsWith("'") && imoToken.EndsWith("'")) imoToken = imoToken.Substring(1, imoToken.Length - 2);
-
-                if (!int.TryParse(parts[1], out int inUnload)) continue;
-                if (!int.TryParse(parts[2], out int endLoad)) continue;
-
-                var trip = new DockingScheduleTripletDto
-                {
-                    VesselImo = imoToken,
-                    InUnload = inUnload,
-                    EndLoad = endLoad
-                };
-
-                // Try to enrich with unload/load hours and estimated departure from facts
-                var fact = facts.FirstOrDefault(f => f.VesselIMO == imoToken);
-                if (fact != null)
-                {
-                    trip.UnloadHours = fact.UnloadHours;
-                    trip.LoadHours = fact.LoadHours;
-                    trip.EstimatedDeparture = fact.LatestDepartureHour;
-                }
-
-                triplets.Add(trip);
-            }
+            int.TryParse(delayMatch.Groups[1].Value, out totalDelay);
+        }
+        else
+        {
+            // try last line
+            var lastLine = lines.LastOrDefault() ?? string.Empty;
+            if (int.TryParse(lastLine, out var parsed)) totalDelay = parsed;
         }
 
-        result.Success = true;
-        result.Message = "Prolog schedule parsed.";
-        result.SequenceTriplets = triplets;
-        result.TotalDelay = totalDelay;
-
-        // Build Schedules list preserving order
-        var schedules = new List<DockingScheduleDTO>();
-        foreach (var t in triplets)
+        // Regex to find tuples like (imo, inUnload, endLoad) where imo may be quoted with single or double quotes or unquoted
+        var tupleRegex = new System.Text.RegularExpressions.Regex(@"\(\s*(?:'([^']*)'|""([^""]*)""|([^,()]+))\s*,\s*([0-9]+)\s*,\s*([0-9]+)\s*\)");
+        var matches = tupleRegex.Matches(seqContent);
+        if (matches.Count == 0)
         {
-            var f = facts.FirstOrDefault(ff => ff.VesselIMO == t.VesselImo);
-            if (f != null) schedules.Add(f);
-            else
+            result.Success = false;
+            result.Message = "Prolog produced no valid sequence tuples.";
+            return result;
+        }
+
+        var schedules = new List<DockingScheduleDTO>();
+        var triplets = new List<DockingScheduleTripletDto>();
+        int seqOrder = 1;
+        foreach (System.Text.RegularExpressions.Match m in matches)
+        {
+            if (!m.Success) continue;
+            string imo = m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Success ? m.Groups[2].Value : m.Groups[3].Value;
+            if (string.IsNullOrWhiteSpace(imo)) continue;
+
+            if (!int.TryParse(m.Groups[4].Value, out int inUnload)) inUnload = 0;
+            if (!int.TryParse(m.Groups[5].Value, out int endLoad)) endLoad = 0;
+
+            // Find matching fact for enrichment (by IMO)
+            var fact = facts.FirstOrDefault(f => string.Equals(f.VesselImo, imo, StringComparison.OrdinalIgnoreCase));
+            if (fact == null)
             {
-                schedules.Add(new DockingScheduleDTO { VesselIMO = t.VesselImo, RequestedArrivalHour = t.InUnload, LatestDepartureHour = t.EstimatedDeparture, UnloadHours = t.UnloadHours, LoadHours = t.LoadHours });
+                fact = new DockingScheduleDTO
+                {
+                    VesselImo = imo,
+                    ExpectedArrivalHour = 0,
+                    ExpectedDepartureHour = 0,
+                    UnloadHours = 0,
+                    LoadHours = 0
+                };
             }
+
+            // Build triplet
+            var trip = new DockingScheduleTripletDto
+            {
+                VesselImo = imo,
+                InUnload = inUnload,
+                EndLoad = endLoad,
+                EstimatedDeparture = endLoad,
+                UnloadHours = fact.UnloadHours,
+                LoadHours = fact.LoadHours
+            };
+            triplets.Add(trip);
+
+            // Build schedule DTO per triplet (one item per tuple)
+            var schedule = new DockingScheduleDTO
+            {
+                VesselImo = fact.VesselImo,
+                ExpectedArrivalHour = fact.ExpectedArrivalHour,
+                ActualArrivalHour = inUnload,
+                ExpectedDepartureHour = fact.ExpectedDepartureHour,
+                ActualDepartureHour = endLoad,
+                UnloadHours = fact.UnloadHours,
+                LoadHours = fact.LoadHours,
+                DelayHours = Math.Max(0, inUnload - fact.ExpectedArrivalHour),
+                SequenceOrder = seqOrder++
+            };
+
+            schedules.Add(schedule);
         }
 
         result.Schedules = schedules;
+        result.SequenceTriplets = triplets;
+        result.Success = true;
+        result.Message = "Schedule computed successfully.";
+        result.TotalDelay = totalDelay;
+
         return result;
     }
+
 }

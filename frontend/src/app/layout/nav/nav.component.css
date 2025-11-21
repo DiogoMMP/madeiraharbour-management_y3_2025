@@ -20,6 +20,10 @@
   justify-content: center; /* center nav content horizontally */
   height: var(--nav-height);
   padding: 0 1rem;
+  /* Limit maximum width so the last menu item wraps to a new row earlier
+     and submenus don't get cut off on very wide screens. Adjust as needed. */
+  max-width: 1100px;
+  margin: 0 auto;
 }
 
 .nav-list {
@@ -71,6 +75,13 @@
   box-shadow: 0 8px 20px rgba(0,0,0,0.6);
   pointer-events: auto;
   z-index: 10001; /* ensure submenu is above header/login elements */
+}
+
+/* If the menu item is the last child, align its submenu to the right so it
+   remains inside the viewport rather than overflowing to the right. */
+.nav-item:last-child > .submenu {
+  left: auto;
+  right: 0;
 }
 
 .nav-item:hover > .submenu,
@@ -134,9 +145,10 @@
     top: calc(100% + 4px);
   }
 
-  .submenu-link {
-    font-size: 12px;
-    padding: 6px 8px;
+  /* keep last-child submenu aligned to the right on narrow screens as well */
+  .nav-item:last-child > .submenu {
+    left: 0; /* remain left aligned on small screens where wrapping occurs */
+    right: auto;
   }
 }
 
@@ -167,8 +179,8 @@
     top: calc(100% + 4px);
   }
 
-  .submenu-link {
-    font-size: 11px;
-    padding: 6px 8px;
+  .nav-item:last-child > .submenu {
+    left: 0;
+    right: auto;
   }
 }

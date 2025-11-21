@@ -1,4 +1,6 @@
-﻿namespace Bootstrap.Seeder.DataInject;
+﻿using Domain.Model.Vessel.ValueObjects;
+
+namespace Bootstrap.Seeder.DataInject;
 
 using System;
 using System.Linq;
@@ -23,9 +25,20 @@ public static class VesselInjector
                 return;
             }
 
+            // Track used IMOs (existing in DB and those we generate during this run)
+            var usedImos = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                foreach (var existing in ctx.Vessels.Select(v => v.IMO)) usedImos.Add(existing);
+            }
+            catch
+            {
+                // ignore DB read issues here; we'll still try to avoid obvious duplicates
+            }
+
             var v1 = new VesselModel
             {
-                IMO = GenerateImo(123456),
+                IMO = GenerateUniqueImo(ctx, 123456, usedImos),
                 VesselName = "Alpha Seeder",
                 Size = 1200,
                 VesselTypeId = vesselTypes[0].Id,
@@ -36,7 +49,7 @@ public static class VesselInjector
 
             var v2 = new VesselModel
             {
-                IMO = GenerateImo(234567),
+                IMO = GenerateUniqueImo(ctx, 234567, usedImos),
                 VesselName = "Beta Seeder",
                 Size = 3000,
                 VesselTypeId = vesselTypes.Count > 1 ? vesselTypes[1].Id : vesselTypes[0].Id,
@@ -47,7 +60,7 @@ public static class VesselInjector
 
             var v3 = new VesselModel
             {
-                IMO = GenerateImo(345678),
+                IMO = GenerateUniqueImo(ctx, 345678, usedImos),
                 VesselName = "Gamma Seeder",
                 Size = 8000,
                 VesselTypeId = vesselTypes.Count > 2 ? vesselTypes[2].Id : vesselTypes[0].Id,
@@ -58,7 +71,7 @@ public static class VesselInjector
             
             var v4 = new VesselModel
             {
-                IMO = GenerateImo(456789),
+                IMO = GenerateUniqueImo(ctx, 456789, usedImos),
                 VesselName = "Delta Seeder",
                 Size = 15000,
                 VesselTypeId = vesselTypes.Count > 3 ? vesselTypes[3].Id : vesselTypes[0].Id,
@@ -68,6 +81,27 @@ public static class VesselInjector
             };
 
             ctx.Vessels.AddRange(v1, v2, v3, v4);
+
+            // Add additional vessels to ensure we have enough for seeding VVNs
+            var extra = new List<VesselModel>();
+            int baseSeed = 567890;
+            for (int i = 0; i < 8; i++)
+            {
+                var letter = (char)('A' + (i % 26));
+                var ev = new VesselModel
+                {
+                    IMO = GenerateUniqueImo(ctx, baseSeed + i * 13, usedImos),
+                    VesselName = $"Extra Seeder {letter}",
+                    Size = 1000 + i * 200,
+                    VesselTypeId = vesselTypes[Math.Min(i, vesselTypes.Count - 1)].Id,
+                    DockId = null,
+                    ShippingAgent = agents[0],
+                    OwnerId = agents[0].Id
+                };
+                extra.Add(ev);
+            }
+
+            ctx.Vessels.AddRange(extra);
             ctx.SaveChanges();
         }
     }
@@ -85,5 +119,45 @@ public static class VesselInjector
 
         int check = sum % 10;
         return digits + check.ToString();
+    }
+
+    // Generate a unique IMO not present in the database or in the usedImos set. Tries incremental seeds if collisions occur.
+    private static string GenerateUniqueImo(DatabaseContext ctx, int initialSeed, System.Collections.Generic.HashSet<string> usedImos)
+    {
+        int attempts = 0;
+        int seed = initialSeed;
+        while (attempts < 1000)
+        {
+            var imo = GenerateImo(seed);
+            // ensure 7-digit numeric string
+            if (!string.IsNullOrWhiteSpace(imo) && imo.Length == 7 && imo.All(char.IsDigit))
+            {
+                // check both DB and local used set
+                bool existsInDb = false;
+                try { existsInDb = ctx.Vessels.Any(v => v.IMO == imo); } catch { existsInDb = false; }
+                if (!existsInDb && !usedImos.Contains(imo))
+                {
+                    // validate against domain IMO value object
+                    try
+                    {
+                        _ = new IMO(imo);
+                        usedImos.Add(imo);
+                        return imo;
+                    }
+                    catch
+                    {
+                        // invalid by domain rules; continue searching
+                    }
+                }
+            }
+            // vary seed to produce different digits
+            seed += 1 + (attempts % 7);
+            attempts++;
+        }
+        // fallback: return generated imo for last seed even if duplicate
+        var final = GenerateImo(seed);
+        try { _ = new IMO(final); } catch { }
+        usedImos.Add(final);
+        return final;
     }
 }

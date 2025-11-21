@@ -67,7 +67,37 @@ public static class PhysicalResourceInjector
             UpdatedAt = DateTime.UtcNow
         };
 
-        ctx.PhysicalResources.AddRange(pr1, pr2, pr3);
+        var pr4 = new PhysicalResourceModel
+        {
+            PhysicalResourceId = "CR-002",
+            Description = "Ship-to-shore crane 2",
+            ResourceType = 1,
+            Status = 1,
+            SetupSeconds = 300,
+            CapacityKind = 1,
+            ContainersPerHour = 28.0,
+            AssignedDockName = docks.Count > 1 ? docks[1].DockName : docks.FirstOrDefault()?.DockName,
+            AssignedDockId = docks.Count > 1 ? docks[1].Id : docks.FirstOrDefault()?.Id,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+
+        var pr5 = new PhysicalResourceModel
+        {
+            PhysicalResourceId = "CR-003",
+            Description = "Ship-to-shore crane 3",
+            ResourceType = 1,
+            Status = 1,
+            SetupSeconds = 300,
+            CapacityKind = 1,
+            ContainersPerHour = 26.0,
+            AssignedDockName = docks.Count > 2 ? docks[2].DockName : docks.FirstOrDefault()?.DockName,
+            AssignedDockId = docks.Count > 2 ? docks[2].Id : docks.FirstOrDefault()?.Id,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+
+        ctx.PhysicalResources.AddRange(pr1, pr2, pr3, pr4, pr5);
         ctx.SaveChanges();
     }
 }

@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc.Formatters;
 using Microsoft.AspNetCore.Authentication;
 using Api.Security;
 using Api.Middleware;
+using System.Security.Claims;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,7 +20,10 @@ builder.Services.AddCors(options =>
         var origins = new[]
         {
             "http://localhost:4200",
-            "https://localhost:4200"
+            "https://localhost:4200",
+            // Allow direct browser calls from the dev API addresses
+            "http://localhost:5137",
+            "https://localhost:7166"
         };
 
         policy
@@ -216,13 +220,28 @@ app.UseCors("AllowLocalDev");
 
 if (app.Environment.IsDevelopment())
 {
-    // Enable CORS early so Swagger UI can fetch swagger.json even if origin/scheme differs during local testing
-    //app.UseCors("AllowLocalDev"); Moved it up above to cover all requests to see if the web page works
+    // Tag the browser session as coming from Swagger by setting a cookie on Swagger asset requests
+    app.Use(async (context, next) =>
+    {
+        if (context.Request.Path.StartsWithSegments("/swagger", StringComparison.OrdinalIgnoreCase))
+        {
+            context.Response.Cookies.Append(
+                "from-swagger",
+                "1",
+                new CookieOptions
+                {
+                    HttpOnly = false,
+                    Secure = context.Request.IsHttps,
+                    SameSite = SameSiteMode.Lax,
+                    Path = "/"
+                });
+        }
+        await next();
+    });
 
     app.UseSwagger();
     app.UseSwaggerUI(c =>
     {
-        // Use a relative endpoint so the UI fetches from the same origin/scheme (works for http and https)
         c.SwaggerEndpoint("/swagger/v1/swagger.json", "API v1");
         c.RoutePrefix = "swagger";
     });
@@ -248,9 +267,51 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+// Helper predicates
+bool IsSwaggerAsset(HttpContext ctx)
+    => ctx.Request.Path.StartsWithSegments("/swagger", StringComparison.OrdinalIgnoreCase);
+
+bool IsFromSwaggerReferer(HttpContext ctx)
+{
+    var referer = ctx.Request.Headers["Referer"].ToString();
+    return !string.IsNullOrWhiteSpace(referer) && referer.Contains("/swagger", StringComparison.OrdinalIgnoreCase);
+}
+
+// Always run authentication/authorization
 app.UseAuthentication();
+
+// In Development, auto-authenticate requests initiated from Swagger UI so "Try it out" works
+if (app.Environment.IsDevelopment())
+{
+    app.Use(async (context, next) =>
+    {
+        // For API calls kicked off from the Swagger UI page, inject a dev principal with broad roles
+        if (!IsSwaggerAsset(context) && (IsFromSwaggerReferer(context) || context.Request.Cookies.ContainsKey("from-swagger")))
+        {
+            var identity = context.User?.Identity;
+            var isAuth = identity != null && identity.IsAuthenticated;
+            if (!isAuth)
+            {
+                var claims = new[]
+                {
+                    new Claim(ClaimTypes.NameIdentifier, "swagger-dev"),
+                    new Claim(ClaimTypes.Name, "Swagger Dev"),
+                    // Add common roles to satisfy [Authorize(Roles=...)] across controllers
+                    new Claim(ClaimTypes.Role, "Admin"),
+                    new Claim(ClaimTypes.Role, "LogisticsOperator"),
+                    new Claim(ClaimTypes.Role, "PortAuthority"),
+                    new Claim(ClaimTypes.Role, "ShippingAgentRepresentative")
+                };
+                context.User = new ClaimsPrincipal(new ClaimsIdentity(claims, "SwaggerDev"));
+            }
+        }
+        await next();
+    });
+}
+
 app.UseAuthorization();
 
+// Keep access logging after authorization to record 401/403 for non-Swagger/non-dev flows
 app.UseMiddleware<AccessLogMiddleware>();
 
 app.MapControllers();

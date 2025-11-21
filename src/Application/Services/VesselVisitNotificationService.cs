@@ -747,4 +747,27 @@ public class VesselVisitNotificationService
         var updated = await _vvnRepository.Update(idVo, existing, errorMessages);
         return updated != null;
     }
+
+    /// <summary>
+    /// Retrieves Vessel Visit Notifications submitted within a specified date range
+    /// and groups them by AssignedDock. Uses the existing GetBySubmissionDateRange method
+    /// (which already returns the relevant VVNs for the provided dates).
+    /// Returns a collection of DockVvnsGroupDTO.
+    /// </summary>
+    /// <param name="start">The start date of the range (inclusive)</param>
+    /// <param name="end">The end date of the range (inclusive)</param>
+    /// <returns>A collection of DockVvnsGroupDTO with dock id and lists of VesselVisitNotificationDTOs</returns>
+    public async Task<IEnumerable<DockVvnsGroupDTO>> GetApprovedBySubmissionDateRangeGroupedByDockDto(string start, string end)
+    {
+        // Reuse existing method to validate and fetch VVNs in range (may throw ArgumentException on invalid dates)
+        IEnumerable<VesselVisitNotificationDTO> vvnsDto = await GetBySubmissionDateRange(start, end);
+
+        // Group by AssignedDock; if AssignedDock is null/empty use 'Unassigned'
+        var grouped = vvnsDto
+            .GroupBy(v => string.IsNullOrWhiteSpace(v.AssignedDock) ? "Unassigned" : v.AssignedDock)
+            .Select(g => new DockVvnsGroupDTO(g.Key, g.ToList()))
+            .ToList();
+
+        return grouped;
+    }
 }

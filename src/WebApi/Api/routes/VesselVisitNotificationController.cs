@@ -276,6 +276,35 @@ public class VesselVisitNotificationController : ControllerBase
         return Ok(updatedNotification);
     }
     
-    
+    /// <summary>
+    /// Retrieves Approved Vessel Visit Notifications submitted within a specified date range,
+    /// grouped by AssignedDock and returned as DockVvnsGroupDTO objects.
+    /// </summary>
+    /// <param name="start">The start date (inclusive)</param>
+    /// <param name="end">The end date (inclusive)</param>
+    [HttpGet("approvedBySubmissionDateRangeGroupedByDock")]
+    public async Task<ActionResult<IEnumerable<DockVvnsGroupDTO>>> GetApprovedGroupedByDock(
+        [FromQuery] string start, [FromQuery] string end)
+    {
+        try
+        {
+            var grouped = await _vesselVisitNotificationService.GetApprovedBySubmissionDateRangeGroupedByDockDto(start, end);
+
+            if (grouped == null || !grouped.Any())
+                return NotFound();
+
+            return Ok(grouped);
+        }
+        catch (ArgumentException ex)
+        {
+            _logger.LogWarning(ex, "Invalid date range provided: {Start} - {End}", start, end);
+            return BadRequest(new { Errors = new List<string> { ex.Message } });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Unexpected error while grouping approved VVNs by dock for range {Start} - {End}", start, end);
+            return StatusCode(500, new { Errors = new List<string> { "An unexpected error occurred while processing the request." } });
+        }
+    }
 
 }
