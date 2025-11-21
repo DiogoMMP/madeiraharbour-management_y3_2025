@@ -16,13 +16,12 @@
     <p class="message" style="font-size: 18px; color: #6b7280; line-height: 1.6; margin-bottom: 32px; text-align: center;">{{ message }}</p>
 
     <div class="actions" style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
-      <button *ngIf="status === 'success'" class="btn btn-primary" (click)="goToHome()" style="padding: 14px 32px; border-radius: 8px; font-size: 18px; font-weight: 600; min-width: 220px;">
+      <button *ngIf="status === 'success'" class="btn btn-primary" (click)="goToHome()" style="padding: 14px 32px; border-radius: 8px; font-size: 18px; font-weight: 600; min-width: 220px; color: #fff;">
         Ir para a página inicial
       </button>
-      <button *ngIf="status !== 'success'" class="btn btn-secondary" (click)="goToLogin()" style="padding: 14px 32px; border-radius: 8px; font-size: 18px; font-weight: 600; min-width: 220px;">
+      <button *ngIf="status !== 'success'" class="btn btn-secondary" (click)="goToLogin()" style="padding: 14px 32px; border-radius: 8px; font-size: 18px; font-weight: 600; min-width: 220px; color: #fff; background-color: #1f2937; border: none;">
         Ir para o login
       </button>
     </div>
   </div>
 </div>
-

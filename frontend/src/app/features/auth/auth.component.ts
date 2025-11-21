@@ -174,7 +174,7 @@ export class AuthComponent implements OnInit, OnDestroy {
 
       if (isInactive) {
         // Always show message to check email for activation
-        msg = this.t.translate('AUTH.USER_INACTIVE_EMAIL_SENT');
+        msg = this.t.translate('AUTH.USER_INACTIVE');
       } else if (raw && /invalid\s*google/i.test(String(raw))) {
         msg = this.t.translate('AUTH.INVALID_GOOGLE_CREDENTIAL');
       } else if (body && (body?.errors || body?.Errors)) {

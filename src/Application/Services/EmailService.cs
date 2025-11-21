@@ -1,4 +1,4 @@
-﻿﻿using MailKit.Net.Smtp;
+﻿using MailKit.Net.Smtp;
 using MimeKit;
 using Microsoft.Extensions.Configuration;
 
@@ -19,8 +19,7 @@ public class EmailService
     /// <summary>
     /// Sends an activation email to a user with a clickable link.
     /// </summary>
-    public async Task<bool> SendActivationEmailAsync(string toEmail, string toName, string activationUrl)
-    {
+    public async Task<bool> SendActivationEmailAsync(string toEmail, string toName, string activationUrl) {
         try
         {
             var smtpHost = _configuration["Email:SmtpHost"];
@@ -87,7 +86,7 @@ public class EmailService
             <h2>Hello {toName},</h2>
             <p>Your account has been created successfully! To complete your registration and activate your account, please click the button below:</p>
             <div style='text-align: center;'>
-                <a href='{activationUrl}' class='button'>Activate My Account</a>
+                <a href='{activationUrl}' target='_blank' style='display:inline-block;padding:15px 30px;background-color:#0066cc;color:#ffffff !important;text-decoration:none;border-radius:5px;margin:20px 0;font-weight:bold;'>Activate My Account</a>
             </div>
             <p>Or copy and paste this link in your browser:</p>
             <p style='word-break: break-all; color: #0066cc;'>{activationUrl}</p>
@@ -172,4 +171,3 @@ If you didn't request this account, please ignore this email.
         }
     }
 }
-
