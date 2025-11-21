@@ -412,7 +412,6 @@ namespace Application.Services
         /// <returns>AuthResult with success/error message.</returns>
         public async Task<AuthResult<ActivationLinkResponseDto>> SendActivationLinkAsync(string userId)
         {
-            // 1) Lookup user
             var user = await _userRepository.GetByUserIdAsync(userId);
             if (user == null)
                 return AuthResult<ActivationLinkResponseDto>.NotFound(new { Message = "User not found" });
@@ -420,7 +419,6 @@ namespace Application.Services
             if (user.GetStatus() == Domain.Model.User.ValueObjects.Status.Active)
                 return AuthResult<ActivationLinkResponseDto>.BadRequest(new { Message = "User is already active" });
 
-            // 2) Generate JWT token (valid for 1 minute)
             var secret = _configuration?["ActivationToken:Secret"] ?? _configuration?["Jwt:Secret"];
             if (string.IsNullOrWhiteSpace(secret))
                 return AuthResult<ActivationLinkResponseDto>.BadRequest(new
@@ -441,14 +439,12 @@ namespace Application.Services
             var token = tokenHandler.CreateToken(tokenDescriptor);
             var tokenString = tokenHandler.WriteToken(token);
 
-            // 3) Build activation URL pointing to backend endpoint
             var backendBase = _configuration?["Backend:BaseUrl"] ??
                               _configuration?["WebApi:BaseUrl"] ?? "https://localhost:7166";
             var frontendBase = _configuration?["Frontend:BaseUrl"] ?? "http://localhost:4200";
             var activationUrl =
                 $"{backendBase}/api/auth/activate?token={tokenString}&redirect={Uri.EscapeDataString(frontendBase)}";
 
-            // 4) Send email
             if (_emailService == null)
                 return AuthResult<ActivationLinkResponseDto>.BadRequest(new
                     { Message = "Email service not configured" });
@@ -491,16 +487,13 @@ namespace Application.Services
             if (user.GetStatus() == Domain.Model.User.ValueObjects.Status.Active)
                 return AuthResult<object>.Ok(new { Message = "User is already active" });
 
-            // Check if role is Pending before activation
             var rolePending = user.GetRole() == Domain.Model.User.ValueObjects.Role.Pending;
 
-            // Activate the user
-            var activatedUser =
-                await _userRepository.UpdateStatusAsync(userId, Domain.Model.User.ValueObjects.Status.Active);
+            var activatedUser = await _userRepository.UpdateStatusAsync(userId, Domain.Model.User.ValueObjects.Status.Active);
+            
             if (activatedUser == null)
                 return AuthResult<object>.BadRequest(new { Message = "Failed to activate user" });
 
-            // If user has Role=Pending, update it to Guest
             if (rolePending)
             {
                 var updatedUser = await _userRepository.AddRoleAsync(userId, Domain.Model.User.ValueObjects.Role.Guest);
@@ -509,7 +502,6 @@ namespace Application.Services
                     Console.WriteLine($"[AuthService] Warning: Failed to update role from Pending to Guest for user {userId}");
                 }
                 
-                // Return specific message for pending role activation
                 return AuthResult<object>.Ok(new 
                 { 
                     Message = "Ativação feita com sucesso! Por favor, contacte um administrador para atribuir um role definitivo.",

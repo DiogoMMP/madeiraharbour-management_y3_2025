@@ -293,12 +293,11 @@ public class AuthController : ControllerBase
     /// </summary>
     [HttpGet("activate")]
     [AllowAnonymous]
-    public async Task<IActionResult> ActivateUser([FromQuery] string token, [FromQuery] string? redirect)
+    public async Task<IActionResult> ActivateUser([FromQuery] string token)
     {
         if (string.IsNullOrWhiteSpace(token))
             return BadRequest(new { Message = "Missing activation token" });
 
-        // 1) Validate JWT token
         var secret = _configuration?["ActivationToken:Secret"] ?? _configuration?["Jwt:Secret"];
         if (string.IsNullOrWhiteSpace(secret))
             return StatusCode(500, new { Message = "Server configuration error" });
@@ -322,7 +321,6 @@ public class AuthController : ControllerBase
             if (string.IsNullOrWhiteSpace(userIdClaim))
                 return Unauthorized(new { Message = "Invalid token: missing userId" });
 
-            // 2) Activate user via AuthService
             var activationResult = await _authService.ActivateUserByIdAsync(userIdClaim);
             if (activationResult.Status != AuthResultStatus.Ok)
             {
@@ -330,7 +328,6 @@ public class AuthController : ControllerBase
                     $"{frontendBase}/activation?status=failed&message={Uri.EscapeDataString("Falha ao ativar conta. Por favor, contacte o administrador.")}");
             }
 
-            // 3) Set cookie (opcional, mas útil para já ficar autenticado)
             if (_configuration != null)
             {
                 var expirationDays = _configuration.GetValue<double>("Auth:CookieExpirationDays", 7);
@@ -349,21 +346,9 @@ public class AuthController : ControllerBase
                 Response.Cookies.Append("user-id", userIdClaim, cookieOptions);
             }
 
-            // 4) Extract message from activation result if available
             var message = "Conta ativada com sucesso!";
             try
-            {
-                if (activationResult.Extra != null)
-                {
-                    var extraDict = activationResult.Extra as System.Collections.Generic.IDictionary<string, object>;
-                    if (extraDict != null && extraDict.ContainsKey("Message"))
-                    {
-                        message = extraDict["Message"]?.ToString() ?? message;
-                    }
-                }
-
-
-                // 5) Redirect to activation success page
+            { 
                 return Redirect($"{frontendBase}/activation?status=success&message={Uri.EscapeDataString(message)}");
             }
             catch (SecurityTokenExpiredException)

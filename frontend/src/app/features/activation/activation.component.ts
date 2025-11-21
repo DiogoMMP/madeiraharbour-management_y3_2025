@@ -24,10 +24,24 @@ export class ActivationComponent implements OnInit {
   ngOnInit(): void {
     this.route.queryParams.subscribe(params => {
       this.status = params['status'] || 'success';
-      this.message = params['message'] || this.getDefaultMessage();
+      const raw = params['message'] || this.getDefaultMessage();
+      this.message = this.sanitizeMessage(raw);
       this.title = this.getTitle();
       this.statusClass = this.status;
     });
+  }
+
+  /** Remove email-like strings and upload-related words from the message */
+  sanitizeMessage(input: string | null | undefined): string {
+    if (!input) return '';
+    let out = input;
+    // remove typical email addresses
+    out = out.replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, '');
+    // remove common upload words in PT/EN (carregar, upload, clicar para carregar, click to upload)
+    out = out.replace(/\b(carregar|upload|click to upload|clicar para carregar|clicar para carregar ficheiro|clique para upload)\b/ig, '');
+    // collapse repeated whitespace and trim
+    out = out.replace(/\s{2,}/g, ' ').trim();
+    return out;
   }
 
   getTitle(): string {
