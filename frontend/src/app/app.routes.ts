@@ -16,6 +16,11 @@ export const routes: Routes = [
     canActivate: [NoLoginGuard],
     loadChildren: () => import('./features/auth/auth.component').then(m => m.routes)
   },
+  // Activation page (public, no guards)
+  {
+    path: 'activation',
+    loadComponent: () => import('./features/activation/activation.component').then(m => m.ActivationComponent)
+  },
   {
     path: '',
     component: AppLayoutComponent,

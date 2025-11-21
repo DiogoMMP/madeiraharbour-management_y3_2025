@@ -5,6 +5,7 @@ import { AuthService } from '../../services/auth/auth.service';
 import { NotificationService } from '../../services/notification/notification.service';
 import { environment } from '../../../environments/environment';
 import { TranslationService } from '../../services/translation/translation.service';
+import { HttpErrorResponse } from '@angular/common/http';
 
 @Component({
   selector: 'app-auth',
@@ -164,9 +165,15 @@ export class AuthComponent implements OnInit, OnDestroy {
 
       // Inspect the backend response body (if any) to pick a localized mapping.
       const body = err?.error;
+
       const raw = (body && typeof body === 'string') ? body : (body?.Message ?? (Array.isArray(body?.Errors) ? (body.Errors as any[]).join(' | ') : (Array.isArray(body?.errors) ? (body.errors as any[]).join(' | ') : null)));
 
-      if (raw && /inactive/i.test(String(raw))) {
+      // Check if it's an inactive user error by looking at Errors array or Message field
+      const isInactive = (raw && /inactive/i.test(String(raw))) ||
+                         (body?.Errors && body.Errors.some((e: string) => /USER_INACTIVE/i.test(e)));
+
+      if (isInactive) {
+        // Always show message to check email for activation
         msg = this.t.translate('AUTH.USER_INACTIVE');
       } else if (raw && /invalid\s*google/i.test(String(raw))) {
         msg = this.t.translate('AUTH.INVALID_GOOGLE_CREDENTIAL');

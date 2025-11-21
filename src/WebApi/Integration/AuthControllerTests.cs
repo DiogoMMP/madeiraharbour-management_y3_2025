@@ -13,6 +13,11 @@ using Microsoft.EntityFrameworkCore;
 using Application.Services;
 using Microsoft.Extensions.Configuration;
 using DataModel.Model; // added for ExternalIdentityModel
+using System;
+using System.Text;
+using System.Security.Claims;
+using Microsoft.IdentityModel.Tokens;
+using System.IdentityModel.Tokens.Jwt;
 
 namespace IntegrationTests
 {
@@ -136,6 +141,91 @@ namespace IntegrationTests
             var result = await controller.SignInWithGoogle(new GoogleSignInRequestDto { Credential = "dummy" });
 
             Assert.IsType<NotFoundObjectResult>(result);
+        }
+
+        // 4) Activate user - valid token -> success and cookie set
+        [Fact]
+        public async Task ActivateUser_ValidToken_RedirectsSuccessAndSetsCookie()
+        {
+            // Arrange
+            var mockUserRepo = new Mock<Domain.Repository.IUserRepository>();
+            using var db = NewInMemoryDb();
+            var extRepo = new ExternalIdentityRepository(db);
+
+            var userId = "u-activate";
+            var inactiveUser = new User(userId, "Act", "act@example.com", Domain.Model.User.ValueObjects.Role.Guest, Domain.Model.User.ValueObjects.Status.Inactive);
+            var activeUser = new User(userId, "Act", "act@example.com", Domain.Model.User.ValueObjects.Role.Guest, Domain.Model.User.ValueObjects.Status.Active);
+
+            mockUserRepo.Setup(r => r.GetByUserIdAsync(userId)).ReturnsAsync(inactiveUser);
+            mockUserRepo.Setup(r => r.UpdateStatusAsync(userId, Domain.Model.User.ValueObjects.Status.Active)).ReturnsAsync(activeUser);
+
+            var service = new AuthService(mockUserRepo.Object, extRepo, db);
+
+            var secret = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+            var config = new ConfigurationBuilder().AddInMemoryCollection(new System.Collections.Generic.Dictionary<string, string>
+            {
+                { "ActivationToken:Secret", secret },
+                { "Frontend:BaseUrl", "http://localhost:4200" },
+                { "Auth:CookieExpirationDays", "7" }
+            }).Build();
+
+            var controller = new AuthController(service, config)
+            {
+                ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+            };
+
+            // create JWT token with userId claim
+            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret));
+            var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+            var handler = new JwtSecurityTokenHandler();
+            var tokenDescriptor = new SecurityTokenDescriptor
+            {
+                Subject = new ClaimsIdentity(new[] { new Claim("userId", userId) }),
+                Expires = DateTime.UtcNow.AddMinutes(5),
+                SigningCredentials = creds
+            };
+            var token = handler.CreateToken(tokenDescriptor);
+            var tokenStr = handler.WriteToken(token);
+
+            // Act
+            var result = await controller.ActivateUser(tokenStr);
+
+            // Assert
+            var redirect = Assert.IsType<RedirectResult>(result);
+            Assert.Contains("/activation?status=success", redirect.Url);
+
+            // Cookie should be set in response headers
+            var setCookie = controller.HttpContext.Response.Headers["Set-Cookie"].ToString();
+            Assert.Contains("user-id=", setCookie);
+        }
+
+        // 5) Activate user - invalid token -> redirect failed
+        [Fact]
+        public async Task ActivateUser_InvalidToken_RedirectsFailed()
+        {
+            var mockUserRepo = new Mock<Domain.Repository.IUserRepository>();
+            using var db = NewInMemoryDb();
+            var extRepo = new ExternalIdentityRepository(db);
+            var service = new AuthService(mockUserRepo.Object, extRepo, db);
+
+            var secret = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210";
+            var config = new ConfigurationBuilder().AddInMemoryCollection(new System.Collections.Generic.Dictionary<string, string>
+            {
+                { "ActivationToken:Secret", secret },
+                { "Frontend:BaseUrl", "http://localhost:4200" }
+            }).Build();
+
+            var controller = new AuthController(service, config)
+            {
+                ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+            };
+
+            // Act with an invalid token string
+            var result = await controller.ActivateUser("this-is-not-a-valid-jwt");
+
+            // Assert
+            var redirect = Assert.IsType<RedirectResult>(result);
+            Assert.Contains("/activation?status=failed", redirect.Url);
         }
 
         // Helper testable controller that overrides ValidateGooglePayloadAsync
