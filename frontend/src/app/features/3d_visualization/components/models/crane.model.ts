@@ -50,15 +50,20 @@ export async function createCrane(entity: LayoutEntity, models: ModelLoaderServi
   const targetL = Math.max(10, entity.length);
   scaleToFootprint(obj, targetW, targetL);
 
+  // Apply rotation BEFORE calculating bounding box
+  if (entity.rotationY !== undefined) {
+    obj.rotation.y = THREE.MathUtils.degToRad(entity.rotationY);
+  }
+
+  // IMPORTANT: Recalculate bounding box AFTER scaling AND rotation to get correct minY
+  obj.updateMatrixWorld(true); // Force update of world matrix
   const box = new THREE.Box3().setFromObject(obj);
   const size = new THREE.Vector3(); box.getSize(size);
   const minY = box.min.y;
 
+  // Position crane with base at ground level (entity.y = 0 usually)
   obj.position.set(entity.x, entity.y - minY, entity.z);
 
-  if (entity.rotationY !== undefined) {
-    obj.rotation.y = THREE.MathUtils.degToRad(entity.rotationY);
-  }
 
   const group = new THREE.Group();
   group.add(obj);

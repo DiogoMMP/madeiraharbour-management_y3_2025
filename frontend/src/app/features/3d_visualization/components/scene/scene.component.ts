@@ -84,6 +84,12 @@ export class SceneComponent implements OnInit, OnDestroy {
   private rootGroup = new THREE.Group();
 
   /**
+   * Array of water materials for animating normal map offset (waves).
+   * @private
+   */
+  private waterMaterials: THREE.MeshStandardMaterial[] = [];
+
+  /**
    * Raycaster for detecting mouse interactions with labels.
    * @private
    */
@@ -410,6 +416,7 @@ export class SceneComponent implements OnInit, OnDestroy {
    */
   private async renderLayout(layout: PortLayout) {
     this.rootGroup.clear();
+    this.waterMaterials = []; // clear water materials for new layout
 
     // Log layout contents for debugging purposes
     console.log('[3D DEBUG] Layout received:', {
@@ -428,27 +435,25 @@ export class SceneComponent implements OnInit, OnDestroy {
     const gl = (layout.dimensions.length || 1000) * 1.8;
 
     // 1. GROUND THICKNESS (in 3D units)
-    // Increased thickness so the ground extrude is more visually substantial
     const groundThickness = 60;
 
-    // 2. CUSTOM GROUND SHAPE
-    // Define the top-down polygon points that form the ground surface (XZ plane).
-    // Coordinates are specified relative to the scene origin (0,0).
+    // 2. UNIFIED GROUND SHAPE - Single polygon with dock extensions
     const groundShapePoints = [
       // two parallel strips for docks
-      [-gw/2, -gl/2],               // start at bottom-left of main area
-      [-gw/2 - 1600, -gl/2],        // extend first strip (1600 units for 2 vessels) - DOCK 1
-      [-gw/2 - 1600, -gl/2 - 200],  // lower the first strip (200 units width)
-      [-gw/2, -gl/2 - 200],         // back to main area
-      [-gw/2, -gl/2 - 700],         // gap between strips (500 units)
-      [-gw/2 - 1600, -gl/2 - 700],  // extend second strip (1600 units for 2 vessels) - DOCK 2
-      [-gw/2 - 1600, -gl/2 - 900],  // lower the second strip (200 units width)
-      [-gw/2, -gl/2 - 900],         // back to main area
-      [gw/2, -gl/2 - 900],          // move to right edge
-      [gw/2, gl/2],                 // top-right corner
-      [-gw/2, gl/2],                // top-left corner
-      [-gw/2, -gl/2]                // close polygon
+      [-gw/2, -gl/2],                // start at bottom-left of main area
+      [-gw/2 - 1600, -gl/2],         // extend first strip (1600 units for 2 vessels) - DOCK 1
+      [-gw/2 - 1600, -gl/2 - 200],   // lower the first strip (200 units width)
+      [-gw/2, -gl/2 - 200],          // back to main area
+      [-gw/2, -gl/2 - 700],          // gap between strips (500 units)
+      [-gw/2 - 1600, -gl/2 - 700],   // extend second strip (1600 units for 2 vessels) - DOCK 2
+      [-gw/2 - 1600, -gl/2 - 900],   // lower the second strip (200 units width)
+      [-gw/2, -gl/2 - 900],          // back to main area
+      [gw/2, -gl/2 - 900],           // move to right edge
+      [gw/2, gl/2],                  // top-right corner
+      [-gw/2, gl/2],                 // top-left corner
+      [-gw/2, -gl/2]                 // close polygon
     ];
+
 
     // 3. GROUND TEXTURE PATHS
     const groundTexturePaths = {
@@ -526,37 +531,13 @@ export class SceneComponent implements OnInit, OnDestroy {
       });
     }
 
-    // Create custom-shaped ground using Shape and ExtrudeGeometry
+    // Create unified ground shape with dock extensions
     const groundShape = new THREE.Shape();
     groundShape.moveTo(groundShapePoints[0][0], groundShapePoints[0][1]);
     for (let i = 1; i < groundShapePoints.length; i++) {
       groundShape.lineTo(groundShapePoints[i][0], groundShapePoints[i][1]);
     }
 
-    // Insert a rectangular hole between the two dock strips to create a water area.
-    // The hole coordinates are computed using the same offsets as the dock strips so
-    // the resulting water patch aligns with the intended quay area.
-    try {
-      const holeMargin = 0; // margin from strip edges when constructing the hole
-      const holeLeft = -gw/2 - 1600 + holeMargin; // left X of the hole (local layout units)
-      const holeRight = -gw/2 - holeMargin;       // right X of the hole
-      const holeTop = -gl/2 - 200 + holeMargin;   // top Z of the hole (closer to first strip)
-      const holeBottom = -gl/2 - 700 - holeMargin; // bottom Z of the hole (closer to second strip)
-
-      // Always add the hole for the water area, assuming dimensions are correct
-      // if (holeRight - holeLeft > 10 && holeTop - holeBottom < -10) {
-      const holePath = new THREE.Path();
-      holePath.moveTo(holeLeft, holeTop);
-      holePath.lineTo(holeRight, holeTop);
-      holePath.lineTo(holeRight, holeBottom);
-      holePath.lineTo(holeLeft, holeBottom);
-      groundShape.holes = groundShape.holes || [];
-      groundShape.holes.push(holePath);
-      console.log('[3D] ✓ Added ground hole for central water at', {holeLeft, holeRight, holeTop, holeBottom});
-      // }
-    } catch (e) {
-      console.warn('[3D] Failed to add central water hole to ground shape', e);
-    }
 
     const extrudeSettings = {
       depth: groundThickness,
@@ -626,14 +607,6 @@ export class SceneComponent implements OnInit, OnDestroy {
           side: THREE.DoubleSide,
           depthWrite: false
         });
-
-        const topPlane = new THREE.Mesh(planeGeo, topMat);
-        // Position slightly above Y=0 to avoid z-fighting with extruded mesh
-        topPlane.position.set(0, 0.01, 0);
-        topPlane.receiveShadow = true;
-        topPlane.renderOrder = 1000;
-        (topPlane as any).userData.kind = 'ground-top';
-        this.rootGroup.add(topPlane);
       }
     } catch (e) {
       // non-fatal if overlay fails
@@ -642,53 +615,100 @@ export class SceneComponent implements OnInit, OnDestroy {
 
     console.log('Ground mesh added to scene with custom shape');
 
-    // Add water only in holes inside the ground shape (if any holes are defined).
-    // If the ground shape contains hole paths, create a water mesh matching each hole.
+
+    // ===================================================================
+    // INFINITE OCEAN WATER PLANE (surrounding the port in the void)
+    // ===================================================================
     try {
-      if (groundShape.holes && groundShape.holes.length > 0) {
-        const waterMaterialBase = new THREE.MeshStandardMaterial({
-          color: 0x0077be,
-          opacity: 0.85,
-          transparent: true,
-          metalness: 0.1,
-          roughness: 0.3,
-          depthWrite: false,
-          polygonOffset: true,
-          polygonOffsetFactor: -1,
-          polygonOffsetUnits: 1,
-          side: THREE.DoubleSide
-        });
+      const oceanTexturePaths = {
+        color: '/textures/Water/Ice004_2K-JPG_Color.jpg',
+        normal: '/textures/Water/Ice004_2K-JPG_NormalGL.jpg',
+        roughness: '/textures/Water/Ice004_2K-JPG_Roughness.jpg',
+        displacement: '/textures/Water/Ice004_2K-JPG_Displacement.jpg'
+      };
 
-        let holeIndex = 0;
-        for (const holePath of groundShape.holes) {
-          const pts = holePath.getPoints();
-          if (!pts || pts.length < 3) {
-            holeIndex++;
-            continue;
-          }
+      const texLoader = new THREE.TextureLoader();
+      let oceanColorTex: THREE.Texture | undefined;
+      let oceanNormalTex: THREE.Texture | undefined;
+      let oceanRoughnessTex: THREE.Texture | undefined;
+      let oceanDispTex: THREE.Texture | undefined;
 
-          // Build a shape geometry for the hole and orient it to lie on the XZ plane
-          const holeShape = new THREE.Shape(pts as any);
-          const holeGeo = new THREE.ShapeGeometry(holeShape);
-          holeGeo.rotateX(-Math.PI / 2);
-
-          const waterMesh = new THREE.Mesh(holeGeo, waterMaterialBase.clone());
-          // Position water slightly below the ground top to avoid z-fighting while keeping it visible
-          waterMesh.position.set(0, -0.1, 0);
-          waterMesh.renderOrder = 999; // ensure water renders after ground where necessary
-          waterMesh.receiveShadow = true;
-          (waterMesh as any).userData = { kind: 'water', holeIndex };
-          this.rootGroup.add(waterMesh);
-
-          holeIndex++;
+      // Load ocean textures
+      try {
+        if (this.models) {
+          try { oceanColorTex = await this.models.getTexture(oceanTexturePaths.color); } catch (e) { /* ignore */ }
+          try { oceanNormalTex = await this.models.getTexture(oceanTexturePaths.normal); } catch (e) { /* ignore */ }
+          try { oceanRoughnessTex = await this.models.getTexture(oceanTexturePaths.roughness); } catch (e) { /* ignore */ }
+          try { oceanDispTex = await this.models.getTexture(oceanTexturePaths.displacement); } catch (e) { /* ignore */ }
         }
 
-        console.log('[3D] ✓ Water added for ground holes:', groundShape.holes.length);
-      } else {
-        console.log('[3D] No ground holes found — no water meshes added.');
+        // Fallback to direct loading
+        if (!oceanColorTex) { try { oceanColorTex = texLoader.load(oceanTexturePaths.color); } catch {} }
+        if (!oceanNormalTex) { try { oceanNormalTex = texLoader.load(oceanTexturePaths.normal); } catch {} }
+        if (!oceanRoughnessTex) { try { oceanRoughnessTex = texLoader.load(oceanTexturePaths.roughness); } catch {} }
+        if (!oceanDispTex) { try { oceanDispTex = texLoader.load(oceanTexturePaths.displacement); } catch {} }
+
+        // Configure ocean texture tiling (larger repeat for vast ocean)
+        const oceanRepeat = new THREE.Vector2(50, 50);
+        [oceanColorTex, oceanNormalTex, oceanRoughnessTex, oceanDispTex].forEach(t => {
+          if (!t) return;
+          t.wrapS = t.wrapT = THREE.RepeatWrapping;
+          t.repeat.copy(oceanRepeat);
+          t.needsUpdate = true;
+        });
+
+        console.log('[3D] Ocean textures loaded successfully');
+      } catch (e) {
+        console.warn('[3D] Failed to load ocean textures:', e);
       }
+
+      // Create massive ocean plane surrounding the port
+      // SAFETY LIMITS: Cap ocean size and subdivisions to prevent crashes
+      const MAX_OCEAN_SIZE = 50000; // max 50k units
+      const MAX_OCEAN_SUBDIVISIONS = 50; // max 50x50 segments (2500 faces)
+
+      let oceanSize = Math.max(gw, gl) * 10; // 10x the layout size for infinite feel
+      oceanSize = Math.min(oceanSize, MAX_OCEAN_SIZE); // cap to prevent extreme sizes
+
+      // Reduce subdivisions if size is very large to maintain performance
+      const subdivisions = oceanSize > 20000 ? 30 : MAX_OCEAN_SUBDIVISIONS;
+
+      console.log(`[3D] Creating ocean plane: ${oceanSize.toFixed(0)} units, ${subdivisions}x${subdivisions} segments`);
+
+      const oceanGeometry = new THREE.PlaneGeometry(oceanSize, oceanSize, subdivisions, subdivisions);
+
+      const oceanMaterial = new THREE.MeshStandardMaterial({
+        map: oceanColorTex,
+        normalMap: oceanNormalTex,
+        roughnessMap: oceanRoughnessTex,
+        displacementMap: oceanDispTex,
+        displacementScale: 0.0, // flat ocean (only visual waves via normal)
+        color: 0x1e5a8a, // deep ocean blue tint
+        opacity: 0.9,
+        transparent: true,
+        metalness: 0.3,
+        roughness: 0.1, // very smooth/reflective ocean
+        side: THREE.DoubleSide,
+        normalScale: new THREE.Vector2(0.8, 0.8), // stronger wave normals for ocean
+        depthWrite: false
+      });
+
+      const oceanMesh = new THREE.Mesh(oceanGeometry, oceanMaterial);
+      oceanMesh.rotation.x = -Math.PI / 2; // lay flat on XZ plane
+      oceanMesh.position.set(0, -50, 0); // LOWERED: below ground level (was -5, now -20)
+      oceanMesh.receiveShadow = true;
+      oceanMesh.renderOrder = 900; // render before ground
+      (oceanMesh as any).userData = { kind: 'ocean' };
+      this.rootGroup.add(oceanMesh);
+
+      // Store ocean material for animation (safety limit)
+      if (this.waterMaterials.length < 50) {
+        this.waterMaterials.push(oceanMaterial);
+      }
+
+      console.log('[3D] ✓ Infinite ocean plane added around port');
     } catch (e) {
-      console.warn('[3D] failed to create water-for-holes', e);
+      console.warn('[3D] failed to create infinite ocean', e);
     }
 
     const all: THREE.Object3D[] = [];
@@ -839,6 +859,24 @@ export class SceneComponent implements OnInit, OnDestroy {
 
         // Free camera - no position constraints
         // this.cameraControl.enforceCameraConstraints(this.camera, -1000);
+
+        // Animate water waves by shifting normal map offset over time
+        // SAFETY: Add error handling and null checks
+        try {
+          if (this.waterMaterials && this.waterMaterials.length > 0 && this.waterMaterials.length < 100) {
+            const waveSpeed = 0.02; // speed of wave movement
+            const time = now * 0.0001; // slow time factor
+            this.waterMaterials.forEach(mat => {
+              if (mat && mat.normalMap && mat.normalMap.offset) {
+                mat.normalMap.offset.x = Math.sin(time * waveSpeed) * 0.05;
+                mat.normalMap.offset.y = time * waveSpeed * 0.5; // continuous flow
+              }
+            });
+          }
+        } catch (e) {
+          // Silently catch animation errors to prevent render loop crash
+          console.warn('[3D] Water animation error:', e);
+        }
 
         this.renderer.render(this.scene, this.camera);
       };

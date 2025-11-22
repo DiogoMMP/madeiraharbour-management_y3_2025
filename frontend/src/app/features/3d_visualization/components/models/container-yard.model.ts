@@ -21,17 +21,7 @@ export async function createContainerYard(entity: LayoutEntity, models?: ModelLo
   const group = new THREE.Group();
   (group as any).userData = { kind: 'yard', name: entity.id };
 
-  // Concrete base under the yard
-  const baseW = entity.width * 1.30;
-  const baseL = entity.length * 1.30;
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(baseW, baseL),
-    new THREE.MeshStandardMaterial({ color: 0x9a9a9a, roughness: 1.0, metalness: 0.0, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2, side: THREE.DoubleSide })
-  );
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.set(entity.x, entity.y + 5, entity.z);
-  ground.receiveShadow = true;
-  group.add(ground);
+  // No ground plane - containers sit directly on the main scene ground
 
   if (models) {
     // Instead of loading an external GLB, create three uniform stacks of colored
@@ -92,8 +82,13 @@ export async function createContainerYard(entity: LayoutEntity, models?: ModelLo
       const desiredGap = Math.max(effW * 0.25, entity.width * 0.02);
 
       // Compute columns and rows based on visual size + desired gap
-      const cols = Math.max(1, Math.floor(footprintW / (effW + desiredGap)));
-      const rows = Math.max(1, Math.floor(footprintL / (effL + desiredGap)));
+      // SAFETY LIMITS: Cap to prevent excessive geometry
+      const MAX_COLS = 20;
+      const MAX_ROWS = 20;
+      const MAX_STACK_LAYERS = 5;
+
+      const cols = Math.min(Math.max(1, Math.floor(footprintW / (effW + desiredGap))), MAX_COLS);
+      const rows = Math.min(Math.max(1, Math.floor(footprintL / (effL + desiredGap))), MAX_ROWS);
 
       // actual spacing to center the grid (this will be at least effW/effL)
       const spacingX = footprintW / cols;
@@ -101,7 +96,15 @@ export async function createContainerYard(entity: LayoutEntity, models?: ModelLo
       const startX = -footprintW / 2 + spacingX / 2;
       const startZ = -footprintL / 2 + spacingZ / 2;
 
-      const stackLayers = 3;
+      const stackLayers = Math.min(3, MAX_STACK_LAYERS);
+
+      // Calculate total containers to warn if excessive
+      const totalContainers = cols * rows * stackLayers;
+      console.log(`[Container Yard] Creating ${cols}x${rows}x${stackLayers} = ${totalContainers} containers`);
+
+      if (totalContainers > 500) {
+        console.warn(`[Container Yard] High container count: ${totalContainers}. Performance may be affected.`);
+      }
 
       for (let ix = 0; ix < cols; ix++) {
         for (let iz = 0; iz < rows; iz++) {
@@ -151,7 +154,10 @@ export async function createContainerYard(entity: LayoutEntity, models?: ModelLo
 
             const xPos = islandCenterX;
             const zPos = islandCenterZ;
-            const yPos = (CONTAINER_HEIGHT * VISUAL_SCALE) / 2 + h * (CONTAINER_HEIGHT * VISUAL_SCALE + 0.2);
+            // Start from ground (Y=0) and stack upward - each box is centered at its position
+            // So first container center is at height/2, second at height/2 + height + gap, etc.
+            const containerHeight = CONTAINER_HEIGHT * VISUAL_SCALE;
+            const yPos = containerHeight / 2 + h * (containerHeight + 0.2);
             box.position.set(xPos, yPos, zPos);
             islandGroup.add(box);
           }
@@ -197,9 +203,10 @@ export async function createContainerYard(entity: LayoutEntity, models?: ModelLo
       const bbox2 = new THREE.Box3().setFromObject(cluster);
       const center2 = new THREE.Vector3();
       bbox2.getCenter(center2);
-      const minY2 = bbox2.min.y;
 
-      cluster.position.set(entity.x - center2.x, entity.y + 5 - minY2, entity.z - center2.z);
+      // Position cluster at entity location (entity.y is typically 0 for ground level)
+      // Containers are already built from Y=0 upward, so no need for minY adjustment
+      cluster.position.set(entity.x - center2.x, entity.y, entity.z - center2.z);
       group.add(cluster);
 
       const label = createLabelSprite(entity.id);
@@ -219,6 +226,7 @@ export async function createContainerYard(entity: LayoutEntity, models?: ModelLo
     new THREE.MeshStandardMaterial({ color: 0x228b22 })
   );
   fallback.castShadow = true; fallback.receiveShadow = true;
+  // Position fallback box on ground - base at entity.y
   fallback.position.set(entity.x, entity.y + entity.height / 2, entity.z);
   group.add(fallback);
 

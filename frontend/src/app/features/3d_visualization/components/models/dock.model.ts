@@ -56,7 +56,12 @@ export async function createDock(entity: LayoutEntity, models: ModelLoaderServic
     const tex = new THREE.CanvasTexture(canvas);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
 
-    const stripeMat = new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide });
+    const stripeMat = new THREE.MeshStandardMaterial({
+      map: tex,
+      side: THREE.DoubleSide,
+      roughness: 0.8,
+      metalness: 0.1
+    });
     const stripeGeom = new THREE.BoxGeometry(stripeWidth, stripeHeight, stripeDepth);
     const stripe = new THREE.Mesh(stripeGeom, stripeMat);
 
@@ -70,7 +75,6 @@ export async function createDock(entity: LayoutEntity, models: ModelLoaderServic
     console.warn('[3D] stripe creation failed', e);
   }
 
-  // Optional quay model
   try {
     const quay = await models.loadModel('/glb/quay.glb', 1);
 
@@ -95,6 +99,19 @@ export async function createDock(entity: LayoutEntity, models: ModelLoaderServic
       if (n.isMesh) {
         n.castShadow = true;
         n.receiveShadow = true;
+
+        // Preserve original textures while adjusting material properties for better lighting
+        const mats = Array.isArray(n.material) ? n.material : [n.material];
+        for (const m of mats) {
+          if (!m) continue;
+          // Only apply color if there's no texture map
+          if (!m.map) {
+            m.color.setHex(0x888888);
+          }
+          m.roughness = 0.7;
+          m.metalness = 0.1;
+          m.needsUpdate = true;
+        }
       }
     });
 
@@ -102,6 +119,7 @@ export async function createDock(entity: LayoutEntity, models: ModelLoaderServic
   } catch (e) {
     console.warn('[3D] quay load failed', e);
   }
+
 
   // Label
   const label = createLabelSprite(entity.id);

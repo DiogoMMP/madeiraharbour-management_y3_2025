@@ -41,20 +41,24 @@ export async function createWarehouse(entity: LayoutEntity, models?: ModelLoader
       const obj = await models.loadModel(path, 1);
       console.log('Warehouse model loaded successfully');
 
-      // Aplicar cor cinza aos materiais sem textura
+      // Configure materials to work properly with lights and shadows
+      // Preserve original textures from GLB while adjusting material properties
       obj.traverse((child: any) => {
         if (!child.isMesh) return;
         const mats = Array.isArray(child.material) ? child.material : [child.material];
         for (const m of mats) {
           if (!m) continue;
-          m.color.setHex(0x999999);
-          m.metalness = 0.0;
-          m.roughness = 0.8;
+          // Keep original color and textures, only adjust PBR properties for better lighting
+          if (!m.map) {
+            // Only apply color if there's no texture map
+            m.color.setHex(0xaaaaaa);
+          }
+          m.metalness = 0.1;
+          m.roughness = 0.7;
           m.needsUpdate = true;
         }
       });
 
-      // restante código de posicionamento…
       scaleToFootprint(obj, entity.width, entity.length);
 
       const box = new THREE.Box3().setFromObject(obj);
