@@ -236,9 +236,17 @@ LOG_FILE="$ROOT_DIR/api.log"
 PROJECT_DIR="$(dirname "$PROJECT_PATH")"
 LAUNCH_FILE="$PROJECT_DIR/Properties/launchSettings.json"
 
+LAUNCH_ARG=""
 if [ -f "$LAUNCH_FILE" ]; then
   echo "[INFO] Found launchSettings: $LAUNCH_FILE"
-  LAUNCH_ARG="--launch-profile https"
+  # Only use launch profile when the environment is Development and the environment was not forced via flags
+  if [ "$ASPNETCORE_ENVIRONMENT" = "Development" ]; then
+    echo "[INFO] Using launch profile for Development run"
+    LAUNCH_ARG="--launch-profile https"
+  else
+    echo "[INFO] Skipping launch profile because ASPNETCORE_ENVIRONMENT=$ASPNETCORE_ENVIRONMENT"
+    LAUNCH_ARG=""
+  fi
 else
   echo "[WARN] launchSettings.json not found at $LAUNCH_FILE. Starting without --launch-profile."
   LAUNCH_ARG=""
@@ -259,10 +267,10 @@ fi
 # Run dotnet in background using nohup
 # If DOTNET_RUN_URL_ARG is set, include it; otherwise run without --urls to allow launch profile in Dev
 if [ ${#DOTNET_RUN_URL_ARG[@]} -gt 0 ]; then
-  nohup dotnet run --no-build --project "$PROJECT_PATH" "${DOTNET_RUN_URL_ARG[@]}" $LAUNCH_ARG \
+  nohup env ASPNETCORE_ENVIRONMENT="$ASPNETCORE_ENVIRONMENT" dotnet run --no-build --project "$PROJECT_PATH" "${DOTNET_RUN_URL_ARG[@]}" $LAUNCH_ARG \
     > "$LOG_FILE" 2>&1 &
 else
-  nohup dotnet run --no-build --project "$PROJECT_PATH" $LAUNCH_ARG \
+  nohup env ASPNETCORE_ENVIRONMENT="$ASPNETCORE_ENVIRONMENT" dotnet run --no-build --project "$PROJECT_PATH" $LAUNCH_ARG \
     > "$LOG_FILE" 2>&1 &
 fi
 

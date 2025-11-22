@@ -29,7 +29,7 @@ public class IpRestrictionMiddleware
         {
             _allowedRanges = new List<string>
             {
-                "10.8.235.252/30"
+                "10.8.0.0/8"
             };
         }
     }

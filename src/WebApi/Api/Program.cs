@@ -24,7 +24,10 @@ builder.Services.AddCors(options =>
             "https://localhost:4200",
             // Allow direct browser calls from the dev API addresses
             "http://localhost:5137",
-            "https://localhost:7166"
+            "https://localhost:7166",
+            // Allow access via DEI VPN host IP used during development/testing
+            "https://10.8.237.85:7166",
+            "http://10.8.237.85:5137"
         };
 
         policy
@@ -229,6 +232,9 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
+
+// Log effective environment early so it's visible in api.log
+Console.WriteLine($"[INFO] Effective ASPNETCORE_ENVIRONMENT={builder.Environment.EnvironmentName}");
 
 // Enable CORS so the API returns Access-Control-Allow-Origin for matching requests
 // Use the local-dev policy in Development, otherwise use the permissive deploy policy.
