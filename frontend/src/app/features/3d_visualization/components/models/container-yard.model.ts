@@ -50,6 +50,29 @@ export async function createContainerYard(entity: LayoutEntity, models?: ModelLo
       const CONTAINER_LENGTH_20 = 5.88; // m (20ft-ish)
       const CONTAINER_LENGTH_40 = 12.00; // m (40ft-ish)
 
+      // Load textures once and reuse for all container materials.
+      // Textures are placed under the `public/textures/Containers` folder.
+      const loader = new THREE.TextureLoader();
+      const colorTex = loader.load('/textures/Containers/Concrete045_2K-JPG_Color.jpg');
+      const normalTex = loader.load('/textures/Containers/Concrete045_2K-JPG_NormalGL.jpg');
+      const roughnessTex = loader.load('/textures/Containers/Concrete045_2K-JPG_Roughness.jpg');
+      // optional maps if needed: ao, displacement (not always used for simple boxes)
+      // const aoTex = loader.load('/textures/Containers/Concrete045_2K-JPG_AmbientOcclusion.jpg');
+      // const dispTex = loader.load('/textures/Containers/Concrete045_2K-JPG_Displacement.jpg');
+
+      // Configure wrapping/repeat so the texture tiles correctly on container faces.
+      [colorTex, normalTex, roughnessTex].forEach(t => {
+        if (t) {
+          t.wrapS = t.wrapT = THREE.RepeatWrapping;
+          // A modest repeat so the texture pattern scales nicely on visual-scale boxes
+          t.repeat.set(1, 1);
+          // We don't have access to the renderer instance here; use a safe default
+          // anisotropy value. If a renderer reference is available elsewhere it
+          // can override materials later.
+          t.anisotropy = Math.min(16, 8);
+        }
+      });
+
       const cluster = new THREE.Group();
 
       // Visual scale for container meshes (keeps geometry constant on screen)
@@ -90,8 +113,20 @@ export async function createContainerYard(entity: LayoutEntity, models?: ModelLo
           // create a stack at this grid point
           for (let h = 0; h < stackLayers; h++) {
             const geo = new THREE.BoxGeometry(containerW * VISUAL_SCALE, CONTAINER_HEIGHT * VISUAL_SCALE, containerL20 * VISUAL_SCALE);
-            const color = colors[(ix + iz + h) % colors.length];
-            const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.0 });
+            const tint = new THREE.Color(colors[(ix + iz + h) % colors.length]);
+
+            // Create a textured material and tint it slightly using the color.
+            const mat = new THREE.MeshStandardMaterial({
+              map: colorTex,
+              normalMap: normalTex,
+              roughnessMap: roughnessTex,
+              roughness: 1.0,
+              metalness: 0.0,
+              color: tint,
+              // enable double sided to avoid missing faces if normals get flipped
+              side: THREE.DoubleSide
+            });
+
             const box = new THREE.Mesh(geo, mat);
             box.castShadow = true;
             box.receiveShadow = true;

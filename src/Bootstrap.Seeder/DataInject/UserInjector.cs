@@ -77,18 +77,16 @@ public static class UserInjector
             Status = "Active"
         };
         usersToAdd.Add(admin);
-
-        /*
+        
         admin = new UserModel
         {
             UserId = Guid.NewGuid().ToString(),
             Name = "Gonçalo Faria",
-            Email = "",
+            Email = "fariagoncalo05@gmail.com",
             Role = "Admin",
             Status = "Active"
         };
         usersToAdd.Add(admin);
-        */
 
         ctx.Users.AddRange(usersToAdd);
         ctx.SaveChanges();
