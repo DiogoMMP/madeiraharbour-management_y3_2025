@@ -575,6 +575,211 @@ public class DockingScheduleService
         return "[" + string.Join(",", list) + "]";
     }
 
+    /// <summary>
+    /// Run a multi-crane scheduling heuristic directly from the DockingScheduleService.
+    /// Mirrors the logic used in the separate MultiCraneSchedulingService so consumers can call a single service for all scheduling needs.
+    /// </summary>
+    public async Task<MultiCraneScheduleResponseDto> RunMultiCraneScheduleAsync(string dockId, List<string>? staffIds, MultiCraneScheduleRequestDto request)
+    {
+        var response = new MultiCraneScheduleResponseDto();
+
+        if (string.IsNullOrWhiteSpace(dockId))
+        {
+            response.Success = false;
+            response.Message = "dockId is required.";
+            return response;
+        }
+
+        if (request == null || request.Vessels == null || !request.Vessels.Any())
+        {
+            response.Success = false;
+            response.Message = "At least one vessel must be provided in the request body.";
+            return response;
+        }
+
+        // Validate dock
+        var dockName = await _dockService.GetByDockId(dockId);
+        if (dockName == null)
+        {
+            response.Success = false;
+            response.Message = $"Dock '{dockId}' not found.";
+            return response;
+        }
+
+        // Validate staff list if provided; otherwise use request.AvailableStaffCount
+        int availableStaff = request.AvailableStaffCount;
+        if (staffIds != null && staffIds.Any())
+        {
+            // Ensure staff exist
+            var missing = new List<string>();
+            foreach (var s in staffIds)
+            {
+                var st = await _staffService.GetByStaffIdAsync(s);
+                if (st == null) missing.Add(s);
+            }
+            if (missing.Any())
+            {
+                response.Success = false;
+                response.Message = "Missing staff ids: " + string.Join(',', missing);
+                return response;
+            }
+            availableStaff = staffIds.Count;
+        }
+
+        // Determine crane pool
+        List<CraneDto> cranes = new List<CraneDto>();
+        if (request.Cranes != null && request.Cranes.Any())
+        {
+            cranes = request.Cranes.Select(c => new CraneDto
+            {
+                CraneId = c.CraneId,
+                AvailableFromHour = c.AvailableFromHour,
+                AvailableUntilHour = c.AvailableUntilHour,
+                MaxConcurrentJobs = Math.Max(1, c.MaxConcurrentJobs)
+            }).ToList();
+        }
+        else if (request.CraneCount.HasValue && request.CraneCount.Value > 0)
+        {
+            for (int i = 0; i < request.CraneCount.Value; i++)
+            {
+                cranes.Add(new CraneDto { CraneId = $"Crane{i + 1}", AvailableFromHour = 0, MaxConcurrentJobs = 1 });
+            }
+        }
+        else
+        {
+            response.Success = false;
+            response.Message = "Either CraneCount or Cranes list must be provided.";
+            return response;
+        }
+
+        // Build scheduling horizon
+        int minHour = request.Vessels.Min(v => v.ExpectedArrivalHour);
+        int maxHour = request.MaxHorizonHours ?? request.Vessels.Max(v => Math.Max(v.ExpectedDepartureHour, v.ExpectedArrivalHour + v.UnloadHours + v.LoadHours));
+
+        // Internal representation of crane availability: next available time and active intervals
+        var craneStates = cranes.ToDictionary(c => c.CraneId, c => new
+        {
+            Crane = c,
+            NextAvailable = c.AvailableFromHour,
+            AssignedIntervals = new List<(int start, int end)>()
+        });
+
+        // Sort vessels by earliest departure (EDF) then by longest processing time (Unload+Load)
+        var jobs = request.Vessels.Select(v => new
+        {
+            Vessel = v,
+            Processing = Math.Max(0, v.UnloadHours) + Math.Max(0, v.LoadHours),
+            Earliest = v.ExpectedArrivalHour,
+            Latest = Math.Max(v.ExpectedDepartureHour, v.ExpectedArrivalHour + v.UnloadHours + v.LoadHours)
+        }).OrderBy(j => j.Latest).ThenByDescending(j => j.Processing).ToList();
+
+        var assignments = new List<CraneAssignmentDto>();
+        int totalDelay = 0;
+
+        foreach (var job in jobs)
+        {
+            // Find earliest crane that can serve this job within its availability window
+            string chosenCraneId = string.Empty;
+            int chosenStart = int.MaxValue;
+            int chosenEnd = int.MaxValue;
+
+            foreach (var kv in craneStates)
+            {
+                var cState = kv.Value;
+                var c = cState.Crane;
+                int earliestStart = Math.Max(job.Earliest, cState.NextAvailable);
+                // Respect crane availability until
+                if (c.AvailableUntilHour.HasValue && earliestStart >= c.AvailableUntilHour.Value)
+                {
+                    // this crane cannot start the job
+                    continue;
+                }
+
+                // compute end times
+                int unloadStart = earliestStart;
+                int unloadEnd = unloadStart + job.Vessel.UnloadHours;
+                int loadStart = unloadEnd;
+                int loadEnd = loadStart + job.Vessel.LoadHours;
+                int finalEnd = loadEnd;
+
+                // If crane has an AvailableUntilHour and finalEnd exceeds it, skip such crane.
+                if (c.AvailableUntilHour.HasValue && finalEnd > c.AvailableUntilHour.Value) continue;
+
+                // choose earliest finishing crane
+                if (finalEnd < chosenEnd || (finalEnd == chosenEnd && earliestStart < chosenStart))
+                {
+                    chosenCraneId = kv.Key;
+                    chosenStart = earliestStart;
+                    chosenEnd = finalEnd;
+                }
+            }
+
+            if (string.IsNullOrEmpty(chosenCraneId))
+            {
+                // No crane found that can start immediately; pick crane with earliest next available and schedule after that
+                var best = craneStates.OrderBy(kv => kv.Value.NextAvailable).First();
+                var c = best.Value.Crane;
+                chosenCraneId = best.Key;
+                chosenStart = Math.Max(job.Earliest, best.Value.NextAvailable);
+                var unloadStart = chosenStart;
+                var unloadEnd = unloadStart + job.Vessel.UnloadHours;
+                var loadStart = unloadEnd;
+                var loadEnd = loadStart + job.Vessel.LoadHours;
+                chosenEnd = loadEnd;
+            }
+
+            // compute per-vessel assignment
+            var assignment = new CraneAssignmentDto
+            {
+                CraneId = chosenCraneId,
+                VesselImo = job.Vessel.VesselImo,
+                AssignedStartHour = chosenStart,
+                UnloadStartHour = chosenStart,
+                UnloadEndHour = chosenStart + job.Vessel.UnloadHours,
+                LoadStartHour = chosenStart + job.Vessel.UnloadHours,
+                LoadEndHour = chosenStart + job.Vessel.UnloadHours + job.Vessel.LoadHours,
+                AssignedEndHour = chosenStart + job.Vessel.UnloadHours + job.Vessel.LoadHours,
+                DelayHours = Math.Max(0, (chosenStart + job.Processing) - job.Vessel.ExpectedDepartureHour)
+            };
+
+            // update crane state
+            var state = craneStates[chosenCraneId];
+            state.AssignedIntervals.Add((assignment.AssignedStartHour, assignment.AssignedEndHour));
+            var newState = new
+            {
+                Crane = state.Crane,
+                NextAvailable = assignment.AssignedEndHour,
+                AssignedIntervals = state.AssignedIntervals
+            };
+            craneStates[chosenCraneId] = newState;
+
+            assignments.Add(assignment);
+            totalDelay += assignment.DelayHours;
+        }
+
+        // Build ordered schedule DTOs
+        var ordered = assignments.OrderBy(a => a.AssignedStartHour).Select((a, idx) =>
+        {
+            var vessel = request.Vessels.FirstOrDefault(v => v.VesselImo == a.VesselImo) ?? new DockingScheduleDTO();
+            vessel.AssignedDockId = dockId;
+            vessel.AssignedCraneIds = new List<string> { a.CraneId };
+            vessel.AssignedStaffIds = new List<string>();
+            vessel.ActualArrivalHour = a.UnloadStartHour;
+            vessel.ActualDepartureHour = a.AssignedEndHour;
+            vessel.DelayHours = a.DelayHours;
+            vessel.SequenceOrder = idx + 1;
+            return vessel;
+        }).ToList();
+
+        response.Success = true;
+        response.Message = "Multi-crane schedule computed.";
+        response.Assignments = assignments.OrderBy(a => a.AssignedStartHour).ToList();
+        response.OrderedSchedule = ordered;
+        response.TotalDelayHours = totalDelay;
+
+        return response;
+    }
+
     // Parses the output from Prolog and converts it to DockingScheduleResultDto
     private DockingScheduleResultDto ParsePrologOutput(string output, List<DockingScheduleDTO> facts)
     {
