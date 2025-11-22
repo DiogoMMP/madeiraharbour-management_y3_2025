@@ -166,23 +166,32 @@ export class AuthComponent implements OnInit, OnDestroy {
       // Inspect the backend response body (if any) to pick a localized mapping.
       const body = err?.error;
 
-      const raw = (body && typeof body === 'string') ? body : (body?.Message ?? (Array.isArray(body?.Errors) ? (body.Errors as any[]).join(' | ') : (Array.isArray(body?.errors) ? (body.errors as any[]).join(' | ') : null)));
+      // If backend returned a structured JSON with a code, map it to a translation key
+      const code = body?.code ?? body?.Code ?? null;
+      if (err?.status === 403 && code) {
+        if (code === 'IP_RESTRICTED') {
+          // The backend message is in English; translate here for the UI
+          // include IP if present
+          const ip = body?.ip ?? null;
+          const tpl = this.t.translate('AUTH.IP_RESTRICTED');
+          msg = ip ? tpl.replace('{ip}', ip) : tpl;
+        } else if (code === 'IP_UNKNOWN') {
+          msg = this.t.translate('AUTH.IP_UNKNOWN');
+        }
+      } else {
+        const raw = (body && typeof body === 'string') ? body : (body?.Message ?? (Array.isArray(body?.Errors) ? (body.Errors as any[]).join(' | ') : (Array.isArray(body?.errors) ? (body.errors as any[]).join(' | ') : null)));
 
-      // Check if it's an inactive user error by looking at Errors array or Message field
-      const isInactive = (raw && /inactive/i.test(String(raw))) ||
-                         (body?.Errors && body.Errors.some((e: string) => /USER_INACTIVE/i.test(e)));
-
-      if (isInactive) {
-        // Always show message to check email for activation
-        msg = this.t.translate('AUTH.USER_INACTIVE');
-      } else if (raw && /invalid\s*google/i.test(String(raw))) {
-        msg = this.t.translate('AUTH.INVALID_GOOGLE_CREDENTIAL');
-      } else if (body && (body?.errors || body?.Errors)) {
-        // Prefer a translated generic error plus optional short info
-        msg = this.t.translate('AUTH.AUTHENTICATION_ERROR');
-      } else if (err?.message) {
-        // some network-level errors
-        msg = this.t.translate('AUTH.AUTHENTICATION_ERROR');
+        if (raw && /inactive/i.test(String(raw))) {
+          msg = this.t.translate('AUTH.USER_INACTIVE');
+        } else if (raw && /invalid\s*google/i.test(String(raw))) {
+          msg = this.t.translate('AUTH.INVALID_GOOGLE_CREDENTIAL');
+        } else if (body && (body?.errors || body?.Errors)) {
+          // Prefer a translated generic error plus optional short info
+          msg = this.t.translate('AUTH.AUTHENTICATION_ERROR');
+        } else if (err?.message) {
+          // some network-level errors
+          msg = this.t.translate('AUTH.AUTHENTICATION_ERROR');
+        }
       }
 
       // Keep full server body in console for debugging but avoid showing raw server text to users

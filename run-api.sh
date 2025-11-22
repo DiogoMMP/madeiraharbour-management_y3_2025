@@ -11,17 +11,14 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT_DIR"
 
-# If ASPNETCORE_ENVIRONMENT is not set, default to Development so local runs behave as before.
-if [ -z "${ASPNETCORE_ENVIRONMENT+x}" ] || [ -z "${ASPNETCORE_ENVIRONMENT}" ]; then
-  export ASPNETCORE_ENVIRONMENT=Development
-fi
-
 # Parse optional arguments and environment overrides
 # - If user passes 'production' as the first arg, run in Production
 # - If user passes '--bind-all', we will bind Kestrel to 0.0.0.0 for external access
 # - If user passes '--urls' or --urls="...", forward it to dotnet run and export ASPNETCORE_URLS
 # - Alternatively, set FORCE_PRODUCTION=1 or BIND_ALL=1 in the environment before calling the script
+# We'll also collect a user project arg (the first non-flag token) separately later
 FORCE_PRODUCTION="${FORCE_PRODUCTION:-0}"
+FORCE_DEVELOPMENT="${FORCE_DEVELOPMENT:-0}"
 BIND_ALL="${BIND_ALL:-0}"
 DOTNET_URLS="${DOTNET_URLS:-}"
 # We'll also collect a user project arg (the first non-flag token) separately later
@@ -33,6 +30,10 @@ while [[ $# -gt 0 ]]; do
   case $1 in
     production|prod)
       FORCE_PRODUCTION=1
+      shift
+      ;;
+    dev|development)
+      FORCE_DEVELOPMENT=1
       shift
       ;;
     --bind-all|-b)
@@ -80,9 +81,23 @@ if [ -n "${DOTNET_URLS_ENV:-}" ] && [ -n "${DOTNET_URLS_ENV}" ]; then
   DOTNET_URLS="${DOTNET_URLS_ENV}"
 fi
 
+# ===== NEW: determine ASPNETCORE_ENVIRONMENT =====
+# Priority (highest first): explicit env var > explicit flags (production/dev) > default to Production
 if [ "$FORCE_PRODUCTION" = "1" ]; then
   export ASPNETCORE_ENVIRONMENT=Production
+elif [ "$FORCE_DEVELOPMENT" = "1" ]; then
+  export ASPNETCORE_ENVIRONMENT=Development
+else
+  # If user already set ASPNETCORE_ENVIRONMENT externally, keep it. Otherwise default to Production
+  if [ -z "${ASPNETCORE_ENVIRONMENT+x}" ] || [ -z "${ASPNETCORE_ENVIRONMENT}" ]; then
+    export ASPNETCORE_ENVIRONMENT=Production
+  fi
 fi
+
+# If FORCE_PRODUCTION was set earlier in original script, keep compatibility (no-op now)
+# if [ "$FORCE_PRODUCTION" = "1" ]; then
+#   export ASPNETCORE_ENVIRONMENT=Production
+# fi
 
 # If BIND_ALL is set and the user didn't supply explicit URLs, set default URLs
 if [ "$BIND_ALL" = "1" ] && [ -z "$DOTNET_URLS" ]; then

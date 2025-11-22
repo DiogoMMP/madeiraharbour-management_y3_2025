@@ -4,7 +4,7 @@ call run-api.bat
 
 echo Navigating to the frontend directory and executing npm start...
 cd frontend
-call npm start
+call npm run start:local
 cd ..
 
 echo Script finished.

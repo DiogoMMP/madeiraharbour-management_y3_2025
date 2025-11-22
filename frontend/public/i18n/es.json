@@ -11,7 +11,9 @@
     "AUTHENTICATION_ERROR": "Ocurrió un error durante la autenticación. Intente de nuevo o contacte con soporte.",
     "USER_INACTIVE": "Su cuenta está inactiva. Hemos enviado un correo con un enlace de activación — revise su bandeja de entrada.",
     "USER_INACTIVE_EMAIL_SENT": "Su cuenta está inactiva. Hemos enviado un correo con un enlace de activación — revise su bandeja de entrada.",
-    "INVALID_GOOGLE_CREDENTIAL": "Credencial de Google inválida. Intente iniciar sesión nuevamente."
+    "INVALID_GOOGLE_CREDENTIAL": "Credencial de Google inválida. Intente iniciar sesión nuevamente.",
+    "IP_RESTRICTED": "Acceso denegado: su dirección IP ({ip}) no está autorizada a acceder a esta aplicación. Conéctese a la VPN de DEI o contacte con el administrador del sistema.",
+    "IP_UNKNOWN": "Acceso denegado: no se pudo determinar su IP. Asegúrese de estar conectado a la VPN de DEI o contacte con el administrador del sistema."
   },
 
   "HEADER": {

@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Authentication;
 using Api.Security;
 using Api.Middleware;
 using System.Security.Claims;
+using Microsoft.AspNetCore.HttpOverrides;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -242,6 +243,13 @@ else
     app.UseCors("AllowAnyOriginForDeploy");
 }
 
+// Respect X-Forwarded-* headers (when the app runs behind a reverse proxy or load balancer).
+// Note: For security, configure KnownProxies/KnownNetworks in configuration if the app is behind an untrusted network.
+app.UseForwardedHeaders(new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+});
+
 if (app.Environment.IsDevelopment())
 {
     // Tag the browser session as coming from Swagger by setting a cookie on Swagger asset requests
@@ -304,6 +312,12 @@ bool IsFromSwaggerReferer(HttpContext ctx)
 // Always run authentication/authorization
 app.UseAuthentication();
 
+// Move AccessLogMiddleware earlier so it captures blocked attempts
+app.UseMiddleware<AccessLogMiddleware>();
+
+// Apply IP restriction early to avoid unnecessary work for unauthorized external requests
+app.UseMiddleware<IpRestrictionMiddleware>();
+
 // In Development, auto-authenticate requests initiated from Swagger UI so "Try it out" works
 if (app.Environment.IsDevelopment())
 {
@@ -334,9 +348,6 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseAuthorization();
-
-// Keep access logging after authorization to record 401/403 for non-Swagger/non-dev flows
-app.UseMiddleware<AccessLogMiddleware>();
 
 app.MapControllers();
 

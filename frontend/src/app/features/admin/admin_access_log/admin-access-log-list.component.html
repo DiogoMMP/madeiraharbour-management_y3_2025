@@ -4,7 +4,7 @@
   <div class="filters">
     <label>
       {{ t.translate('ADMIN_ACCESS_LOG.PAGE_SIZE') || 'Page size' }}
-      <select name="pageSize" [value]="pageSize" (change)="onPageSizeSelectChange($event)">
+      <select name="pageSize" [value]="pageSize()" (change)="onPageSizeSelectChange($event)">
         <option value="10">10</option>
         <option value="25">25</option>
         <option value="50">50</option>
