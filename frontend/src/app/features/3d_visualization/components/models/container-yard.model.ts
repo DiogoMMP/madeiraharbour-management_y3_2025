@@ -56,12 +56,11 @@ export async function createContainerYard(entity: LayoutEntity, models?: ModelLo
       const colorTex = loader.load('/textures/Containers/Concrete045_2K-JPG_Color.jpg');
       const normalTex = loader.load('/textures/Containers/Concrete045_2K-JPG_NormalGL.jpg');
       const roughnessTex = loader.load('/textures/Containers/Concrete045_2K-JPG_Roughness.jpg');
-      // optional maps if needed: ao, displacement (not always used for simple boxes)
-      // const aoTex = loader.load('/textures/Containers/Concrete045_2K-JPG_AmbientOcclusion.jpg');
-      // const dispTex = loader.load('/textures/Containers/Concrete045_2K-JPG_Displacement.jpg');
+      const aoTex = loader.load('/textures/Containers/Concrete045_2K-JPG_AmbientOcclusion.jpg');
+      const dispTex = loader.load('/textures/Containers/Concrete045_2K-JPG_Displacement.jpg');
 
       // Configure wrapping/repeat so the texture tiles correctly on container faces.
-      [colorTex, normalTex, roughnessTex].forEach(t => {
+      [colorTex, normalTex, roughnessTex, aoTex, dispTex].forEach(t => {
         if (t) {
           t.wrapS = t.wrapT = THREE.RepeatWrapping;
           // A modest repeat so the texture pattern scales nicely on visual-scale boxes
@@ -112,17 +111,36 @@ export async function createContainerYard(entity: LayoutEntity, models?: ModelLo
 
           // create a stack at this grid point
           for (let h = 0; h < stackLayers; h++) {
-            const geo = new THREE.BoxGeometry(containerW * VISUAL_SCALE, CONTAINER_HEIGHT * VISUAL_SCALE, containerL20 * VISUAL_SCALE);
+            // Increase segments for displacement mapping to work (more vertices = better relief)
+            const geo = new THREE.BoxGeometry(
+              containerW * VISUAL_SCALE,
+              CONTAINER_HEIGHT * VISUAL_SCALE,
+              containerL20 * VISUAL_SCALE,
+              8,  // width segments
+              4,  // height segments
+              24  // depth segments (along length for corrugation effect)
+            );
+
+            // Add uv2 attribute for ambient occlusion map
+            if (!geo.attributes['uv2']) {
+              geo.setAttribute('uv2', new THREE.BufferAttribute((geo.attributes['uv'] as THREE.BufferAttribute).array, 2));
+            }
+
             const tint = new THREE.Color(colors[(ix + iz + h) % colors.length]);
 
-            // Create a textured material and tint it slightly using the color.
+            // Create a textured material with displacement for relief (relevo)
             const mat = new THREE.MeshStandardMaterial({
               map: colorTex,
               normalMap: normalTex,
               roughnessMap: roughnessTex,
+              aoMap: aoTex,
+              displacementMap: dispTex,
+              displacementScale: 0.3,  // subtle relief depth
+              displacementBias: -0.12, // push inward (para dentro)
               roughness: 1.0,
               metalness: 0.0,
               color: tint,
+              normalScale: new THREE.Vector2(1.2, 1.2), // enhance normal map effect
               // enable double sided to avoid missing faces if normals get flipped
               side: THREE.DoubleSide
             });

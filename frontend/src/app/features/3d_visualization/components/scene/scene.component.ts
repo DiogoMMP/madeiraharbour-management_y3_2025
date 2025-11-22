@@ -28,6 +28,7 @@ import { AuthService } from '../../../../services/auth/auth.service';
 import { firstValueFrom } from 'rxjs';
 import { createVessel } from '../models/vessel.model';
 
+
 /**
  * Component that sets up a Three.js scene to visualize port layouts in 3D.
  * It includes a canvas for rendering, a camera, lighting, and user interaction
@@ -107,6 +108,17 @@ export class SceneComponent implements OnInit, OnDestroy {
   private controls: OrbitControls | null = null;
 
   /**
+   * Free (pointer-lock) controls API returned by CameraControlService.createFreeControls
+   * When active the scene uses this instead of OrbitControls.
+   */
+  private freeControls: any | null = null;
+
+  /**
+   * Whether the scene is currently in free-camera mode.
+   */
+  private isFreeCamera = false;
+
+  /**
    * Cached global overview state (camera position/target/minDistance) to enable a reliable reset.
    * @private
    */
@@ -165,6 +177,12 @@ export class SceneComponent implements OnInit, OnDestroy {
    */
   private tService = inject(TranslationService);
   t = this.tService;
+
+  /**
+   * Add last frame timestamp for delta calculation when updating free controls
+   * @private
+   */
+  private lastFrameTime = 0;
 
   /**
    * Initialize renderer, scene, camera and subscribe to layout metadata.
@@ -227,6 +245,9 @@ export class SceneComponent implements OnInit, OnDestroy {
 
     canvas.addEventListener('mousemove', this.onMouseMove);
     canvas.addEventListener('click', this.onCanvasClick);
+
+    // initialize lastFrameTime for free-controls delta timing
+    this.lastFrameTime = performance.now();
   }
 
   /**
@@ -240,7 +261,14 @@ export class SceneComponent implements OnInit, OnDestroy {
     this.canvasRef?.nativeElement?.removeEventListener('click', this.onCanvasClick);
     if (this.animationId) cancelAnimationFrame(this.animationId);
     this.renderer.dispose();
-    this.controls?.dispose();
+
+    // Dispose controls correctly depending on active mode
+    try {
+      this.controls?.dispose();
+    } catch {}
+    try {
+      this.freeControls?.dispose?.();
+    } catch {}
   }
 
   /**
@@ -400,7 +428,8 @@ export class SceneComponent implements OnInit, OnDestroy {
     const gl = (layout.dimensions.length || 1000) * 1.8;
 
     // 1. GROUND THICKNESS (in 3D units)
-    const groundThickness = 20;
+    // Increased thickness so the ground extrude is more visually substantial
+    const groundThickness = 60;
 
     // 2. CUSTOM GROUND SHAPE
     // Define the top-down polygon points that form the ground surface (XZ plane).
@@ -424,9 +453,9 @@ export class SceneComponent implements OnInit, OnDestroy {
     // 3. GROUND TEXTURE PATHS
     const groundTexturePaths = {
       // Use absolute paths into the `public/textures` folder so the dev server serves them reliably
-      color: '/textures/Ground021_2K-JPG_Color.jpg',
-      roughness: '/textures/Ground021_2K-JPG_Roughness.jpg',
-      normal: '/textures/Ground021_2K-JPG_NormalGL.jpg'
+      color: '/textures/Floor/Ground021_2K-JPG_Color.jpg',
+      roughness: '/textures/Floor/Ground021_2K-JPG_Roughness.jpg',
+      normal: '/textures/Floor/Ground021_2K-JPG_NormalGL.jpg'
     };
 
     // 4. TEXTURE REPEAT FACTOR (bigger -> more repeats)
@@ -441,19 +470,37 @@ export class SceneComponent implements OnInit, OnDestroy {
 
     // APPLICATION - CREATE CUSTOM SHAPED GROUND
     let groundMaterial: THREE.MeshStandardMaterial;
+    // expose textures and repeat factors to the outer scope so UV computation and overlay can use them
+    let colorTexture: THREE.Texture | undefined;
+    let roughnessTexture: THREE.Texture | undefined;
+    let normalTexture: THREE.Texture | undefined;
+    const repeatX = gw / textureRepeatFactor;
+    const repeatZ = gl / textureRepeatFactor;
 
     try {
-      // Load textures
-      const colorTexture = await this.models.getTexture(groundTexturePaths.color);
-      const roughnessTexture = await this.models.getTexture(groundTexturePaths.roughness);
-      const normalTexture = await this.models.getTexture(groundTexturePaths.normal);
+      // Load ground textures from public/textures via ModelLoaderService (async) when available
+      if (this.models) {
+        try { colorTexture = await this.models.getTexture(groundTexturePaths.color); } catch (e) { /* ignore */ }
+        try { roughnessTexture = await this.models.getTexture(groundTexturePaths.roughness); } catch (e) { /* ignore */ }
+        try { normalTexture = await this.models.getTexture(groundTexturePaths.normal); } catch (e) { /* ignore */ }
+      }
+
+      // Final synchronous fallback via THREE.TextureLoader (browser)
+      const texLoader = new THREE.TextureLoader();
+      if (!colorTexture) {
+        try { colorTexture = texLoader.load(groundTexturePaths.color); } catch {}
+      }
+      if (!roughnessTexture) {
+        try { roughnessTexture = texLoader.load(groundTexturePaths.roughness); } catch {}
+      }
+      if (!normalTexture) {
+        try { normalTexture = texLoader.load(groundTexturePaths.normal); } catch {}
+      }
 
       // Configure wrapping and repeat
       const textures = [colorTexture, roughnessTexture, normalTexture];
-      const repeatX = gw / textureRepeatFactor;
-      const repeatZ = gl / textureRepeatFactor;
-
       textures.forEach(tex => {
+        if (!tex) return;
         tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
         tex.repeat.set(repeatX, repeatZ);
         tex.needsUpdate = true;
@@ -518,6 +565,30 @@ export class SceneComponent implements OnInit, OnDestroy {
 
     const groundGeometry = new THREE.ExtrudeGeometry(groundShape, extrudeSettings);
 
+    // Compute UVs so the texture maps correctly across the top surface.
+    // Use the geometry's XY bounding box (before rotating to XZ) to generate
+    // planar UVs and apply the same repeat factors used for the texture.
+    try {
+      groundGeometry.computeBoundingBox();
+      const bb = groundGeometry.boundingBox!;
+      const sizeX = (bb.max.x - bb.min.x) || 1;
+      const sizeY = (bb.max.y - bb.min.y) || 1;
+      const posAttr = groundGeometry.attributes['position'] as THREE.BufferAttribute;
+      const uvArray = new Float32Array(posAttr.count * 2);
+      for (let i = 0; i < posAttr.count; i++) {
+        const x = posAttr.getX(i);
+        const y = posAttr.getY(i);
+        // Map XY -> UV and scale by repeat factors so the texture tiles
+        const u = ((x - bb.min.x) / sizeX) * repeatX;
+        const v = ((y - bb.min.y) / sizeY) * repeatZ;
+        uvArray[2 * i] = u;
+        uvArray[2 * i + 1] = v;
+      }
+      groundGeometry.setAttribute('uv', new THREE.BufferAttribute(uvArray, 2));
+    } catch (uvErr) {
+      console.warn('[3D] failed to compute UVs for ground geometry', uvErr);
+    }
+
     // Rotate geometry to lie on the horizontal XZ plane
     groundGeometry.rotateX(-Math.PI / 2);
 
@@ -527,6 +598,47 @@ export class SceneComponent implements OnInit, OnDestroy {
     ground.castShadow = true;
     (ground as any).userData.kind = 'ground';
     this.rootGroup.add(ground);
+
+    // Add a textured top-plane overlay slightly above the extruded ground top
+    // This ensures the floor texture is visible even if the extrude geometry
+    // UVs or material behave unexpectedly across complex shapes.
+    try {
+      if (colorTexture) {
+        // Make sure repeats are set on the texture used by the plane
+        colorTexture.wrapS = colorTexture.wrapT = THREE.RepeatWrapping;
+        colorTexture.repeat.set(repeatX, repeatZ);
+        colorTexture.needsUpdate = true;
+
+        // Create a top-plane overlay without displacement — only map/normal/roughness
+        // Use moderate subdivisions primarily for vertex density but avoid heavy displacement costs
+        const segX = Math.min(120, Math.max(16, Math.floor(gw / 50)));
+        const segZ = Math.min(120, Math.max(16, Math.floor(gl / 50)));
+
+        const planeGeo = new THREE.PlaneGeometry(gw, gl, segX, segZ);
+        planeGeo.rotateX(-Math.PI / 2);
+
+        const topMat = new THREE.MeshStandardMaterial({
+          map: colorTexture,
+          normalMap: normalTexture || undefined,
+          roughnessMap: roughnessTexture || undefined,
+          roughness: groundMaterialProps.roughness,
+          metalness: groundMaterialProps.metalness,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+
+        const topPlane = new THREE.Mesh(planeGeo, topMat);
+        // Position slightly above Y=0 to avoid z-fighting with extruded mesh
+        topPlane.position.set(0, 0.01, 0);
+        topPlane.receiveShadow = true;
+        topPlane.renderOrder = 1000;
+        (topPlane as any).userData.kind = 'ground-top';
+        this.rootGroup.add(topPlane);
+      }
+    } catch (e) {
+      // non-fatal if overlay fails
+      console.warn('[3D] failed to add top-plane overlay for ground texture', e);
+    }
 
     console.log('Ground mesh added to scene with custom shape');
 
@@ -709,8 +821,21 @@ export class SceneComponent implements OnInit, OnDestroy {
     this.zone.runOutsideAngular(() => {
       const loop = () => {
         this.animationId = requestAnimationFrame(loop);
-        // Update controls for damping
-        this.controls?.update();
+
+        const now = performance.now();
+        const delta = (now - this.lastFrameTime) / 1000; // seconds
+        this.lastFrameTime = now;
+
+        // Update controls: use freeControls when in free-camera mode, otherwise OrbitControls
+        if (this.isFreeCamera && this.freeControls) {
+          try {
+            this.freeControls.update(delta);
+          } catch (e) {
+            // swallow to avoid breaking the render loop in odd environments
+          }
+        } else {
+          this.controls?.update();
+        }
 
         // Free camera - no position constraints
         // this.cameraControl.enforceCameraConstraints(this.camera, -1000);
@@ -836,5 +961,113 @@ export class SceneComponent implements OnInit, OnDestroy {
 
   private createRenderer(canvas: HTMLCanvasElement): THREE.WebGLRenderer {
     return new THREE.WebGLRenderer({canvas, antialias: true});
+  }
+
+  /**
+   * Enable the free (pointer-lock) camera mode.
+   * This will dispose the current OrbitControls (if any) and create pointer-lock based controls.
+   */
+  enableFreeCamera(moveSpeed: number = 400) {
+    if (!this.isBrowser || this.isFreeCamera) return;
+
+    // Dispose orbit controls if present
+    try { this.controls?.dispose(); } catch {}
+    this.controls = null;
+
+    // Create free controls and enable them (requests pointer lock)
+    this.freeControls = this.cameraControl.createFreeControls(this.camera, this.renderer.domElement, moveSpeed);
+    try { this.freeControls.enable(); } catch (e) { /* ignore pointer lock failures in tests */ }
+    this.isFreeCamera = true;
+  }
+
+  /**
+   * Disable free camera and restore OrbitControls.
+   */
+  disableFreeCamera() {
+    if (!this.isBrowser || !this.isFreeCamera) return;
+
+    try { this.freeControls?.disable(); } catch {}
+    try { this.freeControls?.dispose(); } catch {}
+    this.freeControls = null;
+
+    // Recreate orbit controls using current camera state (preserve view where possible)
+    const initialFit = this.cameraControl.fitToObjects(this.camera, []);
+    this.controls = this.cameraControl.createOrbitControls(this.camera, this.renderer.domElement, {
+      target: initialFit?.center || new THREE.Vector3(),
+      minDistance: initialFit?.minDistance || 200
+    });
+    this.controls.addEventListener('start', () => (this.controlsDragging = true));
+    this.controls.addEventListener('end', () => (this.controlsDragging = false));
+
+    this.isFreeCamera = false;
+  }
+
+  /**
+   * Toggle free camera mode on/off. Helpful for UI bindings.
+   */
+  toggleFreeCamera() {
+    if (this.isFreeCamera) this.disableFreeCamera(); else this.enableFreeCamera();
+  }
+
+  private async createHeightTextureFromUrl(url: string, maxSize = 1024): Promise<THREE.Texture | null> {
+    // Load image
+    return new Promise<THREE.Texture | null>(resolve => {
+      try {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          try {
+            // Downscale to reasonable size to avoid huge canvases
+            const w = img.width;
+            const h = img.height;
+            const scale = Math.min(1, maxSize / Math.max(w, h));
+            const sw = Math.max(1, Math.floor(w * scale));
+            const sh = Math.max(1, Math.floor(h * scale));
+
+            const canvas = document.createElement('canvas');
+            canvas.width = sw;
+            canvas.height = sh;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) { resolve(null); return; }
+
+            ctx.drawImage(img, 0, 0, sw, sh);
+            const imgData = ctx.getImageData(0, 0, sw, sh);
+            const data = imgData.data;
+
+            // create grayscale heightmap on a new canvas
+            const out = document.createElement('canvas');
+            out.width = sw;
+            out.height = sh;
+            const outCtx = out.getContext('2d');
+            if (!outCtx) { resolve(null); return; }
+            const outImg = outCtx.createImageData(sw, sh);
+            const outData = outImg.data;
+
+            for (let i = 0; i < data.length; i += 4) {
+              // luminance approximation
+              const r = data[i], g = data[i + 1], b = data[i + 2];
+              const lum = Math.round((0.2126 * r + 0.7152 * g + 0.0722 * b));
+              // write same value to R,G,B and full alpha
+              outData[i] = outData[i + 1] = outData[i + 2] = lum;
+              outData[i + 3] = 255;
+            }
+            outCtx.putImageData(outImg, 0, 0);
+
+            const tex = new THREE.CanvasTexture(out);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            tex.needsUpdate = true;
+            resolve(tex);
+          } catch (e) {
+            console.warn('[3D] createHeightTextureFromUrl failed while processing image', e);
+            resolve(null);
+          }
+        };
+        img.onerror = () => resolve(null);
+        img.src = url;
+      } catch (e) {
+        console.warn('[3D] createHeightTextureFromUrl failed', e);
+        resolve(null);
+      }
+    });
   }
 }
