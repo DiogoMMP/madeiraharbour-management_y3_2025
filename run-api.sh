@@ -11,6 +11,11 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT_DIR"
 
+# Enforce Staging unconditionally when starting via this script
+export ASPNETCORE_ENVIRONMENT=Staging
+export FORCE_STAGING=1
+echo "[INFO] run-api.sh override: forcing ASPNETCORE_ENVIRONMENT=Staging (Development will NOT be used)"
+
 # Parse optional arguments and environment overrides
 # - If user passes 'production' as the first arg, run in Production
 # - If user passes '--bind-all', we will bind Kestrel to 0.0.0.0 for external access
@@ -87,24 +92,15 @@ if [ -n "${DOTNET_URLS_ENV:-}" ] && [ -n "${DOTNET_URLS_ENV}" ]; then
 fi
 
 # ===== NEW: determine ASPNETCORE_ENVIRONMENT =====
-# Priority (highest first): explicit env var > explicit flags (production/staging/dev) > default to Production
-if [ "$FORCE_PRODUCTION" = "1" ]; then
+# We explicitly forbid setting Development from this script. Default is Staging unless --production is passed.
+if [ "${FORCE_PRODUCTION:-0}" = "1" ]; then
   export ASPNETCORE_ENVIRONMENT=Production
-elif [ "$FORCE_DEVELOPMENT" = "1" ]; then
-  export ASPNETCORE_ENVIRONMENT=Development
-elif [ "$FORCE_STAGING" = "1" ]; then
-  export ASPNETCORE_ENVIRONMENT=Staging
+  echo "[INFO] run-api.sh: forcing ASPNETCORE_ENVIRONMENT=Production due to --production/flag"
 else
-  # If user already set ASPNETCORE_ENVIRONMENT externally, keep it. Otherwise default to Production
-  if [ -z "${ASPNETCORE_ENVIRONMENT+x}" ] || [ -z "${ASPNETCORE_ENVIRONMENT}" ]; then
-    export ASPNETCORE_ENVIRONMENT=Production
-  fi
+  # Ensure Staging is used (either previously exported or by default)
+  export ASPNETCORE_ENVIRONMENT=Staging
+  echo "[INFO] run-api.sh: enforcing ASPNETCORE_ENVIRONMENT=Staging"
 fi
-
-# If FORCE_PRODUCTION was set earlier in original script, keep compatibility (no-op now)
-# if [ "$FORCE_PRODUCTION" = "1" ]; then
-#   export ASPNETCORE_ENVIRONMENT=Production
-# fi
 
 # If BIND_ALL is set and the user didn't supply explicit URLs, set default URLs
 if [ "$BIND_ALL" = "1" ] && [ -z "$DOTNET_URLS" ]; then
@@ -226,60 +222,37 @@ if ! dotnet build "$PROJECT_PATH"; then
 fi
 
 # -------------------------------
-# Start the API in background
+# Start the API (publish + run)
 # -------------------------------
-echo "Starting the API (HTTPS launch profile) in background..."
 
-LOG_FILE="$ROOT_DIR/api.log"
+echo "[INFO] Publishing project to $ROOT_DIR/publish (Release)..."
+PUBLISH_DIR="$ROOT_DIR/publish"
+rm -rf "$PUBLISH_DIR" || true
+mkdir -p "$PUBLISH_DIR"
 
-# Determine if the project contains launchSettings.json so we can safely pass --launch-profile
-PROJECT_DIR="$(dirname "$PROJECT_PATH")"
-LAUNCH_FILE="$PROJECT_DIR/Properties/launchSettings.json"
+ASSEMBLY_NAME="$(basename "$PROJECT_PATH" .csproj)"
 
-LAUNCH_ARG=""
-if [ -f "$LAUNCH_FILE" ]; then
-  echo "[INFO] Found launchSettings: $LAUNCH_FILE"
-  # Only use launch profile when the environment is Development and the environment was not forced via flags
-  if [ "$ASPNETCORE_ENVIRONMENT" = "Development" ]; then
-    echo "[INFO] Using launch profile for Development run"
-    LAUNCH_ARG="--launch-profile https"
+if dotnet publish "$PROJECT_PATH" -c Release -o "$PUBLISH_DIR"; then
+  echo "[INFO] Publish succeeded: $PUBLISH_DIR"
+  PUBLISHED_DLL="$PUBLISH_DIR/$ASSEMBLY_NAME.dll"
+  if [ -f "$PUBLISHED_DLL" ]; then
+    echo "[INFO] Launching published DLL: $PUBLISHED_DLL"
+    nohup env ASPNETCORE_ENVIRONMENT="$ASPNETCORE_ENVIRONMENT" ASPNETCORE_URLS="${ASPNETCORE_URLS:-}" dotnet "$PUBLISHED_DLL" > "$LOG_FILE" 2>&1 &
+    API_PID=$!
   else
-    echo "[INFO] Skipping launch profile because ASPNETCORE_ENVIRONMENT=$ASPNETCORE_ENVIRONMENT"
-    LAUNCH_ARG=""
+    echo "[ERROR] Published DLL not found at $PUBLISHED_DLL — falling back to dotnet run"
+    nohup env ASPNETCORE_ENVIRONMENT="$ASPNETCORE_ENVIRONMENT" dotnet run --no-build --project "$PROJECT_PATH" > "$LOG_FILE" 2>&1 &
+    API_PID=$!
   fi
 else
-  echo "[WARN] launchSettings.json not found at $LAUNCH_FILE. Starting without --launch-profile."
-  LAUNCH_ARG=""
+  echo "[WARN] dotnet publish failed — falling back to dotnet run"
+  nohup env ASPNETCORE_ENVIRONMENT="$ASPNETCORE_ENVIRONMENT" dotnet run --no-build --project "$PROJECT_PATH" > "$LOG_FILE" 2>&1 &
+  API_PID=$!
 fi
-
-# If ASPNETCORE_URLS (or DOTNET_URLS) is explicitly set (or BIND_ALL used), do not use the launch profile
-# because launchSettings' applicationUrl (localhost) can override network bindings.
-if [ -n "${ASPNETCORE_URLS+x}" ] && [ -n "${ASPNETCORE_URLS}" ]; then
-  echo "[INFO] ASPNETCORE_URLS is set; ignoring launch profile to avoid localhost-only binding"
-  LAUNCH_ARG=""
-fi
-
-# If DOTNET_URLS is set, prefer passing it explicitly to dotnet run
-if [ -n "$DOTNET_URLS" ]; then
-  DOTNET_RUN_URL_ARG=("--urls" "$DOTNET_URLS")
-fi
-
-# Run dotnet in background using nohup
-# If DOTNET_RUN_URL_ARG is set, include it; otherwise run without --urls to allow launch profile in Dev
-if [ ${#DOTNET_RUN_URL_ARG[@]} -gt 0 ]; then
-  nohup env ASPNETCORE_ENVIRONMENT="$ASPNETCORE_ENVIRONMENT" dotnet run --no-build --project "$PROJECT_PATH" "${DOTNET_RUN_URL_ARG[@]}" $LAUNCH_ARG \
-    > "$LOG_FILE" 2>&1 &
-else
-  nohup env ASPNETCORE_ENVIRONMENT="$ASPNETCORE_ENVIRONMENT" dotnet run --no-build --project "$PROJECT_PATH" $LAUNCH_ARG \
-    > "$LOG_FILE" 2>&1 &
-fi
-
-API_PID=$!
 
 # Save the PID for potential later use (e.g., by a stop script)
 echo $API_PID > "$ROOT_DIR/api.pid"
 echo "[INFO] PID saved to $ROOT_DIR/api.pid"
-
 echo "[INFO] API process started with PID=${API_PID}"
 echo "[INFO] Logs are being written to $LOG_FILE"
 

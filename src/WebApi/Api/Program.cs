@@ -11,7 +11,21 @@ using Api.Middleware;
 using System.Security.Claims;
 using Microsoft.AspNetCore.HttpOverrides;
 
+// If the run script set FORCE_STAGING=1, set ASPNETCORE_ENVIRONMENT to Staging immediately so CreateBuilder uses it
+if (Environment.GetEnvironmentVariable("FORCE_STAGING") == "1")
+{
+    Environment.SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", Environments.Staging);
+    Console.WriteLine("[INFO] FORCE_STAGING detected at process start: ASPNETCORE_ENVIRONMENT set to Staging");
+}
+
 var builder = WebApplication.CreateBuilder(args);
+
+// If the run script sets FORCE_STAGING=1, enforce Staging at runtime to avoid accidental Development runs
+if (Environment.GetEnvironmentVariable("FORCE_STAGING") == "1")
+{
+    builder.Environment.EnvironmentName = Environments.Staging;
+    Console.WriteLine("[INFO] FORCE_STAGING detected: overriding environment to Staging");
+}
 
 // Add CORS policy for local development (allows frontend and Swagger UI with credentials support)
 builder.Services.AddCors(options =>

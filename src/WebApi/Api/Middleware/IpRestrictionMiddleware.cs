@@ -94,7 +94,7 @@ public class IpRestrictionMiddleware
             {
                 code = "IP_RESTRICTED",
                 message = $"Access denied: your IP ({remoteIp}) is not authorized to access this application. Connect to the DEI VPN or contact the system administrator.",
-                ip = remoteIp?.ToString() ?? string.Empty
+                ip = remoteIp.ToString()
             };
 
             await context.Response.WriteAsync(JsonSerializer.Serialize(payload));
