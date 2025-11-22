@@ -19,6 +19,7 @@ cd "$ROOT_DIR"
 # We'll also collect a user project arg (the first non-flag token) separately later
 FORCE_PRODUCTION="${FORCE_PRODUCTION:-0}"
 FORCE_DEVELOPMENT="${FORCE_DEVELOPMENT:-0}"
+FORCE_STAGING="${FORCE_STAGING:-0}"
 BIND_ALL="${BIND_ALL:-0}"
 DOTNET_URLS="${DOTNET_URLS:-}"
 # We'll also collect a user project arg (the first non-flag token) separately later
@@ -30,6 +31,10 @@ while [[ $# -gt 0 ]]; do
   case $1 in
     production|prod)
       FORCE_PRODUCTION=1
+      shift
+      ;;
+    staging)
+      FORCE_STAGING=1
       shift
       ;;
     dev|development)
@@ -82,11 +87,13 @@ if [ -n "${DOTNET_URLS_ENV:-}" ] && [ -n "${DOTNET_URLS_ENV}" ]; then
 fi
 
 # ===== NEW: determine ASPNETCORE_ENVIRONMENT =====
-# Priority (highest first): explicit env var > explicit flags (production/dev) > default to Production
+# Priority (highest first): explicit env var > explicit flags (production/staging/dev) > default to Production
 if [ "$FORCE_PRODUCTION" = "1" ]; then
   export ASPNETCORE_ENVIRONMENT=Production
 elif [ "$FORCE_DEVELOPMENT" = "1" ]; then
   export ASPNETCORE_ENVIRONMENT=Development
+elif [ "$FORCE_STAGING" = "1" ]; then
+  export ASPNETCORE_ENVIRONMENT=Staging
 else
   # If user already set ASPNETCORE_ENVIRONMENT externally, keep it. Otherwise default to Production
   if [ -z "${ASPNETCORE_ENVIRONMENT+x}" ] || [ -z "${ASPNETCORE_ENVIRONMENT}" ]; then

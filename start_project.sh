@@ -30,7 +30,7 @@ if [ ! -x "$BACKEND_SCRIPT" ]; then
   exit 1
 fi
 
-nohup "$BACKEND_SCRIPT" --bind-all > "$SCRIPT_DIR/api.log" 2>&1 &
+nohup "$BACKEND_SCRIPT" staging --bind-all > "$SCRIPT_DIR/api.log" 2>&1 &
 API_PID=$!
 echo $API_PID > "$SCRIPT_DIR/api.pid"
 echo "[INFO] Backend API started in background with PID=${API_PID}"
