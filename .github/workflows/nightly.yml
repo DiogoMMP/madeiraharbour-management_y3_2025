@@ -3,231 +3,217 @@ on:
   schedule:
     - cron: '0 1 * * *'
   workflow_dispatch:
-    inputs:
-      run_smoke_tests:
-        description: 'Run smoke tests after deploy'
-        required: false
-        default: 'true'
 
 permissions:
   contents: write
   packages: write
 
-env:
-  DEPLOY_ZIP: myapp.zip
-  REMOTE_DEPLOY_SCRIPT: remote-deploy.sh
-  REMOTE_RELEASE_INFO: last_release.txt
-
 jobs:
   nightly:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
+      - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Detect project types
-        id: detect
-        run: |
-          echo "has_dotnet=false" >> $GITHUB_OUTPUT
-          echo "has_node=false" >> $GITHUB_OUTPUT
-          if ls *.sln 1> /dev/null 2>&1 || [ -d "./src" -a -n "$(ls -A ./src 2>/dev/null)" ] ; then
-            # crude detection; adjust as needed
-            if ls *.sln 1> /dev/null 2>&1; then
-              echo "has_dotnet=true" >> $GITHUB_OUTPUT
-            fi
-          fi
-          if [ -f package.json ]; then
-            echo "has_node=true" >> $GITHUB_OUTPUT
-          fi
 
       - name: Check if new commits exist
         id: check_commits
         run: |
-          # get current version if present (handles mono-repo absence)
-          if [ -f package.json ]; then
-            CURRENT_VERSION=$(jq -r '.version' package.json)
-          else
-            CURRENT_VERSION="0.0.0"
-          fi
+          # Get current version from package.json
+          CURRENT_VERSION=$(jq -r '.version' package.json)
+          
+          # Get current commit hash
           CURRENT_HASH=$(git rev-parse --short HEAD)
+          
+          # Check if current version contains a git hash
           if [[ $CURRENT_VERSION == *"nightly"* ]]; then
+            # Extract the git hash from the current version
             LAST_HASH=$(echo $CURRENT_VERSION | rev | cut -d'-' -f1 | rev)
+          
             if [ "$CURRENT_HASH" = "$LAST_HASH" ]; then
+              echo "No new commits since last nightly build (hash: $CURRENT_HASH)"
               echo "should_build=false" >> $GITHUB_OUTPUT
             else
+              echo "New commits found. Last: $LAST_HASH, Current: $CURRENT_HASH"
               echo "should_build=true" >> $GITHUB_OUTPUT
             fi
           else
+            # If it's not a nightly version, we should build
+            echo "Current version is not nightly, proceeding with build"
             echo "should_build=true" >> $GITHUB_OUTPUT
           fi
 
       - name: Set nightly version
         if: steps.check_commits.outputs.should_build == 'true'
         run: |
-          if [ -f package.json ]; then
-            CURRENT_VERSION=$(jq -r '.version' package.json)
-            MAJOR=$(echo $CURRENT_VERSION | cut -d'.' -f1)
-            if [[ $CURRENT_VERSION == *"nightly"* ]]; then
-              BASE_VERSION=$(echo $CURRENT_VERSION | cut -d'-' -f1)
-              MINOR=$(echo $BASE_VERSION | cut -d'.' -f2)
-              PATCH=$(echo $BASE_VERSION | cut -d'.' -f3)
-            else
-              MINOR=$(echo $CURRENT_VERSION | cut -d'.' -f2)
-              PATCH=$(echo $CURRENT_VERSION | cut -d'.' -f3)
-            fi
-            PATCH=$((PATCH + 1))
-            if [ $PATCH -eq 10 ]; then
-              PATCH=0
-              MINOR=$((MINOR + 1))
-            fi
-            TIMESTAMP=$(date +'%Y%m%d%H%M%S')
-            SHORT_HASH=$(git rev-parse --short HEAD)
-            NEW_VERSION="${MAJOR}.${MINOR}.${PATCH}-nightly-${TIMESTAMP}-${SHORT_HASH}"
-            echo "New version: $NEW_VERSION"
-            jq ".version=\"${NEW_VERSION}\"" package.json > package.tmp.json && mv package.tmp.json package.json
+          # Get current version from package.json
+          CURRENT_VERSION=$(jq -r '.version' package.json)
+          
+          # Extract major version (the manually set number)
+          MAJOR=$(echo $CURRENT_VERSION | cut -d'.' -f1)
+          
+          # Extract minor and patch versions, handling both release and nightly versions
+          if [[ $CURRENT_VERSION == *"nightly"* ]]; then
+            # If it's already a nightly version, extract from the base version before -nightly
+            BASE_VERSION=$(echo $CURRENT_VERSION | cut -d'-' -f1)
+            MINOR=$(echo $BASE_VERSION | cut -d'.' -f2)
+            PATCH=$(echo $BASE_VERSION | cut -d'.' -f3)
           else
-            echo "No package.json present; skipping version bump"
+            # If it's a release version, use it directly
+            MINOR=$(echo $CURRENT_VERSION | cut -d'.' -f2)
+            PATCH=$(echo $CURRENT_VERSION | cut -d'.' -f3)
           fi
+          
+          # Increment patch version
+          PATCH=$((PATCH + 1))
+          
+          # Check if patch version reaches 10
+          if [ $PATCH -eq 10 ]; then
+            PATCH=0
+            MINOR=$((MINOR + 1))
+          fi
+          
+          # Create new version with nightly suffix
+          TIMESTAMP=$(date +'%Y%m%d%H%M%S')
+          SHORT_HASH=$(git rev-parse --short HEAD)
+          NEW_VERSION="${MAJOR}.${MINOR}.${PATCH}-nightly-${TIMESTAMP}-${SHORT_HASH}"
+          
+          echo "Current version: $CURRENT_VERSION"
+          echo "New version: $NEW_VERSION"
+          
+          # Update package.json
+          jq ".version=\"${NEW_VERSION}\"" package.json > package.tmp.json
+          mv package.tmp.json package.json
 
-      - name: Setup .ssh (prepare deploy key & known_hosts)
-        if: steps.check_commits.outputs.should_build == 'true'
-        run: |
-          mkdir -p ~/.ssh
-          echo "${{ secrets.SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
-          chmod 600 ~/.ssh/known_hosts
-          echo "${{ secrets.SSH_DEPLOY_KEY }}" > ~/.ssh/id_rsa
-          chmod 600 ~/.ssh/id_rsa
+      # ... Build your app and produce ./myapp.zip ...
 
-      - name: Setup runtimes for build
+      - name: Delete existing release
         if: steps.check_commits.outputs.should_build == 'true'
-        uses: actions/setup-dotnet@v3
+        uses: dev-drprasad/delete-tag-and-release@v1.1
         with:
-          dotnet-version: '9.0.x'
-        # node only if detected
-      - name: Setup Node (if present)
-        if: steps.check_commits.outputs.has_node == 'true' && steps.check_commits.outputs.should_build == 'true'
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Build backend (dotnet) if present
-        if: steps.detect.outputs.has_dotnet == 'true' && steps.check_commits.outputs.should_build == 'true'
-        run: |
-          set -e
-          # adjust solution path if needed
-          DOTNET_SOLUTION=$(ls *.sln | head -n1)
-          echo "Using solution: $DOTNET_SOLUTION"
-          dotnet restore "$DOTNET_SOLUTION"
-          dotnet test "$DOTNET_SOLUTION" --logger "trx;LogFileName=test-results.dotnet.trx" || true
-          dotnet publish "$DOTNET_SOLUTION" -c Release -o publish_out
-        working-directory: .
-
-      - name: Build frontend (node) if present
-        if: steps.detect.outputs.has_node == 'true' && steps.check_commits.outputs.should_build == 'true'
-        run: |
-          set -e
-          npm ci
-          npm run build || true
-          # run tests (adjust as needed); capture Jest junit if configured
-          if npm run test --silent; then
-            echo "Node tests passed"
-          else
-            echo "Node tests failed (continue to capture results)"
-          fi
-
-      - name: Prepare artifact (zip publish or repo)
-        if: steps.check_commits.outputs.should_build == 'true'
-        run: |
-          rm -f $DEPLOY_ZIP
-          if [ -d publish_out ]; then
-            cd publish_out
-            zip -r ../$DEPLOY_ZIP ./*
-            cd ..
-          else
-            # fallback: zip repository but exclude .git and node_modules
-            zip -r $DEPLOY_ZIP . -x .git\* node_modules/\* .github/\* .vscode/\*
-          fi
-          ls -lh $DEPLOY_ZIP
-
-      - name: Archive build logs & test results
-        if: steps.check_commits.outputs.should_build == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-test-artifacts
-          path: |
-            test-results.dotnet.trx
-            **/test-results*.xml
-            npm-debug.log
-            ${{ env.DEPLOY_ZIP }}
-          if-no-files-found: ignore
-
-      - name: Copy artifact and deploy script to VM
-        if: steps.check_commits.outputs.should_build == 'true'
-        run: |
-          set -e
-          REMOTE="${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}"
-          PORT_OPTION="-P ${{ secrets.VM_PORT }}"
-          mkdir -p tmp_deploy
-          cp $DEPLOY_ZIP tmp_deploy/
-          cp .github/workflows/${REMOTE_DEPLOY_SCRIPT} tmp_deploy/ || cp scripts/${REMOTE_DEPLOY_SCRIPT} tmp_deploy/ || true
-          scp $PORT_OPTION -o StrictHostKeyChecking=yes -i ~/.ssh/id_rsa tmp_deploy/$DEPLOY_ZIP $REMOTE:${{ secrets.VM_DEPLOY_PATH }}/
-          scp $PORT_OPTION -o StrictHostKeyChecking=yes -i ~/.ssh/id_rsa tmp_deploy/${REMOTE_DEPLOY_SCRIPT} $REMOTE:${{ secrets.VM_DEPLOY_PATH }}/ || true
-
-      - name: Execute remote deploy on VM
-        if: steps.check_commits.outputs.should_build == 'true'
-        run: |
-          set -e
-          REMOTE="${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}"
-          PORT_OPTION="-p ${{ secrets.VM_PORT }}"
-
-          # Expand the remote path and filenames on the runner so they are passed literally to the remote shell
-          REMOTE_PATH="${{ secrets.VM_DEPLOY_PATH }}"
-          REMOTE_SCRIPT="${{ env.REMOTE_DEPLOY_SCRIPT }}"
-          DEPLOY_ZIP="${{ env.DEPLOY_ZIP }}"
-
-          # Use ssh to run a small bash snippet on the remote host. Values above are expanded by the runner
-          ssh -o StrictHostKeyChecking=yes -i ~/.ssh/id_rsa $PORT_OPTION $REMOTE \
-            "bash -l -c 'cd \"${REMOTE_PATH}\" 2>/dev/null || true; chmod +x \"${REMOTE_SCRIPT}\"; ./\"${REMOTE_SCRIPT}\" \"${DEPLOY_ZIP}\"'"
-        env:
-          DEPLOY_ZIP: ${{ env.DEPLOY_ZIP }}
-          REMOTE_DEPLOY_SCRIPT: ${{ env.REMOTE_DEPLOY_SCRIPT }}
-
-      - name: Fetch remote deploy logs
-        if: steps.check_commits.outputs.should_build == 'true'
-        run: |
-          set -e
-          REMOTE="${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}"
-          PORT_OPTION="-P ${{ secrets.VM_PORT }}"
-          # fetch last_release file to know where logs are
-          scp $PORT_OPTION -o StrictHostKeyChecking=yes -i ~/.ssh/id_rsa $REMOTE:${{ secrets.VM_DEPLOY_PATH }}/${REMOTE_RELEASE_INFO} ./ || true
-          if [ -f ${REMOTE_RELEASE_INFO} ]; then
-            RELEASE_TS=$(cat ${REMOTE_RELEASE_INFO} | tr -d '\r\n')
-            REMOTE_LOG="${{ secrets.VM_DEPLOY_PATH }}/releases/${RELEASE_TS}/deploy.log"
-            scp $PORT_OPTION -o StrictHostKeyChecking=yes -i ~/.ssh/id_rsa $REMOTE:${REMOTE_LOG} ./deploy-${RELEASE_TS}.log || true
-          else
-            echo "No ${REMOTE_RELEASE_INFO} found on remote; skipping fetch of deploy logs"
-          fi
-
-      - name: Run smoke tests (runner-side) against deployed app
-        if: steps.check_commits.outputs.should_build == 'true' && github.event.inputs.run_smoke_tests == 'true'
-        run: |
-          set -e
-          mkdir -p test-results
-          # use the in-repo smoke test runner path (matches this repository)
-          ./.github/workflows/run-smoke-tests.sh "${{ secrets.APP_URL }}" > test-results/smoke-tests.log 2>&1 || true
+          tag_name: nightly
+          github_token: ${{ secrets.GITHUB_TOKEN }}
         continue-on-error: true
 
-      - name: Upload deployment logs & test-results
+      - name: Create Nightly Release
+        if: steps.check_commits.outputs.should_build == 'true'
+        id: create_release
+        uses: actions/create-release@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: nightly
+          release_name: Nightly Build
+          draft: false
+          prerelease: false
+
+      - name: Upload Release Asset
+        if: steps.check_commits.outputs.should_build == 'true'
+        uses: softprops/action-gh-release@v1
+        with:
+          files: ./myapp.zip
+          tag_name: nightly
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Deploy to VM via SSH (only when should_build == true)
+      # Required secrets (add these to the repository secrets):
+      # - VM_HOST: IP or hostname of the target VM
+      # - VM_USER: username used to SSH into the VM
+      # - VM_SSH_PRIVATE_KEY: private key (PEM) used to SSH into the VM (this will be written temporarily on the runner)
+      # Notes: this workflow will tar the repository on the runner, SCP it to the VM, stop the running service (if present),
+      # remove the old directory, extract the new files, ensure scripts are executable, and start `run-api.sh` using nohup.
+      - name: Prepare SSH key
+        if: steps.check_commits.outputs.should_build == 'true'
+        run: |
+          echo "${{ secrets.VM_SSH_PRIVATE_KEY }}" > /tmp/deploy_key
+          chmod 600 /tmp/deploy_key
+
+      - name: Package repository for deploy
+        if: steps.check_commits.outputs.should_build == 'true'
+        run: |
+          # Create a tarball of the repository (exclude heavy or irrelevant dirs)
+          tar -czf deploy.tar.gz --exclude='.git' --exclude='node_modules' --exclude='frontend/node_modules' .
+
+      - name: Copy and deploy to VM (stop, replace, start)
+        if: steps.check_commits.outputs.should_build == 'true'
+        env:
+          VM_USER: ${{ secrets.VM_USER }}
+          VM_HOST: ${{ secrets.VM_HOST }}
+          REMOTE_DIR: lei-sem5-pi-2025-26-3di-01
+          REPO_NAME: ${{ github.repository }}
+        run: |
+          # Copy tarball to remote VM
+          scp -o StrictHostKeyChecking=no -i /tmp/deploy_key deploy.tar.gz "${VM_USER}@${VM_HOST}:~/deploy.tar.gz"
+
+          # Run remote commands: stop previous, remove folder, extract new content, set exec bits, start
+          ssh -o StrictHostKeyChecking=no -i /tmp/deploy_key "${VM_USER}@${VM_HOST}" "bash -s" <<'REMOTE'
+            set -e
+            cd ~ || exit 0
+
+            # Attempt to stop the currently running instance (best-effort)
+            if [ -x "./${REMOTE_DIR}/stop-all.sh" ]; then
+              ./"${REMOTE_DIR}/stop-all.sh" || true
+            elif [ -f "./${REMOTE_DIR}/stop-all.sh" ]; then
+              chmod +x "./${REMOTE_DIR}/stop-all.sh"
+              ./"${REMOTE_DIR}/stop-all.sh" || true
+            fi
+
+            # Remove old directory and extract new contents
+            rm -rf "./${REMOTE_DIR}"
+            mkdir -p "./${REMOTE_DIR}"
+            tar -xzf deploy.tar.gz -C "./${REMOTE_DIR}" --strip-components=1
+            rm deploy.tar.gz
+
+            # Ensure scripts are executable and start the API in background
+            chmod +x "./${REMOTE_DIR}/stop-all.sh" "./${REMOTE_DIR}/run-api.sh" || true
+            # Use nohup so the process survives after SSH session ends; logs go to api.log
+            cd "./${REMOTE_DIR}"
+
+            # Start in Production using the wrapper script and force bind to all interfaces with --bind-all
+            export ASPNETCORE_ENVIRONMENT=Production
+            echo "[DEPLOY] ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT}"
+
+            nohup ./run-api.sh production --bind-all > api.log 2>&1 &
+
+            # Wait a few seconds for the service to start and run simple smoke tests against the two ports
+            sleep 8
+
+            echo "Running smoke tests against localhost:5137 and localhost:7166 (https)..."
+            echo "Smoke test results - $(date)" > deploy_test_results.txt
+            # HTTP check (port 5137)
+            HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:5137/swagger || true)
+            echo "http://localhost:5137/swagger -> ${HTTP_STATUS}" >> deploy_test_results.txt
+            # HTTPS check (port 7166) - allow insecure dev certs
+            HTTPS_STATUS=$(curl -k -s -o /dev/null -w "%{http_code}" https://localhost:7166/swagger || true)
+            echo "https://localhost:7166/swagger -> ${HTTPS_STATUS}" >> deploy_test_results.txt
+
+            echo "Smoke tests complete. Logs: api.log, deploy_test_results.txt"
+          REMOTE
+
+      - name: Fetch remote logs and test results
+        if: steps.check_commits.outputs.should_build == 'true'
+        env:
+          VM_USER: ${{ secrets.VM_USER }}
+          VM_HOST: ${{ secrets.VM_HOST }}
+          REMOTE_DIR: lei-sem5-pi-2025-26-3di-01
+        run: |
+          mkdir -p deploy-logs
+          scp -o StrictHostKeyChecking=no -i /tmp/deploy_key "${VM_USER}@${VM_HOST}:~/${REMOTE_DIR}/api.log" deploy-logs/api.log || true
+          scp -o StrictHostKeyChecking=no -i /tmp/deploy_key "${VM_USER}@${VM_HOST}:~/${REMOTE_DIR}/deploy_test_results.txt" deploy-logs/deploy_test_results.txt || true
+
+      - name: Upload deploy logs artifact
         if: steps.check_commits.outputs.should_build == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: deployment-logs-and-test-results
-          path: |
-            deploy-*.log
-            test-results/
-            ${REMOTE_RELEASE_INFO}
-          if-no-files-found: ignore
+          name: nightly-deploy-logs
+          path: deploy-logs/*
+
+      - name: Cleanup deploy artifacts on runner
+        if: steps.check_commits.outputs.should_build == 'true'
+        run: |
+          rm -f /tmp/deploy_key
+          rm -f deploy.tar.gz
 
       - name: Skip build notification
         if: steps.check_commits.outputs.should_build == 'false'
-        run: echo "Skipping nightly deploy - no new commits since last build"
+        run: echo "Skipping nightly build - no new commits since last build"
