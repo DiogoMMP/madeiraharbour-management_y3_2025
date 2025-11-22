@@ -28,7 +28,7 @@ jobs:
           if [[ $CURRENT_VERSION == *"nightly"* ]]; then
             # Extract the git hash from the current version
             LAST_HASH=$(echo $CURRENT_VERSION | rev | cut -d'-' -f1 | rev)
-            
+          
             if [ "$CURRENT_HASH" = "$LAST_HASH" ]; then
               echo "No new commits since last nightly build (hash: $CURRENT_HASH)"
               echo "should_build=false" >> $GITHUB_OUTPUT
@@ -114,6 +114,105 @@ jobs:
           tag_name: nightly
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Deploy to VM via SSH (only when should_build == true)
+      # Required secrets (add these to the repository secrets):
+      # - VM_HOST: IP or hostname of the target VM
+      # - VM_USER: username used to SSH into the VM
+      # - VM_SSH_PRIVATE_KEY: private key (PEM) used to SSH into the VM (this will be written temporarily on the runner)
+      # Notes: this workflow will tar the repository on the runner, SCP it to the VM, stop the running service (if present),
+      # remove the old directory, extract the new files, ensure scripts are executable, and start `run-api.sh` using nohup.
+      - name: Prepare SSH key
+        if: steps.check_commits.outputs.should_build == 'true'
+        run: |
+          echo "${{ secrets.VM_SSH_PRIVATE_KEY }}" > /tmp/deploy_key
+          chmod 600 /tmp/deploy_key
+
+      - name: Package repository for deploy
+        if: steps.check_commits.outputs.should_build == 'true'
+        run: |
+          # Create a tarball of the repository (exclude heavy or irrelevant dirs)
+          tar -czf deploy.tar.gz --exclude='.git' --exclude='node_modules' --exclude='frontend/node_modules' .
+
+      - name: Copy and deploy to VM (stop, replace, start)
+        if: steps.check_commits.outputs.should_build == 'true'
+        env:
+          VM_USER: ${{ secrets.VM_USER }}
+          VM_HOST: ${{ secrets.VM_HOST }}
+          REMOTE_DIR: lei-sem5-pi-2025-26-3di-01
+          REPO_NAME: ${{ github.repository }}
+        run: |
+          # Copy tarball to remote VM
+          scp -o StrictHostKeyChecking=no -i /tmp/deploy_key deploy.tar.gz "${VM_USER}@${VM_HOST}:~/deploy.tar.gz"
+
+          # Run remote commands: stop previous, remove folder, extract new content, set exec bits, start
+          ssh -o StrictHostKeyChecking=no -i /tmp/deploy_key "${VM_USER}@${VM_HOST}" "bash -s" <<'REMOTE'
+            set -e
+            cd ~ || exit 0
+
+            # Attempt to stop the currently running instance (best-effort)
+            if [ -x "./${REMOTE_DIR}/stop-all.sh" ]; then
+              ./"${REMOTE_DIR}/stop-all.sh" || true
+            elif [ -f "./${REMOTE_DIR}/stop-all.sh" ]; then
+              chmod +x "./${REMOTE_DIR}/stop-all.sh"
+              ./"${REMOTE_DIR}/stop-all.sh" || true
+            fi
+
+            # Remove old directory and extract new contents
+            rm -rf "./${REMOTE_DIR}"
+            mkdir -p "./${REMOTE_DIR}"
+            tar -xzf deploy.tar.gz -C "./${REMOTE_DIR}" --strip-components=1
+            rm deploy.tar.gz
+
+            # Ensure scripts are executable and start the API in background
+            chmod +x "./${REMOTE_DIR}/stop-all.sh" "./${REMOTE_DIR}/run-api.sh" || true
+            # Use nohup so the process survives after SSH session ends; logs go to api.log
+            cd "./${REMOTE_DIR}"
+
+            # Start in Production using the wrapper script and force bind to all interfaces with --bind-all
+            export ASPNETCORE_ENVIRONMENT=Production
+            echo "[DEPLOY] ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT}"
+
+            nohup ./run-api.sh production --bind-all > api.log 2>&1 &
+
+            # Wait a few seconds for the service to start and run simple smoke tests against the two ports
+            sleep 8
+
+            echo "Running smoke tests against localhost:5137 and localhost:7166 (https)..."
+            echo "Smoke test results - $(date)" > deploy_test_results.txt
+            # HTTP check (port 5137)
+            HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:5137/swagger || true)
+            echo "http://localhost:5137/swagger -> ${HTTP_STATUS}" >> deploy_test_results.txt
+            # HTTPS check (port 7166) - allow insecure dev certs
+            HTTPS_STATUS=$(curl -k -s -o /dev/null -w "%{http_code}" https://localhost:7166/swagger || true)
+            echo "https://localhost:7166/swagger -> ${HTTPS_STATUS}" >> deploy_test_results.txt
+
+            echo "Smoke tests complete. Logs: api.log, deploy_test_results.txt"
+          REMOTE
+
+      - name: Fetch remote logs and test results
+        if: steps.check_commits.outputs.should_build == 'true'
+        env:
+          VM_USER: ${{ secrets.VM_USER }}
+          VM_HOST: ${{ secrets.VM_HOST }}
+          REMOTE_DIR: lei-sem5-pi-2025-26-3di-01
+        run: |
+          mkdir -p deploy-logs
+          scp -o StrictHostKeyChecking=no -i /tmp/deploy_key "${VM_USER}@${VM_HOST}:~/${REMOTE_DIR}/api.log" deploy-logs/api.log || true
+          scp -o StrictHostKeyChecking=no -i /tmp/deploy_key "${VM_USER}@${VM_HOST}:~/${REMOTE_DIR}/deploy_test_results.txt" deploy-logs/deploy_test_results.txt || true
+
+      - name: Upload deploy logs artifact
+        if: steps.check_commits.outputs.should_build == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-deploy-logs
+          path: deploy-logs/*
+
+      - name: Cleanup deploy artifacts on runner
+        if: steps.check_commits.outputs.should_build == 'true'
+        run: |
+          rm -f /tmp/deploy_key
+          rm -f deploy.tar.gz
 
       - name: Skip build notification
         if: steps.check_commits.outputs.should_build == 'false'

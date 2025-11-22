@@ -28,6 +28,20 @@ builder.Services.AddCors(options =>
             .AllowAnyMethod()
             .AllowCredentials();
     });
+
+    // Permissive policy used when deploying to an isolated DEI environment / internal VM.
+    // WARNING: Allowing any origin with credentials is a security risk for public-facing services.
+    // If you do not need cookies/credentials across origins, prefer AllowAnyOrigin() without AllowCredentials().
+    options.AddPolicy("AllowAnyOriginForDeploy", policy =>
+    {
+        // Use SetIsOriginAllowed to accept any origin while still permitting credentials.
+        // This effectively behaves like AllowAnyOrigin + AllowCredentials but avoids the runtime exception.
+        policy
+            .SetIsOriginAllowed(_ => true)
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .AllowCredentials();
+    });
 });
 
 builder.Services.AddControllers(options =>
@@ -209,7 +223,17 @@ builder.Services.AddSwaggerGen();
 var app = builder.Build();
 
 // Enable CORS so the API returns Access-Control-Allow-Origin for matching requests
-app.UseCors("AllowLocalDev");
+// Use the local-dev policy in Development, otherwise use the permissive deploy policy.
+if (app.Environment.IsDevelopment())
+{
+    app.UseCors("AllowLocalDev");
+}
+else
+{
+    // In non-development (DEI/prod) environments we use the permissive policy to "allow from anywhere"
+    // Be sure this environment is internal/restricted and that you understand the security implications.
+    app.UseCors("AllowAnyOriginForDeploy");
+}
 
 if (app.Environment.IsDevelopment())
 {
