@@ -59,6 +59,18 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "options": {
+            "host": "0.0.0.0",
+            "port": 4200,
+            "allowedHosts": [
+              "primary.udom51.dei.isep.ipp.pt",
+              ".udom51.dei.isep.ipp.pt",
+              "localhost",
+              "192.168.5.51",
+              "10.9.10.51",
+              "10.9.54.82"
+            ]
+          },
           "configurations": {
             "production": {
               "buildTarget": "frontend:build:production"
