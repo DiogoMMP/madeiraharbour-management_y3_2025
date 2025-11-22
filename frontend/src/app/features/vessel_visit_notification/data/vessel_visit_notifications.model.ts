@@ -61,6 +61,15 @@ export interface VesselVisitNotificationDTO {
   portAuthorityOfficerName?: string | null; // optional display name if backend provides it
   vesselIMO?: string | null;
   shippingAgentRepresentativeId?: string | null;
-  shippingAgentRepresentativeCode?: string | null; // REP code (e.g., REP001)
+  // Backwards-compatible alias - some templates/components still reference 'shippingAgentRepresentativeCode'
+  shippingAgentRepresentativeCode?: string | null;
   assignedDock?: string | null;
+}
+
+// Grouping DTO returned by approvedBySubmissionDateRangeGroupedByDock
+export interface DockVvnsGroupDTO {
+  dockId?: string | null;
+  dockName?: string | null;
+  vvnCount?: number | null;
+  vvns?: VesselVisitNotificationDTO[] | null;
 }

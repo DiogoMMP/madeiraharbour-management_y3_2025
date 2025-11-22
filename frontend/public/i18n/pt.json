@@ -9,7 +9,8 @@
     "USER_NOT_REGISTERED": "Não existe uma conta local associada a esta conta Google. Contacte o administrador para criar a sua conta.",
     "USER_NOT_REGISTERED_SHORT": "Conta não registada — contacte um administrador.",
     "AUTHENTICATION_ERROR": "Ocorreu um erro durante a autenticação. Tente novamente ou contacte o suporte.",
-    "USER_INACTIVE": "A sua conta está inativa. Contacte um administrador para a ativar.",
+    "USER_INACTIVE": "A sua conta está inativa. Enviámos um email com um link para ativar a sua conta — verifique a sua caixa de entrada.",
+    "USER_INACTIVE_EMAIL_SENT": "A sua conta está inativa. Enviámos um email com um link para ativar a sua conta — verifique a sua caixa de entrada.",
     "INVALID_GOOGLE_CREDENTIAL": "Credencial Google inválida. Tente iniciar sessão novamente."
   },
 
@@ -63,7 +64,9 @@
     "DEACTIVATE_PHYSICAL_RESOURCE": "Desativar Recurso",
 
     "PORT_VISUALIZATION": "Visualização do Porto",
-    "ACCESS_LOG": "Registo de Acessos"
+    "ACCESS_LOG": "Registo de Acessos",
+
+    "VESSEL_SCHEDULING": "Agendamento de Embarcações"
   },
 
   "HOME": {
@@ -98,7 +101,8 @@
     "APPROVE": "Aprovar",
     "REJECT": "Rejeitar",
     "REASON_OPTIONAL": "Motivo (opcional)",
-    "REASON_PLACEHOLDER": "Introduza o motivo (opcional)"
+    "REASON_PLACEHOLDER": "Introduza o motivo (opcional)",
+    "SELECT": "Selecionar"
   },
 
   "ERRORS": {
@@ -477,5 +481,46 @@
     "STATUS": "Estado",
     "IP": "IP",
     "EMPTY": "Sem entradas"
+  },
+
+  "VESSEL_SCHEDULING": {
+    "TITLE": "Agendamento de Embarcações",
+    "HINT": "Escolha uma data para carregar as visitas e configurar o agendamento.",
+    "SELECT_DATE": "Selecionar data",
+    "LIST_TITLE": "Lista de Visitas de Embarcações Agendadas",
+    "NO_VVNS": "Nenhuma Visita de Embarcação encontrada para a data selecionada.",
+    "CONFIGURE": "Configurar",
+    "CONFIGURED": "Configurado",
+    "CONFIGURE_VESSEL": "Configurar Embarcação",
+    "VESSEL_IMO": "IMO da embarcação",
+    "REQUESTED_ARRIVAL_HOUR": "Hora de chegada solicitada",
+    "LATEST_DEPARTURE_HOUR": "Hora de partida mais tardia",
+    "UNLOAD_HOURS": "Horas de descarga",
+    "LOAD_HOURS": "Horas de carga",
+    "RUN_BRUTEFORCE": "Executar Agendamento Ótimo",
+    "RUN_SCHEDULING": "Executar Agendamento Rápido",
+    "CLEAR_ALL": "Limpar Tudo",
+    "RUNNING": "Agendamento em execução...",
+    "NO_RESULTS": "Nenhum resultado de agendamento disponível.",
+    "ORDER": "Ordem",
+    "IMO": "IMO",
+    "ACTUAL_ARRIVAL": "Hora real de chegada",
+    "ESTIMATED_DEPARTURE": "Hora estimada de partida",
+    "CRANE": "Grua",
+    "DOCK": "Doca",
+    "STAFF": "Staff",
+    "DELAY": "Atraso",
+    "TOTAL_DELAY": "Atraso total",
+    "CLEAR_OUTPUT": "Limpar output",
+    "CONFIGURED_INDICATOR": "Configurado",
+    "NO_SCHEDULE_DATA": "Não foi possível gerar o agendamento. Verifique se todas as visitas têm horas de carga/descarga válidas e se os recursos físicos necessários estão disponíveis.",
+
+    "SCHEDULING_COMPLETED": "Agendamento rápido concluído.",
+    "SCHEDULING_FAILED": "Falha ao executar o agendamento rápido.",
+    "BRUTEFORCE_COMPLETED": "Agendamento ótimo concluído.",
+    "BRUTEFORCE_FAILED": "Falha ao executar o agendamento ótimo.",
+    "BRUTEFORCE_TAKE_LONGER": "O agendamento ótimo pode demorar vários minutos. Por favor, seja paciente.",
+    "TAKE_LONGER": "O agendamento rápido pode demorar algum tempo. Por favor, seja paciente.",
+    "PLEASE_CONFIGURE": "Por favor, configure todas as visitas antes de executar o agendamento."
   }
 }

@@ -39,39 +39,30 @@ public class DockingScheduleController : ControllerBase
         var res = await _scheduleService.GetSampleScheduleAsync();
         return Ok(res);
     }
-    
+
     /// <summary>
-    /// Compute a docking schedule from an explicit request payload.
-    /// Request items may optionally include estimated unload/load durations (days) and preferred dock id.
-    /// If durations are omitted the scheduler will use simple heuristics based on vessel size.
+    /// Run the docking schedule using the greedy approach.
+    /// Accepts a list of DockingScheduleDTO in the request body and query parameters for dock/staff/cranes.
     /// </summary>
-    [HttpPost("compute")]
-    public async Task<ActionResult<object>> Compute([FromBody] DockingScheduleDTO request)
-    {
-        var res = await _scheduleService.ComputeScheduleAsync(request);
-        return Ok(res);
-    }
-    
-    /// <summary>
-    /// Remove a fact from the docking schedule.
-    /// </summary>
-    /// <param name="request">The request containing the fact to be removed.</param>
     /// <returns>An object indicating the result of the operation.</returns>
-    [HttpPost("remove")]
-    public async Task<ActionResult<object>> RemoveFact([FromBody] DockingScheduleDTO request)
+    [HttpPost("run")]
+    public async Task<ActionResult<object>> RunSchedule([FromQuery] string dockId, [FromQuery] List<string> staffIds, [FromQuery] List<string> craneIds, [FromBody] List<DockingScheduleDTO> schedules)
     {
-        var res = await _scheduleService.RemoveFactAsync(request);
+        var res = await _scheduleService.RunScheduleAsync(dockId, staffIds , craneIds, schedules);
         return Ok(res);
     }
 
     /// <summary>
-    /// Run the docking schedule.
+    /// Run the docking schedule using the brute-force approach.
+    /// Accepts a list of DockingScheduleDTO in the request body and query parameters for dock/staff/cranes.
+    /// Returns the same payload shape as the greedy endpoint.
     /// </summary>
     /// <returns>An object indicating the result of the operation.</returns>
-    [HttpGet("run")]
-    public async Task<ActionResult<object>> RunSchedule()
+    [HttpPost("run/bruteforce")]
+    public async Task<ActionResult<object>> RunScheduleBruteforce([FromQuery] string dockId, [FromQuery] List<string> staffIds, [FromQuery] List<string> craneIds, [FromBody] List<DockingScheduleDTO> schedules)
     {
-        var res = await _scheduleService.RunScheduleAsync();
+        var res = await _scheduleService.RunScheduleBruteforceAsync(dockId, staffIds , craneIds, schedules);
         return Ok(res);
     }
+    
 }

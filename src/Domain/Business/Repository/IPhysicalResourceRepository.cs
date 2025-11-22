@@ -29,4 +29,6 @@ public interface IPhysicalResourceRepository : IGenericRepository<PhysicalResour
     Task<PhysicalResource?> Activate(PhysicalResource physicalResource);
     
     Task<bool> PhysicalResourceExistsCode(string code);
+    
+    Task<IEnumerable<PhysicalResource>> GetCranesByAssignedDockAsync(string dockId);
 }

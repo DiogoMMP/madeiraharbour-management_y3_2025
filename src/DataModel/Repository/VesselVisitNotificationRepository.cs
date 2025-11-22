@@ -196,11 +196,14 @@ public class VesselVisitNotificationRepository : GenericRepository<VesselVisitNo
             .Where(vvn =>
             {
                 var dt = ConvertToDateTime(vvn.DateArrival);
-                return dt >= start && dt <= end;
+                // Only include VVNs whose arrival date is within the requested range
+                // and whose status is Approved.
+                return dt >= start && dt <= end
+                       && string.Equals(vvn.VVNStatus, VVNStatus.Approved.ToString(), StringComparison.OrdinalIgnoreCase);
             })
             .ToList();
 
-        if (!vvnDataModels.Any())
+        if (!filtered.Any())
             return Enumerable.Empty<VesselVisitNotification>();
 
         return _vvnMapper.ToDomain(filtered);

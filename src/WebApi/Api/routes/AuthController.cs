@@ -1,8 +1,13 @@
+using System.IdentityModel.Tokens.Jwt;
 using Microsoft.AspNetCore.Mvc;
 using Application.Services;
 using DataModel.DTO;
 using Google.Apis.Auth;
 using Microsoft.AspNetCore.Authorization;
+using System.Net.Http;
+using System.Text;
+using System.Text.Json;
+using Microsoft.IdentityModel.Tokens;
 
 namespace Api.routes;
 
@@ -13,16 +18,17 @@ namespace Api.routes;
 [ApiController]
 public class AuthController : ControllerBase
 {
-    
+
     /// <summary>
     /// The authentication service.
     /// </summary>
     private readonly AuthService _authService;
-    
+
     /// <summary>
     /// The application configuration.
     /// </summary>
     private readonly IConfiguration _configuration;
+
     private readonly IHostEnvironment? _env;
 
     private bool IsDev => _env?.IsDevelopment() ?? false;
@@ -76,7 +82,9 @@ public class AuthController : ControllerBase
                     {
                         HttpOnly = true,
                         Secure = (isHttps && !IsDev), // require Secure only outside local development
-                        SameSite = IsDev ? SameSiteMode.Lax : SameSiteMode.None, // Lax for local dev, None for cross-site in prod
+                        SameSite = IsDev
+                            ? SameSiteMode.Lax
+                            : SameSiteMode.None, // Lax for local dev, None for cross-site in prod
                         Expires = DateTimeOffset.UtcNow.AddDays(expirationDays),
                         Path = "/"
                     };
@@ -85,6 +93,7 @@ public class AuthController : ControllerBase
                     {
                         cookieOptions.Domain = cookieDomain; // e.g., yourdomain.com
                     }
+
                     // Note: do NOT set Domain = "localhost" explicitly. Browsers may reject cookies with Domain=localhost.
                     Response.Cookies.Append("user-id", result.UserIdCookie, cookieOptions);
                 }
@@ -159,6 +168,7 @@ public class AuthController : ControllerBase
                 {
                     delOptions.Domain = cookieDomain;
                 }
+
                 Response.Cookies.Delete("user-id", delOptions);
             }
             catch
@@ -223,9 +233,12 @@ public class AuthController : ControllerBase
     [HttpGet("whoami")]
     public IActionResult WhoAmI()
     {
-        var name = User.Identity?.Name ?? User.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        var name = User.Identity?.Name ??
+                   User.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         var roles = User.Claims
-            .Where(c => c.Type == System.Security.Claims.ClaimTypes.Role || c.Type.EndsWith("/role") || c.Type.Equals("role", StringComparison.OrdinalIgnoreCase) || c.Type.Equals("roles", StringComparison.OrdinalIgnoreCase))
+            .Where(c => c.Type == System.Security.Claims.ClaimTypes.Role || c.Type.EndsWith("/role") ||
+                        c.Type.Equals("role", StringComparison.OrdinalIgnoreCase) ||
+                        c.Type.Equals("roles", StringComparison.OrdinalIgnoreCase))
             .Select(c => c.Value)
             .ToArray();
         return Ok(new { name, roles });
@@ -238,7 +251,9 @@ public class AuthController : ControllerBase
         if (string.IsNullOrWhiteSpace(role)) return BadRequest();
         // Normalize role name
         var hasRole = User.IsInRole(role) || User.Claims.Any(c =>
-            (c.Type == System.Security.Claims.ClaimTypes.Role || c.Type.EndsWith("/role") || c.Type.Equals("role", StringComparison.OrdinalIgnoreCase) || c.Type.Equals("roles", StringComparison.OrdinalIgnoreCase))
+            (c.Type == System.Security.Claims.ClaimTypes.Role || c.Type.EndsWith("/role") ||
+             c.Type.Equals("role", StringComparison.OrdinalIgnoreCase) ||
+             c.Type.Equals("roles", StringComparison.OrdinalIgnoreCase))
             && string.Equals(c.Value, role, StringComparison.OrdinalIgnoreCase));
         if (hasRole) return Ok();
         return Forbid();
@@ -271,5 +286,81 @@ public class AuthController : ControllerBase
         Response.Cookies.Append("user-id", u.Id, cookieOptions);
         return Ok(new UserResponseDto(u.Id, u.Name, u.Role, u.Locale) { IsActive = u.IsActive });
     }
-}
 
+    /// <summary>
+    /// Activates a user account using a token sent via email and redirects to frontend homepage.
+    /// GET /api/auth/activate?token=...&redirect=...
+    /// </summary>
+    [HttpGet("activate")]
+    [AllowAnonymous]
+    public async Task<IActionResult> ActivateUser([FromQuery] string token)
+    {
+        if (string.IsNullOrWhiteSpace(token))
+            return BadRequest(new { Message = "Missing activation token" });
+
+        var secret = _configuration?["ActivationToken:Secret"] ?? _configuration?["Jwt:Secret"];
+        if (string.IsNullOrWhiteSpace(secret))
+            return StatusCode(500, new { Message = "Server configuration error" });
+
+        var tokenHandler = new JwtSecurityTokenHandler();
+        var key = Encoding.UTF8.GetBytes(secret);
+        var frontendBase = _configuration?["Frontend:BaseUrl"] ?? "http://localhost:4200";
+
+        try
+        {
+            var principal = tokenHandler.ValidateToken(token, new TokenValidationParameters
+            {
+                ValidateIssuerSigningKey = true,
+                IssuerSigningKey = new SymmetricSecurityKey(key),
+                ValidateIssuer = false,
+                ValidateAudience = false,
+                ClockSkew = TimeSpan.Zero // expira exatamente após 1 minuto
+            }, out var validatedToken);
+
+            var userIdClaim = principal.FindFirst("userId")?.Value;
+            if (string.IsNullOrWhiteSpace(userIdClaim))
+                return Unauthorized(new { Message = "Invalid token: missing userId" });
+
+            var activationResult = await _authService.ActivateUserByIdAsync(userIdClaim);
+            if (activationResult.Status != AuthResultStatus.Ok)
+            {
+                return Redirect(
+                    $"{frontendBase}/activation?status=failed&message={Uri.EscapeDataString("Falha ao ativar conta. Por favor, contacte o administrador.")}");
+            }
+
+            if (_configuration != null)
+            {
+                var expirationDays = _configuration.GetValue<double>("Auth:CookieExpirationDays", 7);
+                var cookieOptions = new CookieOptions
+                {
+                    HttpOnly = true,
+                    Secure = (Request.IsHttps && !IsDev),
+                    SameSite = IsDev ? SameSiteMode.Lax : SameSiteMode.None,
+                    Expires = DateTimeOffset.UtcNow.AddDays(expirationDays),
+                    Path = "/"
+                };
+                var cookieDomain = _configuration["Auth:CookieDomain"];
+                if (!string.IsNullOrWhiteSpace(cookieDomain))
+                    cookieOptions.Domain = cookieDomain;
+
+                Response.Cookies.Append("user-id", userIdClaim, cookieOptions);
+            }
+
+            var message = "Conta ativada com sucesso!";
+            try
+            { 
+                return Redirect($"{frontendBase}/activation?status=success&message={Uri.EscapeDataString(message)}");
+            }
+            catch (SecurityTokenExpiredException)
+            {
+                return Redirect(
+                    $"{frontendBase}/activation?status=expired&message={Uri.EscapeDataString("O link de ativação expirou. Por favor, tente fazer login novamente para receber um novo link.")}");
+            }
+        }
+        catch (Exception)
+        {
+            return Redirect(
+                $"{frontendBase}/activation?status=failed&message={Uri.EscapeDataString("Erro ao ativar conta. Por favor, contacte o administrador.")}");
+        }
+    }
+}

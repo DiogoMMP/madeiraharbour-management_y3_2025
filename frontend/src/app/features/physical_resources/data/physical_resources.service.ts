@@ -64,6 +64,18 @@ export class PhysicalResourcesService {
     return this.mapServerToClient(raw);
   }
 
+  // Get cranes assigned to a specific dock id (calls backend route GetCranesByAssignedDockAsync)
+  async getCranesByAssignedDock(dockId: string): Promise<PhysicalResourceDTO[]> {
+    if (!dockId) return [];
+    try {
+      const raw = await firstValueFrom(this.http.get<any[]>(`${this.base}/assigned/dock/${encodeURIComponent(dockId)}/cranes`));
+      return (raw ?? []).map(r => this.mapServerToClient(r));
+    } catch (e) {
+      // bubble up - callers will handle errors
+      throw e;
+    }
+  }
+
   async create(payload: PhysicalResourceCreateDTO): Promise<PhysicalResourceDTO> {
     const raw = await firstValueFrom(this.http.post<any>(this.base, payload));
     return this.mapServerToClient(raw);
