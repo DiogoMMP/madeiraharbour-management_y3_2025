@@ -17,6 +17,11 @@ public class MultiCraneScheduleResponseDto
 
     public int TotalDelayHours { get; set; }
 
+    // Added: which dock and resources were used for this run
+    public string? AssignedDockId { get; set; }
+    public List<string> AssignedStaffIds { get; set; }
+    public List<string> AssignedCraneIds { get; set; }
+
     public MultiCraneScheduleResponseDto()
     {
         Success = false;
@@ -24,6 +29,9 @@ public class MultiCraneScheduleResponseDto
         Assignments = new List<CraneAssignmentDto>();
         OrderedSchedule = new List<DockingScheduleDTO>();
         TotalDelayHours = 0;
+        AssignedDockId = null;
+        AssignedStaffIds = new List<string>();
+        AssignedCraneIds = new List<string>();
     }
 }
 // ...existing code...
