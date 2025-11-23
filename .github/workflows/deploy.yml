@@ -43,11 +43,11 @@ jobs:
       # FIXED VPN SECTION — WORKING FOR v2
       # ---------------------------------------------------
       - name: Connect to DEINET VPN
-        uses: kota65535/github-openvpn-connect-action@v2
+        uses: rauchg/openvpn-action@v2
         with:
-          config: ${{ secrets.DEINET_VPN_CONFIG_BASE64 }}
-          username: ${{ secrets.DEINET_VPN_USERNAME }}
-          password: ${{ secrets.DEINET_VPN_PASSWORD }}
+          config: .github/vpn/deinet.ovpn
+          username: ${{ env.DEINET_VPN_USERNAME }}
+          password: ${{ env.DEINET_VPN_PASSWORD }}
       # ---------------------------------------------------
 
       - name: Prepare SSH key and known_hosts (robust)
