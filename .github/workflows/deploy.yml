@@ -27,9 +27,7 @@ jobs:
       - name: Connect to DEINET VPN
         uses: "kota65535/github-openvpn-connect-action@v1"
         with:
-          # O conteúdo do ficheiro .ovpn deve ser armazenado no segredo DEINET_VPN_CONFIG
-          # Recomenda-se usar Base64 para evitar problemas de formatação
-          openvpn_config: ${{ secrets.DEINET_VPN_CONFIG }}
+          config_file: .github/vpn/deinet.ovpn
           username: ${{ env.DEINET_VPN_USERNAME }}
           password: ${{ env.DEINET_VPN_PASSWORD }}
 
