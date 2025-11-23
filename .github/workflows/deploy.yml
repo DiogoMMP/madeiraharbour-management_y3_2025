@@ -171,7 +171,10 @@ jobs:
           fi
 
       - name: Deploy and restart (remote cleanup + create dir)
-        if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
+        if: >
+          github.event_name == 'workflow_dispatch' ||
+          github.event_name == 'push' ||
+          (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
         run: |
           CURRENT_SHA="${{ steps.sha.outputs.CURRENT_SHA }}"
           ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST "bash -s" -- "$PROJECT_NAME" "$DEPLOY_PATH" <<'EOF'
@@ -190,12 +193,18 @@ jobs:
   EOF
 
 - name: Upload project files to VM
-  if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
+  if: >
+    github.event_name == 'workflow_dispatch' ||
+    github.event_name == 'push' ||
+    (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
   run: |
     scp -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes -r -q . "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/$PROJECT_NAME"
 
 - name: Start service on VM and write deploy SHA
-  if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
+  if: >
+    github.event_name == 'workflow_dispatch' ||
+    github.event_name == 'push' ||
+    (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
   run: |
     CURRENT_SHA="${{ steps.sha.outputs.CURRENT_SHA }}"
     ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST "bash -s" -- "$PROJECT_NAME" "$DEPLOY_PATH" "$CURRENT_SHA" <<'EOF'
@@ -215,7 +224,10 @@ jobs:
   EOF
 
 - name: Automated Validation (Test Plan)
-  if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
+  if: >
+    github.event_name == 'workflow_dispatch' ||
+    github.event_name == 'push' ||
+    (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
   run: |
     ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST \
       "curl -s -f --max-time 10 http://localhost:8080/health || exit 1"
