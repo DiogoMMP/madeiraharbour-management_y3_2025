@@ -45,7 +45,8 @@ export interface CameraConfig {
 export const DEFAULT_CAMERA_CONFIG: CameraConfig = {
   fov: 60,
   near: 0.1,
-  far: 5000,
+  // Increased far plane to allow much larger scene extents (ground may be below y=0)
+  far: 15000,
 
   orbitControls: {
     enableDamping: true,
@@ -78,14 +79,14 @@ export interface ObjectCameraConfig {
 export const OBJECT_CAMERA_CONFIGS: Record<string, ObjectCameraConfig> = {
   warehouse: {
     minDistance: 800,
-    maxDistance: 1000,
+    maxDistance: 1200,
     rotateSpeed: 0.8,
     zoomSpeed: 0.7,
     offsetY: 0.3, // Look slightly down at warehouse
   },
   default: {
     minDistance: 500,
-    maxDistance: 800,
+    maxDistance: 1000,
     rotateSpeed: 0.9,
     zoomSpeed: 0.8,
     offsetY: 0.4,

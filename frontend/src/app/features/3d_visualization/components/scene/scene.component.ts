@@ -115,17 +115,6 @@ export class SceneComponent implements OnInit, OnDestroy {
   private controls: OrbitControls | null = null;
 
   /**
-   * Free (pointer-lock) controls API returned by CameraControlService.createFreeControls
-   * When active the scene uses this instead of OrbitControls.
-   */
-  private freeControls: any | null = null;
-
-  /**
-   * Whether the scene is currently in free-camera mode.
-   */
-  private isFreeCamera = false;
-
-  /**
    * Cached global overview state (camera position/target/minDistance) to enable a reliable reset.
    * @private
    */
@@ -184,12 +173,6 @@ export class SceneComponent implements OnInit, OnDestroy {
    */
   private tService = inject(TranslationService);
   t = this.tService;
-
-  /**
-   * Add last frame timestamp for delta calculation when updating free controls
-   * @private
-   */
-  private lastFrameTime = 0;
 
   /**
    * Initialize renderer, scene, camera and subscribe to layout metadata.
@@ -252,9 +235,6 @@ export class SceneComponent implements OnInit, OnDestroy {
 
     canvas.addEventListener('mousemove', this.onMouseMove);
     canvas.addEventListener('click', this.onCanvasClick);
-
-    // initialize lastFrameTime for free-controls delta timing
-    this.lastFrameTime = performance.now();
   }
 
   /**
@@ -269,13 +249,8 @@ export class SceneComponent implements OnInit, OnDestroy {
     if (this.animationId) cancelAnimationFrame(this.animationId);
     this.renderer.dispose();
 
-    // Dispose controls correctly depending on active mode
-    try {
-      this.controls?.dispose();
-    } catch {}
-    try {
-      this.freeControls?.dispose?.();
-    } catch {}
+    // Dispose orbit controls
+    try { this.controls?.dispose(); } catch {}
   }
 
   /**
@@ -608,6 +583,14 @@ export class SceneComponent implements OnInit, OnDestroy {
           side: THREE.DoubleSide,
           depthWrite: false
         });
+
+        // Create overlay mesh and place just above the extruded ground top to avoid z-fighting
+        const planeMesh = new THREE.Mesh(planeGeo, topMat);
+        planeMesh.position.set(0, 0.5, 0);
+        planeMesh.receiveShadow = false;
+        planeMesh.castShadow = false;
+        planeMesh.renderOrder = 950;
+        this.rootGroup.add(planeMesh);
       }
     } catch (e) {
       // non-fatal if overlay fails
@@ -850,30 +833,15 @@ export class SceneComponent implements OnInit, OnDestroy {
       const loop = () => {
         this.animationId = requestAnimationFrame(loop);
 
-        const now = performance.now();
-        const delta = (now - this.lastFrameTime) / 1000; // seconds
-        this.lastFrameTime = now;
-
-        // Update controls: use freeControls when in free-camera mode, otherwise OrbitControls
-        if (this.isFreeCamera && this.freeControls) {
-          try {
-            this.freeControls.update(delta);
-          } catch (e) {
-            // swallow to avoid breaking the render loop in odd environments
-          }
-        } else {
-          this.controls?.update();
-        }
-
-        // Free camera - no position constraints
-        // this.cameraControl.enforceCameraConstraints(this.camera, -1000);
+        // Update orbit controls
+        this.controls?.update();
 
         // Animate water waves by shifting normal map offset over time
         // SAFETY: Add error handling and null checks
         try {
           if (this.waterMaterials && this.waterMaterials.length > 0 && this.waterMaterials.length < 100) {
             const waveSpeed = 0.02; // speed of wave movement
-            const time = now * 0.0001; // slow time factor
+            const time = performance.now() * 0.0001; // slow time factor
             this.waterMaterials.forEach(mat => {
               if (mat && mat.normalMap && mat.normalMap.offset) {
                 mat.normalMap.offset.x = Math.sin(time * waveSpeed) * 0.05;
@@ -942,6 +910,7 @@ export class SceneComponent implements OnInit, OnDestroy {
     this.mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
 
     this.raycaster.setFromCamera(this.mouse, this.camera);
+    console.debug('[3D][click] mouse NDC:', { x: this.mouse.x, y: this.mouse.y }, 'client:', { x: event.clientX, y: event.clientY });
 
     // First, check if we clicked on a label
     const labels: THREE.Object3D[] = [];
@@ -952,6 +921,8 @@ export class SceneComponent implements OnInit, OnDestroy {
     });
 
     const labelIntersects = this.raycaster.intersectObjects(labels, false);
+    console.debug('[3D][click] labelIntersects:', labelIntersects.length);
+
     if (labelIntersects.length > 0) {
       // Clicked on a label - find its parent object
       const clickedLabel = labelIntersects[0].object;
@@ -973,34 +944,135 @@ export class SceneComponent implements OnInit, OnDestroy {
     }
 
     // If no label clicked, check for direct object clicks (exclude ground and water)
+    // Only consider top-level children of rootGroup as selectable targets. This
+    // avoids false-positive intersections with nested/hidden geometry that can
+    // cause the camera to jump to seemingly random places when clicking empty space.
     const clickableObjects: THREE.Object3D[] = [];
-    this.rootGroup.traverse(o => {
-      const kind = (o as any).userData?.kind;
-      if (kind && kind !== 'ground' && kind !== 'water') {
-        clickableObjects.push(o);
+    // Whitelist of top-level kinds that are considered selectable by user clicks.
+    // This avoids selecting background geometry like ground/ocean or helper meshes.
+    const allowedKinds = new Set(['containerYard', 'dock', 'warehouse', 'crane', 'truck', 'vessel']);
+    for (const child of this.rootGroup.children) {
+      const ud = (child as any).userData || {};
+      const kind = ud.kind as string | undefined;
+      // Allow explicit opt-in via userData.selectable = true, or kinds in allowed set
+      if (ud.selectable === true || (kind && allowedKinds.has(kind))) {
+        clickableObjects.push(child);
       }
-    });
+    }
 
+    console.debug('[3D][click] clickableObjects count:', clickableObjects.length);
     const intersects = this.raycaster.intersectObjects(clickableObjects, true);
+    console.debug('[3D][click] raw intersects count:', intersects.length);
 
     if (intersects.length > 0) {
-      // Find the parent object with userData.kind
-      let selectedObject: THREE.Object3D | null = intersects[0].object;
-      while (selectedObject && !(selectedObject as any).userData?.kind) {
+      // Quick screen-space proximity check: ensure the nearest intersection's
+      // projected point is within a small pixel radius of the mouse pointer.
+      // This avoids selecting distant geometry that projects near the pointer.
+      const nearest = intersects[0];
+      try {
+        const rect2 = this.renderer.domElement.getBoundingClientRect();
+        const p = nearest.point.clone().project(this.camera);
+        const px = rect2.left + (p.x * 0.5 + 0.5) * rect2.width;
+        const py = rect2.top + (-p.y * 0.5 + 0.5) * rect2.height;
+        const dx = px - event.clientX;
+        const dy = py - event.clientY;
+        const pixelDist = Math.sqrt(dx * dx + dy * dy);
+        const PIXEL_THRESHOLD = 8; // pixels (stricter)
+        console.debug('[3D][click] nearest point screen px,py:', px, py, 'pixelDist:', Math.round(pixelDist));
+        if (pixelDist > PIXEL_THRESHOLD) {
+          // nearest intersection is too far from mouse click target; ignore
+          console.log('[3D] nearest intersection is', Math.round(pixelDist), 'px away — ignoring click');
+          return;
+        }
+      } catch (e) {
+        // ignore and continue to selection fallback
+        console.warn('[3D][click] pixel proximity check failed', e);
+      }
+
+      // Find the nearest ancestor that is one of the clickableObjects (top-level)
+      let selectedObject: THREE.Object3D | null = intersects[0].object as THREE.Object3D | null;
+      while (selectedObject && !clickableObjects.includes(selectedObject) && selectedObject.parent) {
         selectedObject = selectedObject.parent;
       }
 
-      if (selectedObject && (selectedObject as any).userData?.kind && this.controls) {
+      if (selectedObject && (selectedObject as any).userData?.kind && clickableObjects.includes(selectedObject) && this.controls) {
         const objectType = (selectedObject as any).userData['kind'];
-        console.log(`Focusing on ${objectType}:`, (selectedObject as any).userData['name'] || 'unnamed');
+        console.log(`Candidate focus on ${objectType}:`, (selectedObject as any).userData['name'] || 'unnamed');
 
-        // Focus camera on the selected object with type-specific settings
-        this.cameraControl.focusOnObject(
-          this.camera,
-          this.controls,
-          selectedObject,
-          objectType
-        );
+        // First, ensure the camera ray actually intersects the object's bounding sphere
+        // and that intersection is not farther than the raw intersect distance. This
+        // avoids cases where a tiny child mesh far away causes a spurious hit.
+        const firstIntersectDistance = intersects[0].distance ?? Infinity;
+        const bboxForSphere = new THREE.Box3().setFromObject(selectedObject);
+        const sphereForHit = new THREE.Sphere();
+        bboxForSphere.getBoundingSphere(sphereForHit);
+        const hitPointOnSphere = this.raycaster.ray.intersectSphere(sphereForHit, new THREE.Vector3());
+        if (!hitPointOnSphere) {
+          console.log('Ray does not intersect bounding sphere; ignoring');
+          return;
+        }
+        const sphereDist = hitPointOnSphere.distanceTo(this.camera.position);
+        // If sphereDist is significantly greater than the raw intersect distance, reject.
+        const EPS = 1e-3;
+        if (sphereDist > firstIntersectDistance + EPS) {
+          console.log('Sphere intersection farther than mesh hit; ignoring to avoid accidental focus');
+          return;
+        }
+
+        // Strict acceptance: compute screen-space bounding box of the top-level object
+        // and only focus if the click point lies within that projected box. This
+        // prevents accidental focusing when the ray hit a small/hidden child or
+        // when clicking empty space that happens to intersect distant geometry.
+        try {
+          const bbox = new THREE.Box3().setFromObject(selectedObject);
+          if (!bbox.isEmpty()) {
+            const points = [
+              new THREE.Vector3(bbox.min.x, bbox.min.y, bbox.min.z),
+              new THREE.Vector3(bbox.min.x, bbox.min.y, bbox.max.z),
+              new THREE.Vector3(bbox.min.x, bbox.max.y, bbox.min.z),
+              new THREE.Vector3(bbox.min.x, bbox.max.y, bbox.max.z),
+              new THREE.Vector3(bbox.max.x, bbox.min.y, bbox.min.z),
+              new THREE.Vector3(bbox.max.x, bbox.min.y, bbox.max.z),
+              new THREE.Vector3(bbox.max.x, bbox.max.y, bbox.min.z),
+              new THREE.Vector3(bbox.max.x, bbox.max.y, bbox.max.z)
+            ];
+
+            const ndcXs: number[] = [];
+            const ndcYs: number[] = [];
+            for (const p of points) {
+              const proj = p.clone().project(this.camera);
+              ndcXs.push(proj.x);
+              ndcYs.push(proj.y);
+            }
+            const minX = Math.min(...ndcXs);
+            const maxX = Math.max(...ndcXs);
+            const minY = Math.min(...ndcYs);
+            const maxY = Math.max(...ndcYs);
+
+            // mouse is in NDC already (this.mouse.x / y)
+            const margin = 0.01; // smaller tolerance
+            console.debug('[3D][click] projected bbox ndc min/max:', {minX, maxX, minY, maxY}, 'mouse:', {x: this.mouse.x, y: this.mouse.y});
+            if (this.mouse.x >= (minX - margin) && this.mouse.x <= (maxX + margin) &&
+              this.mouse.y >= (minY - margin) && this.mouse.y <= (maxY + margin)) {
+               console.log('Click inside projected bounds, performing focus');
+               this.cameraControl.focusOnObject(
+                 this.camera,
+                 this.controls,
+                 selectedObject,
+                 objectType
+               );
+             } else {
+               console.log('Click outside projected bounds — ignoring to avoid accidental focus');
+             }
+          } else {
+            // fallback: if bounding box is empty, still perform focus
+            this.cameraControl.focusOnObject(this.camera, this.controls, selectedObject, objectType);
+          }
+        } catch (e) {
+          // On error, fallback to default focus behavior
+          console.warn('[3D] focus acceptance check failed, falling back to focus', e);
+          this.cameraControl.focusOnObject(this.camera, this.controls, selectedObject, objectType);
+        }
       }
     }
   };
@@ -1009,51 +1081,6 @@ export class SceneComponent implements OnInit, OnDestroy {
     return new THREE.WebGLRenderer({canvas, antialias: true});
   }
 
-  /**
-   * Enable the free (pointer-lock) camera mode.
-   * This will dispose the current OrbitControls (if any) and create pointer-lock based controls.
-   */
-  enableFreeCamera(moveSpeed: number = 400) {
-    if (!this.isBrowser || this.isFreeCamera) return;
-
-    // Dispose orbit controls if present
-    try { this.controls?.dispose(); } catch {}
-    this.controls = null;
-
-    // Create free controls and enable them (requests pointer lock)
-    this.freeControls = this.cameraControl.createFreeControls(this.camera, this.renderer.domElement, moveSpeed);
-    try { this.freeControls.enable(); } catch (e) { /* ignore pointer lock failures in tests */ }
-    this.isFreeCamera = true;
-  }
-
-  /**
-   * Disable free camera and restore OrbitControls.
-   */
-  disableFreeCamera() {
-    if (!this.isBrowser || !this.isFreeCamera) return;
-
-    try { this.freeControls?.disable(); } catch {}
-    try { this.freeControls?.dispose(); } catch {}
-    this.freeControls = null;
-
-    // Recreate orbit controls using current camera state (preserve view where possible)
-    const initialFit = this.cameraControl.fitToObjects(this.camera, []);
-    this.controls = this.cameraControl.createOrbitControls(this.camera, this.renderer.domElement, {
-      target: initialFit?.center || new THREE.Vector3(),
-      minDistance: initialFit?.minDistance || 200
-    });
-    this.controls.addEventListener('start', () => (this.controlsDragging = true));
-    this.controls.addEventListener('end', () => (this.controlsDragging = false));
-
-    this.isFreeCamera = false;
-  }
-
-  /**
-   * Toggle free camera mode on/off. Helpful for UI bindings.
-   */
-  toggleFreeCamera() {
-    if (this.isFreeCamera) this.disableFreeCamera(); else this.enableFreeCamera();
-  }
 
   private async createHeightTextureFromUrl(url: string, maxSize = 1024): Promise<THREE.Texture | null> {
     // Load image
