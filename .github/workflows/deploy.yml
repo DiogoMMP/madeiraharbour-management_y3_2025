@@ -15,9 +15,9 @@ env:
   DEPLOY_PATH: /root
   SSH_HOST: uvm051.dei.isep.ipp.pt
   SSH_USER: root
-  SSH_KEY: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJl6z6ZgAq/Fz9psdLOQlxC5SyBeaQnzmo7Q15Wsaltl 1230462@isep.ipp.pt
-  DEINET_VPN_USERNAME: 1230462
-  DEINET_VPN_PASSWORD: f7V3FtANX9
+  SSH_KEY: ${{ secrets.SSH_KEY }} # Revertido para segredo por segurança
+  DEINET_VPN_USERNAME: ${{ secrets.DEINET_VPN_USERNAME }}
+  DEINET_VPN_PASSWORD: ${{ secrets.DEINET_VPN_PASSWORD }}
 
 jobs:
   deploy:
@@ -25,12 +25,14 @@ jobs:
 
     steps:
       - name: Connect to DEINET VPN
-        uses: "connect-vpn-action/connect-vpn-action@v1"
+        uses: "jcs-openvpn-connect/action@v1"
         with:
-          vpn_config: ${{ secrets.DEINET_VPN_CONFIG }}
+          # O conteúdo do ficheiro .ovpn deve ser armazenado no segredo DEINET_VPN_CONFIG
+          # Recomenda-se usar Base64 para evitar problemas de formatação
+          openvpn_config: ${{ secrets.DEINET_VPN_CONFIG }}
+          # As credenciais são passadas via ficheiro de credenciais, que a Action cria
           username: ${{ env.DEINET_VPN_USERNAME }}
           password: ${{ env.DEINET_VPN_PASSWORD }}
-          # Adicionar 'auth_type: username_password' se necessário, dependendo da Action
 
       - name: Checkout code
         uses: actions/checkout@v4
