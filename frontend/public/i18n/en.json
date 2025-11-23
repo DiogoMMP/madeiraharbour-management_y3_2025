@@ -70,6 +70,7 @@
     "CUBE_MODULE": "Cube Module",
 
     "PORT_VISUALIZATION": "Port Visualization",
+    "VESSEL_SCHEDULING": "Vessel Scheduling",
 
     "ACCESS_LOG": "Access Log",
 
@@ -107,6 +108,8 @@
     "REQUIRED_FIELD": "Required field",
     "MUST_BE_POSITIVE": "Must be a positive number",
     "REFRESH": "Refresh",
+    "DOWNLOAD": "Download",
+    "DELETE": "Delete",
     "APPROVE": "Approve",
     "REJECT": "Reject",
     "REASON_OPTIONAL": "Reason (optional)",

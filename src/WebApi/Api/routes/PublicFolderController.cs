@@ -11,7 +11,7 @@ internal static class PublicFolderAuthorization
 }
 
 [ApiController]
-[Route("public-folder")]
+[Route("api/public-folder")]
 [Authorize(Roles = PublicFolderAuthorization.AuthenticatedRoles)]
 public class PublicFolderController : ControllerBase
 {

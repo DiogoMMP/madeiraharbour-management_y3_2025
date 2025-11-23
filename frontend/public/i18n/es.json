@@ -70,6 +70,7 @@
     "CUBE_MODULE": "Módulo Cube",
 
     "PORT_VISUALIZATION": "Visualización del Puerto",
+    "VESSEL_SCHEDULING": "Programación de Embarcaciones",
 
     "ACCESS_LOG": "Registro de Accesos",
 
@@ -107,6 +108,8 @@
     "REQUIRED_FIELD": "Campo obligatorio",
     "MUST_BE_POSITIVE": "Debe ser un número positivo",
     "REFRESH": "Actualizar",
+    "DOWNLOAD": "Descargar",
+    "DELETE": "Eliminar",
     "APPROVE": "Aprobar",
     "REJECT": "Rechazar",
     "REASON_OPTIONAL": "Motivo (opcional)",

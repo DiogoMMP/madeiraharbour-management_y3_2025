@@ -67,6 +67,7 @@
     "DEACTIVATE_PHYSICAL_RESOURCE": "Desativar Recurso",
 
     "PORT_VISUALIZATION": "Visualização do Porto",
+    "VESSEL_SCHEDULING": "Agendamento de Embarcações",
     "ACCESS_LOG": "Registo de Acessos",
     "SHARED_FOLDER": "Pasta Partilhada",
     "SHARED_FOLDER_LIST": "Ficheiros",
@@ -102,6 +103,8 @@
     "REQUIRED_FIELD": "Campo obrigatório",
     "MUST_BE_POSITIVE": "Deve ser um número positivo",
     "REFRESH": "Atualizar",
+    "DOWNLOAD": "Descarregar",
+    "DELETE": "Eliminar",
     "APPROVE": "Aprovar",
     "REJECT": "Rejeitar",
     "REASON_OPTIONAL": "Motivo (opcional)",
