@@ -102,79 +102,79 @@ jobs:
           fi
 
           mkdir -p "${DEPLOY_PATH}/${PROJECT_NAME}"
-  REMOTE
+          REMOTE
 
-- name: Upload project files to VM
-  if: >
-    github.event_name == 'workflow_dispatch'
-    || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
-  shell: bash
-  run: |
-    set -euo pipefail
-    echo "Copying repository files to remote host..."
-    scp -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes -r . "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/$PROJECT_NAME"
+      - name: Upload project files to VM
+        if: >
+          github.event_name == 'workflow_dispatch'
+          || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Copying repository files to remote host..."
+          scp -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes -r . "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/$PROJECT_NAME"
 
-- name: Start service on VM and write deploy SHA
-  if: >
-    github.event_name == 'workflow_dispatch'
-    || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
-  shell: bash
-  env:
-    PROJECT_NAME: ${{ env.PROJECT_NAME }}
-    DEPLOY_PATH: ${{ env.DEPLOY_PATH }}
-  run: |
-    set -euo pipefail
-    CURRENT_SHA="${{ steps.sha.outputs.CURRENT_SHA }}"
-    
-    ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST "bash -s" -- "$PROJECT_NAME" "$DEPLOY_PATH" "$CURRENT_SHA" <<'REMOTE'
-    set -euo pipefail
-    PROJECT_NAME="$1"
-    DEPLOY_PATH="$2"
-    CURRENT_SHA="$3"
-    
-    cd "${DEPLOY_PATH}/${PROJECT_NAME}" || true
-    
-    [ -f ./stop-all.sh ] && chmod +x ./stop-all.sh || true
-    [ -f ./run-api.sh ] && chmod +x ./run-api.sh || true
-    
-    pkill -f "./run-api.sh --bind-all" || true
-    
-    if [ -x ./run-api.sh ]; then
-      nohup ./run-api.sh --bind-all > api.log 2>&1 &
-    fi
-    
-    echo "$CURRENT_SHA" > "$DEPLOY_PATH/deploy_sha.txt"
-    
-    echo "Deployment finished on remote host."
-  REMOTE
+      - name: Start service on VM and write deploy SHA
+        if: >
+          github.event_name == 'workflow_dispatch'
+          || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
+        shell: bash
+        env:
+          PROJECT_NAME: ${{ env.PROJECT_NAME }}
+          DEPLOY_PATH: ${{ env.DEPLOY_PATH }}
+        run: |
+          set -euo pipefail
+          CURRENT_SHA="${{ steps.sha.outputs.CURRENT_SHA }}"
+          
+          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST "bash -s" -- "$PROJECT_NAME" "$DEPLOY_PATH" "$CURRENT_SHA" <<'REMOTE'
+          set -euo pipefail
+          PROJECT_NAME="$1"
+          DEPLOY_PATH="$2"
+          CURRENT_SHA="$3"
+          
+          cd "${DEPLOY_PATH}/${PROJECT_NAME}" || true
+          
+          [ -f ./stop-all.sh ] && chmod +x ./stop-all.sh || true
+          [ -f ./run-api.sh ] && chmod +x ./run-api.sh || true
+          
+          pkill -f "./run-api.sh --bind-all" || true
+          
+          if [ -x ./run-api.sh ]; then
+            nohup ./run-api.sh --bind-all > api.log 2>&1 &
+          fi
+          
+          echo "$CURRENT_SHA" > "$DEPLOY_PATH/deploy_sha.txt"
+          
+          echo "Deployment finished on remote host."
+          REMOTE
 
-- name: Automated Validation (Test Plan)
-  if: >
-    github.event_name == 'workflow_dispatch'
-    || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
-  shell: bash
-  run: |
-    set -euo pipefail
-    echo "Running remote health check..."
-    ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST "curl -s -f http://localhost:8080/health || exit 1"
-    echo "Health check passed."
+      - name: Automated Validation (Test Plan)
+        if: >
+          github.event_name == 'workflow_dispatch'
+          || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Running remote health check..."
+          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST "curl -s -f http://localhost:8080/health || exit 1"
+          echo "Health check passed."
 
-- name: Copy api.log from VM (if exists)
-  if: always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true'))
-  shell: bash
-  run: |
-    set -euo pipefail
-    echo "Attempting to copy api.log from remote host..."
-    scp -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST:$DEPLOY_PATH/$PROJECT_NAME/api.log ./api.log || echo "api.log not found or copy failed."
+      - name: Copy api.log from VM (if exists)
+        if: always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true'))
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Attempting to copy api.log from remote host..."
+          scp -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST:$DEPLOY_PATH/$PROJECT_NAME/api.log ./api.log || echo "api.log not found or copy failed."
 
-- name: Upload Artifacts for Traceability
-  uses: actions/upload-artifact@v4
-  if: always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true'))
-  with:
-    name: deployment-logs-${{ github.sha }}-${{ github.run_id }}
-    path: ./api.log
-    retention-days: 7
+      - name: Upload Artifacts for Traceability
+        uses: actions/upload-artifact@v4
+        if: always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true'))
+        with:
+          name: deployment-logs-${{ github.sha }}-${{ github.run_id }}
+          path: ./api.log
+          retention-days: 7
 
-- name: Final Status
-  shell: bash
-  run: echo "Deployment workflow finished."
+      - name: Final Status
+        shell: bash
+        run: echo "Deployment workflow finished."
