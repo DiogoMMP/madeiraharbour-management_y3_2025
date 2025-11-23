@@ -33,6 +33,7 @@ jobs:
         run: |
           set -euo pipefail
 
+          echo "DEBUG: SSH_HOST está definido como: $SSH_HOST"
           if [ -z "${SSH_KEY:-}" ] || [ -z "${SSH_HOST:-}" ] || [ -z "${SSH_USER:-}" ]; then
             echo "One of SSH_KEY / SSH_HOST / SSH_USER is empty. Ensure repository secrets are set."
             exit 1
@@ -54,12 +55,7 @@ jobs:
         run: |
           echo "CURRENT_SHA=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-      - name: Diagnóstico de DNS e Conectividade
-        shell: bash
-        run: |
-          echo "A tentar resolver o hostname: ${{ env.SSH_HOST }}"
-          nslookup ${{ env.SSH_HOST }}
-          ping -c 3 ${{ env.SSH_HOST }}
+
 
       - name: Check for new version
         id: version_check
