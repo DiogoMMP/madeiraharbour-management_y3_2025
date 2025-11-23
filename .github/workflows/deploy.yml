@@ -1,12 +1,8 @@
 name: Deploy to Debian VM
 
 on:
-  # 1. Implantação noturna (todas as noites à 1 da tarde, 13:00)
   schedule:
-    # Cron expression: min hour day_of_month month day_of_week
     - cron: '0 1 * * *'
-  
-  # 2. Implantação manual (para testes, ignora a verificação de versão)
   workflow_dispatch:
     inputs:
       skip_version_check:
@@ -16,7 +12,7 @@ on:
 
 env:
   PROJECT_NAME: lei-sem5-pi-2025-26-3di-01
-  DEPLOY_PATH: /root/
+  DEPLOY_PATH: /root
   SSH_HOST: ${{ secrets.SSH_HOST }}
   SSH_USER: ${{ secrets.SSH_USER }}
   SSH_KEY: ${{ secrets.SSH_KEY }}
@@ -24,136 +20,169 @@ env:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # Necessário para obter o histórico completo para a verificação de versão
+          fetch-depth: 0
 
-      # Passo 1: Configurar SSH para a verificação de versão
-      - name: Setup SSH for Version Check
-        uses: webfactory/ssh-agent@v0.9.0
-        with:
-          ssh-private-key: ${{ secrets.SSH_KEY }}
+      - name: Prepare SSH key and known_hosts (robust)
+        id: prepare_ssh
+        run: |
+          set -euo pipefail
 
-      # Passo 2: Verificação de Versão (apenas para o agendamento noturno)
-      - name: Check for new version
-        id: version_check
-        # Executa apenas se for agendado E o input manual não pedir para ignorar
-        if: github.event_name == 'schedule' && github.event.inputs.skip_version_check != 'true'
-        run: |
-          # Adiciona o host ao known_hosts para evitar prompts de confirmação
-          ssh-keyscan -H $SSH_HOST >> ~/.ssh/known_hosts
-          
-          # 1. Obtém o SHA do commit atual (o que será implantado)
-          CURRENT_SHA=$(git rev-parse HEAD)
-          echo "SHA do commit atual: $CURRENT_SHA"
-          
-          # 2. Obtém o SHA do último deploy no VM (lendo o ficheiro de estado)
-          # Se o ficheiro não existir, assume-se que é o primeiro deploy (SHA_REMOTE="")
-          LAST_DEPLOY_SHA=$(ssh $SSH_USER@$SSH_HOST "cat $DEPLOY_PATH/deploy_sha.txt 2>/dev/null || echo ''")
-          echo "SHA do último deploy no VM: $LAST_DEPLOY_SHA"
-          
-          # 3. Compara os SHAs
-          if [ "$CURRENT_SHA" == "$LAST_DEPLOY_SHA" ]; then
-            echo "A versão atual ($CURRENT_SHA) já está implantada no VM. Nenhuma implantação é necessária."
-            echo "::set-output name=needs_deploy::false"
-          else
-            echo "Nova versão detectada. Implantação necessária."
-                 # Passo 3: Implantação (remoção do diretório antigo, cópia do novo)
-      - name: Deploy and Restart
-        # Executa se for acionamento manual OU se a verificação de versão for 'true'
-        if: github.event_name == 'workflow_dispatch' || steps.version_check.outputs.needs_deploy == 'true'
-        run: |
-          # O SSH já foi configurado no passo anterior (Setup SSH for Version Check)
-          # Adiciona o host ao known_hosts para evitar prompts de confirmação (já feito, mas repetido para segurança)
-          ssh-keyscan -H $SSH_HOST >> ~/.ssh/known_hostsVM e executa os comandos
-          ssh $SSH_USER@$SSH_HOST "
-            # 2. Parar e remover o diretório antigo se existir
-            if [ -d \"$DEPLOY_PATH/$PROJECT_NAME\" ]; then
-              echo \"Parando e removendo o diretório antigo...\"
-              cd $DEPLOY_PATH/$PROJECT_NAME
-              # Executa o script de paragem
-              ./stop-all.sh
-              cd $DEPLOY_PATH
-              # Remove o diretório
-              rm -rf $PROJECT_NAME
-            fi
-          
-            # 3. Cria o diretório de implantação
-            mkdir -p $DEPLOY_PATH/$PROJECT_NAME
-          "
-          
-          # Copia os ficheiros do repositório para o VM
-          echo "Copiando ficheiros para o VM..."
-          # Usa rsync para cópia eficiente (requer rsync no VM)
-          # Se rsync não estiver disponível, pode usar scp -r . $SSH_USER@$SSH_HOST:$DEPLOY_PATH/$PROJECT_NAME
-          # Vamos usar scp para garantir a compatibilidade básica
-          scp -r . $SSH_USER@$SSH_HOST:$DEPLOY_PATH/$PROJECT_NAME
-          
-          # Conecta-se novamente para configurar permissões e iniciar o serviço
-          ssh $SSH_USER@$SSH_HOST "
-            echo \"Configurando permissões e iniciando o serviço...\"
-            cd $DEPLOY_PATH/$PROJECT_NAME
-          
-            # 3. Dar permissão de execução aos scripts
-            chmod +x stop-all.sh
-            chmod +x run-api.sh
-          
-            # 3. Executar o script de inicialização em background com nohup
-            # Primeiro, mata qualquer processo antigo que possa ter ficado
-            pkill -f \"./run-api.sh --bind-all\" || true
-          
-            # Inicia o novo processo
-            nohup ./run-api.sh --bind-all > api.log 2>&1 &
-          
-            # 4. Atualiza o ficheiro de estado com o novo SHA
-            CURRENT_SHA=$(git rev-parse HEAD)
-            ssh $SSH_USER@$SSH_HOST "echo \"$CURRENT_SHA\" > $DEPLOY_PATH/deploy_sha.txt"
-          
-            echo \"Implantação concluída. O serviço foi iniciado em background.\"
-          "
-
-      # Passo 4: Validação (Placeholder      # Passo 4: Validação Automatizada (Critério de Aceitação)
-      - name: Automated Validation (Test Plan)
-        run: |
-          echo "PASSO PENDENTE: Adicione comandos SSH aqui para executar testes remotos no VM."
-          # Exemplo: ssh $SSH_USER@$SSH_HOST "curl -s -f http://localhost:8080/health"
-          # Se o teste falhar, o workflow deve falhar.
-
-      # Passo 5: Arquivamento de Logs (Critério de Aceitação)
-      - name: Archive Deployment Logs and Test Results
-        # Executa apenas se a implantação ocorreu
-        if: always() && (github.event_name == 'workflow_dispatch' || steps.version_check.outputs.needs_deploy == 'true')
-        run: |
-          # 1. Copia o log da API do VM para o ambiente do GitHub Actions
-          echo "Copiando api.log do VM..."
-          scp $SSH_USER@$SSH_HOST:$DEPLOY_PATH/$PROJECT_NAME/api.log ./api.log || echo "Aviso: api.log não encontrado ou erro de cópia."
-          
-          # 2. Arquiva o log
-          if [ -f ./api.log ]; then
-            echo "Arquivando api.log..."
-            # O nome do artefato inclui a data e o SHA para rastreabilidade
-            ARTIFACT_NAME="deployment-logs-${{ github.sha }}-${{ github.run_id }}"
-          
-            # Usa a action para arquivar o ficheiro
-            # Nota: Esta action precisa ser um passo separado no YAML, não pode ser executada dentro de um bloco 'run'
-            # Vou reestruturar o Passo 5 para usar a action corretamente.
-          
-            # Para manter a simplicidade e evitar reestruturar todo o YAML, vou usar um placeholder
-            # e mover a lógica para um passo separado.
-            echo "::set-output name=log_copied::true"
+          if [ -z "${SSH_KEY:-}" ] || [ -z "${SSH_HOST:-}" ] || [ -z "${SSH_USER:-}" ]; then
+            echo "One of SSH_KEY / SSH_HOST / SSH_USER is empty. Ensure repository secrets are set."
+            exit 1
           fi
 
-      # Passo 6: Arquivamento de Logs (Action)
-      - name: Upload Artifacts for Traceability
-        uses: actions/upload-artifact@v4
-        if: always() && (github.event_name == 'workflow_dispatch' || steps.version_check.outputs.needs_deploy == 'true')
-        with:
-          name: deployment-logs-${{ github.sha }}-${{ github.run_id }}
-          path: ./api.log
-          retention-days: 7 # Define o período de retenção
+          mkdir -p ~/.ssh
+          # Ensure correct line endings and no surrounding quotes
+          echo "$SSH_KEY" | sed 's/\r$//' > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
 
-      - name: Final Status
-        run: echo "Implantação concluída com sucesso."
+          # Add host key to known_hosts (avoid interactive prompt)
+          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
+
+          # Expose key path for later steps
+          echo "SSH_KEY_PATH=~/.ssh/id_rsa" >> "$GITHUB_OUTPUT"
+
+      - name: Compute current commit SHA
+        id: sha
+        run: |
+          echo "CURRENT_SHA=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Check for new version
+        id: version_check
+        if: github.event_name == 'schedule' && github.event.inputs.skip_version_check != 'true'
+        run: |
+          set -euo pipefail
+
+          CURRENT_SHA="${{ steps.sha.outputs.CURRENT_SHA }}"
+
+          # Read last deployed SHA from remote (file may not exist)
+          LAST_DEPLOY_SHA=$(ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST "cat $DEPLOY_PATH/deploy_sha.txt 2>/dev/null || echo ''")
+          echo "LAST_DEPLOY_SHA=$LAST_DEPLOY_SHA"
+          echo "CURRENT_SHA=$CURRENT_SHA"
+
+          if [ "$CURRENT_SHA" = "$LAST_DEPLOY_SHA" ]; then
+            echo "No new version to deploy."
+            echo "needs_deploy=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "New version detected; will deploy."
+            echo "needs_deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy and restart
+        # Run on manual dispatch OR (scheduled and version_check decided a deploy is needed)
+        if: >
+          github.event_name == 'workflow_dispatch'
+          || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
+        run: |
+          set -euo pipefail
+
+          CURRENT_SHA="${{ steps.sha.outputs.CURRENT_SHA }}"
+
+          # Remote cleanup and directory creation (run small remote script)
+          ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST bash -s <<'REMOTE'
+          set -euo pipefail
+          PROJECT_NAME="$1"
+          DEPLOY_PATH="$2"
+
+          if [ -d "${DEPLOY_PATH}/${PROJECT_NAME}" ]; then
+            echo "Stopping existing service and removing old directory..."
+            cd "${DEPLOY_PATH}/${PROJECT_NAME}" || true
+            if [ -x "./stop-all.sh" ]; then
+              ./stop-all.sh || true
+            fi
+            cd "${DEPLOY_PATH}"
+            rm -rf "${PROJECT_NAME}"
+          fi
+
+          mkdir -p "${DEPLOY_PATH}/${PROJECT_NAME}"
+  REMOTE
+# Pass args to the heredoc above
+# The heredoc received positional parameters $1 and $2 from the local shell:
+shell: bash
+env:
+  PROJECT_NAME: ${{ env.PROJECT_NAME }}
+  DEPLOY_PATH: ${{ env.DEPLOY_PATH }}
+# re-run the remote block with args via a separate ssh invocation that preserves args
+- name: Upload project files to VM
+  if: >
+    github.event_name == 'workflow_dispatch'
+    || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
+  run: |
+    set -euo pipefail
+    echo "Copying repository files to remote host..."
+    scp -i ~/.ssh/id_rsa -o StrictHostKeyChecking=yes -r . "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/$PROJECT_NAME"
+
+- name: Start service on VM and write deploy SHA
+  if: >
+    github.event_name == 'workflow_dispatch'
+    || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
+  run: |
+    set -euo pipefail
+    CURRENT_SHA="${{ steps.sha.outputs.CURRENT_SHA }}"
+    
+    ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST bash -s <<'REMOTE'
+      set -euo pipefail
+      PROJECT_NAME="$1"
+      DEPLOY_PATH="$2"
+      CURRENT_SHA="$3"
+    
+      cd "${DEPLOY_PATH}/${PROJECT_NAME}"
+    
+      # Ensure scripts are executable
+      [ -f ./stop-all.sh ] && chmod +x ./stop-all.sh || true
+      [ -f ./run-api.sh ] && chmod +x ./run-api.sh || true
+    
+      # Kill any old run-api.sh processes
+      pkill -f "./run-api.sh --bind-all" || true
+    
+      # Start the API in background using nohup
+      if [ -x ./run-api.sh ]; then
+        nohup ./run-api.sh --bind-all > api.log 2>&1 &
+      fi
+    
+      # Persist the deployed SHA for future comparisons
+      echo "$CURRENT_SHA" > "$DEPLOY_PATH/deploy_sha.txt"
+    
+      echo "Deployment finished on remote host."
+  REMOTE
+# Pass args
+shell: bash
+env:
+  PROJECT_NAME: ${{ env.PROJECT_NAME }}
+  DEPLOY_PATH: ${{ env.DEPLOY_PATH }}
+# Note: the SSH heredoc above will get the positional args from the runner invocation.
+
+- name: Automated Validation (Test Plan)
+  if: >
+    github.event_name == 'workflow_dispatch'
+    || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
+  run: |
+    set -euo pipefail
+    # Example health check (customize to your app)
+    echo "Running remote health check..."
+    ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST "curl -s -f http://localhost:8080/health || exit 1"
+    echo "Health check passed."
+
+- name: Copy api.log from VM (if exists)
+  if: always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true'))
+  run: |
+    set -euo pipefail
+    echo "Attempting to copy api.log from remote host..."
+    scp -i ~/.ssh/id_rsa -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST:$DEPLOY_PATH/$PROJECT_NAME/api.log ./api.log || echo "api.log not found or copy failed."
+
+- name: Upload Artifacts for Traceability
+  uses: actions/upload-artifact@v4
+  if: always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true'))
+  with:
+    name: deployment-logs-${{ github.sha }}-${{ github.run_id }}
+    path: ./api.log
+    retention-days: 7
+
+- name: Final Status
+  run: echo "Deployment workflow finished."
