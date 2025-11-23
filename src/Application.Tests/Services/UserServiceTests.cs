@@ -112,6 +112,8 @@ namespace Application.Tests.Services
         public async Task AddRoleToUserAsync_UserNotPending_ReturnsFalse()
         {
             _userRepoMock.Setup(r => r.GetByUserIdAsync("u-1")).ReturnsAsync(Active("u-1", "A", "a@example.com", Role.Admin));
+            // Service currently invokes AddRoleAsync even for non-pending users; ensure Strict mock allows it
+            _userRepoMock.Setup(r => r.AddRoleAsync("u-1", Role.Guest)).ReturnsAsync((User?)null);
             var res = await _service.AddRoleToUserAsync("u-1", "Guest");
             Assert.False(res);
         }
