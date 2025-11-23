@@ -9,8 +9,24 @@ using Microsoft.AspNetCore.Authentication;
 using Api.Security;
 using Api.Middleware;
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.HttpOverrides;
+
+// If the run script set FORCE_STAGING=1, set ASPNETCORE_ENVIRONMENT to Staging immediately so CreateBuilder uses it
+if (Environment.GetEnvironmentVariable("FORCE_STAGING") == "1")
+{
+    Environment.SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", Environments.Staging);
+    Console.WriteLine("[INFO] FORCE_STAGING detected at process start: ASPNETCORE_ENVIRONMENT set to Staging");
+}
 
 var builder = WebApplication.CreateBuilder(args);
+
+// If the run script sets FORCE_STAGING=1, enforce Staging at runtime to avoid accidental Development runs
+if (Environment.GetEnvironmentVariable("FORCE_STAGING") == "1")
+{
+    builder.Environment.EnvironmentName = Environments.Staging;
+    Console.WriteLine("[INFO] FORCE_STAGING detected: overriding environment to Staging");
+}
 
 // Add CORS policy for local development (allows frontend and Swagger UI with credentials support)
 builder.Services.AddCors(options =>
@@ -23,7 +39,10 @@ builder.Services.AddCors(options =>
             "https://localhost:4200",
             // Allow direct browser calls from the dev API addresses
             "http://localhost:5137",
-            "https://localhost:7166"
+            "https://localhost:7166",
+            // Allow access via DEI VPN host IP used during development/testing
+            "https://10.8.237.85:7166",
+            "http://10.8.237.85:5137"
         };
 
         policy
@@ -209,6 +228,14 @@ builder.Services.AddScoped<AuthService>();
 // User service for admin user management
 builder.Services.AddScoped<UserService>();
 
+// Inserir após a linha 228
+// Adicionar a configuração do cookie para cross-site (necessário para frontend em localhost e backend em servidor)
+builder.Services.Configure<CookieAuthenticationOptions>(CookieUserAuthenticationHandler.SchemeName, options =>
+{
+    options.Cookie.SameSite = SameSiteMode.None;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+});
+
 // Access log repository (for recording unauthorized attempts)
 builder.Services.AddScoped<AccessLogRepository>();
 // Access log application service (used by AccessLogController)
@@ -229,6 +256,9 @@ builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
+// Log effective environment early so it's visible in api.log
+Console.WriteLine($"[INFO] Effective ASPNETCORE_ENVIRONMENT={builder.Environment.EnvironmentName}");
+
 // Enable CORS so the API returns Access-Control-Allow-Origin for matching requests
 // Use the local-dev policy in Development, otherwise use the permissive deploy policy.
 if (app.Environment.IsDevelopment())
@@ -241,6 +271,13 @@ else
     // Be sure this environment is internal/restricted and that you understand the security implications.
     app.UseCors("AllowAnyOriginForDeploy");
 }
+
+// Respect X-Forwarded-* headers (when the app runs behind a reverse proxy or load balancer).
+// Note: For security, configure KnownProxies/KnownNetworks in configuration if the app is behind an untrusted network.
+app.UseForwardedHeaders(new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+});
 
 if (app.Environment.IsDevelopment())
 {
@@ -304,6 +341,12 @@ bool IsFromSwaggerReferer(HttpContext ctx)
 // Always run authentication/authorization
 app.UseAuthentication();
 
+// Move AccessLogMiddleware earlier so it captures blocked attempts
+app.UseMiddleware<AccessLogMiddleware>();
+
+// Apply IP restriction early to avoid unnecessary work for unauthorized external requests
+app.UseMiddleware<IpRestrictionMiddleware>();
+
 // In Development, auto-authenticate requests initiated from Swagger UI so "Try it out" works
 if (app.Environment.IsDevelopment())
 {
@@ -334,9 +377,6 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseAuthorization();
-
-// Keep access logging after authorization to record 401/403 for non-Swagger/non-dev flows
-app.UseMiddleware<AccessLogMiddleware>();
 
 app.MapControllers();
 

@@ -4,6 +4,7 @@
     "SUBTITLE": "Please sign in using your Google account.",
     "FOOTER": "By signing in you agree to our Terms of Service and Privacy Policy.",
     "BUTTON_LOAD_ERROR": "Couldn't load the Google login button. Please refresh the page.",
+    "GOOGLE_LOADING": "Loading Google sign-in...",
     "GOOGLE_CREDENTIALS_MISSING": "Couldn't obtain Google credentials. Please try signing in again.",
     "LOGIN_SUCCESS": "Login successful. Welcome!",
     "USER_NOT_REGISTERED": "No local account is associated with this Google account. Contact an administrator to create your account.",
@@ -11,7 +12,9 @@
     "AUTHENTICATION_ERROR": "An error occurred during authentication. Try again or contact support.",
     "USER_INACTIVE": "Your account is inactive. We've sent an email with an activation link — check your inbox.",
     "USER_INACTIVE_EMAIL_SENT": "Your account is inactive. We've sent an email with an activation link — check your inbox.",
-    "INVALID_GOOGLE_CREDENTIAL": "Invalid Google credential. Please try signing in again."
+    "INVALID_GOOGLE_CREDENTIAL": "Invalid Google credential. Please try signing in again.",
+    "IP_RESTRICTED": "Access denied: your IP ({ip}) is not authorized to access this application. Connect to the DEI VPN or contact the system administrator.",
+    "IP_UNKNOWN": "Access denied: could not determine your IP. Ensure you're connected to the DEI VPN or contact the system administrator."
   },
 
   "HEADER": {
@@ -431,8 +434,13 @@
     "STATUS_INACTIVE": "Inactive",
     "ACTIONS": "Actions",
     "ASSIGN_ROLE": "Assign Role",
+    "EDIT_ROLE": "Edit Role",
     "CREATE_USER": "Create User",
     "ONLY_PENDING_CAN_ASSIGN_ROLE": "Only users with Pending status can receive a role",
+    "ONLY_NON_PENDING_CAN_EDIT_ROLE": "Cannot edit role for pending users",
+    "CANNOT_CHANGE_ADMIN_ROLE": "Cannot change the role of an Admin user",
+    "CANNOT_EDIT_OWN_ROLE": "You cannot edit your own role",
+    "ADMIN_CAN_ONLY_BE_ADMIN": "Admin users can only be reassigned as Admin, not changed to another role",
     "NO_USER_SELECTED": "No user selected. Please return to the list and select a user.",
     "USER_NOT_FOUND": "User not found.",
     "SELECT_ROLE": "Please select a role",

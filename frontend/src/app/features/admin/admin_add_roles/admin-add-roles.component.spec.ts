@@ -8,6 +8,8 @@ import { FormBuilder } from '@angular/forms';
 import { of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { UserDTO } from '../data/users.model';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 
 describe('AdminAddRolesComponent', () => {
   let component: AdminAddRolesComponent;
@@ -49,6 +51,8 @@ describe('AdminAddRolesComponent', () => {
       imports: [AdminAddRolesComponent],
       providers: [
         FormBuilder,
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: UsersService, useValue: mockUsersService },
         { provide: Router, useValue: mockRouter },
         { provide: ActivatedRoute, useValue: mockRoute },
@@ -79,12 +83,14 @@ describe('AdminAddRolesComponent', () => {
     expect(mockRouter.navigate).toHaveBeenCalledWith(['/admin']);
   });
 
-  it('should redirect when user is not pending', async () => {
+  it('should load user even if not pending', async () => {
     const activeUser = { ...mockPendingUser, role: 'Admin' };
     mockUsersService.getUserById.and.returnValue(of(activeUser));
     const newFixture = TestBed.createComponent(AdminAddRolesComponent);
+    const newComponent = newFixture.componentInstance;
     await newFixture.whenStable();
-    expect(mockRouter.navigate).toHaveBeenCalledWith(['/admin']);
+    expect(newComponent.user).toEqual(activeUser);
+    expect(mockRouter.navigate).not.toHaveBeenCalled();
   });
 
   it('should disable selectedRole field during loading', async () => {

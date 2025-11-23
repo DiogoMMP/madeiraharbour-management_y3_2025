@@ -1,5 +1,5 @@
 <div class="container" *ngIf="user">
-  <h1>{{ t.translate('ADMIN_USERS.ASSIGN_ROLE') }}</h1>
+  <h1>{{ user.role.toLowerCase() === 'pending' ? t.translate('ADMIN_USERS.ASSIGN_ROLE') : t.translate('ADMIN_USERS.EDIT_ROLE') }}</h1>
 
   <div *ngIf="error()" class="error">{{ error() }}</div>
 

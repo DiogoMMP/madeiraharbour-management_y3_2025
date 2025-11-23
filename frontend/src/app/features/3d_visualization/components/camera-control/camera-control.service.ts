@@ -18,14 +18,6 @@ export class CameraControlService {
   private config: CameraConfig = DEFAULT_CAMERA_CONFIG;
 
   /**
-   * Set custom camera configuration.
-   * Call this before creating camera/controls to apply custom settings.
-   */
-  setConfig(config: CameraConfig): void {
-    this.config = config;
-  }
-
-  /**
    * Get current camera configuration.
    */
   getConfig(): CameraConfig {
@@ -213,7 +205,17 @@ export class CameraControlService {
 
     // Calculate distance based on object size
     const maxDim = Math.max(size.x, size.y, size.z);
-    const distance = Math.max(maxDim * 1.5, objectConfig.minDistance * 1.2);
+    // Start at a comfortable viewing distance between min and max
+    // Ensure we respect minDistance to avoid being too close
+    const targetDistance = Math.max(
+      maxDim * 1.5,
+      objectConfig.minDistance * 1.2  // Start 20% beyond minDistance
+    );
+    // Cap at 80% of maxDistance to leave room for zooming out
+    const distance = Math.min(
+      targetDistance,
+      objectConfig.maxDistance * 0.8
+    );
 
     // Position camera at an angle above the object
     const angle = Math.PI / 4; // 45 degrees

@@ -6,6 +6,7 @@ import { UsersService } from '../data/users.service';
 import { UserDTO } from '../data/users.model';
 import { TranslationService } from '../../../services/translation/translation.service';
 import { NotificationService } from '../../../services/notification/notification.service';
+import { AuthService } from '../../../services/auth/auth.service';
 
 @Component({
   selector: 'app-admin-list-users',
@@ -20,6 +21,7 @@ export class AdminListUsersComponent implements OnInit {
   private notifier = inject(NotificationService);
   private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);
+  private authService = inject(AuthService);
 
   users: UserDTO[] = [];
   filteredUsers: UserDTO[] = [];
@@ -108,10 +110,34 @@ export class AdminListUsersComponent implements OnInit {
   }
 
   canAssignRole(user: UserDTO): boolean {
+    const currentUserId = this.authService.user()?.id;
+    // Cannot assign role to yourself
+    if (currentUserId && user.userId === currentUserId) {
+      return false;
+    }
     return user.role.toLowerCase() === 'pending';
   }
 
+  canEditRole(user: UserDTO): boolean {
+    const currentUserId = this.authService.user()?.id;
+    const role = user.role.toLowerCase();
+    // Cannot edit your own role
+    if (currentUserId && user.userId === currentUserId) {
+      return false;
+    }
+    // Can edit any other non-pending user (including other admins)
+    return role !== 'pending';
+  }
+
   public async goToAssignRole(user: UserDTO): Promise<void> {
+    const currentUserId = this.authService.user()?.id;
+
+    // Check if trying to assign role to self
+    if (currentUserId && user.userId === currentUserId) {
+      this.notifier.error(this.t.translate('ADMIN_USERS.CANNOT_EDIT_OWN_ROLE') || 'Cannot assign role to yourself');
+      return;
+    }
+
     if (!this.canAssignRole(user)) {
       this.notifier.error(this.t.translate('ADMIN_USERS.ONLY_PENDING_CAN_ASSIGN_ROLE'));
       return;
@@ -128,6 +154,38 @@ export class AdminListUsersComponent implements OnInit {
       }
     } catch (e) {
       console.error('Navigation error to assign role', e);
+      const msg = this.t.translate('ERRORS.NAVIGATION_FAILED') || 'Navigation failed';
+      this.notifier.error(msg);
+    } finally {
+      try { this.cdr.detectChanges(); } catch {}
+    }
+  }
+
+  public async goToEditRole(user: UserDTO): Promise<void> {
+    const currentUserId = this.authService.user()?.id;
+
+    // Check if trying to edit own role
+    if (currentUserId && user.userId === currentUserId) {
+      this.notifier.error(this.t.translate('ADMIN_USERS.CANNOT_EDIT_OWN_ROLE') || 'Cannot edit your own role');
+      return;
+    }
+
+    if (!this.canEditRole(user)) {
+      this.notifier.error(this.t.translate('ADMIN_USERS.ONLY_NON_PENDING_CAN_EDIT_ROLE') || 'Cannot edit pending user roles');
+      return;
+    }
+
+    try {
+      console.debug('Navigating to edit role for user', user.userId);
+      const url = `/admin/add-roles/${encodeURIComponent(String(user.userId))}`;
+      const ok = await this.router.navigateByUrl(url);
+      if (!ok) {
+        const msg = this.t.translate('ERRORS.NAVIGATION_BLOCKED') || 'Navigation blocked';
+        console.warn('Navigation returned false for user', user.userId);
+        this.notifier.error(msg);
+      }
+    } catch (e) {
+      console.error('Navigation error to edit role', e);
       const msg = this.t.translate('ERRORS.NAVIGATION_FAILED') || 'Navigation failed';
       this.notifier.error(msg);
     } finally {

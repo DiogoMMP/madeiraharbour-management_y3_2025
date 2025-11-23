@@ -5,16 +5,21 @@ set -euo pipefail
 # run-api.sh - Startup script running backend API in background
 # (Conexão Direta ao PostgreSQL)
 # Usage:
-#   ./run-api-nodocker.sh
+#   ./run-api.sh
 #
+# Note: This script now defaults to ASPNETCORE_ENVIRONMENT=Staging unless 'production' is passed as an argument.
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT_DIR"
 
-# If ASPNETCORE_ENVIRONMENT is not set, default to Development so local runs behave as before.
-if [ -z "${ASPNETCORE_ENVIRONMENT+x}" ] || [ -z "${ASPNETCORE_ENVIRONMENT}" ]; then
-  export ASPNETCORE_ENVIRONMENT=Development
-fi
+# --- CRITICAL FIX: Ensure ASPNETCORE_ENVIRONMENT is set early ---
+# The .NET runtime reads the environment variable *before* the script's logic runs.
+# We must set it here to ensure CreateBuilder in Program.cs uses the correct environment.
+# We also use FORCE_STAGING as a safeguard, as seen in Program.cs.
+
+# Default to Staging
+export ASPNETCORE_ENVIRONMENT=Staging
+export FORCE_STAGING=1 # Use the safeguard variable found in Program.cs
 
 # Parse optional arguments and environment overrides
 # - If user passes 'production' as the first arg, run in Production
@@ -33,6 +38,12 @@ while [[ $# -gt 0 ]]; do
   case $1 in
     production|prod)
       FORCE_PRODUCTION=1
+      shift
+      ;;
+    staging|stage)
+      # Explicitly set Staging, which is now the default, but keep the option
+      export ASPNETCORE_ENVIRONMENT=Staging
+      export FORCE_STAGING=1
       shift
       ;;
     --bind-all|-b)
@@ -80,8 +91,10 @@ if [ -n "${DOTNET_URLS_ENV:-}" ] && [ -n "${DOTNET_URLS_ENV}" ]; then
   DOTNET_URLS="${DOTNET_URLS_ENV}"
 fi
 
+# Force Production environment if requested
 if [ "$FORCE_PRODUCTION" = "1" ]; then
   export ASPNETCORE_ENVIRONMENT=Production
+  export FORCE_STAGING=0 # Disable Staging safeguard if Production is forced
 fi
 
 # If BIND_ALL is set and the user didn't supply explicit URLs, set default URLs
