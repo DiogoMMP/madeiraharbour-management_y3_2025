@@ -13,9 +13,11 @@ on:
 env:
   PROJECT_NAME: lei-sem5-pi-2025-26-3di-01
   DEPLOY_PATH: /root
-  SSH_HOST: ${{ secrets.SSH_HOST }}
-  SSH_USER: ${{ secrets.SSH_USER }}
-  SSH_KEY: ${{ secrets.SSH_KEY }}
+  SSH_HOST: uvm051.dei.isep.ipp.pt
+  SSH_USER: root
+  SSH_KEY: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJl6z6ZgAq/Fz9psdLOQlxC5SyBeaQnzmo7Q15Wsaltl 1230462@isep.ipp.pt
+  DEINET_VPN_USERNAME: ${{ secrets.DEINET_VPN_USERNAME }}
+  DEINET_VPN_PASSWORD: ${{ secrets.DEINET_VPN_PASSWORD }}
 
 jobs:
   deploy:
@@ -33,7 +35,6 @@ jobs:
         run: |
           set -euo pipefail
 
-          echo "DEBUG: SSH_HOST está definido como: $SSH_HOST"
           if [ -z "${SSH_KEY:-}" ] || [ -z "${SSH_HOST:-}" ] || [ -z "${SSH_USER:-}" ]; then
             echo "One of SSH_KEY / SSH_HOST / SSH_USER is empty. Ensure repository secrets are set."
             exit 1
