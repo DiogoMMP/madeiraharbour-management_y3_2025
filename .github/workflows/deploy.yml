@@ -25,7 +25,7 @@ jobs:
 
     steps:
       - name: Connect to DEINET VPN
-        uses: "O-H-K-S/openvpn-connect@v2"
+        uses: "deploy-actions/openvpn-connect@v1"
         with:
           # O conteúdo do ficheiro .ovpn deve ser armazenado no segredo DEINET_VPN_CONFIG
           # Recomenda-se usar Base64 para evitar problemas de formatação
