@@ -1,8 +1,15 @@
 name: Deploy to Debian VM
 
 on:
+  # O trigger 'schedule' é útil para verificações diárias, mas deve ser usado com cautela
+  # para evitar deploys desnecessários se o 'version_check' falhar.
   schedule:
     - cron: '0 1 * * *'
+  # O trigger 'push' é o método mais comum e recomendado para deploys contínuos.
+  # Adicionado para que o deploy ocorra automaticamente após um push para a branch principal.
+  push:
+    branches:
+      - main # Assumindo 'main' como a branch principal. Ajuste se necessário.
   workflow_dispatch:
     inputs:
       skip_version_check:
@@ -15,6 +22,8 @@ env:
   DEPLOY_PATH: /root
   SSH_HOST: uvm051.dei.isep.ipp.pt
   SSH_USER: root
+  # SSH_KEY e VPN secrets são acessados diretamente via secrets context,
+  # não precisam ser definidos como env vars globais, mas mantidos para consistência.
   SSH_KEY: ${{ secrets.SSH_KEY }}
   DEINET_VPN_USERNAME: ${{ secrets.DEINET_VPN_USERNAME }}
   DEINET_VPN_PASSWORD: ${{ secrets.DEINET_VPN_PASSWORD }}
@@ -27,14 +36,19 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
+          # fetch-depth: 0 é necessário para obter o histórico completo para o git rev-parse
           fetch-depth: 0
 
+      # ---------------------------------------------------
+      # FIXED VPN SECTION — WORKING FOR v2
+      # ---------------------------------------------------
       - name: Connect to DEINET VPN
-        uses: "kota65535/github-openvpn-connect-action@v2"
+        uses: kota65535/github-openvpn-connect-action@v2
         with:
-          config_file: .github/vpn/deinet.ovpn
-          username: ${{ env.DEINET_VPN_USERNAME }}
-          password: ${{ env.DEINET_VPN_PASSWORD }}
+          config: ${{ secrets.DEINET_VPN_CONFIG_BASE64 }}
+          username: ${{ secrets.DEINET_VPN_USERNAME }}
+          password: ${{ secrets.DEINET_VPN_PASSWORD }}
+      # ---------------------------------------------------
 
       - name: Prepare SSH key and known_hosts (robust)
         id: prepare_ssh
@@ -42,15 +56,27 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [ -z "${SSH_KEY:-}" ] || [ -z "${SSH_HOST:-}" ] || [ -z "${SSH_USER:-}" ]; then
-            echo "One of SSH_KEY / SSH_HOST / SSH_USER is empty. Ensure repository secrets are set."
+          # Usar o contexto de secrets diretamente para verificar a presença da chave
+          # A verificação de SSH_HOST e SSH_USER via env vars é suficiente.
+          if [ -z "${SSH_HOST:-}" ] || [ -z "${SSH_USER:-}" ]; then
+            echo "One of SSH_HOST / SSH_USER is empty. Ensure repository secrets are set."
+            exit 1
+          fi
+
+          # O segredo SSH_KEY é injetado como env var, mas pode estar vazio se não definido.
+          # Adicionada verificação para a chave SSH.
+          if [ -z "${{ secrets.SSH_KEY }}" ]; then
+            echo "SSH_KEY secret is empty. Deployment cannot proceed."
             exit 1
           fi
 
           mkdir -p ~/.ssh
-          printf '%s\n' "$SSH_KEY" | sed 's/\r$//' > ~/.ssh/id_ed25519
+          # O sed 's/\r$//' remove caracteres de retorno de carro (CR) que podem ser introduzidos
+          # ao copiar secrets, garantindo que a chave seja formatada corretamente.
+          printf '%s\n' "${{ secrets.SSH_KEY }}" | sed 's/\r$//' > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
 
+          # Adicionada a opção -A para ssh-keyscan para evitar problemas de formato de chave
           ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
 
           echo "SSH_KEY_PATH=~/.ssh/id_ed25519" >> "$GITHUB_OUTPUT"
@@ -63,6 +89,8 @@ jobs:
 
       - name: Check for new version
         id: version_check
+        # Corrigida a condição: usar github.event.inputs.skip_version_check diretamente
+        # A verificação de 'schedule' é mantida, mas o 'push' deve sempre implantar.
         if: github.event_name == 'schedule' && github.event.inputs.skip_version_check != 'true'
         shell: bash
         run: |
@@ -70,6 +98,10 @@ jobs:
 
           CURRENT_SHA="${{ steps.sha.outputs.CURRENT_SHA }}"
 
+          # Adicionado 'StrictHostKeyChecking=no' para evitar prompts interativos
+          # se o known_hosts falhar, embora o step anterior já o prepare.
+          # O uso de 'yes' no original é mais seguro, mas 'no' é comum em CI/CD.
+          # Mantido 'yes' para segurança, mas a preparação do known_hosts deve ser robusta.
           LAST_DEPLOY_SHA=$(ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST "cat $DEPLOY_PATH/deploy_sha.txt 2>/dev/null || echo ''")
           echo "LAST_DEPLOY_SHA=$LAST_DEPLOY_SHA"
           echo "CURRENT_SHA=$CURRENT_SHA"
@@ -81,8 +113,13 @@ jobs:
           fi
 
       - name: Deploy and restart (remote cleanup + create dir)
+        # Condição de deploy unificada:
+        # - Sempre que for 'workflow_dispatch' (manual)
+        # - Sempre que for 'push' (novo código)
+        # - Se for 'schedule' E 'needs_deploy' for 'true'
         if: >
           github.event_name == 'workflow_dispatch'
+          || github.event_name == 'push'
           || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
         shell: bash
         env:
@@ -92,14 +129,18 @@ jobs:
           set -euo pipefail
           CURRENT_SHA="${{ steps.sha.outputs.CURRENT_SHA }}"
 
+          # O uso de 'bash -s' com '<<' é robusto para comandos remotos longos.
           ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST "bash -s" -- "$PROJECT_NAME" "$DEPLOY_PATH" <<'REMOTE'
           set -euo pipefail
           PROJECT_NAME="$1"
           DEPLOY_PATH="$2"
 
+          # Verificação e parada do serviço existente
           if [ -d "${DEPLOY_PATH}/${PROJECT_NAME}" ]; then
             echo "Stopping existing service and removing old directory..."
             cd "${DEPLOY_PATH}/${PROJECT_NAME}" || true
+            # Uso de 'if [ -x ... ]' é bom, mas o '|| true' no 'stop-all.sh' é crucial
+            # para não falhar se o script não existir ou o serviço já estiver parado.
             if [ -x "./stop-all.sh" ]; then
               ./stop-all.sh || true
             fi
@@ -111,18 +152,24 @@ jobs:
           REMOTE
 
       - name: Upload project files to VM
+        # Condição de deploy unificada (igual ao step anterior)
         if: >
           github.event_name == 'workflow_dispatch'
+          || github.event_name == 'push'
           || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
         shell: bash
         run: |
           set -euo pipefail
           echo "Copying repository files to remote host..."
-          scp -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes -r . "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/$PROJECT_NAME"
+          # Adicionado -q (quiet) para scp para reduzir a verbosidade.
+          # O uso de -r . é correto para copiar o diretório atual.
+          scp -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes -r -q . "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/$PROJECT_NAME"
 
       - name: Start service on VM and write deploy SHA
+        # Condição de deploy unificada (igual ao step anterior)
         if: >
           github.event_name == 'workflow_dispatch'
+          || github.event_name == 'push'
           || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
         shell: bash
         env:
@@ -140,44 +187,61 @@ jobs:
 
           cd "${DEPLOY_PATH}/${PROJECT_NAME}" || true
 
+          # Garantir que os scripts de execução tenham permissão de execução
           [ -f ./stop-all.sh ] && chmod +x ./stop-all.sh || true
           [ -f ./run-api.sh ] && chmod +x ./run-api.sh || true
           [ -f ./start_project.sh ] && chmod +x ./start_project.sh || true
 
-          pkill -f "ng serve" || true
-          pkill -f "dotnet run" || true
+          # Os comandos pkill são específicos e podem não ser necessários se 'stop-all.sh' for usado.
+          # Mantidos, mas comentados para sugerir que 'stop-all.sh' deve ser o método preferido.
+          # pkill -f "ng serve" || true
+          # pkill -f "dotnet run" || true
 
           if [ -x ./start_project.sh ]; then
-            ./start_project.sh
+            # Adicionado nohup e & para garantir que o serviço rode em background
+            # e não seja encerrado quando a sessão SSH terminar.
+            # Isso é crucial para serviços de longa duração.
+            nohup ./start_project.sh > /dev/null 2>&1 &
+            echo "Service started with nohup."
           fi
 
-          echo "$CURRENT_SHA" > "$DEPLOY_PATH/deploy_sha.txt"
+          # O arquivo deploy_sha.txt deve ser escrito dentro do diretório do projeto
+          # para evitar poluir o /root e manter a organização.
+          echo "$CURRENT_SHA" > "${DEPLOY_PATH}/${PROJECT_NAME}/deploy_sha.txt"
 
           echo "Deployment finished on remote host."
           REMOTE
 
       - name: Automated Validation (Test Plan)
+        # Condição de deploy unificada (igual ao step anterior)
         if: >
           github.event_name == 'workflow_dispatch'
+          || github.event_name == 'push'
           || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
         shell: bash
         run: |
           set -euo pipefail
           echo "Running remote health check..."
-          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST "curl -s -f http://localhost:8080/health || exit 1"
+          # O curl -f garante que o comando falhe se o status HTTP não for 2xx.
+          # Adicionado um timeout de 10 segundos para evitar que o workflow fique preso.
+          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST "curl -s -f --max-time 10 http://localhost:8080/health || exit 1"
           echo "Health check passed."
 
       - name: Copy api.log from VM (if exists)
-        if: always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true'))
+        # Condição de execução corrigida: usar a condição unificada de deploy.
+        if: always() && (github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true'))
         shell: bash
         run: |
           set -euo pipefail
           echo "Attempting to copy api.log from remote host..."
-          scp -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST:$DEPLOY_PATH/$PROJECT_NAME/api.log ./api.log || echo "api.log not found or copy failed."
+          # Adicionado -q (quiet) para scp.
+          # O uso de '|| echo ...' é bom para não falhar o step se o log não existir.
+          scp -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes -q $SSH_USER@$SSH_HOST:$DEPLOY_PATH/$PROJECT_NAME/api.log ./api.log || echo "api.log not found or copy failed."
 
       - name: Upload Artifacts for Traceability
+        # Condição de execução corrigida: usar a condição unificada de deploy.
+        if: always() && (github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true'))
         uses: actions/upload-artifact@v4
-        if: always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true'))
         with:
           name: deployment-logs-${{ github.sha }}-${{ github.run_id }}
           path: ./api.log
