@@ -1,0 +1,55 @@
+<section class="shared-folder">
+  <header class="shared-folder__header">
+    <div>
+      <h1>{{ t.translate('SHARED.TITLE') }}</h1>
+      <p class="shared-folder__hint" *ngIf="!canManage()">
+        {{ t.translate('SHARED.READ_ONLY_HINT') }}
+      </p>
+    </div>
+    <div class="shared-folder__actions">
+      <button type="button" class="btn btn-outline" (click)="loadFiles()" [disabled]="loading()">
+        {{ t.translate('SHARED.REFRESH') }}
+      </button>
+      <label *ngIf="canManage()" class="btn">
+        {{ t.translate('SHARED.UPLOAD') }}
+        <input type="file" (change)="onUpload($event)" hidden [disabled]="loading()">
+      </label>
+    </div>
+  </header>
+
+  <p class="shared-folder__status" *ngIf="loading()">{{ t.translate('COMMON.LOADING') }}</p>
+  <p class="shared-folder__status error" *ngIf="error()">{{ error() }}</p>
+  <p class="shared-folder__status success" *ngIf="toast()">{{ toast() }}</p>
+
+  <table class="shared-folder__table" *ngIf="files().length; else emptyState">
+    <thead>
+      <tr>
+        <th>{{ t.translate('SHARED.COLUMN_NAME') }}</th>
+        <th>{{ t.translate('SHARED.COLUMN_SIZE') }}</th>
+        <th>{{ t.translate('SHARED.COLUMN_CREATED') }}</th>
+        <th>{{ t.translate('SHARED.COLUMN_UPDATED') }}</th>
+        <th class="shared-folder__actions-cell"></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let file of files(); trackBy: trackByKey">
+        <td [attr.data-label]="t.translate('SHARED.COLUMN_NAME')">{{ file.name }}</td>
+        <td [attr.data-label]="t.translate('SHARED.COLUMN_SIZE')">{{ file.size | number }} B</td>
+        <td [attr.data-label]="t.translate('SHARED.COLUMN_CREATED')">{{ file.createdAt | date:'short' }}</td>
+        <td [attr.data-label]="t.translate('SHARED.COLUMN_UPDATED')">{{ file.modifiedAt | date:'short' }}</td>
+        <td class="shared-folder__row-actions">
+          <button type="button" class="btn-link" (click)="download(file)" [disabled]="loading()">
+            {{ t.translate('COMMON.DOWNLOAD') }}
+          </button>
+          <button *ngIf="canManage()" type="button" class="btn-link danger" (click)="delete(file)" [disabled]="loading()">
+            {{ t.translate('COMMON.DELETE') }}
+          </button>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <ng-template #emptyState>
+    <p class="shared-folder__status">{{ t.translate('SHARED.EMPTY') }}</p>
+  </ng-template>
+</section>

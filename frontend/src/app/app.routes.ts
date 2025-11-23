@@ -46,7 +46,7 @@ export const routes: Routes = [
 
       // Not authorized route (accessible without matching other feature routes)
       { path: 'not-authorized', loadChildren: () => import('./features/not_authorized/not_authorized.component').then(m => m.routes) },
-
+      { path: 'shared-folder', loadComponent: () => import('./features/shared-folder/shared-folder.component').then(m => m.SharedFolderComponent), data: { allowedRoles: ['Admin','PortAuthority','LogisticsOperator','ShippingAgentRepresentative'] } },
       { path: '**', loadChildren: () => import('./features/not_found/not_found.component').then(m => m.routes) }
     ]
   }
