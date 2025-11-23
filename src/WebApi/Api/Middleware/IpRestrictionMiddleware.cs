@@ -8,30 +8,21 @@ public class IpRestrictionMiddleware
 {
     private readonly RequestDelegate _next;
     private readonly ILogger<IpRestrictionMiddleware> _logger;
-    private readonly IList<string> _allowedRanges;
+    private readonly IConfiguration _config;
     private readonly bool _enforce;
 
-    public IpRestrictionMiddleware(RequestDelegate next, ILogger<IpRestrictionMiddleware> logger, IWebHostEnvironment env, IConfiguration config)
+    public IpRestrictionMiddleware(
+        RequestDelegate next,
+        ILogger<IpRestrictionMiddleware> logger,
+        IWebHostEnvironment env,
+        IConfiguration config)
     {
         _next = next;
         _logger = logger;
+        _config = config;
 
-        // Only enforce for Development and Staging environments per the US acceptance criteria
+        // Aplica só em Dev e Staging (pedido do cliente via US)
         _enforce = env.IsDevelopment() || env.IsStaging();
-
-        // Load allowed ranges from configuration (e.g. "IpRestriction:AllowedRanges" as an array or CSV), fall back to a sensible default
-        var configured = config.GetSection("IpRestriction:AllowedRanges").Get<string[]>();
-        if (configured != null && configured.Length > 0)
-        {
-            _allowedRanges = configured.ToList();
-        }
-        else
-        {
-            _allowedRanges = new List<string>
-            {
-                "10.8.0.0/8"
-            };
-        }
     }
 
     public async Task Invoke(HttpContext context)
@@ -42,121 +33,107 @@ public class IpRestrictionMiddleware
             return;
         }
 
-        // Try to get the remote IP, including support for X-Forwarded-For (when behind a proxy)
-        IPAddress? remoteIp = context.Connection.RemoteIpAddress;
-        if (remoteIp == null)
+        // US 3.5.2 → lista base (appsettings.Staging.json)
+        var internalRanges = _config.GetSection("IpRestriction:AllowedRanges")
+                                    .Get<string[]>() ?? Array.Empty<string>();
+
+        // US 3.5.3 → lista externa (ficheiro editável /etc/app/allowedIps.json)
+        string[] finalRanges = internalRanges;
+
+        try
         {
-            if (context.Request.Headers.TryGetValue("X-Forwarded-For", out var values))
+            var external = _config.GetSection("IpRestrictionExternal:AllowedRanges")
+                                  .Get<string[]>();
+
+            if (external != null && external.Length > 0)
             {
-                var first = values.ToString().Split(',').Select(s => s.Trim()).FirstOrDefault() ?? string.Empty;
-                if (!string.IsNullOrEmpty(first) && IPAddress.TryParse(first, out var parsed))
-                    remoteIp = parsed;
+                finalRanges = external;
+                _logger.LogInformation("[IP] Loaded external IP allowlist (US 3.5.3)");
             }
         }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "[IP] Error loading external IP config. Using internal default list.");
+        }
 
-        // If still null, deny access and log with a structured JSON response
+        // obter IP real
+        IPAddress? remoteIp = context.Connection.RemoteIpAddress;
+
+        if (context.Request.Headers.TryGetValue("X-Forwarded-For", out var forwarded))
+        {
+            var first = forwarded.ToString().Split(',')[0].Trim();
+            if (IPAddress.TryParse(first, out var parsed))
+                remoteIp = parsed;
+        }
+
         if (remoteIp == null)
         {
-            _logger.LogWarning("Denied request with unknown client IP to {Path}", context.Request.Path);
-            context.Response.StatusCode = StatusCodes.Status403Forbidden;
-            context.Response.ContentType = "application/json; charset=utf-8";
-
-            var payload = new
-            {
-                code = "IP_UNKNOWN",
-                message = "Access denied: could not determine client IP. Ensure you're connected to the DEI VPN or contact the system administrator."
-            };
-
-            await context.Response.WriteAsync(JsonSerializer.Serialize(payload));
+            await Reject(context, "IP_UNKNOWN", "Unable to determine IP address.");
             return;
         }
 
-        bool allowed = _allowedRanges.Any(range =>
+        bool allowed = finalRanges.Any(r =>
         {
             try
             {
-                return IpInRange(remoteIp, range);
+                return IpInRange(remoteIp, r);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error checking IP range {Range}", range);
+                _logger.LogError(ex, "[IP] Invalid CIDR entry: {Range}", r);
                 return false;
             }
         });
 
         if (!allowed)
         {
-            _logger.LogWarning("Access denied for IP {RemoteIp} to {Path}. Not in allowed ranges.", remoteIp, context.Request.Path);
-            context.Response.StatusCode = StatusCodes.Status403Forbidden;
-            context.Response.ContentType = "application/json; charset=utf-8";
-
-            var payload = new
-            {
-                code = "IP_RESTRICTED",
-                message = $"Access denied: your IP ({remoteIp}) is not authorized to access this application. Connect to the DEI VPN or contact the system administrator.",
-                ip = remoteIp.ToString()
-            };
-
-            await context.Response.WriteAsync(JsonSerializer.Serialize(payload));
+            await Reject(context, "IP_RESTRICTED", $"Your IP {remoteIp} is not authorized.");
             return;
         }
 
         await _next(context);
     }
 
-    private bool IpInRange(IPAddress? ip, string cidr)
+    private async Task Reject(HttpContext ctx, string code, string msg)
     {
-        if (ip == null) return false;
-        if (string.IsNullOrWhiteSpace(cidr)) return false;
+        ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+        ctx.Response.ContentType = "application/json";
+        await ctx.Response.WriteAsync(JsonSerializer.Serialize(new { code, message = msg }));
+    }
 
+    private bool IpInRange(IPAddress ip, string cidr)
+    {
         var parts = cidr.Split('/');
-        if (parts.Length != 2) throw new FormatException($"Invalid CIDR format: {cidr}");
+        if (parts.Length != 2)
+            throw new FormatException($"Invalid CIDR format: {cidr}");
 
-        if (!IPAddress.TryParse(parts[0], out var baseIp))
-            throw new FormatException($"Invalid base IP in CIDR: {cidr}");
-
-        if (!int.TryParse(parts[1], out var prefix))
-            throw new FormatException($"Invalid prefix in CIDR: {cidr}");
-
-        // Normalize IPv4-mapped IPv6 addresses
-        if (ip.AddressFamily == AddressFamily.InterNetworkV6 && baseIp.AddressFamily == AddressFamily.InterNetwork)
-        {
-            ip = ip.MapToIPv4();
-        }
-        else if (ip.AddressFamily == AddressFamily.InterNetwork && baseIp.AddressFamily == AddressFamily.InterNetworkV6)
-        {
-            baseIp = baseIp.MapToIPv4();
-        }
+        var baseIp = IPAddress.Parse(parts[0]);
+        int prefix = int.Parse(parts[1]);
 
         var ipBytes = ip.GetAddressBytes();
         var baseBytes = baseIp.GetAddressBytes();
 
-        // If lengths differ (unlikely now), try mapping both to IPv4
-        if (ipBytes.Length != baseBytes.Length)
-        {
-            ip = ip.MapToIPv4();
-            baseIp = baseIp.MapToIPv4();
-            ipBytes = ip.GetAddressBytes();
-            baseBytes = baseIp.GetAddressBytes();
-        }
+        // Normalizar IPv4-mapped IPv6
+        if (ipBytes.Length == 16) ipBytes = ip.MapToIPv4().GetAddressBytes();
+        if (baseBytes.Length == 16) baseBytes = baseIp.MapToIPv4().GetAddressBytes();
 
-        int byteCount = prefix / 8;
-        int bitRemainder = prefix % 8;
+        int bytesToCheck = prefix / 8;
+        int bitsToCheck = prefix % 8;
 
-        // Full-byte comparison
-        for (int i = 0; i < byteCount; i++)
+        for (int i = 0; i < bytesToCheck; i++)
         {
             if (ipBytes[i] != baseBytes[i])
                 return false;
         }
 
-        if (bitRemainder > 0)
+        if (bitsToCheck > 0)
         {
-            int mask = (byte)(~(255 >> bitRemainder));
-            if ((ipBytes[byteCount] & mask) != (baseBytes[byteCount] & mask))
+            int mask = (byte)(~(255 >> bitsToCheck));
+            if ((ipBytes[bytesToCheck] & mask) != (baseBytes[bytesToCheck] & mask))
                 return false;
         }
 
         return true;
     }
+
 }
