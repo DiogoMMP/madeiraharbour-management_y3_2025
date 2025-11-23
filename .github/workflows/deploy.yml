@@ -75,121 +75,121 @@ jobs:
           
           # Create auth file
           cat > .github/vpn/up.txt <<EOF
-          ${{ secrets.DEINET_VPN_USERNAME }}
-          ${{ secrets.DEINET_VPN_PASSWORD }}
-          EOF
-          chmod 600 .github/vpn/up.txt
+  ${{ secrets.DEINET_VPN_USERNAME }}
+  ${{ secrets.DEINET_VPN_PASSWORD }}
+  EOF
+  chmod 600 .github/vpn/up.txt
+  
+  echo "=== Starting OpenVPN ==="
+  set +e
+  sudo openvpn \
+  --config .github/vpn/deinet.ovpn \
+  --auth-user-pass .github/vpn/up.txt \
+  --daemon \
+  --log openvpn.log \
+  --writepid openvpn.pid
+  EXIT_CODE=$?
+  set -e
 
-          echo "=== Starting OpenVPN ==="
-          set +e
-          sudo openvpn \
-            --config .github/vpn/deinet.ovpn \
-            --auth-user-pass .github/vpn/up.txt \
-            --daemon \
-            --log openvpn.log \
-            --writepid openvpn.pid
-          EXIT_CODE=$?
-          set -e
+echo "OpenVPN launch exit code: $EXIT_CODE"
+  
+  sleep 4
+  
+  # Check for PID
+  if [ ! -f openvpn.pid ]; then
+echo "ERROR: OpenVPN PID file missing"
+  cat openvpn.log || true
+  exit 1
+  fi
+  
+  PID=$(cat openvpn.pid)
+echo "OpenVPN PID: $PID"
 
-          echo "OpenVPN launch exit code: $EXIT_CODE"
+# CHECK TUN0
+  echo "Waiting for tun0..."
+  for i in {1..30}; do
+  if ip addr show tun0 2>/dev/null | grep -q "inet "; then
+  echo "✓ VPN connected (tun0 detected)"
+  ip addr show tun0
+  break
+  fi
+  
+  if [ "$i" -eq 30 ]; then
+  echo "✗ VPN timeout — tun0 never appeared"
+  echo "=== OpenVPN LOG ==="
+  cat openvpn.log || true
+  exit 1
+  fi
+  
+  sleep 2
+  done
+  
+  echo "Testing connectivity to VM..."
+ping -c 2 ${{ env.SSH_HOST }} || echo "Warning: VM not pingable (but VPN is up)"
 
-          sleep 4
+# ---------------------------------------------------
 
-          # Check for PID
-          if [ ! -f openvpn.pid ]; then
-            echo "ERROR: OpenVPN PID file missing"
-            cat openvpn.log || true
-            exit 1
-          fi
+- name: Prepare SSH key and known_hosts (robust)
+  id: prepare_ssh
+  shell: bash
+  run: |
+    set -euo pipefail
+    
+    if [ -z "${{ secrets.SSH_KEY }}" ]; then
+      echo "SSH_KEY secret missing."
+      exit 1
+    fi
+    
+    mkdir -p ~/.ssh
+    printf '%s\n' "${{ secrets.SSH_KEY }}" | sed 's/\r$//' > ~/.ssh/id_ed25519
+    chmod 600 ~/.ssh/id_ed25519
+    
+    ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
+    
+    echo "SSH_KEY_PATH=~/.ssh/id_ed25519" >> "$GITHUB_OUTPUT"
 
-          PID=$(cat openvpn.pid)
-          echo "OpenVPN PID: $PID"
+- name: Compute current commit SHA
+  id: sha
+  run: |
+    echo "CURRENT_SHA=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-          # CHECK TUN0
-          echo "Waiting for tun0..."
-          for i in {1..30}; do
-            if ip addr show tun0 2>/dev/null | grep -q "inet "; then
-              echo "✓ VPN connected (tun0 detected)"
-              ip addr show tun0
-              break
-            fi
+- name: Check for new version
+  id: version_check
+  if: github.event_name == 'schedule' && github.event.inputs.skip_version_check != 'true'
+  run: |
+    CURRENT_SHA="${{ steps.sha.outputs.CURRENT_SHA }}"
+    LAST=$(ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST \
+      "cat $DEPLOY_PATH/${PROJECT_NAME}/deploy_sha.txt 2>/dev/null || echo ''")
+    
+    echo "LAST_SHA=$LAST"
+    echo "CURRENT_SHA=$CURRENT_SHA"
+    
+    if [ "$CURRENT_SHA" = "$LAST" ]; then
+      echo "needs_deploy=false" >> "$GITHUB_OUTPUT"
+    else
+      echo "needs_deploy=true" >> "$GITHUB_OUTPUT"
+    fi
 
-            if [ "$i" -eq 30 ]; then
-              echo "✗ VPN timeout — tun0 never appeared"
-              echo "=== OpenVPN LOG ==="
-              cat openvpn.log || true
-              exit 1
-            fi
-
-            sleep 2
-          done
-
-          echo "Testing connectivity to VM..."
-          ping -c 2 ${{ env.SSH_HOST }} || echo "Warning: VM not pingable (but VPN is up)"
-
-      # ---------------------------------------------------
-
-      - name: Prepare SSH key and known_hosts (robust)
-        id: prepare_ssh
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          if [ -z "${{ secrets.SSH_KEY }}" ]; then
-            echo "SSH_KEY secret missing."
-            exit 1
-          fi
-
-          mkdir -p ~/.ssh
-          printf '%s\n' "${{ secrets.SSH_KEY }}" | sed 's/\r$//' > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-
-          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
-
-          echo "SSH_KEY_PATH=~/.ssh/id_ed25519" >> "$GITHUB_OUTPUT"
-
-      - name: Compute current commit SHA
-        id: sha
-        run: |
-          echo "CURRENT_SHA=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-
-      - name: Check for new version
-        id: version_check
-        if: github.event_name == 'schedule' && github.event.inputs.skip_version_check != 'true'
-        run: |
-          CURRENT_SHA="${{ steps.sha.outputs.CURRENT_SHA }}"
-          LAST=$(ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST \
-            "cat $DEPLOY_PATH/${PROJECT_NAME}/deploy_sha.txt 2>/dev/null || echo ''")
-
-          echo "LAST_SHA=$LAST"
-          echo "CURRENT_SHA=$CURRENT_SHA"
-
-          if [ "$CURRENT_SHA" = "$LAST" ]; then
-            echo "needs_deploy=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "needs_deploy=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Deploy and restart (remote cleanup + create dir)
-        if: >
-          github.event_name == 'workflow_dispatch' ||
-          github.event_name == 'push' ||
-          (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
-        run: |
-          CURRENT_SHA="${{ steps.sha.outputs.CURRENT_SHA }}"
-          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST "bash -s" -- "$PROJECT_NAME" "$DEPLOY_PATH" <<'EOF'
-            set -euo pipefail
-            PROJECT="$1"
-            ROOT="$2"
-
-            if [ -d "$ROOT/$PROJECT" ]; then
-              cd "$ROOT/$PROJECT"
-              [ -x "./stop-all.sh" ] && ./stop-all.sh || true
-              cd "$ROOT"
-              rm -rf "$PROJECT"
-            fi
-
-            mkdir -p "$ROOT/$PROJECT"
+- name: Deploy and restart (remote cleanup + create dir)
+  if: >
+    github.event_name == 'workflow_dispatch' ||
+    github.event_name == 'push' ||
+    (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
+  run: |
+    CURRENT_SHA="${{ steps.sha.outputs.CURRENT_SHA }}"
+    ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST "bash -s" -- "$PROJECT_NAME" "$DEPLOY_PATH" <<'EOF'
+  set -euo pipefail
+  PROJECT="$1"
+  ROOT="$2"
+  
+  if [ -d "$ROOT/$PROJECT" ]; then
+  cd "$ROOT/$PROJECT"
+  [ -x "./stop-all.sh" ] && ./stop-all.sh || true
+  cd "$ROOT"
+  rm -rf "$PROJECT"
+  fi
+  
+  mkdir -p "$ROOT/$PROJECT"
   EOF
 
 - name: Upload project files to VM
@@ -208,19 +208,19 @@ jobs:
   run: |
     CURRENT_SHA="${{ steps.sha.outputs.CURRENT_SHA }}"
     ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST "bash -s" -- "$PROJECT_NAME" "$DEPLOY_PATH" "$CURRENT_SHA" <<'EOF'
-      set -euo pipefail
-      PROJECT="$1"
-      ROOT="$2"
-      SHA="$3"
-    
-      cd "$ROOT/$PROJECT"
-      chmod +x *.sh || true
-    
-      if [ -x ./start_project.sh ]; then
-        nohup ./start_project.sh >/dev/null 2>&1 &
-      fi
-    
-      echo "$SHA" > "$ROOT/$PROJECT/deploy_sha.txt"
+  set -euo pipefail
+  PROJECT="$1"
+  ROOT="$2"
+  SHA="$3"
+  
+  cd "$ROOT/$PROJECT"
+  chmod +x *.sh || true
+  
+  if [ -x ./start_project.sh ]; then
+  nohup ./start_project.sh >/dev/null 2>&1 &
+  fi
+  
+  echo "$SHA" > "$ROOT/$PROJECT/deploy_sha.txt"
   EOF
 
 - name: Automated Validation (Test Plan)
