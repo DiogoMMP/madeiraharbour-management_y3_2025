@@ -44,12 +44,34 @@ jobs:
       # ---------------------------------------------------
       - name: Prepare VPN config file
         shell: bash
+        env:
+          VPN_CONFIG_BASE64: ${{ secrets.DEINET_VPN_CONFIG_BASE64 }}
         run: |
           set -euo pipefail
           mkdir -p .github/vpn
-          # Corrigido: Uso de 'printf' em vez de 'echo' para evitar problemas com caracteres especiais
-          # e garantir que o segredo seja decodificado corretamente.
-          printf '%s' "${{ secrets.DEINET_VPN_CONFIG_BASE64 }}" | base64 -d > .github/vpn/deinet.ovpn
+          
+          # Check if secret exists and has content
+          if [ -z "${VPN_CONFIG_BASE64}" ]; then
+            echo "ERROR: DEINET_VPN_CONFIG_BASE64 secret is empty or not set!"
+            exit 1
+          fi
+          
+          echo "Secret is set (length: ${#VPN_CONFIG_BASE64} chars)"
+          echo "First 50 chars: ${VPN_CONFIG_BASE64:0:50}..."
+          
+          # Decode base64 config
+          echo "${VPN_CONFIG_BASE64}" | base64 -d > .github/vpn/deinet.ovpn
+          
+          # Verify the file was created and has content
+          if [ ! -s .github/vpn/deinet.ovpn ]; then
+            echo "ERROR: Config file is empty after decoding!"
+            echo "The base64 secret may be corrupted or incorrectly formatted."
+            exit 1
+          fi
+          
+          echo "✓ Config file created successfully"
+          echo "Config file size: $(wc -c < .github/vpn/deinet.ovpn) bytes"
+          echo "Config file lines: $(wc -l < .github/vpn/deinet.ovpn)"
 
       - name: Connect to DEINET VPN
         shell: bash
