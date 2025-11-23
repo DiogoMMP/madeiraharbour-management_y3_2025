@@ -24,6 +24,14 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Connect to DEINET VPN
+        uses: "connect-vpn-action/connect-vpn-action@v1"
+        with:
+          vpn_config: ${{ secrets.DEINET_VPN_CONFIG }}
+          username: ${{ env.DEINET_VPN_USERNAME }}
+          password: ${{ env.DEINET_VPN_PASSWORD }}
+          # Adicionar 'auth_type: username_password' se necessário, dependendo da Action
+
       - name: Checkout code
         uses: actions/checkout@v4
         with:
