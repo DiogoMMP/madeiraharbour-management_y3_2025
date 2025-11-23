@@ -29,6 +29,7 @@ jobs:
 
       - name: Prepare SSH key and known_hosts (robust)
         id: prepare_ssh
+        shell: bash
         run: |
           set -euo pipefail
 
@@ -38,54 +39,54 @@ jobs:
           fi
 
           mkdir -p ~/.ssh
-          # Ensure correct line endings and no surrounding quotes
-          echo "$SSH_KEY" | sed 's/\r$//' > ~/.ssh/id_rsa
-          chmod 600 ~/.ssh/id_rsa
+          # Preserve newlines and remove CRLF if present
+          printf '%s\n' "$SSH_KEY" | sed 's/\r$//' > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
 
-          # Add host key to known_hosts (avoid interactive prompt)
+          # Add host key to known_hosts to avoid prompts
           ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
 
-          # Expose key path for later steps
-          echo "SSH_KEY_PATH=~/.ssh/id_rsa" >> "$GITHUB_OUTPUT"
+          echo "SSH_KEY_PATH=~/.ssh/id_ed25519" >> "$GITHUB_OUTPUT"
 
       - name: Compute current commit SHA
         id: sha
+        shell: bash
         run: |
           echo "CURRENT_SHA=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Check for new version
         id: version_check
         if: github.event_name == 'schedule' && github.event.inputs.skip_version_check != 'true'
+        shell: bash
         run: |
           set -euo pipefail
 
           CURRENT_SHA="${{ steps.sha.outputs.CURRENT_SHA }}"
 
-          # Read last deployed SHA from remote (file may not exist)
-          LAST_DEPLOY_SHA=$(ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST "cat $DEPLOY_PATH/deploy_sha.txt 2>/dev/null || echo ''")
+          LAST_DEPLOY_SHA=$(ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST "cat $DEPLOY_PATH/deploy_sha.txt 2>/dev/null || echo ''")
           echo "LAST_DEPLOY_SHA=$LAST_DEPLOY_SHA"
           echo "CURRENT_SHA=$CURRENT_SHA"
 
           if [ "$CURRENT_SHA" = "$LAST_DEPLOY_SHA" ]; then
-            echo "No new version to deploy."
             echo "needs_deploy=false" >> "$GITHUB_OUTPUT"
           else
-            echo "New version detected; will deploy."
             echo "needs_deploy=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Deploy and restart
-        # Run on manual dispatch OR (scheduled and version_check decided a deploy is needed)
+      - name: Deploy and restart (remote cleanup + create dir)
         if: >
           github.event_name == 'workflow_dispatch'
           || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
+        shell: bash
+        env:
+          PROJECT_NAME: ${{ env.PROJECT_NAME }}
+          DEPLOY_PATH: ${{ env.DEPLOY_PATH }}
         run: |
           set -euo pipefail
-
           CURRENT_SHA="${{ steps.sha.outputs.CURRENT_SHA }}"
 
-          # Remote cleanup and directory creation (run small remote script)
-          ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST bash -s <<'REMOTE'
+          # Run remote cleanup; pass args to remote script ($1=PROJECT_NAME, $2=DEPLOY_PATH)
+          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST "bash -s" -- "$PROJECT_NAME" "$DEPLOY_PATH" <<'REMOTE'
           set -euo pipefail
           PROJECT_NAME="$1"
           DEPLOY_PATH="$2"
@@ -102,79 +103,69 @@ jobs:
 
           mkdir -p "${DEPLOY_PATH}/${PROJECT_NAME}"
   REMOTE
-# Pass args to the heredoc above
-# The heredoc received positional parameters $1 and $2 from the local shell:
-shell: bash
-env:
-  PROJECT_NAME: ${{ env.PROJECT_NAME }}
-  DEPLOY_PATH: ${{ env.DEPLOY_PATH }}
-# re-run the remote block with args via a separate ssh invocation that preserves args
+
 - name: Upload project files to VM
   if: >
     github.event_name == 'workflow_dispatch'
     || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
+  shell: bash
   run: |
     set -euo pipefail
     echo "Copying repository files to remote host..."
-    scp -i ~/.ssh/id_rsa -o StrictHostKeyChecking=yes -r . "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/$PROJECT_NAME"
+    scp -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes -r . "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/$PROJECT_NAME"
 
 - name: Start service on VM and write deploy SHA
   if: >
     github.event_name == 'workflow_dispatch'
     || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
+  shell: bash
+  env:
+    PROJECT_NAME: ${{ env.PROJECT_NAME }}
+    DEPLOY_PATH: ${{ env.DEPLOY_PATH }}
   run: |
     set -euo pipefail
     CURRENT_SHA="${{ steps.sha.outputs.CURRENT_SHA }}"
     
-    ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST bash -s <<'REMOTE'
-      set -euo pipefail
-      PROJECT_NAME="$1"
-      DEPLOY_PATH="$2"
-      CURRENT_SHA="$3"
+    ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST "bash -s" -- "$PROJECT_NAME" "$DEPLOY_PATH" "$CURRENT_SHA" <<'REMOTE'
+    set -euo pipefail
+    PROJECT_NAME="$1"
+    DEPLOY_PATH="$2"
+    CURRENT_SHA="$3"
     
-      cd "${DEPLOY_PATH}/${PROJECT_NAME}"
+    cd "${DEPLOY_PATH}/${PROJECT_NAME}" || true
     
-      # Ensure scripts are executable
-      [ -f ./stop-all.sh ] && chmod +x ./stop-all.sh || true
-      [ -f ./run-api.sh ] && chmod +x ./run-api.sh || true
+    [ -f ./stop-all.sh ] && chmod +x ./stop-all.sh || true
+    [ -f ./run-api.sh ] && chmod +x ./run-api.sh || true
     
-      # Kill any old run-api.sh processes
-      pkill -f "./run-api.sh --bind-all" || true
+    pkill -f "./run-api.sh --bind-all" || true
     
-      # Start the API in background using nohup
-      if [ -x ./run-api.sh ]; then
-        nohup ./run-api.sh --bind-all > api.log 2>&1 &
-      fi
+    if [ -x ./run-api.sh ]; then
+      nohup ./run-api.sh --bind-all > api.log 2>&1 &
+    fi
     
-      # Persist the deployed SHA for future comparisons
-      echo "$CURRENT_SHA" > "$DEPLOY_PATH/deploy_sha.txt"
+    echo "$CURRENT_SHA" > "$DEPLOY_PATH/deploy_sha.txt"
     
-      echo "Deployment finished on remote host."
+    echo "Deployment finished on remote host."
   REMOTE
-# Pass args
-shell: bash
-env:
-  PROJECT_NAME: ${{ env.PROJECT_NAME }}
-  DEPLOY_PATH: ${{ env.DEPLOY_PATH }}
-# Note: the SSH heredoc above will get the positional args from the runner invocation.
 
 - name: Automated Validation (Test Plan)
   if: >
     github.event_name == 'workflow_dispatch'
     || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
+  shell: bash
   run: |
     set -euo pipefail
-    # Example health check (customize to your app)
     echo "Running remote health check..."
-    ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST "curl -s -f http://localhost:8080/health || exit 1"
+    ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST "curl -s -f http://localhost:8080/health || exit 1"
     echo "Health check passed."
 
 - name: Copy api.log from VM (if exists)
   if: always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true'))
+  shell: bash
   run: |
     set -euo pipefail
     echo "Attempting to copy api.log from remote host..."
-    scp -i ~/.ssh/id_rsa -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST:$DEPLOY_PATH/$PROJECT_NAME/api.log ./api.log || echo "api.log not found or copy failed."
+    scp -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST:$DEPLOY_PATH/$PROJECT_NAME/api.log ./api.log || echo "api.log not found or copy failed."
 
 - name: Upload Artifacts for Traceability
   uses: actions/upload-artifact@v4
@@ -185,4 +176,5 @@ env:
     retention-days: 7
 
 - name: Final Status
+  shell: bash
   run: echo "Deployment workflow finished."
