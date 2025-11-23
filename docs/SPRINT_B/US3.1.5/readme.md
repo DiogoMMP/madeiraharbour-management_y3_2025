@@ -206,12 +206,7 @@ To validate US 3.1.5 implementation:
 * Forms should use reusable components (inputs, selectors, error labels) to reduce duplication.
 * List/table components should be generalized to ensure consistency across all entity screens.
 
+* In our implementation we weren't able to use view models, the frontend is going straight to the DTOs defined in the backend. This is something to consider for future improvements
+as it was not implemented only due to lack of time.
+
 ---
-
-If you want, I can also generate:
-
-✅ The full UI wireframes for US 3.1.5
-✅ The folder structure for React/Angular/Vue
-✅ Example API service classes
-✅ Example pages (Create/Update/List) in your chosen framework
-Just tell me what you need!
