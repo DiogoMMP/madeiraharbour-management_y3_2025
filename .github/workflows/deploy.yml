@@ -25,12 +25,11 @@ jobs:
 
     steps:
       - name: Connect to DEINET VPN
-        uses: "jcs-openvpn-connect/action@v1"
+        uses: "O-H-K-S/openvpn-connect@v2"
         with:
           # O conteúdo do ficheiro .ovpn deve ser armazenado no segredo DEINET_VPN_CONFIG
           # Recomenda-se usar Base64 para evitar problemas de formatação
           openvpn_config: ${{ secrets.DEINET_VPN_CONFIG }}
-          # As credenciais são passadas via ficheiro de credenciais, que a Action cria
           username: ${{ env.DEINET_VPN_USERNAME }}
           password: ${{ env.DEINET_VPN_PASSWORD }}
 
