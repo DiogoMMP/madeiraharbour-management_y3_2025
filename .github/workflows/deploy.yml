@@ -13,9 +13,11 @@ on:
 env:
   PROJECT_NAME: lei-sem5-pi-2025-26-3di-01
   DEPLOY_PATH: /root
-  SSH_HOST: ${{ secrets.SSH_HOST }}
-  SSH_USER: ${{ secrets.SSH_USER }}
-  SSH_KEY: ${{ secrets.SSH_KEY }}
+  SSH_HOST: uvm051.dei.isep.ipp.pt
+  SSH_USER: root
+  SSH_KEY: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJl6z6ZgAq/Fz9psdLOQlxC5SyBeaQnzmo7Q15Wsaltl 1230462@isep.ipp.pt
+  DEINET_VPN_USERNAME: 1230462
+  DEINET_VPN_PASSWORD: f7V3FtANX9
 
 jobs:
   deploy:
@@ -53,6 +55,8 @@ jobs:
         shell: bash
         run: |
           echo "CURRENT_SHA=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+
 
       - name: Check for new version
         id: version_check
@@ -136,11 +140,13 @@ jobs:
           
           [ -f ./stop-all.sh ] && chmod +x ./stop-all.sh || true
           [ -f ./run-api.sh ] && chmod +x ./run-api.sh || true
+          [ -f ./start_project.sh ] && chmod +x ./start_project.sh || true
           
-          pkill -f "./run-api.sh --bind-all" || true
+          pkill -f "ng serve" || true
+          pkill -f "dotnet run" || true
           
-          if [ -x ./run-api.sh ]; then
-            nohup ./run-api.sh --bind-all > api.log 2>&1 &
+          if [ -x ./start_project.sh ]; then
+            ./start_project.sh
           fi
           
           echo "$CURRENT_SHA" > "$DEPLOY_PATH/deploy_sha.txt"

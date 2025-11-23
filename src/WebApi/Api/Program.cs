@@ -13,6 +13,8 @@ using Microsoft.Extensions.Options;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.Extensions.Options;
+using System.Net;
 
 // If the run script set FORCE_STAGING=1, set ASPNETCORE_ENVIRONMENT to Staging immediately so CreateBuilder uses it
 if (Environment.GetEnvironmentVariable("FORCE_STAGING") == "1")
@@ -273,6 +275,11 @@ builder.Services.AddSingleton<PublicFolderService>();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+
+builder.Configuration.AddJsonFile("/etc/app/allowedIps.json",
+    optional: true,
+    reloadOnChange: true);
+
 
 var app = builder.Build();
 
