@@ -32,6 +32,14 @@ export class VesselSchedulingService {
     return this.http.post<any>(`${this.base}/run/bruteforce`, schedules, { params, withCredentials: true, headers });
   }
 
+  // New multi-crane run
+  runMultiCrane(payload: any, dockId?: string | null): Observable<any> {
+    const params: any = {};
+    if (dockId) params.dockId = dockId;
+    const headers = { 'Content-Type': 'application/json-patch+json' };
+    return this.http.post<any>(`${this.base}/run/multicrane`, payload, { params, withCredentials: true, headers });
+  }
+
   // sample schedule (controller path has 'shedulling/get')
   getSampleSchedule(): Observable<any> {
     return this.http.get<any>(`${this.base}/shedulling/get`, { withCredentials: true });

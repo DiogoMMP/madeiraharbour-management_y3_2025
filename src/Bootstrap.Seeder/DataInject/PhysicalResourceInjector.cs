@@ -98,6 +98,44 @@ public static class PhysicalResourceInjector
         };
 
         ctx.PhysicalResources.AddRange(pr1, pr2, pr3, pr4, pr5);
+        // Ensure dock 2 (if present) has at least two cranes assigned so other seeders/tests
+        // that expect multiple cranes on dock 2 will work reliably.
+        if (docks.Count > 1)
+        {
+            var dock2 = docks[1];
+            // Add two more cranes explicitly assigned to dock 2
+            var prExtra1 = new PhysicalResourceModel
+            {
+                PhysicalResourceId = "CR-004",
+                Description = "Additional ship-to-shore crane",
+                ResourceType = 1,
+                Status = 1,
+                SetupSeconds = 300,
+                CapacityKind = 1,
+                ContainersPerHour = 25.0,
+                AssignedDockName = dock2.DockName,
+                AssignedDockId = dock2.Id,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            var prExtra2 = new PhysicalResourceModel
+            {
+                PhysicalResourceId = "CR-005",
+                Description = "Additional ship-to-shore crane",
+                ResourceType = 1,
+                Status = 1,
+                SetupSeconds = 300,
+                CapacityKind = 1,
+                ContainersPerHour = 24.0,
+                AssignedDockName = dock2.DockName,
+                AssignedDockId = dock2.Id,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            ctx.PhysicalResources.AddRange(prExtra1, prExtra2);
+        }
         ctx.SaveChanges();
     }
 }

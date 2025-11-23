@@ -160,6 +160,8 @@ public static class VesselVisitNotificationInjector
         var vesselFirst = vessels.First();
         var vesselSecond = vessels.Count > 1 ? vessels[1] : vesselFirst;
         var dockFirst = docks.FirstOrDefault();
+        // Locate second dock (dock index 1) - used for batch VVNs that should be at dock 2
+        var dockSecond = docks.Count > 1 ? docks[1] : dockFirst;
 
         // --- VVN C: Approved with history (rejected then approved) ---
         string vvnIdC = $"{year}-APRAM-{(existingCount + 3):D6}";
@@ -418,7 +420,15 @@ public static class VesselVisitNotificationInjector
             model.PortAuthorityOfficer = pa;
             model.Vessel = vessel;
             model.ShippingAgentRepresentative = rep;
-            model.AssignedDock = dockFirst;
+            // For the last 5 VVNs (i >= 5) assign them to dockSecond so they use cranes in dock 2.
+            model.AssignedDock = i >= 5 && dockSecond != null ? dockSecond : dockFirst;
+
+            // When assigning to dockSecond, also update the vessel's current dock to match
+            if (i >= 5 && dockSecond != null)
+            {
+                vessel.Dock = dockSecond;
+                vessel.DockId = dockSecond.Id;
+            }
 
             set.Add(model);
         }

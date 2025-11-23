@@ -9,8 +9,12 @@ using Microsoft.AspNetCore.Authentication;
 using Api.Security;
 using Api.Middleware;
 using System.Security.Claims;
+using Microsoft.Extensions.Options;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.Extensions.Options;
+using System.Net;
 
 // If the run script set FORCE_STAGING=1, set ASPNETCORE_ENVIRONMENT to Staging immediately so CreateBuilder uses it
 if (Environment.GetEnvironmentVariable("FORCE_STAGING") == "1")
@@ -251,8 +255,31 @@ builder.Services.AddAuthentication(options =>
 
 builder.Services.AddAuthorization();
 
+// Public folder configuration
+builder.Services.Configure<PublicFolderOptions>(builder.Configuration.GetSection("PublicFolder"));
+// Ensure directories exist even if environment overrides are missing
+builder.Services.PostConfigure<PublicFolderOptions>(options =>
+{
+    options.RootPath = string.IsNullOrWhiteSpace(options.RootPath)
+        ? "/srv/port_public"
+        : options.RootPath;
+    options.AuditLogPath = string.IsNullOrWhiteSpace(options.AuditLogPath)
+        ? "/var/log/port_public_access.log"
+        : options.AuditLogPath;
+    options.TempPath = string.IsNullOrWhiteSpace(options.TempPath)
+        ? "/tmp/port_public_uploads"
+        : options.TempPath;
+});
+
+builder.Services.AddSingleton<PublicFolderService>();
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+
+builder.Configuration.AddJsonFile("/etc/app/allowedIps.json",
+    optional: true,
+    reloadOnChange: true);
+
 
 var app = builder.Build();
 
@@ -341,7 +368,7 @@ bool IsFromSwaggerReferer(HttpContext ctx)
 // Always run authentication/authorization
 app.UseAuthentication();
 
-// Move AccessLogMiddleware earlier so it captures blocked attempts
+// Move AccessLog earlier so it captures blocked attempts without interfering with OAuth headers
 app.UseMiddleware<AccessLogMiddleware>();
 
 // Apply IP restriction early to avoid unnecessary work for unauthorized external requests
@@ -378,9 +405,47 @@ if (app.Environment.IsDevelopment())
 
 app.UseAuthorization();
 
+// Remove header-based auth middleware to avoid altering OAuth headers
+
 app.MapControllers();
+// Ensure public folder temp directory exists
+EnsurePublicFolderPaths(app.Services);
 
 app.Run();
+
+void EnsurePublicFolderPaths(IServiceProvider services)
+{
+    using var scope = services.CreateScope();
+    var optionsMonitor = scope.ServiceProvider.GetRequiredService<IOptions<PublicFolderOptions>>();
+    var options = optionsMonitor.Value;
+
+    options.RootPath = EnsureWritableDirectory(options.RootPath, "RootPath");
+    options.TempPath = EnsureWritableDirectory(options.TempPath, "TempPath");
+
+    var logDir = Path.GetDirectoryName(options.AuditLogPath);
+    if (!string.IsNullOrWhiteSpace(logDir))
+    {
+        var ensuredLogDir = EnsureWritableDirectory(logDir, "AuditLogPath");
+        var logFile = Path.GetFileName(options.AuditLogPath) ?? "port_public_access.log";
+        options.AuditLogPath = Path.Combine(ensuredLogDir, logFile);
+    }
+}
+
+string EnsureWritableDirectory(string preferredPath, string name)
+{
+    try
+    {
+        Directory.CreateDirectory(preferredPath);
+        return preferredPath;
+    }
+    catch (Exception ex) when (ex is UnauthorizedAccessException || ex is IOException)
+    {
+        Console.WriteLine($"[WARN] Unable to create {name} at '{preferredPath}' ({ex.Message}). Falling back to temp directory.");
+        var fallback = Path.Combine(Path.GetTempPath(), $"port_public_{name.ToLowerInvariant()}");
+        Directory.CreateDirectory(fallback);
+        return fallback;
+    }
+}
 
 // Minimal partial Program type to allow Microsoft.AspNetCore.Mvc.Testing's WebApplicationFactory<Program>
 // to locate the entry point during integration tests.

@@ -4,17 +4,17 @@
     "SUBTITLE": "Please sign in using your Google account.",
     "FOOTER": "By signing in you agree to our Terms of Service and Privacy Policy.",
     "BUTTON_LOAD_ERROR": "Couldn't load the Google login button. Please refresh the page.",
-    "GOOGLE_LOADING": "Loading Google sign-in...",
+    "GOOGLE_LOADING": "A carregar o botão de login do Google...",
     "GOOGLE_CREDENTIALS_MISSING": "Couldn't obtain Google credentials. Please try signing in again.",
     "LOGIN_SUCCESS": "Login successful. Welcome!",
     "USER_NOT_REGISTERED": "No local account is associated with this Google account. Contact an administrator to create your account.",
     "USER_NOT_REGISTERED_SHORT": "Account not registered — contact an administrator.",
     "AUTHENTICATION_ERROR": "An error occurred during authentication. Try again or contact support.",
-    "USER_INACTIVE": "Your account is inactive. We've sent an email with an activation link — check your inbox.",
-    "USER_INACTIVE_EMAIL_SENT": "Your account is inactive. We've sent an email with an activation link — check your inbox.",
-    "INVALID_GOOGLE_CREDENTIAL": "Invalid Google credential. Please try signing in again.",
-    "IP_RESTRICTED": "Access denied: your IP ({ip}) is not authorized to access this application. Connect to the DEI VPN or contact the system administrator.",
-    "IP_UNKNOWN": "Access denied: could not determine your IP. Ensure you're connected to the DEI VPN or contact the system administrator."
+    "USER_INACTIVE_EMAIL_SENT": "A sua conta está inativa. Enviámos um email com um link para ativar a sua conta — verifique a sua caixa de entrada.",
+    "IP_RESTRICTED": "O acesso foi negado: o seu endereço IP ({ip}) não está autorizado. Ligue à VPN da DEI ou contacte o administrador.",
+    "IP_UNKNOWN": "O acesso foi negado: não foi possível determinar o seu IP. Verifique se está ligado à VPN da DEI ou contacte o administrador.",
+    "USER_INACTIVE": "Your account is inactive. Contact an administrator to activate it.",
+    "INVALID_GOOGLE_CREDENTIAL": "Invalid Google credential. Please try signing in again."
   },
 
   "HEADER": {
@@ -70,6 +70,12 @@
     "CUBE_MODULE": "Cube Module",
 
     "PORT_VISUALIZATION": "Port Visualization",
+    "VESSEL_SCHEDULING": "Vessel Scheduling",
+    "SCHEDULING_SINGLE_CRANE": "Agendamento de Embarcações (1 Grua)",
+    "SCHEDULING_MULTI_CRANE": "Agendamento de Embarcações (Múltiplas Gruas)",
+    "SHARED_FOLDER": "Pasta Partilhada",
+    "SHARED_FOLDER_LIST": "Ficheiros",
+    "SHARED_FOLDER_UPLOAD": "Carregar",
 
     "ACCESS_LOG": "Access Log"
   },
@@ -103,10 +109,13 @@
     "REQUIRED_FIELD": "Required field",
     "MUST_BE_POSITIVE": "Must be a positive number",
     "REFRESH": "Refresh",
+    "DOWNLOAD": "Descarregar",
+    "DELETE": "Eliminar",
     "APPROVE": "Approve",
     "REJECT": "Reject",
     "REASON_OPTIONAL": "Reason (optional)",
-    "REASON_PLACEHOLDER": "Enter reason (optional)"
+    "REASON_PLACEHOLDER": "Enter reason (optional)",
+    "SELECT": "Selecionar"
   },
 
   "ERRORS": {
@@ -434,13 +443,8 @@
     "STATUS_INACTIVE": "Inactive",
     "ACTIONS": "Actions",
     "ASSIGN_ROLE": "Assign Role",
-    "EDIT_ROLE": "Edit Role",
     "CREATE_USER": "Create User",
     "ONLY_PENDING_CAN_ASSIGN_ROLE": "Only users with Pending status can receive a role",
-    "ONLY_NON_PENDING_CAN_EDIT_ROLE": "Cannot edit role for pending users",
-    "CANNOT_CHANGE_ADMIN_ROLE": "Cannot change the role of an Admin user",
-    "CANNOT_EDIT_OWN_ROLE": "You cannot edit your own role",
-    "ADMIN_CAN_ONLY_BE_ADMIN": "Admin users can only be reassigned as Admin, not changed to another role",
     "NO_USER_SELECTED": "No user selected. Please return to the list and select a user.",
     "USER_NOT_FOUND": "User not found.",
     "SELECT_ROLE": "Please select a role",
@@ -486,6 +490,8 @@
 
   "VESSEL_SCHEDULING": {
     "TITLE": "Vessel Scheduling",
+    "TITLE_SINGLE_CRANE": "Agendamento de Embarcações com 1 Grua",
+    "TITLE_MULTI_CRANE": "Agendamento de Embarcações com Múltiplas Gruas",
     "HINT": "Choose a date to load visits and configure scheduling.",
     "SELECT_DATE": "Select date",
     "LIST_TITLE": "Scheduled Vessel Visits List",
@@ -500,6 +506,7 @@
     "LOAD_HOURS": "Load hours",
     "RUN_BRUTEFORCE": "Run Optimal Scheduling",
     "RUN_SCHEDULING": "Run Fast Scheduling",
+    "RUN_SCHEDULING_MULTI_CRANE": "Executar Agendamento com Múltiplas Gruas",
     "CLEAR_ALL": "Clear All",
     "RUNNING": "Scheduling in progress...",
     "NO_RESULTS": "No scheduling results available.",
@@ -522,6 +529,29 @@
     "BRUTEFORCE_FAILED": "Failed to run optimal scheduling.",
     "BRUTEFORCE_TAKE_LONGER": "Optimal scheduling can take several minutes. Please be patient.",
     "TAKE_LONGER": "Fast scheduling may take some time. Please be patient.",
-    "PLEASE_CONFIGURE": "Please configure all visits before running scheduling."
+    "PLEASE_CONFIGURE": "Please configure all visits before running scheduling.",
+    "CRANE_UTILIZATION": "Utilização da Grua",
+    "WORKED_HOURS": "Horas trabalhadas",
+    "TOTAL": "Total de horas",
+    "UTILIZATION": "Utilização (%)"
+  },
+
+  "SHARED": {
+    "TITLE": "Pasta Partilhada",
+    "REFRESH": "Atualizar",
+    "UPLOAD": "Carregar",
+    "READ_ONLY_HINT": "Pode descarregar os ficheiros partilhados pelos administradores.",
+    "COLUMN_NAME": "Nome",
+    "COLUMN_SIZE": "Tamanho",
+    "COLUMN_CREATED": "Criado",
+    "COLUMN_UPDATED": "Atualizado",
+    "EMPTY": "Sem ficheiros.",
+    "ERROR_LOAD": "Falha ao carregar ficheiros.",
+    "ERROR_DOWNLOAD": "Falha ao descarregar ficheiro.",
+    "ERROR_UPLOAD": "Falha no upload.",
+    "ERROR_DELETE": "Falha ao apagar ficheiro.",
+    "SUCCESS_UPLOAD": "Ficheiro {file} carregado",
+    "SUCCESS_DELETE": "Ficheiro {file} eliminado",
+    "CONFIRM_DELETE": "Eliminar {file}?"
   }
 }

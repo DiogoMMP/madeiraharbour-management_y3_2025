@@ -64,5 +64,15 @@ public class DockingScheduleController : ControllerBase
         var res = await _scheduleService.RunScheduleBruteforceAsync(dockId, staffIds , craneIds, schedules);
         return Ok(res);
     }
+
+    /// <summary>
+    /// Run the multi-crane scheduling heuristic which assigns vessels to multiple cranes and returns detailed assignments.
+    /// </summary>
+    [HttpPost("run/multicrane")]
+    public async Task<ActionResult<MultiCraneScheduleResponseDto>> RunMultiCraneSchedule([FromQuery] string dockId, [FromQuery] List<string>? staffIds, [FromQuery] List<string>? craneIds, [FromBody] MultiCraneScheduleRequestDto request)
+    {
+        var res = await _scheduleService.RunMultiCraneScheduleAsync(dockId, staffIds, craneIds, request);
+        return Ok(res);
+    }
     
 }

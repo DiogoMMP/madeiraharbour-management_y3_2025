@@ -69,7 +69,12 @@
     "PORT_VISUALIZATION": "Visualização do Porto",
     "ACCESS_LOG": "Registo de Acessos",
 
-    "VESSEL_SCHEDULING": "Agendamento de Embarcações"
+    "VESSEL_SCHEDULING": "Agendamento de Embarcações",
+    "SCHEDULING_SINGLE_CRANE": "Agendamento de Embarcações (1 Grua)",
+    "SCHEDULING_MULTI_CRANE": "Agendamento de Embarcações (Múltiplas Gruas)",
+    "SHARED_FOLDER": "Pasta Partilhada",
+    "SHARED_FOLDER_LIST": "Ficheiros",
+    "SHARED_FOLDER_UPLOAD": "Carregar"
   },
 
   "HOME": {
@@ -434,13 +439,8 @@
     "STATUS_INACTIVE": "Inativo",
     "ACTIONS": "Ações",
     "ASSIGN_ROLE": "Atribuir Papel",
-    "EDIT_ROLE": "Editar Papel",
     "CREATE_USER": "Criar Utilizador",
     "ONLY_PENDING_CAN_ASSIGN_ROLE": "Apenas utilizadores com estado Pendente podem receber um papel",
-    "ONLY_NON_PENDING_CAN_EDIT_ROLE": "Não é possível editar o papel de utilizadores pendentes",
-    "CANNOT_CHANGE_ADMIN_ROLE": "Não é possível alterar o papel de um utilizador Administrador",
-    "CANNOT_EDIT_OWN_ROLE": "Não pode editar o seu próprio papel",
-    "ADMIN_CAN_ONLY_BE_ADMIN": "Utilizadores Administradores só podem ser reatribuídos como Administrador, não alterados para outro papel",
     "NO_USER_SELECTED": "Nenhum utilizador selecionado. Por favor, retorne à lista e selecione um utilizador.",
     "USER_NOT_FOUND": "Utilizador não encontrado.",
     "SELECT_ROLE": "Por favor, selecione um papel",
@@ -492,7 +492,8 @@
   },
 
   "VESSEL_SCHEDULING": {
-    "TITLE": "Agendamento de Embarcações",
+    "TITLE_SINGLE_CRANE": "Agendamento de Embarcações com 1 Grua",
+    "TITLE_MULTI_CRANE": "Agendamento de Embarcações com Múltiplas Gruas",
     "HINT": "Escolha uma data para carregar as visitas e configurar o agendamento.",
     "SELECT_DATE": "Selecionar data",
     "LIST_TITLE": "Lista de Visitas de Embarcações Agendadas",
@@ -507,6 +508,7 @@
     "LOAD_HOURS": "Horas de carga",
     "RUN_BRUTEFORCE": "Executar Agendamento Ótimo",
     "RUN_SCHEDULING": "Executar Agendamento Rápido",
+    "RUN_SCHEDULING_MULTI_CRANE": "Executar Agendamento com Múltiplas Gruas",
     "CLEAR_ALL": "Limpar Tudo",
     "RUNNING": "Agendamento em execução...",
     "NO_RESULTS": "Nenhum resultado de agendamento disponível.",
@@ -529,6 +531,30 @@
     "BRUTEFORCE_FAILED": "Falha ao executar o agendamento ótimo.",
     "BRUTEFORCE_TAKE_LONGER": "O agendamento ótimo pode demorar vários minutos. Por favor, seja paciente.",
     "TAKE_LONGER": "O agendamento rápido pode demorar algum tempo. Por favor, seja paciente.",
-    "PLEASE_CONFIGURE": "Por favor, configure todas as visitas antes de executar o agendamento."
+    "PLEASE_CONFIGURE": "Por favor, configure todas as visitas antes de executar o agendamento.",
+
+    "CRANE_UTILIZATION": "Utilização da Grua",
+    "WORKED_HOURS": "Horas trabalhadas",
+    "TOTAL": "Total de horas",
+    "UTILIZATION": "Utilização (%)"
+  },
+
+  "SHARED": {
+    "TITLE": "Pasta Partilhada",
+    "REFRESH": "Atualizar",
+    "UPLOAD": "Carregar",
+    "READ_ONLY_HINT": "Pode descarregar os ficheiros partilhados pelos administradores.",
+    "COLUMN_NAME": "Nome",
+    "COLUMN_SIZE": "Tamanho",
+    "COLUMN_CREATED": "Criado",
+    "COLUMN_UPDATED": "Atualizado",
+    "EMPTY": "Sem ficheiros.",
+    "ERROR_LOAD": "Falha ao carregar ficheiros.",
+    "ERROR_DOWNLOAD": "Falha ao descarregar ficheiro.",
+    "ERROR_UPLOAD": "Falha no upload.",
+    "ERROR_DELETE": "Falha ao apagar ficheiro.",
+    "SUCCESS_UPLOAD": "Ficheiro {file} carregado",
+    "SUCCESS_DELETE": "Ficheiro {file} eliminado",
+    "CONFIRM_DELETE": "Eliminar {file}?"
   }
 }

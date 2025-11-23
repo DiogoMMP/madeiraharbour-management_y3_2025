@@ -4,17 +4,17 @@
     "SUBTITLE": "Por favor, inicie sesión con su cuenta de Google.",
     "FOOTER": "Al iniciar sesión acepta nuestros Términos de Servicio y la Política de Privacidad.",
     "BUTTON_LOAD_ERROR": "No se pudo cargar el botón de inicio de sesión de Google. Actualice la página, por favor.",
-    "GOOGLE_LOADING": "Cargando el servicio de autenticación de Google...",
+    "GOOGLE_LOADING": "A cargar o botão de login do Google...",
     "GOOGLE_CREDENTIALS_MISSING": "No fue posible obtener las credenciales de Google. Intente iniciar sesión de nuevo.",
     "LOGIN_SUCCESS": "Inicio de sesión exitoso. ¡Bienvenido!",
     "USER_NOT_REGISTERED": "No existe una cuenta local asociada a esta cuenta de Google. Contacte con un administrador para crear su cuenta.",
     "USER_NOT_REGISTERED_SHORT": "Cuenta no registrada — contacte con un administrador.",
     "AUTHENTICATION_ERROR": "Ocurrió un error durante la autenticación. Intente de nuevo o contacte con soporte.",
-    "USER_INACTIVE": "Su cuenta está inactiva. Hemos enviado un correo con un enlace de activación — revise su bandeja de entrada.",
-    "USER_INACTIVE_EMAIL_SENT": "Su cuenta está inactiva. Hemos enviado un correo con un enlace de activación — revise su bandeja de entrada.",
-    "INVALID_GOOGLE_CREDENTIAL": "Credencial de Google inválida. Intente iniciar sesión nuevamente.",
-    "IP_RESTRICTED": "Acceso denegado: su dirección IP ({ip}) no está autorizada a acceder a esta aplicación. Conéctese a la VPN de DEI o contacte con el administrador del sistema.",
-    "IP_UNKNOWN": "Acceso denegado: no se pudo determinar su IP. Asegúrese de estar conectado a la VPN de DEI o contacte con el administrador del sistema."
+    "USER_INACTIVE_EMAIL_SENT": "A sua conta está inativa. Enviámos um email com um link para ativar a sua conta — verifique a sua caixa de entrada.",
+    "IP_RESTRICTED": "O acesso foi negado: o seu endereço IP ({ip}) não está autorizado. Ligue à VPN da DEI ou contacte o administrador.",
+    "IP_UNKNOWN": "O acesso foi negado: não foi possível determinar o seu IP. Verifique se está ligado à VPN da DEI ou contacte o administrador.",
+    "USER_INACTIVE": "Su cuenta está inactiva. Contacte con un administrador para activarla.",
+    "INVALID_GOOGLE_CREDENTIAL": "Credencial de Google inválida. Intente iniciar sesión nuevamente."
   },
 
   "HEADER": {
@@ -70,6 +70,12 @@
     "CUBE_MODULE": "Módulo Cube",
 
     "PORT_VISUALIZATION": "Visualización del Puerto",
+    "VESSEL_SCHEDULING": "Agendamento de Embarcações",
+    "SCHEDULING_SINGLE_CRANE": "Agendamento de Embarcações (1 Grua)",
+    "SCHEDULING_MULTI_CRANE": "Agendamento de Embarcações (Múltiplas Gruas)",
+    "SHARED_FOLDER": "Pasta Partilhada",
+    "SHARED_FOLDER_LIST": "Ficheiros",
+    "SHARED_FOLDER_UPLOAD": "Carregar",
 
     "ACCESS_LOG": "Registro de Accesos"
   },
@@ -103,10 +109,13 @@
     "REQUIRED_FIELD": "Campo obligatorio",
     "MUST_BE_POSITIVE": "Debe ser un número positivo",
     "REFRESH": "Actualizar",
+    "DOWNLOAD": "Descarregar",
+    "DELETE": "Eliminar",
     "APPROVE": "Aprobar",
     "REJECT": "Rechazar",
     "REASON_OPTIONAL": "Motivo (opcional)",
-    "REASON_PLACEHOLDER": "Ingrese motivo (opcional)"
+    "REASON_PLACEHOLDER": "Ingrese motivo (opcional)",
+    "SELECT": "Selecionar"
   },
 
   "ERRORS": {
@@ -435,13 +444,8 @@
     "STATUS_INACTIVE": "Inactivo",
     "ACTIONS": "Acciones",
     "ASSIGN_ROLE": "Asignar Rol",
-    "EDIT_ROLE": "Editar Rol",
     "CREATE_USER": "Crear Usuario",
     "ONLY_PENDING_CAN_ASSIGN_ROLE": "Solo los usuarios con estado Pendiente pueden recibir un rol",
-    "ONLY_NON_PENDING_CAN_EDIT_ROLE": "No se puede editar el rol de usuarios pendientes",
-    "CANNOT_CHANGE_ADMIN_ROLE": "No se puede cambiar el rol de un usuario Administrador",
-    "CANNOT_EDIT_OWN_ROLE": "No puede editar su propio rol",
-    "ADMIN_CAN_ONLY_BE_ADMIN": "Los usuarios Administradores solo pueden ser reasignados como Administrador, no cambiados a otro rol",
     "NO_USER_SELECTED": "Ningún usuario seleccionado. Por favor, vuelva a la lista y seleccione un usuario.",
     "USER_NOT_FOUND": "Usuario no encontrado.",
     "SELECT_ROLE": "Por favor, seleccione un rol",
@@ -487,6 +491,8 @@
 
   "VESSEL_SCHEDULING": {
     "TITLE": "Programación de Embarcaciones",
+    "TITLE_SINGLE_CRANE": "Agendamento de Embarcações com 1 Grua",
+    "TITLE_MULTI_CRANE": "Agendamento de Embarcações com Múltiplas Gruas",
     "HINT": "Elija una fecha para cargar las visitas y configurar la programación.",
     "SELECT_DATE": "Seleccionar fecha",
     "LIST_TITLE": "Lista de Visitas de Embarcaciones Programadas",
@@ -501,6 +507,7 @@
     "LOAD_HOURS": "Horas de carga",
     "RUN_BRUTEFORCE": "Ejecutar Programación Óptima",
     "RUN_SCHEDULING": "Ejecutar Programación Rápida",
+    "RUN_SCHEDULING_MULTI_CRANE": "Executar Agendamento com Múltiplas Gruas",
     "CLEAR_ALL": "Limpiar Todo",
     "RUNNING": "Programación en ejecución...",
     "NO_RESULTS": "No hay resultados de programación disponibles.",
@@ -523,6 +530,10 @@
     "BRUTEFORCE_FAILED": "Error al ejecutar la programación óptima.",
     "BRUTEFORCE_TAKE_LONGER": "La programación óptima puede tardar varios minutos. Por favor, sea paciente.",
     "TAKE_LONGER": "La programación rápida puede tardar un poco. Por favor, sea paciente.",
-    "PLEASE_CONFIGURE": "Por favor, configure todas las visitas antes de ejecutar la programación."
+    "PLEASE_CONFIGURE": "Por favor, configure todas las visitas antes de ejecutar la programación.",
+    "CRANE_UTILIZATION": "Utilização da Grua",
+    "WORKED_HOURS": "Horas trabalhadas",
+    "TOTAL": "Total de horas",
+    "UTILIZATION": "Utilização (%)"
   }
 }

@@ -13,13 +13,13 @@ import { StaffService } from '../data/staff.service';
 
 
 @Component({
-  selector: 'app-vessel-scheduling',
+  selector: 'app-vessel-scheduling-single-crane',
   imports: [CommonModule, FormsModule, ReactiveFormsModule],
-  templateUrl: './vessel_scheduling.component.html',
-  styleUrls: ['./vessel_scheduling.component.css'],
+  templateUrl: './vessel_scheduling-single-crane.component.html',
+  styleUrls: ['./vessel_scheduling-single-crane.component.css'],
   host: { class: 'page-vessel-scheduling' }
 })
-export class VesselSchedulingComponent implements OnInit {
+export class VesselSchedulingSingleCraneComponent implements OnInit {
   // translation helper used in template
   private tService = inject(TranslationService);
   t = this.tService;
@@ -93,10 +93,10 @@ export class VesselSchedulingComponent implements OnInit {
   dockCranesError: string | null = null;
   dockCranesOptions: { id: string; desc: string }[] = []; // store id + description
 
-   // persistent output storage keys
-   private readonly storageKey = 'vesselSchedulingOutput';
-   private readonly jobKey = 'vesselSchedulingJob';
-   private readonly formStateKey = 'vesselSchedulingFormState';
+   // persistent output storage keys (single-crane specific)
+   private readonly storageKey = 'vesselSchedulingOutput.single';
+   private readonly jobKey = 'vesselSchedulingJob.single';
+   private readonly formStateKey = 'vesselSchedulingFormState.single';
 
   // in-progress flag
   inProgress = false;
@@ -146,6 +146,8 @@ export class VesselSchedulingComponent implements OnInit {
   private suppressSave = false;
 
   ngOnInit(): void {
+    // If user agreed to lose current stored data once, clear legacy/old keys now.
+    try { this.clearLegacyStorageIfNeeded(); } catch {}
     this.loadStoredOutput();
     this.loadFormState();
 
@@ -1079,6 +1081,31 @@ export class VesselSchedulingComponent implements OnInit {
     this.closeConfigModal();
     this.saveFormState();
     try { this.cd.detectChanges(); } catch {}
+  }
+
+  // Clear legacy/local storage keys once (per-component) to avoid sharing tables between components.
+  // This removes any currently stored data (user accepted losing it now); it sets a marker so cleanup
+  // runs only once and future saved data remains untouched.
+  private clearLegacyStorageIfNeeded() {
+    if (!this.hasLocalStorage()) return;
+    const marker = this.formStateKey + '.initDone';
+    try {
+      if (localStorage.getItem(marker)) return;
+      const legacyKeys = [
+        'vesselSchedulingFormState', 'vesselSchedulingFormState.table',
+        'vesselSchedulingOutput', 'vesselSchedulingJob',
+        'vesselSchedulingFormState.single', 'vesselSchedulingFormState.multicrane',
+        'vesselSchedulingOutput.single', 'vesselSchedulingJob.single',
+        'vesselSchedulingOutput.multicrane', 'vesselSchedulingJob.multicrane'
+      ];
+      legacyKeys.push(this.formStateKey, this.formStateKey + '.table', this.storageKey, this.jobKey);
+      for (const k of legacyKeys) {
+        try { localStorage.removeItem(k); } catch { }
+      }
+      try { localStorage.setItem(marker, '1'); } catch {}
+    } catch {
+      // ignore
+    }
   }
 
 }

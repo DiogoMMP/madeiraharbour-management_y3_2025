@@ -1,7 +1,7 @@
 <div class="vessel_scheduling">
   <header class="card-header">
     <div class="header-text">
-      <h1 class="title">{{ t.translate('VESSEL_SCHEDULING.TITLE') }}</h1>
+      <h1 class="title">{{ t.translate('VESSEL_SCHEDULING.TITLE_MULTI_CRANE') }}</h1>
       <p class="subtitle">{{ t.translate('VESSEL_SCHEDULING.HINT') }}</p>
     </div>
   </header>
@@ -34,17 +34,20 @@
       <div *ngIf="dockCranesLoading">{{ t.translate('COMMON.LOADING') }}</div>
       <div *ngIf="dockCranesError" class="error">{{ dockCranesError }} <button type="button" class="secondary-btn" (click)="onApprovedDockSelected(selectedApprovedDock)">{{ t.translate('COMMON.REFRESH') }}</button></div>
       <div *ngIf="!dockCranesLoading && !dockCranesError">
-        <select [(ngModel)]="filterCrane" (ngModelChange)="onCraneSelected($event)">
-          <option [ngValue]="null">{{ t.translate('COMMON.SELECT') || 'Select...' }}</option>
-          <option *ngFor="let c of dockCranesOptions" [ngValue]="c.id">{{ c.desc || c.id }}</option>
-        </select>
+        <!-- replaced single select with checkbox-list to allow multiple crane selection but keep same layout -->
+        <div class="checkbox-list">
+          <label class="checkbox-item" *ngFor="let c of dockCranesOptions">
+            <input type="checkbox" [checked]="isCraneSelected(c.id)" (change)="toggleCrane(c.id)" />
+            <span class="checkbox-label">{{ c.desc || c.id }}</span>
+          </label>
+        </div>
       </div>
     </div>
   </div>
 
   <div class="filters">
-        <!-- Staff only shown when a crane is selected -->
-    <div class="filter-block" *ngIf="filterCrane">
+        <!-- Staff only shown when at least one crane is selected -->
+    <div class="filter-block" *ngIf="filterCranes && filterCranes.length > 0">
       <label>{{ t.translate('VESSEL_SCHEDULING.STAFF') }}</label>
       <div *ngIf="staffLoading">{{ t.translate('COMMON.LOADING') }}</div>
       <div *ngIf="staffError" class="error">
@@ -52,11 +55,16 @@
         <button type="button" class="secondary-btn" (click)="refreshStaff()">{{ t.translate('COMMON.REFRESH') }}</button>
       </div>
       <div *ngIf="!staffLoading && !staffError">
-        <div class="checkbox-list">
-          <label class="checkbox-item" *ngFor="let s of staffOptions">
-            <input type="checkbox" [checked]="isStaffSelected(s.id)" (change)="toggleStaff(s.id, $event)" />
-            <span class="checkbox-label">{{ s.name }}</span>
-          </label>
+        <div *ngFor="let craneId of filterCranes">
+          <div style="margin-top:8px; font-weight:bold;">{{ craneId }}</div>
+          <div class="checkbox-list" *ngIf="staffOptionsByCrane && staffOptionsByCrane[craneId] && staffOptionsByCrane[craneId].length > 0">
+            <label class="checkbox-item" *ngFor="let s of staffOptionsByCrane[craneId]">
+              <input type="checkbox" [checked]="isStaffSelected(craneId, s.id)" (change)="toggleStaff(craneId, s.id)" />
+              <!-- Restored: show the staff name in the filters (no changes to logic) -->
+              <span class="checkbox-label">{{ s.name }}</span>
+            </label>
+          </div>
+          <div *ngIf="!staffOptionsByCrane[craneId] || staffOptionsByCrane[craneId].length === 0" class="muted">{{ t.translate('COMMON.NO_RESULTS') || 'No staff' }}</div>
         </div>
       </div>
     </div>
@@ -82,9 +90,9 @@
     </ul>
   </div>
 
-  <div class="action-group" *ngIf="isReadyToRun">
-    <button class="primary-btn" (click)="runSchedulingBruteforce()">{{ t.translate('VESSEL_SCHEDULING.RUN_BRUTEFORCE') }}</button>
-    <button class="primary-btn" (click)="runScheduling()">{{ t.translate('VESSEL_SCHEDULING.RUN_SCHEDULING')}}</button>
+  <div class="action-group">
+    <!-- Single button: runs the multicrane schedule via the service (visible only when ready) -->
+    <button *ngIf="isReadyToRun" class="primary-btn" (click)="run()">{{ t.translate('VESSEL_SCHEDULING.RUN_SCHEDULING_MULTI_CRANE') }}</button>
   </div>
 
   <div class="result">
@@ -133,12 +141,38 @@
             <td>{{ r.loadHours }}</td>
             <td>{{ r.crane || '-' }}</td>
             <td>{{ r.dock || '-' }}</td>
-            <td>{{ r.staff || '-' }}</td>
+            <td>{{ (r.staffIds && r.staffIds.length > 0) ? r.staffIds.join(', ') : (r.staff || '-') }}</td>
             <td>{{ $any(r).delay ?? '-' }}</td>
           </tr>
           <tr class="summary-row">
             <td colspan="11" style="text-align:right; font-weight:bold;">{{ t.translate('VESSEL_SCHEDULING.TOTAL_DELAY') || 'Total delay' }}</td>
             <td style="font-weight:bold;">{{ totalDelay ?? '-' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Crane utilization summary -->
+    <div *ngIf="craneSummary && craneSummary.length > 0" class="crane-summary" style="margin-top:16px;">
+      <h3>{{ t.translate('VESSEL_SCHEDULING.CRANE_UTILIZATION') || 'Crane utilization' }}</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>{{ t.translate('VESSEL_SCHEDULING.CRANE') || 'Crane' }}</th>
+            <th>{{ t.translate('VESSEL_SCHEDULING.WORKED_HOURS') || 'Worked (hrs)' }}</th>
+            <th>{{ t.translate('VESSEL_SCHEDULING.UTILIZATION') || 'Utilization' }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let c of craneSummary">
+            <td>{{ c.craneId }}</td>
+            <td>{{ c.workedHours }}</td>
+            <td>{{ c.utilizationPercent != null ? (c.utilizationPercent + '%') : '-' }}</td>
+          </tr>
+          <tr class="summary-row">
+            <td style="text-align:right; font-weight:bold;">{{ t.translate('VESSEL_SCHEDULING.TOTAL') || 'Total' }}</td>
+            <td style="font-weight:bold;">{{ totalCraneHours ?? '-' }}</td>
+            <td></td>
           </tr>
         </tbody>
       </table>

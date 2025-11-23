@@ -108,7 +108,21 @@ export class MenuService {
       id: 'vessel_scheduling',
       labelKey: 'MENU.VESSEL_SCHEDULING',
       route: '/vessel-scheduling',
-      roles: ['Admin', 'LogisticsOperator']
+      roles: ['Admin', 'LogisticsOperator'],
+      children: [
+        {
+          id: 'vessel_scheduling.singlecrane',
+          labelKey: 'MENU.SCHEDULING_SINGLE_CRANE',
+          route: '/vessel-scheduling/single-crane',
+          roles: ['Admin', 'LogisticsOperator']
+        },
+        {
+          id: 'vessel_scheduling.multicrane',
+          labelKey: 'MENU.SCHEDULING_MULTI_CRANE',
+          route: '/vessel-scheduling/multi-crane',
+          roles: ['Admin', 'LogisticsOperator']
+        }
+      ]
     },
 
     // Physical Resources
@@ -131,6 +145,14 @@ export class MenuService {
           roles: ['Admin', 'LogisticsOperator']
         },
       ]
+    },
+
+    // Shared Folder
+    {
+      id: 'shared-folder',
+      labelKey: 'MENU.SHARED_FOLDER',
+      route: '/shared-folder',
+      roles: ['Admin', 'PortAuthority', 'LogisticsOperator', 'ShippingAgentRepresentative']
     },
 
     // 3D Visualization
