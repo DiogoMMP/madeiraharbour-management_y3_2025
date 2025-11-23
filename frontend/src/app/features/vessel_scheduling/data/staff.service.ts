@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
@@ -10,5 +10,10 @@ export class StaffService {
   // GET /api/Staff/assigned/{physicalResourceId}
   getStaffAssignedToPhysicalResource(physicalResourceId: string): Observable<any[]> {
     return this.http.get<any[]>(`${this.base}/assigned/${encodeURIComponent(physicalResourceId)}`);
+  }
+
+  // GET /api/Staff/{id}
+  getById(id: string): Observable<any> {
+    return this.http.get<any>(`${this.base}/${encodeURIComponent(id)}`);
   }
 }
