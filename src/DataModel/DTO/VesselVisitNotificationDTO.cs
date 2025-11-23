@@ -54,6 +54,11 @@ public class VesselVisitNotificationDTO
     public string? PortAuthorityOfficerId { get; set; }
 
     /// <summary>
+    /// Port Authority Officer Name associated with the Vessel Visit Notification.
+    /// </summary>
+    public string? PortAuthorityOfficerName { get; set; }
+
+    /// <summary>
     /// Vessel associated with the Vessel Visit Notification.
     /// </summary>
     public string VesselIMO { get; set; } = string.Empty;

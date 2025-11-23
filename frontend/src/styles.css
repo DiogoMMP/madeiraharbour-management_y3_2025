@@ -710,7 +710,7 @@ form .secondary-btn:hover { background:#455A64; }
 .grid-form input[type="date"]::-webkit-inner-spin-button { display: none; }
 
 /* Crew & container inline item layout (ensure consistent single-line display) */
-.container-item, .crew-item {
+.container-item, .crew-item, .imo-item {
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -719,9 +719,9 @@ form .secondary-btn:hover { background:#455A64; }
   border-radius: 12px;
   font-size: 0.85rem;
 }
-.container-item .cid, .crew-item .cid { min-width: 90px; }
-.container-item .actions, .crew-item .actions { margin-left: auto; display:flex; gap:0.4rem; }
-.container-item:hover, .crew-item:hover { background: rgba(255,255,255,0.1); }
+.container-item .cid, .crew-item .cid, .imo-item .cid { min-width: 90px; }
+.container-item .actions, .crew-item .actions, .imo-item .actions { margin-left: auto; display:flex; gap:0.4rem; }
+.container-item:hover, .crew-item:hover, .imo-item:hover { background: rgba(255,255,255,0.1); }
 
 /* Hint text styling below inputs */
 .hint {
@@ -816,5 +816,11 @@ form .secondary-btn:hover { background:#455A64; }
 /* Center pager text with buttons on Admin Access Log */
 .page-admin-access-log .filters.pager { align-items: center; }
 .page-admin-access-log .filters.pager span { display: inline-flex; align-items: center; line-height: 1; }
+
+/* Vessel Scheduling table tweaks: avoid clipping while keeping global table visuals */
+.vessel_scheduling .schedule-table { overflow: auto; }
+.vessel_scheduling .schedule-table table {
+  margin-bottom: 1rem;
+}
 
 /* End of responsive blocks */

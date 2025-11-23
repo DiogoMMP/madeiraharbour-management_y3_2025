@@ -39,9 +39,9 @@ export class AdminAccessLogListComponent {
   page = signal(1);
 
   /**
-   * Number of items per page
+   * Number of items per page (now a signal so template and computed values react)
    */
-  pageSize = 50;
+  pageSize = signal(50);
 
   /**
    * Total number of access log entries signal
@@ -61,7 +61,7 @@ export class AdminAccessLogListComponent {
   /**
    * Total number of pages computed signal
    */
-  totalPages = computed(() => Math.max(1, Math.ceil(this.total() / this.pageSize)));
+  totalPages = computed(() => Math.max(1, Math.ceil(this.total() / this.pageSize())));
 
   /**
    * Constructor
@@ -76,7 +76,7 @@ export class AdminAccessLogListComponent {
   async reload(): Promise<void> {
     this.loading.set(true);
     try {
-      const res: PagedResult<AccessLogItem> = await firstValueFrom(this.svc.get(this.page(), this.pageSize));
+      const res: PagedResult<AccessLogItem> = await firstValueFrom(this.svc.get(this.page(), this.pageSize()));
       this.total.set(res.total ?? 0);
       this.items.set(res.items ?? []);
     } catch (err: any) {
@@ -116,7 +116,7 @@ export class AdminAccessLogListComponent {
    * @param v New page size
    */
   onPageSizeChange(v: number): void {
-    this.pageSize = Number(v) || 50;
+    this.pageSize.set(Number(v) || 50);
     this.page.set(1);
     void this.reload();
   }

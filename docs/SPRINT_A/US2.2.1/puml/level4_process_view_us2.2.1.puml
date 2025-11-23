@@ -31,6 +31,18 @@ alt Update Vessel
 activate UI
 UI -> Controller: 1. getVesselTypeByIMO(imo)
 activate Controller
+Controller -> Controller: Validate User Permissions
+activate Controller
+Controller -> Controller : Check User Role
+activate Controller
+Controller --> Controller : User Role Validated
+deactivate Controller
+Controller -> Controller : Validate User Cookies/Token
+activate Controller
+Controller --> Controller : JWT Validation Complete
+deactivate Controller
+Controller --> Controller: User Authorized
+deactivate Controller
 Controller -> Controller: 2. route()
 activate Controller
 Controller --> Controller: service

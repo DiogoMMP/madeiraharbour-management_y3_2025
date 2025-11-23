@@ -17,6 +17,18 @@ database "Database" as DB <<component>> <<persistence>>
 activate BackendApi
 BackendApi -> Controller: 2. Post/Put request with vesselVisitNotification data
 activate Controller
+Controller -> Controller: Validate User Permissions
+activate Controller
+Controller -> Controller : Check User Role
+activate Controller
+Controller --> Controller : User Role Validated
+deactivate Controller
+Controller -> Controller : Validate User Cookies/Token
+activate Controller
+Controller --> Controller : JWT Validation Complete
+deactivate Controller
+Controller --> Controller: User Authorized
+deactivate Controller
 Controller -> Service: 3. route()
 activate Service 
 Service -> Controller: 4. service

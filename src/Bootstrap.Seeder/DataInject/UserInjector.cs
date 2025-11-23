@@ -5,10 +5,10 @@ namespace Bootstrap.Seeder.DataInject;
 
 public static class UserInjector
 {
-    public static void Seed(DatabaseContext ctx)
+    public static List<UserModel> Seed(DatabaseContext ctx)
     {
         if (ctx.Users.Any())
-            return;
+            return new List<UserModel>();
 
         Console.WriteLine("\nSeeding Users...\n");
 
@@ -90,5 +90,7 @@ public static class UserInjector
 
         ctx.Users.AddRange(usersToAdd);
         ctx.SaveChanges();
+
+        return usersToAdd;
     }
 }

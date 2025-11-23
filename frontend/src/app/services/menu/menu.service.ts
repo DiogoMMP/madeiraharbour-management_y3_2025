@@ -64,7 +64,7 @@ export class MenuService {
         {
           id: 'storage-areas.list',
           labelKey: 'MENU.STORAGE_AREAS_LIST',
-          route: '/storage-areas/list',
+          route: '/storage-areas',
           roles: ['Admin', 'PortAuthority']
         },
         {
@@ -84,7 +84,7 @@ export class MenuService {
       children: [
         {
           id: 'vessel-visit-notifications.byRepresentative',
-          labelKey: 'MENU.VESSEL_VISIT_NOTIFICATIONS_BY_REPRESENTATIVE',
+          labelKey: 'MENU.VESSEL_VISIT_NOTIFICATIONS_LIST',
           route: '/vessel-visit-notifications/representatives',
           roles: ['Admin', 'ShippingAgentRepresentative']
         },
@@ -99,14 +99,16 @@ export class MenuService {
           labelKey: 'MENU.SUBMIT_VESSEL_VISIT_NOTIFICATION',
           route: '/vessel-visit-notifications/submit',
           roles: ['Admin', 'ShippingAgentRepresentative']
-        },
-        {
-          id: 'vessel-visits-notification.update',
-          labelKey: 'MENU.UPDATE_VESSEL_VISIT_NOTIFICATION',
-          route: '/vessel-visit-notifications/update',
-          roles: ['Admin', 'ShippingAgentRepresentative']
         }
       ]
+    },
+
+    // Vessel Scheduling
+    {
+      id: 'vessel_scheduling',
+      labelKey: 'MENU.VESSEL_SCHEDULING',
+      route: '/vessel-scheduling',
+      roles: ['Admin', 'LogisticsOperator']
     },
 
     // Physical Resources

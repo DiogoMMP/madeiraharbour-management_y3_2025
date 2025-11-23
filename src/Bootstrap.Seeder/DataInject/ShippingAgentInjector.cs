@@ -16,19 +16,19 @@ public static class ShippingAgentInjector
             var agent1 = new ShippingAgentModel
             {
                 ShippingAgentId = "SA001",
-                Name = "Default Agent"
+                Name = "Agent One"
             };
 
             var agent2 = new ShippingAgentModel
             {
                 ShippingAgentId = "SA002",
-                Name = "Another Agent"
+                Name = "Agent Two"
             };
 
             var agent3 = new ShippingAgentModel
             {
                 ShippingAgentId = "SA003",
-                Name = "Third Agent"
+                Name = "Agent Three"
             };
 
             ctx.ShippingAgents.AddRange(agent1, agent2, agent3);

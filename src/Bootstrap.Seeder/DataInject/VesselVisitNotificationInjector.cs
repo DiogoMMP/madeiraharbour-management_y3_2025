@@ -9,7 +9,7 @@ using Domain.Model.PortAuthorityOfficer.ValueObjects;
 
 public static class VesselVisitNotificationInjector
 {
-    public static void Seed(DatabaseContext ctx)
+    public static void Seed(DatabaseContext ctx, List<UserModel> users)
     {
         var set = ctx.Set<VesselVisitNotificationModel>();
         if (set.Any())
@@ -19,30 +19,22 @@ public static class VesselVisitNotificationInjector
 
         var vessels = ctx.Vessels.ToList();
         var docks = ctx.Docks.ToList();
-
-        // ensure docks exist (the dedicated injector may not have been run yet)
-        if (!docks.Any())
+        
+        var reps = ctx.ShippingAgentRepresentatives.ToList();
+        if (!reps.Any())
         {
-            DockInjector.Seed(ctx);
-            docks = ctx.Docks.ToList();
-        }
-
-        // ensure shipping agents & reps exist (the dedicated injector should have run before)
-        if (!ctx.ShippingAgentRepresentatives.Any())
-        {
-            ShippingAgentRepresentativeInjector.Seed(ctx);
-        }
-
-        // prefer explicit representatives REP001 / REP002 / REP003
-        var rep1 = ctx.ShippingAgentRepresentatives.FirstOrDefault(r => r.ShippingAgentRepresentativeId == "REP001");
-        var rep2 = ctx.ShippingAgentRepresentatives.FirstOrDefault(r => r.ShippingAgentRepresentativeId == "REP002");
-        var rep3 = ctx.ShippingAgentRepresentatives.FirstOrDefault(r => r.ShippingAgentRepresentativeId == "REP003");
-
-        if (rep1 == null || rep2 == null || rep3 == null)
-        {
-            Console.WriteLine("Required shipping agent representatives REP001/REP002/REP003 not present even after seeding. Aborting VVN seeding.");
+            Console.WriteLine("Cannot seed VVN: no shipping agent representatives present.");
             return;
         }
+        var rep = reps[0];
+        
+        var pas = ctx.PortAuthorityOfficers.ToList();
+        if (!pas.Any())
+        {
+            Console.WriteLine("Cannot seed VVN: no port authority officers present.");
+            return;
+        }
+        var pa = pas[0];
 
         if (!vessels.Any())
         {
@@ -82,15 +74,14 @@ public static class VesselVisitNotificationInjector
         cargoManifestA.Unloading = false;
         cargoManifestA.Containers = new List<ContainerModel>();
         var containerA = (ContainerModel?)Activator.CreateInstance(typeof(ContainerModel), true);
-        containerA!.ContainerId = "MSKU3881447";
+        containerA!.ContainerId = GenerateIso6346ContainerId("MSKU", existingCount + 1);
         containerA.CargoTeu = 1m;
         containerA.CargoType = "General";
         containerA.Description = "Draft container";
         containerA.Row = 1; containerA.Bay = 1; containerA.Tier = 1; containerA.SizeTeu = 1;
         cargoManifestA.Containers.Add(containerA);
-
-        // Lookup representative REP001 (created by the representative injector)
-        var repA = rep1;
+        
+        var repA = rep;
 
         var vesselA = vessels.First();
 
@@ -136,14 +127,14 @@ public static class VesselVisitNotificationInjector
         cargoManifestB.Unloading = true;
         cargoManifestB.Containers = new List<ContainerModel>();
         var containerB = (ContainerModel?)Activator.CreateInstance(typeof(ContainerModel), true);
-        containerB!.ContainerId = "CMAU1234564";
+        containerB!.ContainerId = GenerateIso6346ContainerId("CMAU", existingCount + 2);
         containerB.CargoTeu = 2m;
         containerB.CargoType = "Reefer";
         containerB.Description = "Submitted container";
         containerB.Row = 2; containerB.Bay = 2; containerB.Tier = 1; containerB.SizeTeu = 2;
         cargoManifestB.Containers.Add(containerB);
 
-        var repB = rep2;
+        var repB = rep;
 
         var vesselB = vessels.Count > 1 ? vessels[1] : vessels.First();
 
@@ -165,7 +156,7 @@ public static class VesselVisitNotificationInjector
 
         // --- Additional VVNs requested by user ---
         // Prepare some shared helpers
-        var repFallback = rep3;
+        var repFallback = rep;
         var vesselFirst = vessels.First();
         var vesselSecond = vessels.Count > 1 ? vessels[1] : vesselFirst;
         var dockFirst = docks.FirstOrDefault();
@@ -199,28 +190,17 @@ public static class VesselVisitNotificationInjector
         cargoManifestC.Unloading = true;
         cargoManifestC.Containers = new List<ContainerModel>();
         var containerC = (ContainerModel?)Activator.CreateInstance(typeof(ContainerModel), true);
-        containerC!.ContainerId = "TGHU9101257";
+        containerC!.ContainerId = GenerateIso6346ContainerId("TGHU", existingCount + 3);
         containerC.CargoTeu = 1m;
         containerC.CargoType = "General";
         containerC.Description = "Approved with history container";
         containerC.Row = 1; containerC.Bay = 1; containerC.Tier = 1; containerC.SizeTeu = 1;
         cargoManifestC.Containers.Add(containerC);
 
-        // ensure PortAuthorityOfficers exist and look them up
-        if (!ctx.PortAuthorityOfficers.Any())
-        {
-            PortAuthorityOfficerInjector.Seed(ctx);
-        }
+        var paoC = pa;
 
-        var paoC = ctx.PortAuthorityOfficers.FirstOrDefault(p => p.PortAuthorityOfficerId == "PAO201");
-        if (paoC == null)
-        {
-            Console.WriteLine("PAO201 not found after seeding. Aborting VVN seeding.");
-            return;
-        }
-
-        // decisions: first rejected by another officer, then approved by paoC
-        var rejectedDecisionC = new Decision(new PortAuthorityOfficerId("PAO202"), DateTimeOffset.UtcNow.AddDays(-3), VVNStatus.Rejected, new Reason("Initial safety concerns"));
+        // decisions
+        var rejectedDecisionC = new Decision(new PortAuthorityOfficerId(pa.PortAuthorityOfficerId), DateTimeOffset.UtcNow.AddDays(-3), VVNStatus.Rejected, new Reason("Initial safety concerns"));
         var approvedDecisionC = new Decision(new PortAuthorityOfficerId(paoC.PortAuthorityOfficerId), DateTimeOffset.UtcNow.AddDays(-1), VVNStatus.Approved, new Reason("Issues resolved"));
 
         vvnC!.VesselVisitNotificationId = vvnIdC;
@@ -231,9 +211,9 @@ public static class VesselVisitNotificationInjector
         vvnC.Reason = "Approved after mitigation";
         vvnC.Decisions = new List<string>() { rejectedDecisionC.ToString(), approvedDecisionC.ToString() };
         vvnC.CargoManifest = cargoManifestC;
-        vvnC.PortAuthorityOfficer = paoC; // officer present
+        vvnC.PortAuthorityOfficer = pa; // officer present
         vvnC.Vessel = vesselSecond;
-        vvnC.ShippingAgentRepresentative = repFallback;
+        vvnC.ShippingAgentRepresentative = rep;
         vvnC.AssignedDock = dockFirst; // only assign dock when approved
         // When approved, also set vessel's current dock to the same dock
         if (dockFirst != null)
@@ -271,19 +251,14 @@ public static class VesselVisitNotificationInjector
         cargoManifestD.Unloading = true;
         cargoManifestD.Containers = new List<ContainerModel>();
         var containerD = (ContainerModel?)Activator.CreateInstance(typeof(ContainerModel), true);
-        containerD!.ContainerId = "TRIU2028458";
+        containerD!.ContainerId = GenerateIso6346ContainerId("TRIU", existingCount + 4);
         containerD.CargoTeu = 1m;
         containerD.CargoType = "General";
         containerD.Description = "Refused container";
         containerD.Row = 1; containerD.Bay = 2; containerD.Tier = 1; containerD.SizeTeu = 1;
         cargoManifestD.Containers.Add(containerD);
 
-        var paoD = ctx.PortAuthorityOfficers.FirstOrDefault(p => p.PortAuthorityOfficerId == "PAO301");
-        if (paoD == null)
-        {
-            Console.WriteLine("PAO301 not found after seeding. Aborting VVN seeding.");
-            return;
-        }
+        var paoD = pa;
 
         var refusedDecision = new Decision(new PortAuthorityOfficerId(paoD.PortAuthorityOfficerId), DateTimeOffset.UtcNow, VVNStatus.Rejected, new Reason("Non-compliant documentation"));
 
@@ -328,19 +303,14 @@ public static class VesselVisitNotificationInjector
         cargoManifestE.Unloading = false;
         cargoManifestE.Containers = new List<ContainerModel>();
         var containerE = (ContainerModel?)Activator.CreateInstance(typeof(ContainerModel), true);
-        containerE!.ContainerId = "HLXU8003456";
+        containerE!.ContainerId = GenerateIso6346ContainerId("HLXU", existingCount + 5);
         containerE.CargoTeu = 2m;
         containerE.CargoType = "General";
         containerE.Description = "Approved no history container";
         containerE.Row = 2; containerE.Bay = 3; containerE.Tier = 1; containerE.SizeTeu = 2;
         cargoManifestE.Containers.Add(containerE);
 
-        var paoE = ctx.PortAuthorityOfficers.FirstOrDefault(p => p.PortAuthorityOfficerId == "PAO401");
-        if (paoE == null)
-        {
-            Console.WriteLine("PAO401 not found after seeding. Aborting VVN seeding.");
-            return;
-        }
+        var paoE = pa;
 
         var approvedDecisionE = new Decision(new PortAuthorityOfficerId(paoE.PortAuthorityOfficerId), DateTimeOffset.UtcNow, VVNStatus.Approved, new Reason("Straight approval"));
 
@@ -365,6 +335,145 @@ public static class VesselVisitNotificationInjector
 
         // add the new VVNs and save
         set.AddRange(vvnC, vvnD, vvnE);
+
+        // --- New block: create 10 Approved VVNs (5 on day1, 5 on day2) ---
+        // Ensure we have enough vessels; use available vessels and wrap if necessary
+        var totalExisting = set.Count();
+        var startIndex = totalExisting + 1;
+
+        var day1 = DateTime.Today.AddDays(15);
+        var day2 = DateTime.Today.AddDays(16);
+
+        // base manifests reused for each VVN
+        var commonCrew = (CrewManifestModel?)Activator.CreateInstance(typeof(CrewManifestModel), true);
+        commonCrew!.CrewMembers = new List<CrewMemberModel>();
+        var commonCrewMember = (CrewMemberModel?)Activator.CreateInstance(typeof(CrewMemberModel), true);
+        commonCrewMember!.CitizenId = "90000001";
+        commonCrewMember.NationalityCode = "PT";
+        commonCrewMember.NationalityName = "Portugal";
+        commonCrewMember.Name = "Approved Crew";
+        commonCrew.CrewMembers.Add(commonCrewMember);
+
+        var commonCargo = (CargoManifestModel?)Activator.CreateInstance(typeof(CargoManifestModel), true);
+        commonCargo!.Loading = true;
+        commonCargo.Unloading = false;
+        commonCargo.Containers = new List<ContainerModel>();
+        var baseContainer = (ContainerModel?)Activator.CreateInstance(typeof(ContainerModel), true);
+        baseContainer!.ContainerId = GenerateIso6346ContainerId("APRU", existingCount + 10);
+        baseContainer.CargoTeu = 1m;
+        baseContainer.CargoType = "General";
+        baseContainer.Description = "Approved container";
+        baseContainer.Row = 1; baseContainer.Bay = 1; baseContainer.Tier = 1; baseContainer.SizeTeu = 1;
+        commonCargo.Containers.Add(baseContainer);
+
+        for (int i = 0; i < 10; i++)
+        {
+            var vvnIndex = startIndex + i;
+            var id = $"{year}-APRAM-{(vvnIndex + 6):D6}";
+            var model = (VesselVisitNotificationModel?)Activator.CreateInstance(typeof(VesselVisitNotificationModel), true);
+
+            var date = i < 5 ? day1 : day2;
+            var arrival = (DateModel?)Activator.CreateInstance(typeof(DateModel), true);
+            arrival!.Day = date.Day; arrival.Month = date.Month; arrival.Year = date.Year;
+            var departure = (DateModel?)Activator.CreateInstance(typeof(DateModel), true);
+            departure!.Day = date.Day; departure.Month = date.Month; departure.Year = date.Year;
+
+            var decision = new Decision(new PortAuthorityOfficerId(pa.PortAuthorityOfficerId), DateTimeOffset.UtcNow, VVNStatus.Approved, new Reason("Auto-approved (batch seed)"));
+
+            // choose vessel (ensure index within range)
+            var vessel = vessels.Count > i ? vessels[i] : vessels[i % vessels.Count];
+
+            model!.VesselVisitNotificationId = id;
+            model.VVNStatus = VVNStatus.Approved.ToString();
+
+            // Create fresh crew manifest with one crew member (do not reuse the same CrewManifestModel instance)
+            var crew = (CrewManifestModel?)Activator.CreateInstance(typeof(CrewManifestModel), true);
+            crew!.CrewMembers = new System.Collections.Generic.List<CrewMemberModel>();
+            var cm = (CrewMemberModel?)Activator.CreateInstance(typeof(CrewMemberModel), true);
+            cm!.CitizenId = "90000001";
+            cm.NationalityCode = "PT";
+            cm.NationalityName = "Portugal";
+            cm.Name = "Approved Crew";
+            crew.CrewMembers.Add(cm);
+
+            // Create fresh cargo manifest with a single ISO6346 container
+            var cargo = (CargoManifestModel?)Activator.CreateInstance(typeof(CargoManifestModel), true);
+            cargo!.Loading = true;
+            cargo.Unloading = false;
+            cargo.Containers = new System.Collections.Generic.List<ContainerModel>();
+            var cont = (ContainerModel?)Activator.CreateInstance(typeof(ContainerModel), true);
+            cont!.ContainerId = GenerateIso6346ContainerId("APRU", startIndex + i);
+            cont.CargoTeu = 1m;
+            cont.CargoType = "General";
+            cont.Description = "Approved container";
+            cont.Row = 1; cont.Bay = 1; cont.Tier = 1; cont.SizeTeu = 1;
+            cargo.Containers.Add(cont);
+
+            model.CrewManifest = crew;
+            model.DateArrival = arrival;
+            model.DateDeparture = departure;
+            model.Reason = "Batch approved";
+            model.Decisions = new System.Collections.Generic.List<string>() { decision.ToString() };
+            model.CargoManifest = cargo;
+            model.PortAuthorityOfficer = pa;
+            model.Vessel = vessel;
+            model.ShippingAgentRepresentative = rep;
+            model.AssignedDock = dockFirst;
+
+            set.Add(model);
+        }
+
+        // final save of all inserted VVNs
         ctx.SaveChanges();
+    }
+
+    // Helper: generate ISO 6346 compliant container id (owner 3-letter + category U OR full 4-letter prefix + 6-digit serial + check digit)
+    static string GenerateIso6346ContainerId(string ownerCode, int serial)
+    {
+        // Normalize ownerCode
+        ownerCode = (ownerCode ?? string.Empty).ToUpperInvariant().Trim();
+        string prefix;
+        if (ownerCode.Length >= 4)
+        {
+            // Treat provided first 4 chars as full prefix (owner + category)
+            prefix = ownerCode.Substring(0, 4);
+        }
+        else
+        {
+            // If only 3 chars provided (owner code without category), append category 'U'
+            var owner3 = ownerCode.PadRight(3, 'X').Substring(0, 3);
+            prefix = owner3 + 'U';
+        }
+
+        // Serial: 6 digits
+        var serialStr = Math.Abs(serial % 1000000).ToString().PadLeft(6, '0');
+
+        // Core to compute check: prefix (4 chars) + serialStr (6 chars) => 10 chars
+        var core = prefix + serialStr; // length 10
+
+        // mapping per ISO 6346 for letters
+        var letterValues = new System.Collections.Generic.Dictionary<char,int>
+        {
+            ['A']=10,['B']=12,['C']=13,['D']=14,['E']=15,['F']=16,['G']=17,['H']=18,['I']=19,['J']=20,
+            ['K']=21,['L']=23,['M']=24,['N']=25,['O']=26,['P']=27,['Q']=28,['R']=29,['S']=30,['T']=31,
+            ['U']=32,['V']=34,['W']=35,['X']=36,['Y']=37,['Z']=38
+        };
+
+        long sum = 0;
+        for (int pos = 0; pos < core.Length; pos++)
+        {
+            var c = core[pos];
+            int val;
+            if (char.IsDigit(c)) val = c - '0';
+            else if (letterValues.ContainsKey(c)) val = letterValues[c];
+            else val = 0;
+            long weight = 1L << pos; // 2^pos
+            sum += val * weight;
+        }
+
+        int remainder = (int)(sum % 11);
+        int check = remainder == 10 ? 0 : remainder;
+
+        return core + check.ToString();
     }
 }

@@ -4,13 +4,17 @@
     "SUBTITLE": "Por favor, inicie sesión con su cuenta de Google.",
     "FOOTER": "Al iniciar sesión acepta nuestros Términos de Servicio y la Política de Privacidad.",
     "BUTTON_LOAD_ERROR": "No se pudo cargar el botón de inicio de sesión de Google. Actualice la página, por favor.",
+    "GOOGLE_LOADING": "Cargando el servicio de autenticación de Google...",
     "GOOGLE_CREDENTIALS_MISSING": "No fue posible obtener las credenciales de Google. Intente iniciar sesión de nuevo.",
     "LOGIN_SUCCESS": "Inicio de sesión exitoso. ¡Bienvenido!",
     "USER_NOT_REGISTERED": "No existe una cuenta local asociada a esta cuenta de Google. Contacte con un administrador para crear su cuenta.",
     "USER_NOT_REGISTERED_SHORT": "Cuenta no registrada — contacte con un administrador.",
     "AUTHENTICATION_ERROR": "Ocurrió un error durante la autenticación. Intente de nuevo o contacte con soporte.",
-    "USER_INACTIVE": "Su cuenta está inactiva. Contacte con un administrador para activarla.",
-    "INVALID_GOOGLE_CREDENTIAL": "Credencial de Google inválida. Intente iniciar sesión nuevamente."
+    "USER_INACTIVE": "Su cuenta está inactiva. Hemos enviado un correo con un enlace de activación — revise su bandeja de entrada.",
+    "USER_INACTIVE_EMAIL_SENT": "Su cuenta está inactiva. Hemos enviado un correo con un enlace de activación — revise su bandeja de entrada.",
+    "INVALID_GOOGLE_CREDENTIAL": "Credencial de Google inválida. Intente iniciar sesión nuevamente.",
+    "IP_RESTRICTED": "Acceso denegado: su dirección IP ({ip}) no está autorizada a acceder a esta aplicación. Conéctese a la VPN de DEI o contacte con el administrador del sistema.",
+    "IP_UNKNOWN": "Acceso denegado: no se pudo determinar su IP. Asegúrese de estar conectado a la VPN de DEI o contacte con el administrador del sistema."
   },
 
   "HEADER": {
@@ -55,7 +59,6 @@
     "REVIEW_VESSEL_VISIT_NOTIFICATION": "Revisar Visita",
     "SUBMIT_VESSEL_VISIT_NOTIFICATION": "Enviar Visita",
     "UPDATE_VESSEL_VISIT_NOTIFICATION": "Actualizar Visita",
-    "VESSEL_VISIT_NOTIFICATIONS_BY_REPRESENTATIVE": "Visitas por Representante",
 
     "PHYSICAL_RESOURCES": "Recursos Físicos",
     "PHYSICAL_RESOURCES_LIST": "Lista de Recursos",
@@ -314,6 +317,7 @@
     "SUBMIT": "Enviar",
     "SAVE_DRAFT": "Guardar borrador",
     "SAVED_DRAFT": "Borrador guardado",
+    "CANCELLED": "Operación cancelada",
 
     "REASON": "Motivo",
     "DECISIONS": "Decisiones",
@@ -329,6 +333,7 @@
     "APPROVE_TITLE": "Aprobar Notificación",
     "REJECT_TITLE": "Rechazar Notificación",
     "PORT_AUTHORITY_OFFICER_ID": "ID del Oficial de la Autoridad Portuaria",
+    "PORT_AUTHORITY_OFFICER": "Oficial de la Autoridad Portuaria",
     "PORT_AUTHORITY_OFFICER_ID_REQUIRED": "Ingrese el ID del Oficial de la Autoridad Portuaria.",
     "CREW_MANIFEST": "Manifiesto de Tripulación",
     "TOTAL_CREW": "Tripulación Total",
@@ -379,6 +384,9 @@
     "UPDATE_HINT": "Actualice los campos a continuación para modificar la embarcación.",
     "CREATED": "Embarcación creada",
     "FAILED_CREATE": "Error al crear la embarcación",
+    "UPDATED": "Embarcación actualizada con éxito",
+    "DOCK_NOT_SUPPORT_TYPE": "El muelle asignado no admite este tipo de embarcación",
+    "FAILED_LOAD_DOCK": "Error al cargar la información del muelle",
     "NO_VESSEL_TYPES": "No hay tipos de embarcación disponibles",
     "FAILED_LOAD_VESSEL_TYPES": "Error al cargar los tipos de embarcación",
     "EDIT_VESSEL": "Editar"
@@ -475,5 +483,46 @@
     "STATUS": "Estado",
     "IP": "IP",
     "EMPTY": "Sin entradas"
+  },
+
+  "VESSEL_SCHEDULING": {
+    "TITLE": "Programación de Embarcaciones",
+    "HINT": "Elija una fecha para cargar las visitas y configurar la programación.",
+    "SELECT_DATE": "Seleccionar fecha",
+    "LIST_TITLE": "Lista de Visitas de Embarcaciones Programadas",
+    "NO_VVNS": "No se encontraron visitas de embarcaciones para la fecha seleccionada.",
+    "CONFIGURE": "Configurar",
+    "CONFIGURED": "Configurado",
+    "CONFIGURE_VESSEL": "Configurar Embarcación",
+    "VESSEL_IMO": "IMO de la embarcación",
+    "REQUESTED_ARRIVAL_HOUR": "Hora de llegada solicitada",
+    "LATEST_DEPARTURE_HOUR": "Hora de salida más tardía",
+    "UNLOAD_HOURS": "Horas de descarga",
+    "LOAD_HOURS": "Horas de carga",
+    "RUN_BRUTEFORCE": "Ejecutar Programación Óptima",
+    "RUN_SCHEDULING": "Ejecutar Programación Rápida",
+    "CLEAR_ALL": "Limpiar Todo",
+    "RUNNING": "Programación en ejecución...",
+    "NO_RESULTS": "No hay resultados de programación disponibles.",
+    "ORDER": "Orden",
+    "IMO": "IMO",
+    "ACTUAL_ARRIVAL": "Llegada real",
+    "ESTIMATED_DEPARTURE": "Salida estimada",
+    "CRANE": "Grúa",
+    "DOCK": "Muelle",
+    "STAFF": "Staff",
+    "DELAY": "Retraso",
+    "TOTAL_DELAY": "Retraso total",
+    "CLEAR_OUTPUT": "Limpiar salida",
+    "CONFIGURED_INDICATOR": "Configurado",
+    "NO_SCHEDULE_DATA": "No se pudo generar la programación. Verifique que todas las visitas tengan horas de carga/descarga válidas y que los recursos físicos necesarios estén disponibles.",
+
+    "SCHEDULING_COMPLETED": "Programación rápida completada.",
+    "SCHEDULING_FAILED": "Error al ejecutar la programación rápida.",
+    "BRUTEFORCE_COMPLETED": "Programación óptima completada.",
+    "BRUTEFORCE_FAILED": "Error al ejecutar la programación óptima.",
+    "BRUTEFORCE_TAKE_LONGER": "La programación óptima puede tardar varios minutos. Por favor, sea paciente.",
+    "TAKE_LONGER": "La programación rápida puede tardar un poco. Por favor, sea paciente.",
+    "PLEASE_CONFIGURE": "Por favor, configure todas las visitas antes de ejecutar la programación."
   }
 }

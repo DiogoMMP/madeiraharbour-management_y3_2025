@@ -7,14 +7,13 @@
   Behavior covered:
   - Loads submitted items and displays table or empty state.
   - Opens the view modal and shows key details.
-  - Approves with officerId + dock + optional reason (sanitized), removes row.
-  - Validates missing officerId and missing dock on approve (no network call, modal stays open).
-  - Rejects with officerId + reason, removes row.
-  - Validates missing officerId on reject (no network call).
+  - Approves with dock + optional reason (sanitized), removes row. OfficerId is derived from HttpOnly cookie on the server.
+  - Validates missing dock on approve (no network call, modal stays open).
+  - Rejects with reason, removes row. OfficerId is derived from HttpOnly cookie on the server.
 
   Notes:
-  - Translations and /api/me are stubbed like the submit spec.
-  - API endpoints follow the service: status/Submitted, Dock, approve(...), reject(...).
+  - Translations and /api/me are stubbed; "/api/me" returns a PortAuthority user.
+  - API endpoints follow the service: status/Submitted, Dock, approve(vvnId, dockId, reason?), reject(vvnId, reason).
 */
 
 describe('VVN E2E - Review', () => {
@@ -55,11 +54,11 @@ describe('VVN E2E - Review', () => {
   ];
 
   beforeEach(() => {
-    // force english translations and stub /api/me
+    // force english translations and stub /api/me with a PortAuthority user
     cy.readFile('public/i18n/en.json').then((en) => {
       cy.intercept('GET', '**/i18n/*.json', (req) => req.reply({ statusCode: 200, body: en }));
     });
-    cy.intercept('GET', '/api/me', { statusCode: 200, body: { authenticated: false } });
+    cy.intercept('GET', '/api/me', { statusCode: 200, body: { id: 'PA-1', role: 'PortAuthority', name: 'Officer E2E' } }).as('getMe');
 
     // submitted list and docks
     cy.intercept('GET', '/api/VesselVisitNotification/status/Submitted', (req) => req.reply({ statusCode: 200, body: sampleSubmitted })).as('getSubmitted');
@@ -68,7 +67,7 @@ describe('VVN E2E - Review', () => {
 
   it('lists submitted items and opens the view modal showing details', () => {
     cy.visit(basePath);
-    cy.wait('@getSubmitted');
+    cy.wait(['@getMe','@getSubmitted']);
 
     // table shows two rows
     cy.contains('td', 'VVN-001', { timeout: 10000 }).should('exist');
@@ -94,26 +93,23 @@ describe('VVN E2E - Review', () => {
 
   it('approves a VVN (with sanitized reason) and removes it from the list', () => {
     cy.visit(basePath);
-    cy.wait('@getSubmitted');
-    cy.wait('@getDocks');
+    cy.wait(['@getSubmitted','@getDocks']);
 
     const vvnId = 'VVN-001';
     const dockId = 'D1';
-    const officer = 'PAO123';
     // Use literal backslashes around the word "back"; avoid \b (backspace) control char
     const reasonRaw = 'Slash / and \\back\\ line\nend';
-    const reasonSanitized = 'Slash - and -back- line end'.replace(/\s+/g, ' ').trim();
+    const reasonSanitized = 'Slash - and -back- line end';
 
     // intercept approve and assert url parameters (decoded)
     cy.intercept('PUT', '/api/VesselVisitNotification/approve/**', (req) => {
       const after = req.url.split('/approve/')[1] || '';
       const parts = after.split('/').map(p => decodeURIComponent(p));
-      // parts: [vvnId, dockId, officerId, reason?]
+      // parts: [vvnId, dockId, reason?]
       expect(parts[0]).to.eq(vvnId);
       expect(parts[1]).to.eq(dockId);
-      expect(parts[2]).to.eq(officer);
-      if (parts[3]) {
-        expect(parts[3]).to.eq(reasonSanitized);
+      if (parts[2]) {
+        expect(parts[2]).to.eq(reasonSanitized);
       }
       req.reply({ statusCode: 200, body: { vesselVisitNotificationId: vvnId, vvnStatus: 'Approved', assignedDock: dockId } });
     }).as('approve');
@@ -123,10 +119,9 @@ describe('VVN E2E - Review', () => {
       cy.get('button.action-btn-approve').click({ force: true });
     });
 
-    // fill modal
+    // fill modal (no officer field anymore)
     cy.get('.popup-dialog', { timeout: 5000 }).should('be.visible').within(() => {
       cy.get('#approveDock').select(dockId);
-      cy.get('#officerIdApprove').clear().type(officer);
       cy.get('#approveReasonArea').clear().type(reasonRaw);
       cy.contains('button', 'Confirm').click({ force: true });
     });
@@ -137,35 +132,9 @@ describe('VVN E2E - Review', () => {
     cy.contains('tr', 'VVN-002').should('exist');
   });
 
-  it('approve validation: requires officer id - no network call and modal stays open', () => {
-    cy.visit(basePath);
-    cy.wait('@getSubmitted');
-    cy.wait('@getDocks');
-
-    // any approve call should fail test if happens
-    cy.intercept('PUT', '/api/VesselVisitNotification/approve/**', () => {
-      throw new Error('Approve should not be called when officer id is missing');
-    }).as('approve');
-
-    // open approve
-    cy.contains('tr', 'VVN-002').within(() => {
-      cy.get('button.action-btn-approve').click({ force: true });
-    });
-
-    cy.get('.popup-dialog', { timeout: 5000 }).should('be.visible').within(() => {
-      cy.get('#approveDock').select('D2');
-      // leave officer empty
-      cy.contains('button', 'Confirm').click({ force: true });
-    });
-
-    // modal still visible after short delay
-    cy.get('.popup-dialog', { timeout: 2000 }).should('be.visible');
-  });
-
   it('approve validation: requires dock selection - no network call and modal stays open', () => {
     cy.visit(basePath);
-    cy.wait('@getSubmitted');
-    cy.wait('@getDocks');
+    cy.wait(['@getSubmitted','@getDocks']);
 
     cy.intercept('PUT', '/api/VesselVisitNotification/approve/**', () => {
       throw new Error('Approve should not be called when dock is missing');
@@ -177,29 +146,26 @@ describe('VVN E2E - Review', () => {
 
     cy.get('.popup-dialog', { timeout: 5000 }).should('be.visible').within(() => {
       // do not select dock
-      cy.get('#officerIdApprove').clear().type('PAO999');
       cy.contains('button', 'Confirm').click({ force: true });
     });
 
     cy.get('.popup-dialog', { timeout: 2000 }).should('be.visible');
   });
 
-  it('rejects a VVN with officer id and reason and removes row', () => {
+  it('rejects a VVN with reason and removes row', () => {
     // reload page to restore initial data set
     cy.visit(basePath);
     cy.wait('@getSubmitted');
 
     const vvnId = 'VVN-002';
-    const officer = 'PAO555';
     const reason = 'Not compliant';
 
     cy.intercept('PUT', '/api/VesselVisitNotification/reject/**', (req) => {
       const after = req.url.split('/reject/')[1] || '';
       const parts = after.split('/').map(p => decodeURIComponent(p));
-      // parts: [vvnId, officerId, reason]
+      // parts: [vvnId, reason]
       expect(parts[0]).to.eq(vvnId);
-      expect(parts[1]).to.eq(officer);
-      expect(parts[2]).to.eq(reason);
+      expect(parts[1]).to.eq(reason);
       req.reply({ statusCode: 200, body: { vesselVisitNotificationId: vvnId, vvnStatus: 'Rejected', reason } });
     }).as('reject');
 
@@ -209,34 +175,12 @@ describe('VVN E2E - Review', () => {
     });
 
     cy.get('.popup-dialog', { timeout: 5000 }).should('be.visible').within(() => {
-      cy.get('#officerIdReject').clear().type(officer);
       cy.get('#rejectReasonArea').clear().type(reason);
       cy.contains('button', 'Confirm').click({ force: true });
     });
 
     cy.wait('@reject');
     cy.contains('tr', vvnId).should('not.exist');
-  });
-
-  it('reject validation: requires officer id - no network call and modal stays open', () => {
-    cy.visit(basePath);
-    cy.wait('@getSubmitted');
-
-    cy.intercept('PUT', '/api/VesselVisitNotification/reject/**', () => {
-      throw new Error('Reject should not be called when officer id is missing');
-    }).as('reject');
-
-    cy.contains('tr', 'VVN-001').within(() => {
-      cy.get('button.action-btn-reject').click({ force: true });
-    });
-
-    cy.get('.popup-dialog', { timeout: 5000 }).should('be.visible').within(() => {
-      // leave officer empty
-      cy.get('#rejectReasonArea').clear().type('Missing ID case');
-      cy.contains('button', 'Confirm').click({ force: true });
-    });
-
-    cy.get('.popup-dialog', { timeout: 2000 }).should('be.visible');
   });
 
   it('shows empty state when no submitted items', () => {

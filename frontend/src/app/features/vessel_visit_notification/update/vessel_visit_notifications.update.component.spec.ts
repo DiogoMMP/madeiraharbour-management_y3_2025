@@ -1,4 +1,4 @@
-﻿import { ComponentFixture, TestBed, fakeAsync, tick, flushMicrotasks } from '@angular/core/testing';
+﻿﻿import { ComponentFixture, TestBed, fakeAsync, tick, flushMicrotasks } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { VesselVisitNotificationsUpdateComponent } from './vessel_visit_notifications.update.component';
 import { VesselVisitNotificationsService } from '../data/vessel_visit_notifications.service';
@@ -83,9 +83,14 @@ describe('VesselVisitNotificationsUpdateComponent', () => {
   }));
 
   it('cancel navigates back to representative notifications when rep present', fakeAsync(() => {
-    tick(); fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+
     component.cancel();
-    expect(mockRouter.navigate).toHaveBeenCalledWith(['/vessel-visit-notifications', 'representatives', 'REP123', 'notifications']);
+    expect(mockRouter.navigate).toHaveBeenCalledWith(
+      ['/vessel-visit-notifications', 'representatives', 'REP123', 'notifications'],
+      { state: { suppressLoadedNotification: true } }
+    );
   }));
 
   it('update invalid form notifies user', fakeAsync(() => {
@@ -214,4 +219,3 @@ describe('VesselVisitNotificationsUpdateComponent', () => {
   }));
 
 });
-

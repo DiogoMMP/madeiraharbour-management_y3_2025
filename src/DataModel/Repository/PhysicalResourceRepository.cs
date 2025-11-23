@@ -807,4 +807,108 @@ public class PhysicalResourceRepository : GenericRepository<PhysicalResource>, I
         return await _context.Set<PhysicalResourceModel>()
             .AnyAsync(e => e.PhysicalResourceId != null && e.PhysicalResourceId.ToLower() == normalized);
     }
+    
+    public async Task<IEnumerable<PhysicalResource>> GetCranesByAssignedDockAsync(string dockId)
+    {
+        if (string.IsNullOrWhiteSpace(dockId)) return Enumerable.Empty<PhysicalResource>();
+
+        List<PhysicalResourceModel> models = new List<PhysicalResourceModel>();
+
+        // Try to interpret dockId as numeric internal id
+        if (long.TryParse(dockId, out var internalId))
+        {
+            models = await _context.Set<PhysicalResourceModel>()
+                .Include(m => m.Qualifications)
+                .Where(m => m.AssignedDockId.HasValue && m.AssignedDockId.Value == internalId)
+                .ToListAsync();
+        }
+
+        // If no results by numeric id, try to interpret as DockId value object (business id) and resolve dock name
+        if (!models.Any())
+        {
+            try
+            {
+                // If dockId is a DockId-like business id (string), try to resolve dock by DockId VO; the dock repository may expose such lookup
+                var dockVo = Domain.Model.Dock.ValueObjects.DockId.Create(dockId);
+                var dockById = await _dockRepository.GetDockByDockIdAsync(dockVo);
+                if (dockById != null)
+                {
+                    // Try to match either AssignedDockId (internal FK) or AssignedDockName
+                    if (dockById.Id != 0)
+                    {
+                        models = await _context.Set<PhysicalResourceModel>()
+                            .Include(m => m.Qualifications)
+                            .Where(m => (m.AssignedDockId.HasValue && m.AssignedDockId.Value == dockById.Id)
+                                        || (!string.IsNullOrWhiteSpace(m.AssignedDockName) && m.AssignedDockName == dockById.GetDockName().Value))
+                            .ToListAsync();
+                    }
+                    else
+                    {
+                        // fall back to matching by name only
+                        var name = dockById.GetDockName().Value;
+                        models = await _context.Set<PhysicalResourceModel>()
+                            .Include(m => m.Qualifications)
+                            .Where(m => !string.IsNullOrWhiteSpace(m.AssignedDockName) && m.AssignedDockName == name)
+                            .ToListAsync();
+                    }
+                }
+                else
+                {
+                    // if unable to resolve via DockId VO, treat dockId as literal name
+                    models = await _context.Set<PhysicalResourceModel>()
+                        .Include(m => m.Qualifications)
+                        .Where(m => !string.IsNullOrWhiteSpace(m.AssignedDockName) && m.AssignedDockName == dockId)
+                        .ToListAsync();
+                }
+            }
+            catch
+            {
+                // If DockId.Create throws or repo fails, treat provided dockId as dock name
+                models = await _context.Set<PhysicalResourceModel>()
+                    .Include(m => m.Qualifications)
+                    .Where(m => !string.IsNullOrWhiteSpace(m.AssignedDockName) && m.AssignedDockName == dockId)
+                    .ToListAsync();
+            }
+        }
+
+        if (!models.Any()) return Enumerable.Empty<PhysicalResource>();
+
+        var domains = _mapper.ToDomain(models).ToList();
+
+        // Resolve assigned dock for these models (prefer AssignedDockId then AssignedDockName)
+        foreach (var m in models)
+        {
+            try
+            {
+                Dock? dock = null;
+                if (m.AssignedDockId.HasValue)
+                {
+                    dock = await _dockRepository.GetDockByInternalIdAsync(m.AssignedDockId.Value);
+                }
+                if (dock == null && !string.IsNullOrWhiteSpace(m.AssignedDockName))
+                {
+                    dock = await _dock_repository_GetByNameSafe(m.AssignedDockName);
+                }
+
+                if (dock != null)
+                {
+                    var domain = domains.FirstOrDefault(d => d.Id == m.Id);
+                    if (domain != null) domain.AssignDock(dock);
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine(ex.Message);
+            }
+        }
+
+        await ResolveAssignedStorageAreas(models, domains);
+
+        // Filter only crane resource types (FixedCrane or MobileCrane)
+        var craneDomains = domains.Where(d => d.GetResourceType() == Domain.Model.PhysicalResource.ValueObjects.PhysicalResourceType.FixedCrane
+                                               || d.GetResourceType() == Domain.Model.PhysicalResource.ValueObjects.PhysicalResourceType.MobileCrane)
+                                  .ToList();
+
+        return craneDomains;
+    }
 }

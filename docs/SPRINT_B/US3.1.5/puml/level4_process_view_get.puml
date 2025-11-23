@@ -1,0 +1,71 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam database {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+actor "User" as User <<user (C4)>>
+participant "Routes" as Routes <<component (C4)>>
+participant "View" as View <<component (C4)>>
+participant "RoleGuard" as RoleGuard <<component (C4)>>
+participant "Model" as Model <<component (C4)>>
+participant "ViewModel" as ViewModel <<component (C4)>>
+participant "TranslationService" as TranslationService <<component (C4)>>
+participant "NotificationService" as NotificationService <<component (C4)>>
+participant "Service" as Service <<component (C4)>>
+participant "Dto" as Dto <<component (C4)>>
+activate User
+User -> Routes : Go to the application page
+activate Routes
+Routes -> RoleGuard: Verify route access
+deactivate Routes
+
+activate RoleGuard
+RoleGuard -> RoleGuard : roleGuardCheck()
+activate RoleGuard
+RoleGuard --> RoleGuard : role validated
+deactivate RoleGuard
+RoleGuard -> Model : Access granted
+deactivate RoleGuard
+activate Model
+Model -> ViewModel : onLoad() (Get Request)
+deactivate Model
+activate ViewModel
+ViewModel -> TranslationService : Fetch Translations
+activate TranslationService
+deactivate TranslationService
+ViewModel --> View : Show ui
+activate View
+View --> User : User sees the page
+
+ViewModel -> Service: Get Request of data
+activate Service
+
+Service -> : Get request to backend API
+Service <-- : data
+Service -> Dto : Fetching data transfer object
+activate Dto
+deactivate Dto
+Service --> ViewModel : Provides data to ViewModel
+deactivate Service
+ViewModel -> NotificationService : Notify user of successful data retrieval
+activate NotificationService
+NotificationService --> ViewModel : Notification sent
+deactivate NotificationService
+ViewModel --> View : Updates the view with new data
+deactivate ViewModel
+View -> User : User views the data on the page
+deactivate View
+deactivate User
+@enduml

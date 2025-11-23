@@ -52,8 +52,8 @@ public class VesselVisitNotificationTest
         var departure = new Date(2, 12, DateTime.Today.Year);
 
         var (vessel, shippingAgent, vesselType, dock) = BuildVesselWithDock();
-        var shippingRep = new ShippingAgentRepresentative(new ShippingAgentRepresentativeId("REP1"), new Name("Rep A"), shippingAgent);
-        var pao = new PortAuthorityOfficer(new PortAuthorityOfficerId("PAO1"));
+        var shippingRep = new ShippingAgentRepresentative(new ShippingAgentRepresentativeId("9a0b1c2d-3e4f-5678-9abc-def012345678"), new Name("Rep A"), shippingAgent);
+        var pao = new PortAuthorityOfficer(new PortAuthorityOfficerId("3217dec2-c766-4100-be20-f4d999e60b70"), new Name("Officer A"));
         var cargo = new CargoManifest(Loading.Absent(), Unloading.Absent(), new List<Domain.Model.Container.Entities.Container>(), crewVvnId);
 
         // Act
@@ -82,8 +82,8 @@ public class VesselVisitNotificationTest
         var departure = new Date(2, 12, DateTime.Today.Year);
 
         var (vessel, shippingAgent, vesselType, dock) = BuildVesselWithDock();
-        var shippingRep = new ShippingAgentRepresentative(new ShippingAgentRepresentativeId("REP1"), new Name("Rep A"), shippingAgent);
-        var pao = new PortAuthorityOfficer(new PortAuthorityOfficerId("PAO1"));
+        var shippingRep = new ShippingAgentRepresentative(new ShippingAgentRepresentativeId("9a0b1c2d-3e4f-5678-9abc-def012345679"), new Name("Rep A"), shippingAgent);
+        var pao = new PortAuthorityOfficer(new PortAuthorityOfficerId("e0f1b6b2-8a27-4d78-9b0b-2f4a6d0c1a2b"), new Name("Officer B"));
         var cargo = new CargoManifest(Loading.Absent(), Unloading.Absent(), new List<Domain.Model.Container.Entities.Container>(), vvnId);
 
         var decisions = new List<Decision>();
@@ -147,8 +147,8 @@ public class VesselVisitNotificationTest
         var departure = new Date(11, 12, DateTime.Today.Year);
 
         var (vessel, shippingAgent, vesselType, dock) = BuildVesselWithDock();
-        var shippingRep = new ShippingAgentRepresentative(new ShippingAgentRepresentativeId("REP3"), new Name("Rep C"), shippingAgent);
-        var pao = new PortAuthorityOfficer(new PortAuthorityOfficerId("PAO3"));
+        var shippingRep = new ShippingAgentRepresentative(new ShippingAgentRepresentativeId("9a0b1c2d-3e4f-5678-9abc-def012345680"), new Name("Rep C"), shippingAgent);
+        var pao = new PortAuthorityOfficer(new PortAuthorityOfficerId("9f93f3b5-2d3a-4c4e-8af8-0c9a7b2f1e3d"), new Name("Officer C"));
         var cargo = new CargoManifest(Loading.Absent(), Unloading.Absent(), new List<Domain.Model.Container.Entities.Container>(), vvnId);
 
         var vvn = new VesselVisitNotification(vvnId, crew, arrival, departure, cargo, pao, vessel, shippingRep, new List<Decision>(), VVNStatus.InProgress, null, null);
@@ -180,8 +180,8 @@ public class VesselVisitNotificationTest
         var shippingAgent = new ShippingAgent(new ShippingAgentId("SA1"), new Name("Agent"));
         var vessel = new Vessel("1234567", "Vessel Name", 100, vesselType, dock, shippingAgent);
 
-        var shippingRep = new ShippingAgentRepresentative(new ShippingAgentRepresentativeId("REP1"), new Name("Rep"), shippingAgent);
-        var pao = new PortAuthorityOfficer(new PortAuthorityOfficerId("PAO1"));
+        var shippingRep = new ShippingAgentRepresentative(new ShippingAgentRepresentativeId("9a0b1c2d-3e4f-5678-9abc-def012345681"), new Name("Rep"), shippingAgent);
+        var pao = new PortAuthorityOfficer(new PortAuthorityOfficerId("4a1d7d1e-3e2b-4b6a-b2a8-2b1c6e4d7f9a"), new Name("Officer D"));
 
         var cargo = new CargoManifest(Loading.Absent(), Unloading.Absent(), new List<Domain.Model.Container.Entities.Container>(), vvnId);
 
@@ -220,8 +220,8 @@ public class VesselVisitNotificationTest
         var dock = new Dock(DockId.Create("D00002"), DockName.Create("Dock2"), Location.Create("Loc"), Length.Create(100), Depth.Create(10), MaxDraft.Create(10), new List<VesselType> { vesselType });
         var shippingAgent = new ShippingAgent(new ShippingAgentId("SA2"), new Name("Agent"));
         var vessel = new Vessel("1234567", "Vessel Name", 200, vesselType, dock, shippingAgent);
-        var shippingRep = new ShippingAgentRepresentative(new ShippingAgentRepresentativeId("REP2"), new Name("Rep"), shippingAgent);
-        var pao = new PortAuthorityOfficer(new PortAuthorityOfficerId("PAO2"));
+        var shippingRep = new ShippingAgentRepresentative(new ShippingAgentRepresentativeId("9a0b1c2d-3e4f-5678-9abc-def012345682"), new Name("Rep"), shippingAgent);
+        var pao = new PortAuthorityOfficer(new PortAuthorityOfficerId("c2b1a9d8-7e6f-4c3b-b2a1-9d8c7e6f5a4b"), new Name("Officer E"));
         var cargo = new CargoManifest(Loading.Absent(), Unloading.Absent(), new List<Domain.Model.Container.Entities.Container>(), vvnId);
 
         Assert.Throws<ArgumentException>(() => { _ = new VesselVisitNotification(crew, arrival, departure, cargo, pao, vessel, shippingRep, 0); });
@@ -240,8 +240,8 @@ public class VesselVisitNotificationTest
         var departure = new Date(11, 12, DateTime.Today.Year);
 
         var (vessel, shippingAgent, vesselType, dock) = BuildVesselWithDock();
-        var shippingRep = new ShippingAgentRepresentative(new ShippingAgentRepresentativeId("REP4"), new Name("Rep D"), shippingAgent);
-        var pao = new PortAuthorityOfficer(new PortAuthorityOfficerId("PAO4"));
+        var shippingRep = new ShippingAgentRepresentative(new ShippingAgentRepresentativeId("9a0b1c2d-3e4f-5678-9abc-def012345683"), new Name("Rep D"), shippingAgent);
+        var pao = new PortAuthorityOfficer(new PortAuthorityOfficerId("f1e2d3c4-b5a6-4789-9abc-def012345678"), new Name("Officer F"));
         var cargo = new CargoManifest(Loading.Absent(), Unloading.Absent(), new List<Domain.Model.Container.Entities.Container>(), vvnId);
 
         var vvn = new VesselVisitNotification(vvnId, crew, arrival, departure, cargo, pao, vessel, shippingRep, new List<Decision>(), VVNStatus.InProgress, null, null);

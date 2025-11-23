@@ -27,7 +27,8 @@ Test: ✅ Done
 * ***AC02***  The IAM provider must issue a valid ID token upon successful login.  
 * ***AC03***  The backend must validate this token against the IAM provider’s public keys.  
 * ***AC04***  If the token is valid, the user identity (email, name, id) must be extracted.  
-* ***AC05***  If the token is invalid or expired, access must be denied with an appropriate message.  
+* ***AC05***  If the token is invalid or expired, access must be denied with an appropriate message.
+* ***AC06***  Logout must be supported, clearing tokens/session data.
 
 ### Dependencies
 
@@ -40,159 +41,137 @@ Test: ✅ Done
 ## 3. Analysis
 
 This user story defines the **authentication entry point** of the entire system.  
-Instead of managing users locally, authentication is delegated to an **external IAM provider** (Google), which handles identity verification via OAuth 2.0 / OpenID Connect.  
-The backend then validates the token and extracts the verified identity information to be used by subsequent authorization and role management logic.  
+Authentication is delegated to an **external IAM provider** (Google), which handles identity verification via OpenID Connect / OAuth 2.0.  
+The backend validates the provider-issued token and extracts the verified identity information to be used by subsequent authorization and role management logic.  
 
 Key components involved:
 
 * **IAM Provider (Google)** – issues and signs ID tokens.  
 * **Frontend (SPA)** – requests login through IAM and receives the token.  
-* **Backend API** – validates token and returns user identity.  
-
-![Domain Model – Authentication Flow](../../global_artifacts/analysis/images/placeholder.svg)
+* **Backend API** – validates token and returns user identity and establishes a secure session.  
 
 ---
 
 ## 4. Design
 
-### Level 1 – Process View
+### High-level process
 
-This functionality establishes secure user authentication via IAM and returns verified identity data.  
+1. User opens the SPA and, if not authenticated, is redirected to the SPA's login page.  
+2. The SPA initializes the Google Identity SDK and renders the login button / one-tap prompt.  
+3. User signs in using Google; Google issues a signed ID token (credential).  
+4. The SPA sends the credential to the backend endpoint `POST /api/auth/google`.  
+5. The backend validates the ID token using Google libraries (signature, audience).  
+6. If validation succeeds, the backend maps or links the external identity to a local user and sets a session cookie (`user-id`) and returns a `User` JSON to the SPA.  
 
-Process steps:
+Notes:
+* The SPA receives the Google credential (ID token) as part of the GSI callback, but the application **uses a server-side validated session** for subsequent API calls: the backend sets an HttpOnly cookie named `user-id`.  
+* The SPA sends API requests with credentials (withCredentials) so the cookie is included.  
 
-1. User clicks "Login with Google" on the SPA.  
-2. IAM provider displays the login prompt.  
-3. Upon success, IAM returns an **ID Token** to the SPA.  
-4. The SPA sends the token to the backend endpoint `/api/Auth/google-login`.  
-5. The backend validates the token using the Google API and extracts user info.  
-6. The backend responds with the authenticated user’s email and name.  
+### Client-server details
 
-![Level 1 – Process View US 3.2.1](../images/placeholder.svg)
+* Frontend initializes Google Identity Services (GSI) and provides the configured client id (`environment.googleClientId`).  
+* On credential callback the SPA sends a POST to `POST /api/auth/google` with body `{ "Credential": "<GSI id_token>" }`.  
+* Backend endpoint `AuthController.SignInWithGoogle` validates the credential using `GoogleJsonWebSignature.ValidateAsync()` (optionally checking audience against configured `Google:ClientId`).  
+* `AuthService.SignInWithGoogleAsync(...)` maps the validated provider identity to an application user (or returns NotFound with a message if the email is unknown).  
+* On successful sign-in the backend sets a secure, HttpOnly `user-id` cookie (name: `user-id`) and returns the authenticated `User` object in the response body.  
 
----
+### Postconditions
 
-### Level 2 – Process View
-
-Detailed client-server interactions:
-
-1. The SPA initializes Google Identity SDK and renders the login button.  
-2. User authenticates; Google issues a signed `id_token`.  
-3. The SPA sends this token to `POST /api/Auth/google-login`.  
-4. The backend validates token signature using `GoogleJsonWebSignature.ValidateAsync()`.  
-5. On success, the system extracts claims: `email`, `name`, `sub`.  
-6. Response includes verified identity data.  
-7. Frontend stores user info temporarily (for later role retrieval in US 3.2.2).  
-
-**Postconditions**
-
-* User identity is verified and trusted (email confirmed by Google).  
-* No internal session or JWT is yet issued — that occurs in later US.  
-
-![Level 2 – Process View US 3.2.1](../images/placeholder.svg)
-
----
-
-### Level 3 – Process View
-
-Internal backend responsibilities:
-
-1. `AuthController` receives the Google token from the SPA.  
-2. `AuthService` validates the token using the Google API.  
-3. If valid, it extracts identity data (email, name, sub).  
-4. Returns this information to the frontend for further processing.  
-
-**Postconditions**
-
-* Valid token results in trusted user identity.  
-* Invalid tokens result in `401 Unauthorized`.  
-
-![Level 3 – Process View US 3.2.1](../images/placeholder.svg)
-
----
-
-### Level 4 – Process View
-
-Deployment and runtime notes:
-
-* **Frontend (Angular SPA)** uses Google Identity SDK to initiate authentication.  
-* **Backend (ASP.NET Core)** exposes `/api/Auth/google-login`.  
-* Uses library `Google.Apis.Auth` to validate and decode tokens.  
-* Communication via HTTPS; tokens transmitted only once per session.  
-* The backend does not yet store the user in the database.  
-
-![Level 4 – Process View US 3.2.1](../images/placeholder.svg)
+* Valid token results in a trusted user identity and a server-side authenticated session (cookie).  
+* Invalid or expired tokens return `401 Unauthorized`.  
 
 ---
 
 ## 5. Implementation
 
-### **Application Layer**
+### Application Layer
 * `AuthService`  
-  * Validates Google ID token using `GoogleJsonWebSignature`.  
-  * Extracts identity data (`email`, `name`, `sub`).  
+  * Validates Google ID token payload (payload is received by the controller after Google library validation).  
+  * Locates or links external identity to application user via `ExternalIdentityRepository`.  
+  * Returns `AuthResult<AuthUserDto>` containing the user payload and an identifier used to set the session cookie.
 
-### **API Layer**
-* `POST /api/Auth/google-login`  
-  * Input: JSON containing Google `id_token`.  
-  * Output: verified identity information or error message.  
+### API Layer
+* `POST /api/auth/google`  
+  * Input: JSON containing Google credential: `{ "Credential": "<id_token_jwt>" }`  
+  * Behavior: controller validates token, calls `AuthService.SignInWithGoogleAsync`, on success sets HttpOnly cookie `user-id` and returns the user info.  
+* `GET /api/me`  
+  * Returns the currently authenticated user (reads `user-id` cookie).  
+* `POST /api/auth/logout`  
+  * Clears the session cookie on the server and returns a message.  
+* `POST /api/auth/admin/link-external`  
+  * Admin-only endpoint to link external identity to an existing user.  
+  * Requires header `X-Admin-Key` matching configured `AdminApiKey` and the caller must be authorized as an Admin role.  
 
-### **DTOs**
-* `AuthRequestDTO` (`idToken`)  
-* `AuthResponseDTO` (`email`, `name`, `googleId`)  
+### DTOs
+* Request DTO implemented: `GoogleSignInRequestDto` with property `Credential` (string).  
+* Response object: frontend expects `User` shape `{ id, name, role, locale? }` — backend returns `UserResponseDto` with these fields (and `IsActive` metadata).  
 
-### **Error Handling**
-* `401 Unauthorized` – invalid or expired token.  
-* `500 Internal Server Error` – unexpected validation failure.  
+### Error Handling
+* `401 Unauthorized` – invalid or expired token, or inactive user.  
+* `404 Not Found` – Google identity does not map to a local user; frontend shows instruction to contact administrator.  
+* `409 Conflict` – attempts to link an external identity that is already linked.  
+* `500 Internal Server Error` – unexpected validation or server failure.  
 
 ---
 
 ## 6. Integration / Demonstration
 
-**Flow**
+**Flow (concise)**
 
-1. User logs in via Google.  
-2. SPA receives `id_token` and sends it to backend.  
-3. Backend validates token and returns verified user identity.  
-4. UI confirms authenticated session start (pending role retrieval).  
+1. SPA loads `/login` and initializes Google Identity SDK with the configured client id.  
+2. User signs in with Google and the SDK provides a credential (ID token) to the SPA.  
+3. SPA sends `POST /api/auth/google` with `{ "Credential": "<id_token>" }`.  
+4. Backend validates token, links/looks up user, sets HttpOnly `user-id` cookie and returns authenticated `User` in the response.  
+5. SPA stores the returned `User` in memory and subsequent API calls use `withCredentials` so the `user-id` cookie authenticates requests.
 
 **Example Request**
 
 ```json
 {
-  "idToken": "eyJhbGciOiJSUzI1NiIs..."
+  "Credential": "eyJhbGciOiJSUzI1NiIs..."
 }
 ```
 
-**Example Response**
+**Example Success Response (HTTP 200)**
 
 ```json
 {
-  "email": "user@gmail.com",
+  "id": "u-123",
   "name": "João Silva",
-  "googleId": "102938475610293847561"
+  "role": "PortAuthority",
+  "locale": "pt"
 }
 ```
 
-**Expected Result** → The user’s identity is verified, enabling role loading (US 3.2.2).
+**Example Not Found Response (HTTP 404)**
+
+```json
+{
+  "Message": "No local user found for this email. The account must be created by an administrator.",
+  "Email": "user@example.com"
+}
+```
 
 ---
 
 ## 7. Observations
 
-* This US establishes the base authentication layer for all security-related features.  
-* It removes the need for internal password storage and leverages secure OAuth2 flows.  
-* Directly enables US 3.2.2 (role loading) and future access control logic.  
-* Validation relies solely on Google’s signed ID token — no local credentials required.  
-* System must ensure secure transmission (HTTPS) and reject invalid tokens.
+* The SPA integrates with Google Identity Services (GSI). The frontend obtains the Google credential (ID token) and forwards it to the backend for validation.  
+* The backend validates the token (signature, audience when configured) using `GoogleJsonWebSignature` and then maps the external identity to an application user.  
+* The system uses a server-side session implemented with an HttpOnly cookie named `user-id`. The SPA must send API requests with credentials (withCredentials) so the cookie is included.  
+* There is no local password storage or local password authentication for Google-authenticated users.  
+* If the acceptance criteria intended a bearer JWT access token handed to the SPA for use in Authorization headers, that is not currently implemented — instead the system uses the cookie-based session described above. If a bearer token is required, additional backend work is necessary to issue and sign an access token after validating the Google credential.
 
----
 
 ### Admin API Key
-The `LinkExternal` endpoint requires an `AdminApiKey` for authentication. This key must be configured in the server settings and is used to securely link external identities to existing users.
+The `POST /api/auth/admin/link-external` endpoint requires:
+* the caller to be authorized as an Admin (role check), and
+* a header `X-Admin-Key` with the configured `AdminApiKey` value.
 
 ### External Identity Linking
-External identities (`Provider`, `ProviderId`) are linked to users during authentication or via the admin API. The process ensures that each external identity is uniquely associated with a user.
+External identities (`Provider`, `ProviderId`) are linked to users during sign-in (when possible) or via the admin API. Each external identity is uniquely associated with a user (unique constraint enforced in DB).
 
 ### Database Transactions
-Database transactions are used to ensure secure and consistent external identity linking. This prevents race conditions and ensures data integrity during the linking process.
+Database transactions are used to ensure consistent external identity linking and to avoid race conditions in concurrent sign-in/link scenarios.
+
+---

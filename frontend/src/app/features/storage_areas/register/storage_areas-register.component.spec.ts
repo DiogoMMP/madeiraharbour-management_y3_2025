@@ -92,7 +92,7 @@ describe('StorageAreasRegisterComponent', () => {
     expect(mockService.create).toHaveBeenCalled();
     // router navigate should have been called
     const realRouter = TestBed.inject(Router);
-    expect(realRouter.navigate).toHaveBeenCalledWith(['/storage-areas/list']);
+    expect(realRouter.navigate).toHaveBeenCalledWith(['/storage-areas']);
     expect(mockNotif.success).toHaveBeenCalled();
   });
 
@@ -158,7 +158,7 @@ describe('StorageAreasRegisterComponent', () => {
 
     expect(storageIdCtrl?.errors?.['server']).toBeUndefined();
     const realRouter = TestBed.inject(Router);
-    expect(realRouter.navigate).toHaveBeenCalledWith(['/storage-areas/list']);
+    expect(realRouter.navigate).toHaveBeenCalledWith(['/storage-areas']);
     expect(mockNotif.success).toHaveBeenCalled();
   });
 });

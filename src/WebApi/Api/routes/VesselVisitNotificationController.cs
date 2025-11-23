@@ -1,8 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
 using Application.Services;
 using DataModel.DTO;
-using Microsoft.AspNetCore.Authorization; // added
+using Microsoft.AspNetCore.Authorization;
 
 namespace Api.routes;
 
@@ -63,7 +62,7 @@ public class VesselVisitNotificationController : ControllerBase
     {
         var notifications = await _vesselVisitNotificationService.GetByVessel(vesselImo);
 
-        if (notifications == null || !notifications.Any())
+        if (!notifications.Any())
             return NotFound();
 
         return Ok(notifications);
@@ -78,24 +77,22 @@ public class VesselVisitNotificationController : ControllerBase
     public async Task<ActionResult<IEnumerable<VesselVisitNotificationDTO>>> GetByRepresentative(
         [FromRoute] string representativeId)
     {
-        // Validate input: required, allow letters/digits/hyphen, and max length 15 (match examples like REP-123)
         if (string.IsNullOrWhiteSpace(representativeId))
         {
             return BadRequest(new { Errors = new List<string> { "Representative id is required." } });
         }
-
-        // Accept A-Z, a-z, 0-9 and hyphen '-', common in ids like REP-123 or REP-UNKNOWN
-        bool validFormat = representativeId.Length <= 15 && System.Text.RegularExpressions.Regex.IsMatch(representativeId, "^[A-Za-z0-9-]+$");
+        // New format: GUID in canonical 'D' form (8-4-4-4-12), e.g., 3217dec2-c766-4100-be20-f4d999e60b70
+        bool validFormat = Guid.TryParseExact(representativeId, "D", out _);
         if (!validFormat)
         {
-            return BadRequest(new { Errors = new List<string> { "Invalid representative id format. Use up to 15 characters: letters, digits or hyphen (e.g., REP-123)." } });
+            return BadRequest(new { Errors = new List<string> { "Invalid representative id format. Use a GUID like '3217dec2-c766-4100-be20-f4d999e60b70'." } });
         }
 
         try
         {
             var notifications = await _vesselVisitNotificationService.GetByRepresentative(representativeId);
 
-            if (notifications == null || !notifications.Any())
+            if (!notifications.Any())
                 return NotFound(new { Errors = new List<string> { "No notifications found for the provided representative." } });
 
             return Ok(notifications);
@@ -124,7 +121,7 @@ public class VesselVisitNotificationController : ControllerBase
     {
         var notifications = await _vesselVisitNotificationService.GetByStatus(status);
 
-        if (notifications == null || !notifications.Any())
+        if (!notifications.Any())
             return NotFound();
 
         return Ok(notifications);
@@ -142,7 +139,7 @@ public class VesselVisitNotificationController : ControllerBase
     {
         var notifications = await _vesselVisitNotificationService.GetBySubmissionDateRange(start, end);
 
-        if (notifications == null || !notifications.Any())
+        if (!notifications.Any())
             return NotFound();
 
         return Ok(notifications);
@@ -157,15 +154,18 @@ public class VesselVisitNotificationController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<VesselVisitNotificationDTO>> Register([FromBody] CreateVesselVisitNotificationDTO createDto)
     {
-        // Basic null/required validation
-        if (createDto == null)
-            return BadRequest(new { Errors = new List<string> { "Request body is required." } });
+        // No need for explicit null check; model binding ensures instance
 
         if (string.IsNullOrWhiteSpace(createDto.VesselIMO))
             return BadRequest(new { Errors = new List<string> { "VesselIMO must be provided." } });
 
-        if (string.IsNullOrWhiteSpace(createDto.ShippingAgentRepresentativeId))
-            return BadRequest(new { Errors = new List<string> { "ShippingAgentRepresentativeId must be provided." } });
+        // Derive representative id from authenticated context (cookie or claim)
+        // For now rely on the user-id cookie set by AuthController after Google sign-in.
+        var repId = Request.Cookies.ContainsKey("user-id") ? Request.Cookies["user-id"] : null;
+        if (string.IsNullOrWhiteSpace(repId))
+            return Unauthorized(new { Errors = new List<string> { "Representative authentication is required (missing user-id cookie)." } });
+
+        createDto.ShippingAgentRepresentativeId = repId;
 
         // Map create DTO to full DTO using the service helper (keeps mapping logic in one place)
         var notificationDto = _vesselVisitNotificationService.MapCreateDtoToFullDto(createDto);
@@ -190,22 +190,26 @@ public class VesselVisitNotificationController : ControllerBase
     /// </summary>
     /// <param name="vesselVisitNotificationId">The ID of the Vessel Visit Notification to approve.</param>
     /// <param name="dockId">The ID of the dock where the vessel will visit.</param>
-    /// <param name="officerId">The ID of the officer approving the notification.</param>
     /// <param name ="reason">The reason for approval.</param>
     /// <returns>The approved Vessel Visit Notification.</returns>
     [Authorize(Roles = "Admin, PortAuthority")]
-    [HttpPut("approve/{vesselVisitNotificationId}/{dockId}/{officerId}/{reason?}")]
-    public async Task<ActionResult<VesselVisitNotificationDTO>> ApproveVvn([FromRoute] string vesselVisitNotificationId, 
-        [FromRoute] string dockId, [FromRoute] string officerId, [FromRoute] string? reason)
+    [HttpPut("approve/{vesselVisitNotificationId}/{dockId}/{reason?}")]
+    public async Task<ActionResult<VesselVisitNotificationDTO>> ApproveVvn([FromRoute] string vesselVisitNotificationId,
+        [FromRoute] string dockId, [FromRoute] string? reason)
     {
+        // Derive officer id from authenticated context (cookie or claim)
+        var officerId = Request.Cookies.ContainsKey("user-id") ? Request.Cookies["user-id"] : null;
+        if (string.IsNullOrWhiteSpace(officerId))
+        {
+            return Unauthorized(new { Errors = new List<string> { "Port authority authentication is required (missing user-id cookie)." } });
+        }
+
         var errorMessages = new List<string>();
-        // treat missing reason as empty string
         var reasonValue = string.IsNullOrWhiteSpace(reason) ? string.Empty : reason;
         bool isSuccess = await _vesselVisitNotificationService.Approve(vesselVisitNotificationId, dockId, officerId, reasonValue, errorMessages);
 
         if (!isSuccess)
         {
-            // Integration test expects BadRequest when VVN is missing
             return BadRequest(new { Errors = errorMessages });
         }
         var updatedNotification = await _vesselVisitNotificationService.GetByVvnId(vesselVisitNotificationId);
@@ -216,14 +220,20 @@ public class VesselVisitNotificationController : ControllerBase
     /// Rejects a Vessel Visit Notification.
     /// </summary>
     /// <param name="vesselVisitNotificationId">The ID of the Vessel Visit Notification to reject.</param>
-    /// <param name="officerId">The ID of the officer rejecting the notification.</param>
     /// <param name="reason">The reason for rejection.</param>
     /// <returns>The rejected Vessel Visit Notification.</returns>
     [Authorize(Roles = "Admin, PortAuthority")]
-    [HttpPut("reject/{vesselVisitNotificationId}/{officerId}/{reason}")]
-    public async Task<ActionResult<VesselVisitNotificationDTO>> RejectVvn([FromRoute] string vesselVisitNotificationId, 
-        [FromRoute] string officerId, [FromRoute] string reason)
+    [HttpPut("reject/{vesselVisitNotificationId}/{reason}")]
+    public async Task<ActionResult<VesselVisitNotificationDTO>> RejectVvn([FromRoute] string vesselVisitNotificationId,
+        [FromRoute] string reason)
     {
+        // Derive officer id from authenticated context (cookie or claim)
+        var officerId = Request.Cookies.ContainsKey("user-id") ? Request.Cookies["user-id"] : null;
+        if (string.IsNullOrWhiteSpace(officerId))
+        {
+            return Unauthorized(new { Errors = new List<string> { "Port authority authentication is required (missing user-id cookie)." } });
+        }
+
         var errorMessages = new List<string>();
         bool isSuccess = await _vesselVisitNotificationService.Reject(vesselVisitNotificationId, officerId, reason, errorMessages);
 
@@ -266,6 +276,35 @@ public class VesselVisitNotificationController : ControllerBase
         return Ok(updatedNotification);
     }
     
-    
+    /// <summary>
+    /// Retrieves Approved Vessel Visit Notifications submitted within a specified date range,
+    /// grouped by AssignedDock and returned as DockVvnsGroupDTO objects.
+    /// </summary>
+    /// <param name="start">The start date (inclusive)</param>
+    /// <param name="end">The end date (inclusive)</param>
+    [HttpGet("approvedBySubmissionDateRangeGroupedByDock")]
+    public async Task<ActionResult<IEnumerable<DockVvnsGroupDTO>>> GetApprovedGroupedByDock(
+        [FromQuery] string start, [FromQuery] string end)
+    {
+        try
+        {
+            var grouped = await _vesselVisitNotificationService.GetApprovedBySubmissionDateRangeGroupedByDockDto(start, end);
+
+            if (grouped == null || !grouped.Any())
+                return NotFound();
+
+            return Ok(grouped);
+        }
+        catch (ArgumentException ex)
+        {
+            _logger.LogWarning(ex, "Invalid date range provided: {Start} - {End}", start, end);
+            return BadRequest(new { Errors = new List<string> { ex.Message } });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Unexpected error while grouping approved VVNs by dock for range {Start} - {End}", start, end);
+            return StatusCode(500, new { Errors = new List<string> { "An unexpected error occurred while processing the request." } });
+        }
+    }
 
 }

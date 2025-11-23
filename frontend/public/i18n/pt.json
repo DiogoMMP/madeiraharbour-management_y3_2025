@@ -4,13 +4,17 @@
     "SUBTITLE": "Por favor, inicie sessão com a sua conta Google.",
     "FOOTER": "Ao iniciar sessão concorda com os nossos Termos de Serviço e Política de Privacidade.",
     "BUTTON_LOAD_ERROR": "Não foi possível carregar o botão de login do Google. Atualize a página, por favor.",
+    "GOOGLE_LOADING": "A carregar o botão de login do Google...",
     "GOOGLE_CREDENTIALS_MISSING": "Não foi possível obter as credenciais do Google. Tente iniciar sessão novamente.",
     "LOGIN_SUCCESS": "Login bem sucedido. Bem-vindo!",
     "USER_NOT_REGISTERED": "Não existe uma conta local associada a esta conta Google. Contacte o administrador para criar a sua conta.",
     "USER_NOT_REGISTERED_SHORT": "Conta não registada — contacte um administrador.",
     "AUTHENTICATION_ERROR": "Ocorreu um erro durante a autenticação. Tente novamente ou contacte o suporte.",
-    "USER_INACTIVE": "A sua conta está inativa. Contacte um administrador para a ativar.",
-    "INVALID_GOOGLE_CREDENTIAL": "Credencial Google inválida. Tente iniciar sessão novamente."
+    "USER_INACTIVE": "A sua conta está inativa. Enviámos um email com um link para ativar a sua conta — verifique a sua caixa de entrada.",
+    "USER_INACTIVE_EMAIL_SENT": "A sua conta está inativa. Enviámos um email com um link para ativar a sua conta — verifique a sua caixa de entrada.",
+    "INVALID_GOOGLE_CREDENTIAL": "Credencial Google inválida. Tente iniciar sessão novamente.",
+    "IP_RESTRICTED": "O acesso foi negado: o seu endereço IP ({ip}) não está autorizado. Ligue à VPN da DEI ou contacte o administrador.",
+    "IP_UNKNOWN": "O acesso foi negado: não foi possível determinar o seu IP. Verifique se está ligado à VPN da DEI ou contacte o administrador."
   },
 
   "HEADER": {
@@ -55,7 +59,6 @@
     "REVIEW_VESSEL_VISIT_NOTIFICATION": "Rever Visita",
     "SUBMIT_VESSEL_VISIT_NOTIFICATION": "Submeter Visita",
     "UPDATE_VESSEL_VISIT_NOTIFICATION": "Atualizar Visita",
-    "VESSEL_VISIT_NOTIFICATIONS_BY_REPRESENTATIVE": "Visitas por Representante",
 
     "PHYSICAL_RESOURCES": "Recursos Físicos",
     "PHYSICAL_RESOURCES_LIST": "Lista de Recursos",
@@ -64,7 +67,9 @@
     "DEACTIVATE_PHYSICAL_RESOURCE": "Desativar Recurso",
 
     "PORT_VISUALIZATION": "Visualização do Porto",
-    "ACCESS_LOG": "Registo de Acessos"
+    "ACCESS_LOG": "Registo de Acessos",
+
+    "VESSEL_SCHEDULING": "Agendamento de Embarcações"
   },
 
   "HOME": {
@@ -99,7 +104,8 @@
     "APPROVE": "Aprovar",
     "REJECT": "Rejeitar",
     "REASON_OPTIONAL": "Motivo (opcional)",
-    "REASON_PLACEHOLDER": "Introduza o motivo (opcional)"
+    "REASON_PLACEHOLDER": "Introduza o motivo (opcional)",
+    "SELECT": "Selecionar"
   },
 
   "ERRORS": {
@@ -310,6 +316,7 @@
     "SUBMIT": "Submeter",
     "SAVE_DRAFT": "Guardar rascunho",
     "SAVED_DRAFT": "Rascunho guardado",
+    "CANCELLED": "Operação cancelada",
 
     "REASON": "Motivo",
     "DECISIONS": "Decisões",
@@ -325,6 +332,7 @@
     "APPROVE_TITLE": "Aprovar Notificação",
     "REJECT_TITLE": "Rejeitar Notificação",
     "PORT_AUTHORITY_OFFICER_ID": "ID do Oficial da Autoridade Portuária",
+    "PORT_AUTHORITY_OFFICER": "Oficial da Autoridade Portuária",
     "PORT_AUTHORITY_OFFICER_ID_REQUIRED": "Introduza o ID do Oficial da Autoridade Portuária.",
     "CREW_MANIFEST": "Manifesto de Tripulação",
     "TOTAL_CREW": "Total de Tripulação",
@@ -375,6 +383,9 @@
     "UPDATE_HINT": "Atualize os campos abaixo para modificar a embarcação.",
     "CREATED": "Embarcação criada",
     "FAILED_CREATE": "Falha ao criar embarcação",
+    "UPDATED": "Embarcação atualizada com sucesso",
+    "DOCK_NOT_SUPPORT_TYPE": "O cais atribuído não suporta este tipo de embarcação",
+    "FAILED_LOAD_DOCK": "Falha ao carregar informação do cais",
     "NO_VESSEL_TYPES": "Nenhum tipo de embarcação disponível",
     "FAILED_LOAD_VESSEL_TYPES": "Falha ao carregar tipos de embarcação",
     "EDIT_VESSEL": "Editar"
@@ -478,5 +489,46 @@
     "STATUS": "Estado",
     "IP": "IP",
     "EMPTY": "Sem entradas"
+  },
+
+  "VESSEL_SCHEDULING": {
+    "TITLE": "Agendamento de Embarcações",
+    "HINT": "Escolha uma data para carregar as visitas e configurar o agendamento.",
+    "SELECT_DATE": "Selecionar data",
+    "LIST_TITLE": "Lista de Visitas de Embarcações Agendadas",
+    "NO_VVNS": "Nenhuma Visita de Embarcação encontrada para a data selecionada.",
+    "CONFIGURE": "Configurar",
+    "CONFIGURED": "Configurado",
+    "CONFIGURE_VESSEL": "Configurar Embarcação",
+    "VESSEL_IMO": "IMO da embarcação",
+    "REQUESTED_ARRIVAL_HOUR": "Hora de chegada solicitada",
+    "LATEST_DEPARTURE_HOUR": "Hora de partida mais tardia",
+    "UNLOAD_HOURS": "Horas de descarga",
+    "LOAD_HOURS": "Horas de carga",
+    "RUN_BRUTEFORCE": "Executar Agendamento Ótimo",
+    "RUN_SCHEDULING": "Executar Agendamento Rápido",
+    "CLEAR_ALL": "Limpar Tudo",
+    "RUNNING": "Agendamento em execução...",
+    "NO_RESULTS": "Nenhum resultado de agendamento disponível.",
+    "ORDER": "Ordem",
+    "IMO": "IMO",
+    "ACTUAL_ARRIVAL": "Hora real de chegada",
+    "ESTIMATED_DEPARTURE": "Hora estimada de partida",
+    "CRANE": "Grua",
+    "DOCK": "Doca",
+    "STAFF": "Staff",
+    "DELAY": "Atraso",
+    "TOTAL_DELAY": "Atraso total",
+    "CLEAR_OUTPUT": "Limpar output",
+    "CONFIGURED_INDICATOR": "Configurado",
+    "NO_SCHEDULE_DATA": "Não foi possível gerar o agendamento. Verifique se todas as visitas têm horas de carga/descarga válidas e se os recursos físicos necessários estão disponíveis.",
+
+    "SCHEDULING_COMPLETED": "Agendamento rápido concluído.",
+    "SCHEDULING_FAILED": "Falha ao executar o agendamento rápido.",
+    "BRUTEFORCE_COMPLETED": "Agendamento ótimo concluído.",
+    "BRUTEFORCE_FAILED": "Falha ao executar o agendamento ótimo.",
+    "BRUTEFORCE_TAKE_LONGER": "O agendamento ótimo pode demorar vários minutos. Por favor, seja paciente.",
+    "TAKE_LONGER": "O agendamento rápido pode demorar algum tempo. Por favor, seja paciente.",
+    "PLEASE_CONFIGURE": "Por favor, configure todas as visitas antes de executar o agendamento."
   }
 }

@@ -16,6 +16,11 @@ export const routes: Routes = [
     canActivate: [NoLoginGuard],
     loadChildren: () => import('./features/auth/auth.component').then(m => m.routes)
   },
+  // Activation page (public, no guards)
+  {
+    path: 'activation',
+    loadComponent: () => import('./features/activation/activation.component').then(m => m.ActivationComponent)
+  },
   {
     path: '',
     component: AppLayoutComponent,
@@ -32,6 +37,9 @@ export const routes: Routes = [
       { path: 'vessel-visit-notifications', loadChildren: () => import('./features/vessel_visit_notification/vessel_visit_notifications.routes').then(m => m.routes), data: { allowedRoles: ['Admin','PortAuthority','ShippingAgentRepresentative'] } },
 
       { path: 'port-3d', loadChildren: () => import('./features/3d_visualization/scene.routes').then(m => m.routes) },
+
+      // Vessel scheduling
+      { path: 'vessel-scheduling', loadChildren: () => import('./features/vessel_scheduling/vessel_scheduling.routes').then(m => m.routes), data: { allowedRoles: ['Admin','LogisticsOperator'] } },
 
       // Admin user creation (lazy-loaded feature)
       { path: 'admin', loadChildren: () => import('./features/admin/admin.routes').then(m => m.routes), data: { allowedRoles: ['Admin'] } },

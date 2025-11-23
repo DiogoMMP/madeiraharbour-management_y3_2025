@@ -1,34 +1,16 @@
 @echo off
-setlocal
+setlocal enabledelayedexpansion
 
 echo =====================================
-echo LEI SEM5 PI - Startup Script (batch)"
+echo LEI SEM5 PI - Startup Script (batch)
+echo (Conexão Direta ao PostgreSQL)
 echo =====================================
 
 REM Trust development HTTPS certificates
 dotnet dev-certs https --trust
 
-REM Force the variable SKIP_DB=1 here, as if you had done $env:SKIP_DB = '1' in PowerShell
-set "SKIP_DB=1"
-
-REM Allow optional command-line flag: run-api.bat --skip-db
-if "%~1"=="--skip-db" (
-  set "SKIP_DB=1"
-)
-
 echo.
-echo Checking for required tools: docker and dotnet
-
-:: allow skipping DB startup for users without Docker (set SKIP_DB=1 to skip)
-if /I "%SKIP_DB%"=="1" (
-  echo [INFO] SKIP_DB=1 detected; skipping Docker Compose step.
-  goto :skip_docker
-)
-
-where docker >nul 2>&1
-if errorlevel 1 (
-  echo [WARN] 'docker' not found in PATH - continuing (you can set SKIP_DB=1 to skip DB startup).
-) 
+echo Checking for required tool: dotnet...
 
 where dotnet >nul 2>&1
 if errorlevel 1 (
@@ -36,56 +18,13 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
+echo [OK] 'dotnet' found.
 
-REM If docker exists, check if daemon is reachable; try to start Docker Desktop/WLS if not.
-docker info >nul 2>&1
-if not errorlevel 1 (
-  goto :docker_ready
-)
+echo.
+echo ATTENTION: The Docker logic for database startup has been removed.
+echo This script assumes the PostgreSQL database is already running and accessible.
+echo Ensure your connection string in the .NET project is configured for a direct connection.
 
-echo [WARN] Docker daemon not reachable. Attempting to start docker-desktop WSL distro (if present)...
-where wsl >nul 2>&1
-if not errorlevel 1 (
-  echo [INFO] Starting docker-desktop WSL distro (if configured)...
-  wsl -d docker-desktop -- sh -c "echo starting" >nul 2>&1 || echo [INFO] Could not start docker-desktop via WSL
-) else (
-  echo [INFO] WSL not available on PATH.
-)
-
-REM Original script had a misplaced closing parenthesis here, removed.
-
-echo Waiting up to %DOCKER_WAIT_MAX%*2 seconds for Docker to become available...
-set "DOCKER_WAIT_MAX=30"
-set /a DOCKER_WAIT=0
-:wait_docker
-docker info >nul 2>&1
-if not errorlevel 1 (
-  goto :docker_ready
-)
-set /a DOCKER_WAIT+=1
-if %DOCKER_WAIT% GEQ %DOCKER_WAIT_MAX% (
-  echo [ERROR] Docker daemon did not become available after waiting.
-  echo Please start Docker Desktop manually, or run the script with SKIP_DB=1 to skip DB startup.
-  pause
-  exit /b 1
-)
-timeout /t 2 >nul
-goto :wait_docker
-
-:docker_ready
-echo [OK] Docker daemon available.
-
-echo Starting PostgreSQL with Docker Compose (if not already running)...
-docker compose up -d
-if errorlevel 1 (
-    echo [ERROR] Failed to run 'docker compose up -d'. See Docker output above for details.
-    pause
-    exit /b 1
-)
-
-echo [OK] Docker Compose command completed.
-
-:skip_docker
 echo.
 echo Searching for .csproj under src\WebApi (fallback to any src/*.csproj)...
 set "PROJECT="
@@ -133,3 +72,5 @@ echo http://localhost:5137/swagger
 echo.
 
 echo [OK] Done.
+
+endlocal

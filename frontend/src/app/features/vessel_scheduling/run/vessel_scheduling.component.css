@@ -1,0 +1,34 @@
+/* New: make each filter block a column and center its label+control */
+.filters .filter-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center; /* center label and input horizontally */
+  gap: 0.4rem;
+  min-width: 140px;
+  max-width: 260px;
+}
+
+.filters .filter-block > label {
+  width: 100%;
+  text-align: center; /* center label text */
+  margin: 0;
+  font-weight: 600;
+}
+
+/* ensure selects/inputs inside filter-block are a reasonable, consistent width */
+.filters .filter-block select,
+.filters .filter-block input[type="date"],
+.filters .filter-block input[type="text"],
+.filters .filter-block input[type="number"] {
+  width: 100%;
+  max-width: 260px;
+  box-sizing: border-box;
+}
+
+/* checkbox list inside filters should be centered */
+.filters .checkbox-list {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+}

@@ -1,42 +1,82 @@
 /*
-  Physical Resources List E2E tests (uses seeded DB)
+  Physical Resources List E2E tests (deterministic, backend-stubbed like VVN list)
 
-  Purpose:
-  - End-to-end tests for the physical resources listing page (filters and table content).
-  - These tests assume the frontend and backend are running and the database
-    was seeded (Bootstrap.Seeder) with known physical resources.
-
-  Behavior:
-  - Force the UI language to English by intercepting translation requests
-    and replying with `public/i18n/en.json` so tests are stable regardless of
-    the app's default language.
-
-  Pre-requisites for running locally:
-  - Start backend API and frontend (npm run dev / npm start) so http://localhost:4200 is serving the app.
-  - Ensure the DB is seeded with the expected physical resources.
+  We force EN translations, stub /api/me with authorized user, and mock
+  PhysicalResource endpoints (list, types, search) with sample data so tests
+  don't rely on seeded DB or backend auth.
 */
 
-describe('Physical Resources List E2E (uses seeded DB)', () => {
+describe('Physical Resources - List E2E', () => {
   const basePath = '/physical-resources';
 
-  // Force the UI language to English for these E2E tests by intercepting
-  // translation HTTP requests and returning the English translation file.
+  const sampleResources = [
+    { physicalResourceId: 'CR-001', description: 'Ship-to-shore crane', physicalResourceType: 'Crane',  assignedStorageAreaId: 'SA00001', physicalResourceStatus: 'Active' },
+    { physicalResourceId: 'TR-001', description: 'Yard truck',          physicalResourceType: 'Truck',  assignedStorageAreaId: 'SA00002', physicalResourceStatus: 'Active' },
+    { physicalResourceId: 'GEN-001', description: 'Generic support equipment', physicalResourceType: 'Support', assignedStorageAreaId: 'SA00003', physicalResourceStatus: 'Inactive' },
+  ];
+  const sampleTypes = ['Crane', 'Truck', 'Support'];
+
   beforeEach(() => {
+    // i18n
     cy.readFile('public/i18n/en.json').then((en) => {
-      cy.intercept('GET', '/i18n/*.json', (req) => {
+      cy.intercept('GET', '**/i18n/*.json', (req) => {
         req.reply({ statusCode: 200, body: en, headers: { 'content-type': 'application/json' } });
       });
     });
 
-    // Alias important backend requests so tests can wait for them.
-    cy.intercept('GET', '/api/PhysicalResource').as('listPhysicalResources');
-    cy.intercept('GET', '/api/PhysicalResource/types').as('physicalResourceTypes');
-    cy.intercept('GET', '/api/PhysicalResource/search*').as('searchPhysicalResources');
+    // Auth (wildcard to catch absolute/relative)
+    cy.intercept('GET', '**/api/me', {
+      statusCode: 200,
+      body: { id: 'test-user', email: 'test@local', role: 'Admin', name: 'E2E Admin' }
+    }).as('getMe');
+
+    // List endpoint
+    cy.intercept('GET', '**/api/PhysicalResource', (req) => {
+      // Avoid matching search route: it will include '/search'
+      if (req.url.includes('/search')) return;
+      req.reply({ statusCode: 200, body: sampleResources });
+    }).as('listPhysicalResources');
+
+    // Types endpoint
+    cy.intercept('GET', '**/api/PhysicalResource/types', {
+      statusCode: 200,
+      body: sampleTypes
+    }).as('physicalResourceTypes');
+
+    // Search endpoint with simple filtering
+    cy.intercept('GET', '**/api/PhysicalResource/search*', (req) => {
+      const url = new URL(req.url);
+      const q = url.searchParams;
+      let result = [...sampleResources];
+
+      const code = q.get('code') || q.get('Code') || q.get('CODE') || q.get('id') || q.get('Id') || q.get('ID');
+      const desc = q.get('description') || q.get('Description');
+      const type = q.get('type') || q.get('Type');
+      const status = q.get('status') || q.get('Status');
+
+      if (code) {
+        result = result.filter(r => (r.physicalResourceId) === code);
+      }
+      if (desc) {
+        const needle = desc.toLowerCase();
+        result = result.filter(r => (r.description || '').toLowerCase().includes(needle));
+      }
+      if (type) {
+        result = result.filter(r => String(r.physicalResourceType || '').toLowerCase() === String(type).toLowerCase());
+      }
+      if (status) {
+        const isActive = (s: string | null | undefined) => !s || s.toLowerCase() !== 'inactive';
+        const wantActive = String(status).toLowerCase().includes('active');
+        result = result.filter(r => isActive(r.physicalResourceStatus) === wantActive);
+      }
+
+      req.reply({ statusCode: 200, body: result });
+    }).as('searchPhysicalResources');
   });
 
   it('loads physical resources list and shows seeded resources with correct table data', () => {
     cy.visit(basePath);
-    cy.wait(['@listPhysicalResources', '@physicalResourceTypes']);
+    cy.wait(['@getMe', '@listPhysicalResources', '@physicalResourceTypes']);
 
     // Ensure the table is loaded
     cy.get('table').should('exist');
@@ -45,9 +85,9 @@ describe('Physical Resources List E2E (uses seeded DB)', () => {
     cy.get('table thead th').should('have.length.greaterThan', 4);
 
     // Assert there are rows and check specific seeded rows
-    cy.get('table tbody tr').should('have.length.greaterThan', 0);
+    cy.get('table tbody tr').should('have.length', sampleResources.length);
 
-    // Check that seeded physical resources are present
+    // Check that our sample physical resources are present
     ['CR-001', 'TR-001', 'GEN-001'].forEach(id => cy.contains(id).should('exist'));
     ['Ship-to-shore crane', 'Yard truck', 'Generic support equipment'].forEach(name => cy.contains(name).should('exist'));
   });
@@ -61,18 +101,14 @@ describe('Physical Resources List E2E (uses seeded DB)', () => {
 
     // Type the id into the ID filter and wait for debounce + backend lookup
     cy.get('input[placeholder="ID"]').as('idInput');
-    cy.get('@idInput').clear();
-    cy.get('@idInput').type('CR-001');
-
-    // Give the component debounce (250ms) and any network lookup some time
-    cy.wait(1200);
+    cy.get('@idInput').clear().type('CR-001');
 
     // Click the Search button inside the filters bar
     cy.get('.filters').within(() => {
       cy.contains('button', 'Search').click();
     });
 
-    // Wait for search network call to complete (if triggered)
+    // Wait for search network call to complete
     cy.wait('@searchPhysicalResources');
 
     // Assert that exactly one visible row contains the id 'CR-001'
@@ -91,20 +127,15 @@ describe('Physical Resources List E2E (uses seeded DB)', () => {
     cy.visit(basePath);
     cy.wait(['@listPhysicalResources', '@physicalResourceTypes']);
 
-    // Find the description input, break the chain to avoid DOM re-render race
     cy.get('input[placeholder]').filter('[placeholder*="Description"], [placeholder*="Descrição"]').first().as('descInput');
-    cy.get('@descInput').clear();
-    cy.get('@descInput').type('Yard truck');
+    cy.get('@descInput').clear().type('Yard truck');
 
-    // Click the Search button after typing in the filter
     cy.get('.filters').within(() => {
       cy.contains('button', 'Search').click();
     });
 
-    // Wait for network and UI update
     cy.wait('@searchPhysicalResources');
 
-    // Allow debounce/lookup and ensure exactly one row with expected description
     cy.get('table tbody tr').should('have.length', 1);
     cy.get('table tbody tr td').eq(1).should('contain.text', 'Yard truck');
   });
@@ -113,23 +144,17 @@ describe('Physical Resources List E2E (uses seeded DB)', () => {
     cy.visit(basePath);
     cy.wait(['@listPhysicalResources', '@physicalResourceTypes']);
 
-    // Ensure page and table loaded
     cy.get('table', { timeout: 10000 }).should('exist');
 
-    // Type the id into the ID filter and wait for debounce + backend lookup
     cy.get('input[placeholder="ID"]').as('idInput2');
-    cy.get('@idInput2').clear();
-    cy.get('@idInput2').type('CR-001');
-    cy.wait(1200);
+    cy.get('@idInput2').clear().type('CR-001');
     cy.get('.filters').within(() => cy.contains('button', 'Search').click());
     cy.wait('@searchPhysicalResources');
     cy.get('table tbody tr').should('have.length', 1);
     cy.contains('table tbody tr td', 'CR-001').should('exist');
 
-    // Type the description into the Description filter and wait for debounce + backend lookup
     cy.get('input[placeholder]').filter('[placeholder*="Description"], [placeholder*="Descrição"]').first().as('descInput2');
-    cy.get('@descInput2').clear();
-    cy.get('@descInput2').type('Ship-to-shore crane');
+    cy.get('@descInput2').clear().type('Ship-to-shore crane');
     cy.get('.filters').within(() => cy.contains('button', 'Search').click());
     cy.wait('@searchPhysicalResources');
     cy.get('table tbody tr').should('have.length', 1);
@@ -140,19 +165,14 @@ describe('Physical Resources List E2E (uses seeded DB)', () => {
     cy.visit(basePath);
     cy.wait(['@listPhysicalResources', '@physicalResourceTypes']);
 
-    // Select a status from the dropdown filter (the status select is the 2nd select inside .filters)
     cy.get('.filters').within(() => {
       cy.get('select').eq(1).as('statusSelect');
       cy.get('@statusSelect').select('Active');
-      // Click the search button after selecting the status
       cy.contains('button', 'Search').click();
     });
 
-    // Wait for network and UI update
     cy.wait('@searchPhysicalResources');
 
-    // Assert that the table shows only rows with the selected status
-    // The UI renders active items as the translated 'Yes' (COMMON.YES), not the literal 'Active'
     cy.get('table tbody tr').each(($row) => {
       cy.wrap($row).find('td').eq(4).should('contain.text', 'Yes');
     });
@@ -162,18 +182,14 @@ describe('Physical Resources List E2E (uses seeded DB)', () => {
     cy.visit(basePath);
     cy.wait(['@listPhysicalResources', '@physicalResourceTypes']);
 
-    // Select a type from the dropdown filter (the type select is the 1st select inside .filters)
     cy.get('.filters').within(() => {
       cy.get('select').eq(0).as('typeSelect');
       cy.get('@typeSelect').select('Truck');
-      // Click the search button after selecting the type
       cy.contains('button', 'Search').click();
     });
 
-    // Wait for network and UI update
     cy.wait('@searchPhysicalResources');
 
-    // Assert that the table shows only rows with the selected type
     cy.get('table tbody tr').each(($row) => {
       cy.wrap($row).find('td').eq(2).should('contain.text', 'Truck');
     });
@@ -183,28 +199,21 @@ describe('Physical Resources List E2E (uses seeded DB)', () => {
     cy.visit(basePath);
     cy.wait(['@listPhysicalResources', '@physicalResourceTypes']);
 
-    // capture the initial full list length
     cy.get('table tbody tr').then(($rows) => {
       const initialCount = $rows.length;
 
-      // Apply a restrictive filter (ID) that should reduce the result set
       cy.get('input[placeholder="ID"]').as('idInput').clear().type('CR-001');
-      // allow debounce/processing
-      cy.wait(1200);
       cy.get('.filters').within(() => cy.contains('button', 'Search').click());
       cy.wait('@searchPhysicalResources');
 
-      // Ensure the filtered result is smaller than the initial full list
       cy.get('table tbody tr').then(($filtered) => {
         expect($filtered.length).to.be.lessThan(initialCount);
       });
 
-      // Click Clear and wait for the list to reload
       cy.get('.filters').within(() => cy.contains('button', 'Clear').click());
       cy.wait('@listPhysicalResources');
 
-      // Now the table should show the original number of rows again
       cy.get('table tbody tr').should('have.length', initialCount);
     });
   });
-});// end describe
+}); // end describe

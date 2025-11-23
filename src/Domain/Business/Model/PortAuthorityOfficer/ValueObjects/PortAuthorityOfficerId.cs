@@ -1,5 +1,7 @@
 ﻿namespace Domain.Model.PortAuthorityOfficer.ValueObjects;
 
+using System;
+
 public class PortAuthorityOfficerId
 {
     /// <summary>
@@ -27,36 +29,24 @@ public class PortAuthorityOfficerId
     }
 
     /// <summary>
-    /// Returns true if the provided string contains only alphanumeric characters.
+    /// Returns true if the provided string is a valid GUID in canonical 'D' format (8-4-4-4-12 lowercase/uppercase allowed).
+    /// Example: 3217dec2-c766-4100-be20-f4d999e60b70
     /// </summary>
-    /// <param name="s">
-    /// the string to check
-    /// </param> 
-    /// <returns>
-    /// true if alphanumeric, false otherwise
-    /// </returns> 
-    public bool IsAlphanumeric(string s) => !string.IsNullOrEmpty(s) && s.All(char.IsLetterOrDigit);
+    /// <param name="s">the string to check</param>
+    public bool IsGuid(string s) => !string.IsNullOrWhiteSpace(s) && Guid.TryParseExact(s, "D", out _);
 
     /// <summary>
-    /// Validates the candidate string to ensure it is non-empty, is alphanumeric, and does not exceed 15 characters.
+    /// Validates the candidate string to ensure it is a non-empty GUID in canonical 'D' format.
     /// </summary>
-    /// <param name="candidate">
-    /// the string to validate
-    /// </param> 
-    /// <returns>
-    /// true if valid
-    /// </returns> 
-    /// <exception cref="ArgumentException">
-    /// if the candidate is invalid
-    /// </exception> 
+    /// <param name="candidate">the string to validate</param>
+    /// <returns>true if valid</returns>
+    /// <exception cref="ArgumentException">if the candidate is invalid</exception>
     public bool IsValid(string candidate)
     {
         if (string.IsNullOrWhiteSpace(candidate))
             throw new ArgumentException("PortAuthorityOfficerId cannot be null or empty.", nameof(candidate));
-        if (!IsAlphanumeric(candidate))
-            throw new ArgumentException("PortAuthorityOfficerId must be alphanumeric (letters and digits only).", nameof(candidate));
-        if (candidate.Length > 15)
-            throw new ArgumentException("PortAuthorityOfficerId must not exceed 15 characters.", nameof(candidate));
+        if (!IsGuid(candidate))
+            throw new ArgumentException($"PortAuthorityOfficerId must be a valid GUID in format 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'. {candidate}", nameof(candidate));
         return true;
     }
 
@@ -87,4 +77,4 @@ public class PortAuthorityOfficerId
     /// the string value
     /// </returns> 
     public override string? ToString() => Value;
-}   
+}

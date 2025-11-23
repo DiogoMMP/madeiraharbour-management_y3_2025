@@ -8,8 +8,25 @@ using Microsoft.AspNetCore.Mvc.Formatters;
 using Microsoft.AspNetCore.Authentication;
 using Api.Security;
 using Api.Middleware;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.HttpOverrides;
+
+// If the run script set FORCE_STAGING=1, set ASPNETCORE_ENVIRONMENT to Staging immediately so CreateBuilder uses it
+if (Environment.GetEnvironmentVariable("FORCE_STAGING") == "1")
+{
+    Environment.SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", Environments.Staging);
+    Console.WriteLine("[INFO] FORCE_STAGING detected at process start: ASPNETCORE_ENVIRONMENT set to Staging");
+}
 
 var builder = WebApplication.CreateBuilder(args);
+
+// If the run script sets FORCE_STAGING=1, enforce Staging at runtime to avoid accidental Development runs
+if (Environment.GetEnvironmentVariable("FORCE_STAGING") == "1")
+{
+    builder.Environment.EnvironmentName = Environments.Staging;
+    Console.WriteLine("[INFO] FORCE_STAGING detected: overriding environment to Staging");
+}
 
 // Add CORS policy for local development (allows frontend and Swagger UI with credentials support)
 builder.Services.AddCors(options =>
@@ -19,11 +36,31 @@ builder.Services.AddCors(options =>
         var origins = new[]
         {
             "http://localhost:4200",
-            "https://localhost:4200"
+            "https://localhost:4200",
+            // Allow direct browser calls from the dev API addresses
+            "http://localhost:5137",
+            "https://localhost:7166",
+            // Allow access via DEI VPN host IP used during development/testing
+            "https://10.8.237.85:7166",
+            "http://10.8.237.85:5137"
         };
 
         policy
             .WithOrigins(origins)
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .AllowCredentials();
+    });
+
+    // Permissive policy used when deploying to an isolated DEI environment / internal VM.
+    // WARNING: Allowing any origin with credentials is a security risk for public-facing services.
+    // If you do not need cookies/credentials across origins, prefer AllowAnyOrigin() without AllowCredentials().
+    options.AddPolicy("AllowAnyOriginForDeploy", policy =>
+    {
+        // Use SetIsOriginAllowed to accept any origin while still permitting credentials.
+        // This effectively behaves like AllowAnyOrigin + AllowCredentials but avoids the runtime exception.
+        policy
+            .SetIsOriginAllowed(_ => true)
             .AllowAnyHeader()
             .AllowAnyMethod()
             .AllowCredentials();
@@ -182,11 +219,22 @@ builder.Services.AddScoped<IUserRepository, UserRepository>();
 // External identity repository for provider account linking
 builder.Services.AddScoped<ExternalIdentityRepository>();
 
+// Email service for sending activation emails (US 3.2.6)
+builder.Services.AddScoped<EmailService>();
+
 // Auth service for authentication and external identity linking
 builder.Services.AddScoped<AuthService>();
 
 // User service for admin user management
 builder.Services.AddScoped<UserService>();
+
+// Inserir após a linha 228
+// Adicionar a configuração do cookie para cross-site (necessário para frontend em localhost e backend em servidor)
+builder.Services.Configure<CookieAuthenticationOptions>(CookieUserAuthenticationHandler.SchemeName, options =>
+{
+    options.Cookie.SameSite = SameSiteMode.None;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+});
 
 // Access log repository (for recording unauthorized attempts)
 builder.Services.AddScoped<AccessLogRepository>();
@@ -208,18 +256,53 @@ builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
+// Log effective environment early so it's visible in api.log
+Console.WriteLine($"[INFO] Effective ASPNETCORE_ENVIRONMENT={builder.Environment.EnvironmentName}");
+
 // Enable CORS so the API returns Access-Control-Allow-Origin for matching requests
-app.UseCors("AllowLocalDev");
+// Use the local-dev policy in Development, otherwise use the permissive deploy policy.
+if (app.Environment.IsDevelopment())
+{
+    app.UseCors("AllowLocalDev");
+}
+else
+{
+    // In non-development (DEI/prod) environments we use the permissive policy to "allow from anywhere"
+    // Be sure this environment is internal/restricted and that you understand the security implications.
+    app.UseCors("AllowAnyOriginForDeploy");
+}
+
+// Respect X-Forwarded-* headers (when the app runs behind a reverse proxy or load balancer).
+// Note: For security, configure KnownProxies/KnownNetworks in configuration if the app is behind an untrusted network.
+app.UseForwardedHeaders(new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+});
 
 if (app.Environment.IsDevelopment())
 {
-    // Enable CORS early so Swagger UI can fetch swagger.json even if origin/scheme differs during local testing
-    //app.UseCors("AllowLocalDev"); Moved it up above to cover all requests to see if the web page works
+    // Tag the browser session as coming from Swagger by setting a cookie on Swagger asset requests
+    app.Use(async (context, next) =>
+    {
+        if (context.Request.Path.StartsWithSegments("/swagger", StringComparison.OrdinalIgnoreCase))
+        {
+            context.Response.Cookies.Append(
+                "from-swagger",
+                "1",
+                new CookieOptions
+                {
+                    HttpOnly = false,
+                    Secure = context.Request.IsHttps,
+                    SameSite = SameSiteMode.Lax,
+                    Path = "/"
+                });
+        }
+        await next();
+    });
 
     app.UseSwagger();
     app.UseSwaggerUI(c =>
     {
-        // Use a relative endpoint so the UI fetches from the same origin/scheme (works for http and https)
         c.SwaggerEndpoint("/swagger/v1/swagger.json", "API v1");
         c.RoutePrefix = "swagger";
     });
@@ -245,10 +328,55 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-app.UseAuthentication();
-app.UseAuthorization();
+// Helper predicates
+bool IsSwaggerAsset(HttpContext ctx)
+    => ctx.Request.Path.StartsWithSegments("/swagger", StringComparison.OrdinalIgnoreCase);
 
+bool IsFromSwaggerReferer(HttpContext ctx)
+{
+    var referer = ctx.Request.Headers["Referer"].ToString();
+    return !string.IsNullOrWhiteSpace(referer) && referer.Contains("/swagger", StringComparison.OrdinalIgnoreCase);
+}
+
+// Always run authentication/authorization
+app.UseAuthentication();
+
+// Move AccessLogMiddleware earlier so it captures blocked attempts
 app.UseMiddleware<AccessLogMiddleware>();
+
+// Apply IP restriction early to avoid unnecessary work for unauthorized external requests
+app.UseMiddleware<IpRestrictionMiddleware>();
+
+// In Development, auto-authenticate requests initiated from Swagger UI so "Try it out" works
+if (app.Environment.IsDevelopment())
+{
+    app.Use(async (context, next) =>
+    {
+        // For API calls kicked off from the Swagger UI page, inject a dev principal with broad roles
+        if (!IsSwaggerAsset(context) && (IsFromSwaggerReferer(context) || context.Request.Cookies.ContainsKey("from-swagger")))
+        {
+            var identity = context.User?.Identity;
+            var isAuth = identity != null && identity.IsAuthenticated;
+            if (!isAuth)
+            {
+                var claims = new[]
+                {
+                    new Claim(ClaimTypes.NameIdentifier, "swagger-dev"),
+                    new Claim(ClaimTypes.Name, "Swagger Dev"),
+                    // Add common roles to satisfy [Authorize(Roles=...)] across controllers
+                    new Claim(ClaimTypes.Role, "Admin"),
+                    new Claim(ClaimTypes.Role, "LogisticsOperator"),
+                    new Claim(ClaimTypes.Role, "PortAuthority"),
+                    new Claim(ClaimTypes.Role, "ShippingAgentRepresentative")
+                };
+                context.User = new ClaimsPrincipal(new ClaimsIdentity(claims, "SwaggerDev"));
+            }
+        }
+        await next();
+    });
+}
+
+app.UseAuthorization();
 
 app.MapControllers();
 
