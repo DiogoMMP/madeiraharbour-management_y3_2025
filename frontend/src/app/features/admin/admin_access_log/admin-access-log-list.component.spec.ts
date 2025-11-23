@@ -106,7 +106,8 @@ describe('AdminAccessLogListComponent', () => {
     await fixture.whenStable();
 
     expect(component.page()).toBe(1);
-    expect(component.pageSize).toBe(25);
+    // pageSize is a signal; call it to get the current numeric value
+    expect(component.pageSize()).toBe(25);
     expect(mockSvc.get).toHaveBeenCalledWith(1, 25);
   });
 
