@@ -136,11 +136,13 @@ jobs:
           
           [ -f ./stop-all.sh ] && chmod +x ./stop-all.sh || true
           [ -f ./run-api.sh ] && chmod +x ./run-api.sh || true
+          [ -f ./start_project.sh ] && chmod +x ./start_project.sh || true
           
-          pkill -f "./run-api.sh --bind-all" || true
+          pkill -f "ng serve" || true
+          pkill -f "dotnet run" || true
           
-          if [ -x ./run-api.sh ]; then
-            nohup ./run-api.sh --bind-all > api.log 2>&1 &
+          if [ -x ./start_project.sh ]; then
+            ./start_project.sh
           fi
           
           echo "$CURRENT_SHA" > "$DEPLOY_PATH/deploy_sha.txt"
