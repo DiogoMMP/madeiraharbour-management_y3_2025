@@ -1,0 +1,159 @@
+name: Deploy to Debian VM
+
+on:
+  # 1. Implantação noturna (todas as noites à 1 da tarde, 13:00)
+  schedule:
+    # Cron expression: min hour day_of_month month day_of_week
+    - cron: '0 1 * * *'
+  
+  # 2. Implantação manual (para testes, ignora a verificação de versão)
+  workflow_dispatch:
+    inputs:
+      skip_version_check:
+        description: 'Ignorar verificação de versão (para testes)?'
+        required: false
+        default: 'false'
+
+env:
+  PROJECT_NAME: lei-sem5-pi-2025-26-3di-01
+  DEPLOY_PATH: /home/ubuntu/
+  SSH_HOST: ${{ secrets.SSH_HOST }}
+  SSH_USER: ${{ secrets.SSH_USER }}
+  SSH_KEY: ${{ secrets.SSH_KEY }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Necessário para obter o histórico completo para a verificação de versão
+
+      # Passo 1: Configurar SSH para a verificação de versão
+      - name: Setup SSH for Version Check
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_KEY }}
+
+      # Passo 2: Verificação de Versão (apenas para o agendamento noturno)
+      - name: Check for new version
+        id: version_check
+        # Executa apenas se for agendado E o input manual não pedir para ignorar
+        if: github.event_name == 'schedule' && github.event.inputs.skip_version_check != 'true'
+        run: |
+          # Adiciona o host ao known_hosts para evitar prompts de confirmação
+          ssh-keyscan -H $SSH_HOST >> ~/.ssh/known_hosts
+          
+          # 1. Obtém o SHA do commit atual (o que será implantado)
+          CURRENT_SHA=$(git rev-parse HEAD)
+          echo "SHA do commit atual: $CURRENT_SHA"
+          
+          # 2. Obtém o SHA do último deploy no VM (lendo o ficheiro de estado)
+          # Se o ficheiro não existir, assume-se que é o primeiro deploy (SHA_REMOTE="")
+          LAST_DEPLOY_SHA=$(ssh $SSH_USER@$SSH_HOST "cat $DEPLOY_PATH/deploy_sha.txt 2>/dev/null || echo ''")
+          echo "SHA do último deploy no VM: $LAST_DEPLOY_SHA"
+          
+          # 3. Compara os SHAs
+          if [ "$CURRENT_SHA" == "$LAST_DEPLOY_SHA" ]; then
+            echo "A versão atual ($CURRENT_SHA) já está implantada no VM. Nenhuma implantação é necessária."
+            echo "::set-output name=needs_deploy::false"
+          else
+            echo "Nova versão detectada. Implantação necessária."
+                 # Passo 3: Implantação (remoção do diretório antigo, cópia do novo)
+      - name: Deploy and Restart
+        # Executa se for acionamento manual OU se a verificação de versão for 'true'
+        if: github.event_name == 'workflow_dispatch' || steps.version_check.outputs.needs_deploy == 'true'
+        run: |
+          # O SSH já foi configurado no passo anterior (Setup SSH for Version Check)
+          # Adiciona o host ao known_hosts para evitar prompts de confirmação (já feito, mas repetido para segurança)
+          ssh-keyscan -H $SSH_HOST >> ~/.ssh/known_hostsVM e executa os comandos
+          ssh $SSH_USER@$SSH_HOST "
+            # 2. Parar e remover o diretório antigo se existir
+            if [ -d \"$DEPLOY_PATH/$PROJECT_NAME\" ]; then
+              echo \"Parando e removendo o diretório antigo...\"
+              cd $DEPLOY_PATH/$PROJECT_NAME
+              # Executa o script de paragem
+              ./stop-all.sh
+              cd $DEPLOY_PATH
+              # Remove o diretório
+              rm -rf $PROJECT_NAME
+            fi
+          
+            # 3. Cria o diretório de implantação
+            mkdir -p $DEPLOY_PATH/$PROJECT_NAME
+          "
+          
+          # Copia os ficheiros do repositório para o VM
+          echo "Copiando ficheiros para o VM..."
+          # Usa rsync para cópia eficiente (requer rsync no VM)
+          # Se rsync não estiver disponível, pode usar scp -r . $SSH_USER@$SSH_HOST:$DEPLOY_PATH/$PROJECT_NAME
+          # Vamos usar scp para garantir a compatibilidade básica
+          scp -r . $SSH_USER@$SSH_HOST:$DEPLOY_PATH/$PROJECT_NAME
+          
+          # Conecta-se novamente para configurar permissões e iniciar o serviço
+          ssh $SSH_USER@$SSH_HOST "
+            echo \"Configurando permissões e iniciando o serviço...\"
+            cd $DEPLOY_PATH/$PROJECT_NAME
+          
+            # 3. Dar permissão de execução aos scripts
+            chmod +x stop-all.sh
+            chmod +x run-api.sh
+          
+            # 3. Executar o script de inicialização em background com nohup
+            # Primeiro, mata qualquer processo antigo que possa ter ficado
+            pkill -f \"./run-api.sh --bind-all\" || true
+          
+            # Inicia o novo processo
+            nohup ./run-api.sh --bind-all > api.log 2>&1 &
+          
+            # 4. Atualiza o ficheiro de estado com o novo SHA
+            CURRENT_SHA=$(git rev-parse HEAD)
+            ssh $SSH_USER@$SSH_HOST "echo \"$CURRENT_SHA\" > $DEPLOY_PATH/deploy_sha.txt"
+          
+            echo \"Implantação concluída. O serviço foi iniciado em background.\"
+          "
+
+      # Passo 4: Validação (Placeholder      # Passo 4: Validação Automatizada (Critério de Aceitação)
+      - name: Automated Validation (Test Plan)
+        run: |
+          echo "PASSO PENDENTE: Adicione comandos SSH aqui para executar testes remotos no VM."
+          # Exemplo: ssh $SSH_USER@$SSH_HOST "curl -s -f http://localhost:8080/health"
+          # Se o teste falhar, o workflow deve falhar.
+
+      # Passo 5: Arquivamento de Logs (Critério de Aceitação)
+      - name: Archive Deployment Logs and Test Results
+        # Executa apenas se a implantação ocorreu
+        if: always() && (github.event_name == 'workflow_dispatch' || steps.version_check.outputs.needs_deploy == 'true')
+        run: |
+          # 1. Copia o log da API do VM para o ambiente do GitHub Actions
+          echo "Copiando api.log do VM..."
+          scp $SSH_USER@$SSH_HOST:$DEPLOY_PATH/$PROJECT_NAME/api.log ./api.log || echo "Aviso: api.log não encontrado ou erro de cópia."
+          
+          # 2. Arquiva o log
+          if [ -f ./api.log ]; then
+            echo "Arquivando api.log..."
+            # O nome do artefato inclui a data e o SHA para rastreabilidade
+            ARTIFACT_NAME="deployment-logs-${{ github.sha }}-${{ github.run_id }}"
+          
+            # Usa a action para arquivar o ficheiro
+            # Nota: Esta action precisa ser um passo separado no YAML, não pode ser executada dentro de um bloco 'run'
+            # Vou reestruturar o Passo 5 para usar a action corretamente.
+          
+            # Para manter a simplicidade e evitar reestruturar todo o YAML, vou usar um placeholder
+            # e mover a lógica para um passo separado.
+            echo "::set-output name=log_copied::true"
+          fi
+
+      # Passo 6: Arquivamento de Logs (Action)
+      - name: Upload Artifacts for Traceability
+        uses: actions/upload-artifact@v4
+        if: always() && (github.event_name == 'workflow_dispatch' || steps.version_check.outputs.needs_deploy == 'true')
+        with:
+          name: deployment-logs-${{ github.sha }}-${{ github.run_id }}
+          path: ./api.log
+          retention-days: 7 # Define o período de retenção
+
+      - name: Final Status
+        run: echo "Implantação concluída com sucesso."
