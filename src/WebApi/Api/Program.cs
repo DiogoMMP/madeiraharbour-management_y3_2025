@@ -408,13 +408,34 @@ app.Run();
 void EnsurePublicFolderPaths(IServiceProvider services)
 {
     using var scope = services.CreateScope();
-    var options = scope.ServiceProvider.GetRequiredService<IOptions<PublicFolderOptions>>().Value;
-    Directory.CreateDirectory(options.RootPath);
-    Directory.CreateDirectory(options.TempPath);
+    var optionsMonitor = scope.ServiceProvider.GetRequiredService<IOptions<PublicFolderOptions>>();
+    var options = optionsMonitor.Value;
+
+    options.RootPath = EnsureWritableDirectory(options.RootPath, "RootPath");
+    options.TempPath = EnsureWritableDirectory(options.TempPath, "TempPath");
+
     var logDir = Path.GetDirectoryName(options.AuditLogPath);
     if (!string.IsNullOrWhiteSpace(logDir))
     {
-        Directory.CreateDirectory(logDir);
+        var ensuredLogDir = EnsureWritableDirectory(logDir, "AuditLogPath");
+        var logFile = Path.GetFileName(options.AuditLogPath) ?? "port_public_access.log";
+        options.AuditLogPath = Path.Combine(ensuredLogDir, logFile);
+    }
+}
+
+string EnsureWritableDirectory(string preferredPath, string name)
+{
+    try
+    {
+        Directory.CreateDirectory(preferredPath);
+        return preferredPath;
+    }
+    catch (Exception ex) when (ex is UnauthorizedAccessException || ex is IOException)
+    {
+        Console.WriteLine($"[WARN] Unable to create {name} at '{preferredPath}' ({ex.Message}). Falling back to temp directory.");
+        var fallback = Path.Combine(Path.GetTempPath(), $"port_public_{name.ToLowerInvariant()}");
+        Directory.CreateDirectory(fallback);
+        return fallback;
     }
 }
 
