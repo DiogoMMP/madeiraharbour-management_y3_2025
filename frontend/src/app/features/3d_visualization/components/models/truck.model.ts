@@ -39,11 +39,21 @@ export async function createTruck(entity: LayoutEntity, models?: ModelLoaderServ
       obj.position.set(entity.x, entity.y - minY + 0.01, entity.z);
       if (entity.rotationY !== undefined) obj.rotation.y = THREE.MathUtils.degToRad(entity.rotationY);
 
-      // Enable shadows for truck meshes
+      // Enable shadows and configure materials for proper lighting
       obj.traverse((n: any) => {
         if (n.isMesh) {
           n.castShadow = true;
           n.receiveShadow = true;
+
+          // Configure material properties for better lighting WITHOUT changing textures or colors
+          const mats = Array.isArray(n.material) ? n.material : [n.material];
+          for (const m of mats) {
+            if (!m) continue;
+            // Keep existing textures and colors, only adjust PBR properties
+            m.roughness = 0.6;
+            m.metalness = 0.3;
+            m.needsUpdate = true;
+          }
         }
       });
 
@@ -58,14 +68,22 @@ export async function createTruck(entity: LayoutEntity, models?: ModelLoaderServ
     // fallback truck mesh (simple cab + trailer like box)
     const cab = new THREE.Mesh(
       new THREE.BoxGeometry(entity.width * 0.4 || 2, entity.height || 2, entity.length * 0.4 || 3),
-      new THREE.MeshStandardMaterial({ color: 0xff8c00 })
+      new THREE.MeshStandardMaterial({
+        color: 0xff8c00,
+        roughness: 0.6,
+        metalness: 0.3
+      })
     );
     cab.castShadow = true;
     cab.receiveShadow = true;
 
     const trailer = new THREE.Mesh(
       new THREE.BoxGeometry(entity.width * 0.9 || 3, (entity.height || 2) * 0.9, entity.length * 0.9 || 5),
-      new THREE.MeshStandardMaterial({ color: 0x333333 })
+      new THREE.MeshStandardMaterial({
+        color: 0x333333,
+        roughness: 0.7,
+        metalness: 0.2
+      })
     );
     trailer.castShadow = true;
     trailer.receiveShadow = true;
