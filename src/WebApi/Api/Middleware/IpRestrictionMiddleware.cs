@@ -160,6 +160,3 @@ public class IpRestrictionMiddleware
         return true;
     }
 }
-
-// To enable in Program.cs (example):
-// app.UseMiddleware<Api.Middleware.IpRestrictionMiddleware>();
