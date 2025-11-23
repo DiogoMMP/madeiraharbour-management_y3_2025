@@ -1,5 +1,9 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.IO;
+using System.Linq;
 
 namespace Api.routes;
 
@@ -39,7 +43,7 @@ public class PortLayoutController : ControllerBase
     }
 
     // GET api/portlayout/{name}
-    // Returns the JSON content of the requested layout. Example: GET api/portlayout/port_layout_1
+    // Returns only the fixed parts of the requested layout JSON (name, dimensions, docks, yards, warehouses)
     [HttpGet("{name}")]
     public async Task<IActionResult> GetLayout(string name)
     {
@@ -64,12 +68,80 @@ public class PortLayoutController : ControllerBase
         try
         {
             var json = await System.IO.File.ReadAllTextAsync(filePath);
-            // Return raw JSON with proper content type
-            return Content(json, "application/json");
+
+            // Parse into JsonNode and extract only the fixed resources
+            var root = JsonNode.Parse(json);
+            var result = new JsonObject();
+
+            // Always include name if present in file, otherwise include the requested name
+            if (root?["name"] != null)
+                result["name"] = JsonNode.Parse(root["name"]!.ToJsonString());
+            else
+                result["name"] = name;
+
+            // Copy dimensions if present
+            if (root?["dimensions"] is JsonNode dims)
+                result["dimensions"] = JsonNode.Parse(dims.ToJsonString());
+
+            // Copy docks, yards, warehouses if present
+            if (root?["docks"] is JsonNode docks)
+                result["docks"] = JsonNode.Parse(docks.ToJsonString());
+            if (root?["yards"] is JsonNode yards)
+                result["yards"] = JsonNode.Parse(yards.ToJsonString());
+            if (root?["warehouses"] is JsonNode whs)
+                result["warehouses"] = JsonNode.Parse(whs.ToJsonString());
+
+            // Return the filtered JSON
+            return Content(result.ToJsonString(new JsonSerializerOptions { WriteIndented = false }), "application/json");
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new { message = "Failed to read layout file.", error = ex.Message });
+            return StatusCode(500, new { message = "Failed to read or parse layout file.", error = ex.Message });
+        }
+    }
+
+    // GET api/portlayout/{name}/resources
+    // Returns only the dynamic resources from the layout file (vessels, cranes, trucks)
+    [HttpGet("{name}/resources")]
+    public async Task<IActionResult> GetLayoutResources(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return BadRequest(new { message = "Layout name is required." });
+
+        var candidates = new[]
+        {
+            Path.GetFullPath(Path.Combine(_env.ContentRootPath, "..", "..", "data")),
+            Path.GetFullPath(Path.Combine(_env.ContentRootPath, "..", "data")),
+            Path.GetFullPath(Path.Combine(_env.ContentRootPath, "data"))
+        };
+        var dataDir = candidates.FirstOrDefault(Directory.Exists);
+        if (dataDir == null)
+            return NotFound(new { message = "Data directory not found." });
+
+        var filePath = Path.Combine(dataDir, name + ".json");
+
+        if (!System.IO.File.Exists(filePath))
+            return NotFound(new { message = "Layout file not found.", requested = name });
+
+        try
+        {
+            var json = await System.IO.File.ReadAllTextAsync(filePath);
+            var root = JsonNode.Parse(json);
+            var result = new JsonObject();
+
+            // Copy dynamic resources if they exist
+            if (root?["vessels"] is JsonNode vessels)
+                result["vessels"] = JsonNode.Parse(vessels.ToJsonString());
+            if (root?["cranes"] is JsonNode cranes)
+                result["cranes"] = JsonNode.Parse(cranes.ToJsonString());
+            if (root?["trucks"] is JsonNode trucks)
+                result["trucks"] = JsonNode.Parse(trucks.ToJsonString());
+
+            return Content(result.ToJsonString(new JsonSerializerOptions { WriteIndented = false }), "application/json");
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = "Failed to read or parse layout resources.", error = ex.Message });
         }
     }
 }

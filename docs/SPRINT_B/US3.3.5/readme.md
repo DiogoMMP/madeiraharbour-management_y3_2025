@@ -1,11 +1,11 @@
-# US 2.2.1
+# US 3.3.6 - Camera Control in 3D Visualization
 
 ## 1. Context
 
-The purpose of this task is to enable Port Authority Officers to consistently classify vessels by defining vessel 
-types with attributes such as name, description, capacity, and operational constraints. This ensures proper 
-management and reference of vessels throughout the system. This task is part of Sprint A and is being implemented 
-for the first time.
+The purpose of this task is to enable System Users to interactively explore the 3D port visualization by controlling
+a perspective camera using mouse inputs. This functionality provides intuitive navigation through the scene, allowing
+users to orbit around objects, zoom in and out, and inspect port infrastructure from different angles. This task is
+part of Sprint B and implements essential 3D interaction capabilities for the port management system.
 
 ### 1.1 List of issues
 
@@ -19,259 +19,532 @@ Test: ✅ Done
 
 ## 2. Requirements
 
-**As** a Port Authority Officer,
+**As** a System User,
 
-**I want** to create and update vessel types,
+**I want** to control a perspective camera using the mouse,
 
-**So that** vessels can be classified consistently and operational constraints are defined.
+**So that** I can freely explore the scene and inspect objects from different angles.
 
 ### Acceptance Criteria
 
-* ***AC01***: Vessel types must include attributes such as name, description, capacity, and operational 
-constraints (e.g.: maximum number of rows, bays, and tiers).
-* ***AC02***: Vessel types must be available for reference when registering vessel records.
-* ***AC03***: Vessel types must be searchable and filterable by name and description.
+* **AC01**: Mouse right-click-and-drag allows orbiting the camera around the scene's current target.
+* **AC02**: Mouse wheel allows dollying-in and -out within safe limits.
+* **AC03**: Movements must feel responsive and smooth, without jitter or excessive sensitivity.
+* **AC04**: Camera must not go below ground level (Y >= 0) or clip through objects.
+* **AC05**: Different object types (warehouses, docks, container yards) should have optimized camera settings.
 
 ### Dependencies
 
-None.
+- US3.3.1: 3D Scene Setup and Layout Rendering
+- US3.3.2: Object Selection and Highlighting
+- Three.js library for 3D rendering
+- OrbitControls from three/examples/jsm/controls
 
 ## 3. Analysis
 
-In the scope of US2.2.1, this functionality enables the creation and update of vessel types, ensuring that vessels 
-can be consistently classified and their operational constraints properly defined. The validation process guarantees 
-that all attributes comply with the system rules and that vessel types are ready for use when registering vessel records.
+In the scope of US3.3.6, this functionality provides interactive camera control for the 3D port visualization,
+enabling users to navigate and explore the scene naturally using mouse inputs. The implementation uses Three.js
+OrbitControls for smooth, damped camera movement while enforcing constraints to prevent navigation issues.
 
-The `VesselType` aggregate encapsulates all the relevant information required to define a vessel type within the 
-port system. For this user story, the focus is on the value objects associated with `VesselType`, including 
-`VesselTypeName`, `Description`, `Capacity`, `Rows`, `Bays`, `Tiers`, and `Size`. These value objects ensure that each 
-vessel type carries a complete and consistent set of operational data, reflecting real-world constraints.
+### Key Components
 
-The following domain model represents all the relevant entities and value objects involved in vessel type definition 
-and their association with vessels and docks:
+1. **Camera Control Service**: Centralized service managing camera creation, configuration, and behavior
+2. **OrbitControls Integration**: Leverages Three.js OrbitControls for orbit, zoom, and pan functionality
+3. **Configuration System**: Flexible camera settings with object-specific configurations
+4. **Constraint Enforcement**: Prevents camera from clipping through objects or going below ground
 
-![Domain Model - Vessel and VesselType Aggregate](../../global_artifacts/analysis/images/1.8_vessel.svg)
+### Camera Behavior
+
+The camera system provides three primary interactions:
+
+1. **Orbiting (Right-Click Drag)**: Rotate camera around a target point
+    - Mouse right button activates orbit mode
+    - Camera maintains constant distance from target
+    - Smooth damping for natural feel
+    - Constrained to prevent going below horizon
+
+2. **Zooming (Mouse Wheel)**: Move camera closer or further from target
+    - Mouse wheel forward zooms in (dolly in)
+    - Mouse wheel backward zooms out (dolly out)
+    - Min/max distance limits prevent clipping and losing context
+    - Object-specific zoom ranges for optimal viewing
+
+3. **Automatic Focus**: Click objects to focus camera on them
+    - Calculates optimal viewing distance based on object size
+    - Positions camera at appropriate angle above object
+    - Applies object-specific camera settings (warehouses, docks, yards)
+
+### Configuration Architecture
+
+The system uses a two-tier configuration approach:
+
+1. **Global Configuration** (`DEFAULT_CAMERA_CONFIG`):
+    - Field of view, clipping planes
+    - Default orbit control settings
+    - Base sensitivity and damping values
+    - Ground constraint (minY = 0)
+
+2. **Object-Specific Configuration** (`OBJECT_CAMERA_CONFIGS`):
+    - Per-type settings for warehouses, docks, container yards
+    - Custom min/max distances for appropriate scale
+    - Tuned rotation and zoom speeds
+    - Vertical offset for optimal viewing angle
 
 ## 4. Design
 
 ### Level 1 – Process View
 
-This functionality allows the Port Authority Officer to create or update vessel types, with the system providing a 
-structured interface and ensuring data consistency.
+This section describes the high-level interaction flow for camera control in the 3D visualization.
 
-The process begins when the Port Authority Officer initiates a request through the system interface. The UI responds by 
-displaying the vessel type creation/update form, prompting the officer to provide all required attributes: name, 
-description, capacity, and operational constraints (rows, bays, tiers).
+The process begins when the System User loads the 3D scene through the web interface. The Scene Component
+initializes the Three.js scene, creates a perspective camera using the Camera Control Service, and sets up
+OrbitControls for interactive camera manipulation.
 
-After completing the form, the Officer submits it through the UI, which forwards the information to the system backend. 
-The system validates the input, ensuring completeness and adherence to expected formats. If the data passes validation, 
-the system records the new vessel type or applies the requested updates to the existing record in the database.
+Once the scene is rendered, the user can interact with the camera using mouse inputs:
 
-Once the operation is successfully completed, the system sends a confirmation back to the UI, which then informs the 
-Port Authority Officer that the vessel type has been created or updated successfully.
+1. **Scene Exploration Flow**:
+    - User right-clicks and drags → OrbitControls rotates camera around target
+    - User scrolls mouse wheel → OrbitControls adjusts camera distance
+    - Camera Control Service enforces constraints in every frame
+    - Renderer updates the view continuously
 
-This process ensures that vessel type information remains accurate and standardized, supporting subsequent operations 
-such as vessel registration and visit notifications.
+2. **Object Focus Flow**:
+    - User clicks on an object (warehouse, dock, or container yard)
+    - Scene Component identifies the object and its type
+    - Camera Control Service calculates optimal viewing position
+    - Camera smoothly transitions to focus on selected object
+    - Object-specific settings are applied (zoom limits, speeds)
 
-![Level 1 - Process View US2.2.1](images/level1_process_view_us2.2.1.svg)
+3. **Constraint Enforcement**:
+    - Every render frame, Camera Control Service checks camera position
+    - If camera Y < 0, it's clamped to ground level (Y = 0)
+    - OrbitControls respects min/max polar angles
+    - Distance limits prevent extreme zoom
 
-### Level 2 – Process View
 
-This section gives a concise sequence-level view (UI ↔ Backend) that mirrors the Level 1 process but lists the 
-interaction steps clearly.
+### Level 2 – Component Interaction
 
-1. Officer opens the Create/Update Vessel Type UI.
-2. UI asks whether to Create or Update.
-   - If Update: UI requests the Vessel Type name and issues GET /api/VesselType/Get_VesselType_to_Update/{name}; 
-if found the form is populated, otherwise a not-found message is shown.
-3. UI displays the creation/update form (blank for Create or populated for Update).
-4. Officer fills the form and submits it.
-   - Create: POST /api/VesselType/Create_VesselType
-   - Update: PUT /api/VesselType/Update_VesselType/{originalName}
-5. Backend validates input (name rules, numeric ranges, uniqueness). On validation failure it returns 400 with 
-error details.
-6. If validation passes, Backend persists the Vessel Type (or updates it) and returns 201 Created (Create) or 
-200 OK (Update).
-7. UI shows success or the returned errors to the Officer.
+This section details the interaction between Angular components and Three.js objects for camera control.
 
-Postconditions
+**Component Responsibilities**:
 
-- On success: Vessel Type is stored and available for use.
-- On failure: no change is applied and the UI displays actionable error messages.
+1. **Scene Component** (`scene.component.ts`):
+    - Creates and manages the Three.js scene
+    - Initializes camera via Camera Control Service
+    - Sets up OrbitControls for user interaction
+    - Handles object selection and focus requests
+    - Runs render loop with constraint enforcement
 
-![Level 2 - Process View US2.2.1](images/level2_process_view_us2.2.1.svg)
+2. **Camera Control Service** (`camera-control.service.ts`):
+    - `createCamera(canvas)`: Creates PerspectiveCamera with proper aspect ratio
+    - `createOrbitControls(camera, canvas, options?)`: Configures OrbitControls with damping and limits
+    - `fitToObjects(camera, objects)`: Positions camera to view all objects in scene
+    - `focusOnObject(camera, controls, object, objectType)`: Focuses camera on specific object with type-specific settings
+    - `enforceCameraConstraints(camera, minY)`: Prevents camera from going below ground
+    - `updateOnResize(camera, canvas)`: Updates camera aspect ratio on window resize
 
-### Level 3 – Process View
+3. **Camera Configuration** (`camera-config.ts`):
+    - Defines `CameraConfig` interface with all camera parameters
+    - Provides `DEFAULT_CAMERA_CONFIG` for global settings
+    - Defines `ObjectCameraConfig` for per-type configurations
+    - Maps object types to specific camera behaviors
 
-This level describes the internal component interactions and responsibilities that implement the create/update 
-Vessel Type flow (API → Controller → Service → Repository → Database).
+**Interaction Flow**:
 
-1. Client/UI sends HTTP request to Backend API (POST for Create, PUT for Update, or GET to load existing data).
-2. API routing forwards request to the `VesselTypeController`.
-3. Controller is responsible for request model binding and basic validation; it converts incoming `VesselTypeDTO` 
-into domain-friendly objects and calls the `VesselTypeService`.
-4. `VesselTypeService` contains business rules (name validation, uniqueness checks, domain invariants) and 
-orchestrates transactions. It may call value object constructors and domain methods.
-5. Service delegates persistence to `VesselTypeRepository` which uses EF Core to query or save entities. 
-Repository handles mapping between domain models and EF entities and ensures the DbContext is used per-request 
-(no concurrent operations on the same context).
-6. The Repository executes database operations; on success it returns DTOs or confirmation values to the Service.
-7. Service returns the result to the Controller which maps it to an HTTP response:
-   - Success: 201 Created (Create) or 200 OK (Update) with VesselTypeDTO
-   - Validation failure: 400 Bad Request with details
-   - Not found (on GET/Update when original name missing): 404 Not Found
-   - Conflict (uniqueness): 409 Conflict
-   - Unexpected errors: 500 Internal Server Error
+```
+User Input → OrbitControls → Camera Position Update → Constraint Check → Render
+                                                              ↓
+                                                    Camera Control Service
+                                                              ↓
+                                                    enforceCameraConstraints()
+```
 
-Postconditions
+**Object Selection Flow**:
 
-- On success: domain entity persisted and a DTO is returned to the client.
-- On failure: no partial changes remain and the API returns the appropriate error code.
+```
+User Click → Raycaster → Object Detection → Extract Type → focusOnObject()
+                                                                   ↓
+                                                    Apply Type-Specific Config
+                                                                   ↓
+                                                    Calculate Position → Animate
+```
 
-![Level 3 - Process View US2.2.1](images/level3_process_view_us2.2.1.svg)
+### Level 3 – Technical Implementation
 
-### Level 4 – Process View
+This level describes the detailed technical implementation of camera control.
 
-This level shows the runtime and deployment boundaries for the create/update Vessel Type flow: where components run, 
-external dependencies, and network/infra considerations.
+**Camera Initialization** (Scene Component `ngAfterViewInit`):
 
-- Runtime placement:
-  - `WebApi` (ASP.NET Core) hosts the API, controllers and wiring to services and repositories.
-  - `Application` contains service logic and DTO mapping.
-  - `DataModel` contains EF Core entities, DbContext and repositories; the production DB is SQL Server 
-(or other relational DB) while tests use the InMemory provider.
-- Network and hosting:
-  - API exposed over HTTPS (Kestrel/IIS/Container). Swagger is enabled for local exploration at /swagger.
-  - Database is reachable from the API host; ensure connection string and migrations are configured in `appsettings.json`
-and startup.
-- Operational concerns:
-  - DbContext must be registered with scoped lifetime to avoid concurrent usage errors.
-  - Value objects mapped via EF Core should be configured as owned types or explicitly marked to avoid "no primary key" 
-errors.
-  - Use DB migrations for schema changes and consider a health-check endpoint for monitoring DB connectivity.
+1. Get canvas element from ElementRef
+2. Create camera with `cameraControl.createCamera(canvas)` - returns PerspectiveCamera with FOV=60, near=0.1, far=5000
+3. Create controls with `cameraControl.createOrbitControls(camera, canvas)` - configures damping, distance limits, and mouse buttons
+4. Position camera using `fitToObjects(camera, allSceneObjects)` to view entire scene
+5. Store overview state for reset functionality
 
-Postconditions
+**Render Loop** (runs continuously via `requestAnimationFrame`):
 
-- The API endpoints run in the chosen hosting environment and persist Vessel Types into the configured database.
+1. Apply damping via `controls.update()`
+2. Enforce constraints via `cameraControl.enforceCameraConstraints(camera, 0)` - prevents Y < 0
+3. Render frame via `renderer.render(scene, camera)`
 
-![Level 4 - Process View US2.2.1](images/level4_process_view_us2.2.1.svg)
+**Object Focus** (triggered by user click):
+
+1. Raycaster detects clicked object
+2. Traverse up scene graph to find object with `userData.kind`
+3. Extract objectType (warehouse, dock, containerYard)
+4. Call `cameraControl.focusOnObject(camera, controls, object, objectType)`:
+    - Loads type-specific config from `OBJECT_CAMERA_CONFIGS`
+    - Calculates bounding box and optimal viewing distance
+    - Positions camera at 45° angle above object
+    - Updates controls with type-specific settings (minDistance, maxDistance, speeds)
+
+**Configuration Values** - Object-specific settings optimize viewing for each type:
+
+- **Warehouse**: minDistance=1200, maxDistance=2500 (large buildings need more distance)
+- **Dock**: minDistance=200, maxDistance=400 (closer view for waterfront inspection)
+- **Container Yard**: minDistance=200, maxDistance=400 (tight view for dense stacks)
+- Each type has tuned rotation/zoom speeds and vertical offset angles
+
+**Constraint Enforcement**:
+
+- **Ground constraint**: Camera Y position clamped to >= 0 every frame
+- **Distance constraints**: OrbitControls enforces min/max zoom limits
+- **Angle constraints**: maxPolarAngle prevents camera from going below horizon
+
+### Level 4 – Runtime and Deployment
+
+This level describes the runtime environment and deployment considerations for camera control.
+
+**Runtime Environment**:
+
+- **Browser**: Modern browsers with WebGL support (Chrome, Firefox, Edge, Safari)
+- **Three.js Version**: r150+ (included in package.json)
+- **Angular**: v19+ (Angular SSR-compatible)
+- **Memory**: Camera and controls are lightweight; main memory usage from scene geometry
+- **Performance**: 60 FPS target; camera calculations are minimal overhead
+
+**Component Lifecycle**:
+
+```
+Scene Component Lifecycle:
+1. constructor: Inject services (CameraControlService, ThreeDataService, etc.)
+2. ngAfterViewInit: 
+   - Get canvas from ElementRef
+   - Create renderer, camera, controls
+   - Load layout and build scene
+   - Start render loop (outside Angular zone)
+3. Render Loop (requestAnimationFrame):
+   - Update controls (damping)
+   - Enforce constraints
+   - Render frame
+4. ngOnDestroy:
+   - Cancel animation frame
+   - Dispose controls
+   - Dispose renderer
+```
+
+**Event Handling**:
+
+- Mouse events captured by OrbitControls automatically
+- Canvas click events handled by Scene Component (raycasting)
+- Window resize handled via HostListener → cameraControl.updateOnResize()
+- All rendering runs outside Angular zone (performance optimization)
+
+**Configuration Management**:
+
+- Camera configs loaded from `camera-config.ts` at import time
+- Service injectable as singleton (`providedIn: 'root'`)
+- Type-safe configuration via TypeScript interfaces
+- No runtime configuration changes (all compile-time)
+
+**Deployment Considerations**:
+
+1. **Bundle Size**: Three.js OrbitControls adds ~10KB to bundle (tree-shakeable)
+2. **Browser Compatibility**: Requires WebGL; fallback message for unsupported browsers
+3. **Touch Support**: OrbitControls supports touch gestures on mobile/tablet
+4. **Performance**: Camera updates run at native refresh rate (typically 60Hz)
+5. **Accessibility**: Keyboard controls can be added via OrbitControls configuration
+
+**Integration Points**:
+
+```
+Frontend Application
+├── Scene Component (manages 3D scene)
+│   ├── Camera Control Service (camera logic)
+│   ├── Three.js (rendering)
+│   └── OrbitControls (user input)
+├── 3D Data Service (loads layouts via API)
+│   └── Backend API (GET /api/3d-layouts/{name})
+└── Camera Configuration (static configs)
+```
+
+**Testing Strategy**:
+
+- Unit tests: Camera Control Service methods (31 tests)
+- Component tests: Scene Component camera integration (16 tests)
+- E2E tests: User interactions via Cypress
+- Manual testing: Visual verification of smooth movement
 
 ## 5. Implementation
 
-The implementation of **US2.2.1** follows the repository's layered architecture (Domain / Application / DataModel / WebApi) 
-and mirrors the Dock implementation patterns present in the project.
+The implementation of **US3.3.6** follows Angular best practices and integrates Three.js camera controls into the
+existing 3D visualization architecture.
 
-Key implementation details (concrete mapping to project artifacts):
+### Key Implementation Files
 
-- Application layer
-  - `Application.Services.VesselTypeService` contains the business logic to create, update and query Vessel Types. It 
-performs domain-level validations (e.g. `VesselTypeName` rules) and coordinates repository calls.
-  - The service methods follow the existing pattern used in `DockService`: return shapes include a success flag, an 
-optional DTO on success, and a list of error messages on failure (e.g. `(bool IsSuccess, VesselTypeDTO? VesselType, 
-List<string> ErrorMessages)` for create; update uses an `out`/passed-in list of error messages in current implementations).
+**1. Camera Control Service** (`camera-control.service.ts`):
 
-- Transport layer (DTO)
-  - `DataModel.DTO.VesselTypeDTO` defines the fields exchanged between API and application (VesselTypeName, Description, 
-Capacity, Rows, Bays, Tiers, etc.). DTO helpers are used to convert between domain and persistence models.
-
-- Presentation layer (API)
-  - `Api.routes.VesselTypeController` exposes the REST endpoints used by the UI or HTTP clients. Implemented endpoints 
-in the project include (names taken from actual routes):
-    - POST `/api/VesselType/Create_VesselType` -> create a new Vessel Type
-    - PUT `/api/VesselType/Update_VesselType/{originalName}` -> update an existing Vessel Type
-    - GET `/api/VesselType/Get_VesselType_to_Update/{vesselTypeName}` -> get Vessel Type by name for updating
-    - GET `/api/VesselType/Get_VesselType_With_Name/{vesselTypeName}` -> get Vessel Type by name (read)
-    - GET `/api/VesselType/VesselType_With_Description/{description}` -> get by description
-    - GET `/api/VesselType` -> get all Vessel Types
-
-- Persistence and repositories
-  - `DataModel.Repository.VesselTypeRepository` implements data access using EF Core and maps between domain models and 
-persistence data models (`VesselTypeDataModel`).
-  - The repository ensures the `DbContext` is used with a scoped lifetime per request; repositories follow the same 
-patterns as `DockRepository` (map domain -> data model -> save -> map back).
-
-- Dependency Injection and Program configuration
-  - Repositories and services are registered in `Program.cs` (e.g. `services.AddScoped<IVesselTypeRepository, 
-VesselTypeRepository>(); services.AddScoped<IVesselTypeService, VesselTypeService>();`).
-  - EF Core `DatabaseContext` is registered with a scoped lifetime; in development the app falls back to InMemory 
-provider when a relational DB can't be created (this is why tests use the InMemory provider).
-
-- Value objects and EF mapping notes
-  - Value objects used by VesselType (for example `Size`/`Depth` or other small types) must be mapped correctly in EF 
-Core. If a type is not an entity and has no key, configure it as an owned type (preferred) or explicitly use `HasNoKey` 
-in `OnModelCreating` for query types. This avoids errors like "The entity type 'Depth' requires a primary key to be 
-defined". The Dock implementation shows how to resolve these mapping choices — follow the same pattern.
-
-- Validation and error handling
-  - Business validation is enforced in the service layer (server-side). Controller-level validation (model binding) is 
-present; service-level checks handle uniqueness and domain invariants. Errors are returned as 4xx responses with 
-structured messages.
-
-- Tests and examples
-  - Unit tests for value objects and service behaviour live under `src/Domain/Domain.Tests` and 
-`src/Application/Domain.Tests` respectively. Integration tests that exercise the full pipeline are in 
-  - `src/WebApi/Integration/Tests` (see `VesselTypeControllerTest.cs`).
-
-## 6. Integration / Demonstration
-
-The Vessel Type create/update functionality is integrated into the backend API and registered in the DI container so 
-the UI or any HTTP client can consume the REST endpoints. The integration pattern mirrors `DockController` wiring and usage.
-
-Integration flow (concrete):
-
-- `VesselTypeController` receives HTTP requests and delegates operations to `VesselTypeService`.
-- `VesselTypeService` performs validations (name format and uniqueness) and uses `VesselTypeRepository` for persistence.
-- `VesselTypeRepository` maps domain -> data model and persists changes via EF Core `DatabaseContext`.
-
-How to run and test locally (quick demo):
-
-1. Start the application in development mode (from project root):
-
-2. Open Swagger UI: https://localhost:{port}/swagger to test endpoints interactively.
-
-3. Create a Vessel Type (POST `/api/VesselType/Create_VesselType`). Example payload (JSON):
-
-```json
-{
-  "VesselTypeName": "Bulk Carrier",
-  "Description": "Bulk cargo vessel",
-  "Capacity": 1000,
-  "Rows": 10,
-  "Bays": 10,
-  "Tiers": 10
+```
+@Injectable({ providedIn: 'root' })
+export class CameraControlService {
+  // Core camera operations
+  createCamera(canvas: HTMLCanvasElement): THREE.PerspectiveCamera
+  createOrbitControls(camera, canvas, options?): OrbitControls
+  
+  // Scene fitting and focusing
+  fitToObjects(camera, objects): { center, minDistance } | null
+  focusOnObject(camera, controls, object, objectType): Vector3
+  
+  // Maintenance operations
+  updateOnResize(camera, canvas): void
+  enforceCameraConstraints(camera, minY): void
+  getConfig(): CameraConfig
 }
 ```
 
-- Expected response: `201 Created` with the created `VesselTypeDTO` on success; on validation errors expect `400 Bad 
-Request` with error messages.
+**Key Methods**:
 
-4. Update a Vessel Type (PUT `/api/VesselType/Update_VesselType/{originalName}`) with a similar payload. Expected 
-response: `200 OK` with the updated DTO.
+- `createCamera()`: Instantiates PerspectiveCamera with FOV, aspect ratio, and clipping planes from config
+- `createOrbitControls()`: Sets up OrbitControls with damping, button mapping, and distance/angle limits
+- `fitToObjects()`: Calculates bounding box of all objects and positions camera to view entire scene
+- `focusOnObject()`: Focuses camera on specific object with type-specific settings (warehouse/dock/yard)
+- `enforceCameraConstraints()`: Called every frame to prevent camera from going below ground (Y < 0)
+- `updateOnResize()`: Updates camera aspect ratio and projection matrix when canvas resizes
 
-5. Use the GET endpoints to verify retrieval and filtering.
+**2. Camera Configuration** (`camera-config.ts`):
 
-Notes about common issues and how the project handles them
+```typescript
+// Global configuration
+export const DEFAULT_CAMERA_CONFIG: CameraConfig = {
+  fov: 60,
+  near: 0.1,
+  far: 5000,
+  orbitControls: {
+    enableDamping: true,
+    dampingFactor: 0.08,
+    minDistance: 3500,
+    maxDistance: 4000,
+    rotateSpeed: 0.9,
+    zoomSpeed: 0.8,
+    maxPolarAngle: Math.PI / 2 - 0.01
+  },
+  groundConstraint: { minY: 0 }
+};
 
-- EF Core "no primary key" errors for value types: map value objects as owned types or configure them appropriately in 
-`OnModelCreating` (see DataModel mappers and `DatabaseContext`).
-- "A second operation was started on this context instance" concurrency exceptions: ensure DbContext is registered as 
-scoped and avoid sharing repository instances across threads; repository methods should use async EF calls and not 
-enumerate async sequences while calling other async repository methods on the same context.
-- Tests: run the integration tests to exercise the full path and to validate that DI registration for repositories and 
-services matches the expected lifetimes:
-
-```powershell
-dotnet test "LEI-SEM5-PI-2025-26-3DI-01.sln"
+// Object-specific configurations
+export const OBJECT_CAMERA_CONFIGS: Record<string, ObjectCameraConfig> = {
+  warehouse: { minDistance: 1200, maxDistance: 2500, ... },
+  dock: { minDistance: 200, maxDistance: 400, ... },
+  containerYard: { minDistance: 200, maxDistance: 400, ... },
+  default: { minDistance: 800, maxDistance: 1000, ... }
+};
 ```
 
-This Implementation and Integration documentation follows the Dock (US2.2.3) structure and maps directly to the 
-concrete classes and patterns implemented in the project. It should help developers and QA exercise and extend the 
-Vessel Type functionality consistently.
+**Configuration Design**:
+
+- Two-tier system: global defaults + object-specific overrides
+- Type-safe interfaces (`CameraConfig`, `ObjectCameraConfig`)
+- Easy to tune values without touching service code
+- Extensible for new object types
+
+**3. Scene Component Integration** (`scene.component.ts`):
+
+The Scene Component manages the complete 3D visualization lifecycle:
+- Camera and controls created in `ngAfterViewInit` after canvas is available
+- Render loop runs outside Angular zone for 60 FPS performance
+- Controls dragging state tracked to prevent conflicts with hover effects
+- Click handling uses raycaster to detect objects and trigger camera focus
+- Object type (warehouse/dock/yard) extracted from `userData.kind` for type-specific camera behavior
+
+**4. Object Metadata Setup**:
+
+Objects are tagged with `userData.kind` and `userData.name` when created in the scene component. This metadata enables the camera system to apply appropriate settings when focusing on different object types (warehouses, docks, container yards).
+
+**5. Constraint Enforcement**:
+
+- Ground constraint enforced every frame: `if (camera.position.y < minY) camera.position.y = minY`
+- OrbitControls enforces distance limits (minDistance/maxDistance) and angle limits (maxPolarAngle)
+
+**6. Responsive Handling**:
+
+Window resize events trigger camera aspect ratio updates via `cameraControl.updateOnResize()` to maintain correct projection.
+
+### Testing Implementation
+
+**Unit Tests** (`camera-control.service.spec.ts`): 31 tests covering:
+- Camera creation with correct parameters
+- OrbitControls configuration
+- Object fitting calculations
+- Focus behavior with different object types
+- Constraint enforcement
+- Resize handling
+
+**Component Tests** (`scene.component.spec.ts`): 16 tests covering:
+- Camera initialization in scene
+- Object metadata assignment
+- Camera-scene integration
+- Controls setup and configuration
+
+**E2E Tests** (`scene.e2e.cy.ts`): Cypress tests for:
+- Scene loading and camera initialization
+- Mouse interaction (orbit, zoom)
+- Object selection and focus
+- Visual verification
+
+## 6. Integration / Demonstration
+
+The camera control functionality is fully integrated into the 3D visualization module and accessible through the
+web interface.
+
+### How to Run and Test
+
+**1. Start the Application**:
+
+```powershell
+# From project root
+cd frontend
+npm install
+npm start
+```
+
+**2. Access 3D Visualization**:
+
+- Open browser: `https://localhost:4200`
+- Navigate to 3D Visualization section
+- Scene loads with port layout
+
+**3. Test Camera Controls**:
+
+**Orbiting** (Right-Click + Drag):
+- Right-click and hold on canvas
+- Drag mouse to rotate camera around scene
+- Camera orbits smoothly around center point
+- Cannot rotate below horizon (ground level)
+
+**Zooming** (Mouse Wheel):
+- Scroll wheel forward → camera moves closer
+- Scroll wheel backward → camera moves away
+- Zoom respects min/max distance limits
+- Movement is smooth with damping
+
+**Object Focus** (Click):
+- Click on a warehouse → camera focuses on warehouse with warehouse settings
+- Click on a dock → camera focuses on dock with dock settings
+- Click on container yard → camera focuses on yard with yard settings
+- Click on ground/water → no focus (these are excluded)
+
+**4. Verify Constraints**:
+
+- Try to rotate camera below ground → camera stops at horizon
+- Try to zoom very close to large warehouse → stops at minDistance (1200 units)
+- Try to zoom very far → stops at maxDistance (varies by object type)
+- Observe smooth, damped movement (no jitter)
+
+**5. Test Resize**:
+
+- Resize browser window
+- Camera aspect ratio updates automatically
+- Scene remains properly framed
+
+### Running Tests
+
+**Unit and Component Tests**:
+
+```powershell
+cd frontend
+npm test -- --include='**/camera-control.service.spec.ts' --include='**/scene.component.spec.ts'
+```
+
+Expected: 47 tests pass (31 camera control + 16 scene component)
+
+**E2E Tests**:
+
+```powershell
+npm run cypress:open
+# Select scene.e2e.cy.ts
+```
+
+### Configuration Tuning
+
+To adjust camera behavior, edit `camera-config.ts`. For example, to make the warehouse camera closer, reduce minDistance and maxDistance values. To make rotation faster globally, increase the rotateSpeed in DEFAULT_CAMERA_CONFIG.
+
+### Common Issues and Solutions
+
+**Issue**: Camera moves through objects
+- **Solution**: Increase `minDistance` for that object type in `OBJECT_CAMERA_CONFIGS`
+
+**Issue**: Camera movement feels sluggish
+- **Solution**: Decrease `dampingFactor` (try 0.05) or increase `rotateSpeed`/`zoomSpeed`
+
+**Issue**: Camera movement feels jittery
+- **Solution**: Increase `dampingFactor` (try 0.12) or decrease `rotateSpeed`/`zoomSpeed`
+
+**Issue**: Can't see entire scene
+- **Solution**: Increase `maxDistance` in global config or for specific object type
+
+**Issue**: Camera goes below ground
+- **Solution**: Verify `enforceCameraConstraints()` is called every frame in render loop
+
+### API Endpoints
+
+Camera control is client-side only. It depends on 3D layout data from:
+
+- `GET /api/3d-layouts` - List available layouts
+- `GET /api/3d-layouts/{name}` - Get layout geometry
+
+These are provided by `ThreeDataService` and consumed by `SceneComponent`.
 
 ## 7. Observations
 
-Implementation notes and sources used:
+### Implementation Notes
 
-- Frameworks and libraries: ASP.NET Core (Web API), Entity Framework Core (relational providers + InMemory), and
-  lightweight DDD patterns (entities, value objects, repositories).
-- Architecture: Onion Architecture.
+**Frameworks and Libraries**:
+- Three.js (r150+): 3D rendering engine
+- OrbitControls: Mouse-based camera control
+- Angular 19: Component framework
+- TypeScript: Type safety for configurations
+
+**Architecture**:
+- Service-based design for reusability
+- Configuration-driven behavior
+- Separation of concerns (camera logic vs scene management)
+- Performance optimization (render loop outside Angular zone)
+
+**Key Design Decisions**:
+
+1. **OrbitControls Choice**: Used Three.js OrbitControls instead of custom implementation
+    - Pro: Battle-tested, feature-rich, touch support
+    - Pro: Smooth damping out of the box
+    - Con: Requires custom button mapping for right-click orbit
+
+2. **Two-Tier Configuration**: Global + object-specific configs
+    - Pro: Easy to tune per object type
+    - Pro: Centralized configuration
+    - Pro: Type-safe via interfaces
+
+3. **Frame-Based Constraint Enforcement**: Check constraints every render frame
+    - Pro: Simple and reliable
+    - Pro: Handles all edge cases
+    - Con: Tiny performance overhead (negligible)
+
+4. **Right-Click for Orbit**: Non-standard but intuitive for 3D apps
+    - Pro: Familiar to CAD/3D tool users
+    - Pro: Leaves left-click for selection
+    - Note: Overrides browser context menu (acceptable for web app)
+
+### References
+
+- Three.js Documentation: https://threejs.org/docs/
+- OrbitControls: https://threejs.org/docs/#examples/en/controls/OrbitControls
+- Angular Performance: https://angular.io/guide/zone
+- Testing Strategy: Jasmine + Karma + Cypress

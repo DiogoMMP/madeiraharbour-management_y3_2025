@@ -6,6 +6,7 @@ import { UsersService } from '../data/users.service';
 import { UserDTO } from '../data/users.model';
 import { TranslationService } from '../../../services/translation/translation.service';
 import { NotificationService } from '../../../services/notification/notification.service';
+import { AuthService } from '../../../services/auth/auth.service';
 import { firstValueFrom } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 
@@ -59,6 +60,11 @@ export class AdminAddRolesComponent implements OnInit {
    * @private
    */
   private cdr = inject(ChangeDetectorRef);
+  /**
+   * Injected dependencies
+   * @private
+   */
+  private authService = inject(AuthService);
 
   // Local signals (matches storage areas pattern)
   loadingSignal = signal(false);
@@ -155,6 +161,17 @@ export class AdminAddRolesComponent implements OnInit {
     this.loadingSignal.set(true);
     this.errorSignal.set(null);
 
+    // Check if trying to edit own role
+    const currentUserId = this.authService.user()?.id;
+    if (currentUserId && userId === currentUserId) {
+      this.showBackendError(
+        { message: this.t.translate('ADMIN_USERS.CANNOT_EDIT_OWN_ROLE') },
+        'ADMIN_USERS.CANNOT_EDIT_OWN_ROLE'
+      );
+      await this.router.navigate(['/admin']);
+      return;
+    }
+
     // Disable form during loading
     this.form.get('selectedRole')?.disable();
 
@@ -170,15 +187,6 @@ export class AdminAddRolesComponent implements OnInit {
         return;
       }
 
-      // Validate user is pending
-      if (user.role.toLowerCase() !== 'pending') {
-        this.showBackendError(
-          { message: this.t.translate('ADMIN_USERS.ONLY_PENDING_CAN_ASSIGN_ROLE') },
-          'ADMIN_USERS.ONLY_PENDING_CAN_ASSIGN_ROLE'
-        );
-        await this.router.navigate(['/admin']);
-        return;
-      }
 
       this.userSignal.set(user);
       this.applyUser(user);
