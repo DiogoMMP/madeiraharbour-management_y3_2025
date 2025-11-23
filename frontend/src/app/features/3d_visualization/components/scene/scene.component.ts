@@ -1107,7 +1107,7 @@ export class SceneComponent implements OnInit, OnDestroy {
             const imgData = ctx.getImageData(0, 0, sw, sh);
             const data = imgData.data;
 
-            // create grayscale heightmap on a new canvas
+            // create grayscale heightmap on a new canvas3
             const out = document.createElement('canvas');
             out.width = sw;
             out.height = sh;
