@@ -15,7 +15,7 @@ env:
   DEPLOY_PATH: /root
   SSH_HOST: uvm051.dei.isep.ipp.pt
   SSH_USER: root
-  SSH_KEY: ${{ secrets.SSH_KEY }} # Revertido para segredo por segurança
+  SSH_KEY: ${{ secrets.SSH_KEY }}
   DEINET_VPN_USERNAME: ${{ secrets.DEINET_VPN_USERNAME }}
   DEINET_VPN_PASSWORD: ${{ secrets.DEINET_VPN_PASSWORD }}
 
@@ -24,17 +24,17 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - name: Connect to DEINET VPN
         uses: "kota65535/github-openvpn-connect-action@v1"
         with:
           config_file: .github/vpn/deinet.ovpn
           username: ${{ env.DEINET_VPN_USERNAME }}
           password: ${{ env.DEINET_VPN_PASSWORD }}
-
-      - name: Checkout code
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Prepare SSH key and known_hosts (robust)
         id: prepare_ssh
@@ -48,11 +48,9 @@ jobs:
           fi
 
           mkdir -p ~/.ssh
-          # Preserve newlines and remove CRLF if present
           printf '%s\n' "$SSH_KEY" | sed 's/\r$//' > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
 
-          # Add host key to known_hosts to avoid prompts
           ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
 
           echo "SSH_KEY_PATH=~/.ssh/id_ed25519" >> "$GITHUB_OUTPUT"
@@ -62,8 +60,6 @@ jobs:
         shell: bash
         run: |
           echo "CURRENT_SHA=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-
-
 
       - name: Check for new version
         id: version_check
@@ -96,7 +92,6 @@ jobs:
           set -euo pipefail
           CURRENT_SHA="${{ steps.sha.outputs.CURRENT_SHA }}"
 
-          # Run remote cleanup; pass args to remote script ($1=PROJECT_NAME, $2=DEPLOY_PATH)
           ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST "bash -s" -- "$PROJECT_NAME" "$DEPLOY_PATH" <<'REMOTE'
           set -euo pipefail
           PROJECT_NAME="$1"
@@ -136,28 +131,28 @@ jobs:
         run: |
           set -euo pipefail
           CURRENT_SHA="${{ steps.sha.outputs.CURRENT_SHA }}"
-          
+
           ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST "bash -s" -- "$PROJECT_NAME" "$DEPLOY_PATH" "$CURRENT_SHA" <<'REMOTE'
           set -euo pipefail
           PROJECT_NAME="$1"
           DEPLOY_PATH="$2"
           CURRENT_SHA="$3"
-          
+
           cd "${DEPLOY_PATH}/${PROJECT_NAME}" || true
-          
+
           [ -f ./stop-all.sh ] && chmod +x ./stop-all.sh || true
           [ -f ./run-api.sh ] && chmod +x ./run-api.sh || true
           [ -f ./start_project.sh ] && chmod +x ./start_project.sh || true
-          
+
           pkill -f "ng serve" || true
           pkill -f "dotnet run" || true
-          
+
           if [ -x ./start_project.sh ]; then
             ./start_project.sh
           fi
-          
+
           echo "$CURRENT_SHA" > "$DEPLOY_PATH/deploy_sha.txt"
-          
+
           echo "Deployment finished on remote host."
           REMOTE
 
