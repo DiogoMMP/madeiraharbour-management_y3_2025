@@ -360,9 +360,8 @@ bool IsFromSwaggerReferer(HttpContext ctx)
 
 // Always run authentication/authorization
 app.UseAuthentication();
-app.UseMiddleware<HeaderAuthMiddleware>();
 
-// Move AccessLogMiddleware earlier so it captures blocked attempts
+// Move AccessLog earlier so it captures blocked attempts without interfering with OAuth headers
 app.UseMiddleware<AccessLogMiddleware>();
 
 // Apply IP restriction early to avoid unnecessary work for unauthorized external requests
@@ -398,6 +397,9 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseAuthorization();
+
+// Run header-based auth after authorization so OAuth callback headers are untouched
+app.UseMiddleware<HeaderAuthMiddleware>();
 
 app.MapControllers();
 // Ensure public folder temp directory exists
