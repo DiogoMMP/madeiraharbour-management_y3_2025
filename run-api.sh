@@ -5,26 +5,28 @@ set -euo pipefail
 # run-api.sh - Startup script running backend API in background
 # (Conexão Direta ao PostgreSQL)
 # Usage:
-#   ./run-api-nodocker.sh
+#   ./run-api.sh
 #
+# Note: This script now defaults to ASPNETCORE_ENVIRONMENT=Staging unless 'production' is passed as an argument.
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT_DIR"
 
-# Enforce Staging unconditionally when starting via this script
+# --- CRITICAL FIX: Ensure ASPNETCORE_ENVIRONMENT is set early ---
+# The .NET runtime reads the environment variable *before* the script's logic runs.
+# We must set it here to ensure CreateBuilder in Program.cs uses the correct environment.
+# We also use FORCE_STAGING as a safeguard, as seen in Program.cs.
+
+# Default to Staging
 export ASPNETCORE_ENVIRONMENT=Staging
-export FORCE_STAGING=1
-echo "[INFO] run-api.sh override: forcing ASPNETCORE_ENVIRONMENT=Staging (Development will NOT be used)"
+export FORCE_STAGING=1 # Use the safeguard variable found in Program.cs
 
 # Parse optional arguments and environment overrides
 # - If user passes 'production' as the first arg, run in Production
 # - If user passes '--bind-all', we will bind Kestrel to 0.0.0.0 for external access
 # - If user passes '--urls' or --urls="...", forward it to dotnet run and export ASPNETCORE_URLS
 # - Alternatively, set FORCE_PRODUCTION=1 or BIND_ALL=1 in the environment before calling the script
-# We'll also collect a user project arg (the first non-flag token) separately later
 FORCE_PRODUCTION="${FORCE_PRODUCTION:-0}"
-FORCE_DEVELOPMENT="${FORCE_DEVELOPMENT:-0}"
-FORCE_STAGING="${FORCE_STAGING:-0}"
 BIND_ALL="${BIND_ALL:-0}"
 DOTNET_URLS="${DOTNET_URLS:-}"
 # We'll also collect a user project arg (the first non-flag token) separately later
@@ -38,12 +40,10 @@ while [[ $# -gt 0 ]]; do
       FORCE_PRODUCTION=1
       shift
       ;;
-    staging)
-      FORCE_STAGING=1
-      shift
-      ;;
-    dev|development)
-      FORCE_DEVELOPMENT=1
+    staging|stage)
+      # Explicitly set Staging, which is now the default, but keep the option
+      export ASPNETCORE_ENVIRONMENT=Staging
+      export FORCE_STAGING=1
       shift
       ;;
     --bind-all|-b)
@@ -91,15 +91,10 @@ if [ -n "${DOTNET_URLS_ENV:-}" ] && [ -n "${DOTNET_URLS_ENV}" ]; then
   DOTNET_URLS="${DOTNET_URLS_ENV}"
 fi
 
-# ===== NEW: determine ASPNETCORE_ENVIRONMENT =====
-# We explicitly forbid setting Development from this script. Default is Staging unless --production is passed.
-if [ "${FORCE_PRODUCTION:-0}" = "1" ]; then
+# Force Production environment if requested
+if [ "$FORCE_PRODUCTION" = "1" ]; then
   export ASPNETCORE_ENVIRONMENT=Production
-  echo "[INFO] run-api.sh: forcing ASPNETCORE_ENVIRONMENT=Production due to --production/flag"
-else
-  # Ensure Staging is used (either previously exported or by default)
-  export ASPNETCORE_ENVIRONMENT=Staging
-  echo "[INFO] run-api.sh: enforcing ASPNETCORE_ENVIRONMENT=Staging"
+  export FORCE_STAGING=0 # Disable Staging safeguard if Production is forced
 fi
 
 # If BIND_ALL is set and the user didn't supply explicit URLs, set default URLs
@@ -222,37 +217,52 @@ if ! dotnet build "$PROJECT_PATH"; then
 fi
 
 # -------------------------------
-# Start the API (publish + run)
+# Start the API in background
 # -------------------------------
+echo "Starting the API (HTTPS launch profile) in background..."
 
-echo "[INFO] Publishing project to $ROOT_DIR/publish (Release)..."
-PUBLISH_DIR="$ROOT_DIR/publish"
-rm -rf "$PUBLISH_DIR" || true
-mkdir -p "$PUBLISH_DIR"
+LOG_FILE="$ROOT_DIR/api.log"
 
-ASSEMBLY_NAME="$(basename "$PROJECT_PATH" .csproj)"
+# Determine if the project contains launchSettings.json so we can safely pass --launch-profile
+PROJECT_DIR="$(dirname "$PROJECT_PATH")"
+LAUNCH_FILE="$PROJECT_DIR/Properties/launchSettings.json"
 
-if dotnet publish "$PROJECT_PATH" -c Release -o "$PUBLISH_DIR"; then
-  echo "[INFO] Publish succeeded: $PUBLISH_DIR"
-  PUBLISHED_DLL="$PUBLISH_DIR/$ASSEMBLY_NAME.dll"
-  if [ -f "$PUBLISHED_DLL" ]; then
-    echo "[INFO] Launching published DLL: $PUBLISHED_DLL"
-    nohup env ASPNETCORE_ENVIRONMENT="$ASPNETCORE_ENVIRONMENT" ASPNETCORE_URLS="${ASPNETCORE_URLS:-}" dotnet "$PUBLISHED_DLL" > "$LOG_FILE" 2>&1 &
-    API_PID=$!
-  else
-    echo "[ERROR] Published DLL not found at $PUBLISHED_DLL — falling back to dotnet run"
-    nohup env ASPNETCORE_ENVIRONMENT="$ASPNETCORE_ENVIRONMENT" dotnet run --no-build --project "$PROJECT_PATH" > "$LOG_FILE" 2>&1 &
-    API_PID=$!
-  fi
+if [ -f "$LAUNCH_FILE" ]; then
+  echo "[INFO] Found launchSettings: $LAUNCH_FILE"
+  LAUNCH_ARG="--launch-profile https"
 else
-  echo "[WARN] dotnet publish failed — falling back to dotnet run"
-  nohup env ASPNETCORE_ENVIRONMENT="$ASPNETCORE_ENVIRONMENT" dotnet run --no-build --project "$PROJECT_PATH" > "$LOG_FILE" 2>&1 &
-  API_PID=$!
+  echo "[WARN] launchSettings.json not found at $LAUNCH_FILE. Starting without --launch-profile."
+  LAUNCH_ARG=""
 fi
+
+# If ASPNETCORE_URLS (or DOTNET_URLS) is explicitly set (or BIND_ALL used), do not use the launch profile
+# because launchSettings' applicationUrl (localhost) can override network bindings.
+if [ -n "${ASPNETCORE_URLS+x}" ] && [ -n "${ASPNETCORE_URLS}" ]; then
+  echo "[INFO] ASPNETCORE_URLS is set; ignoring launch profile to avoid localhost-only binding"
+  LAUNCH_ARG=""
+fi
+
+# If DOTNET_URLS is set, prefer passing it explicitly to dotnet run
+if [ -n "$DOTNET_URLS" ]; then
+  DOTNET_RUN_URL_ARG=("--urls" "$DOTNET_URLS")
+fi
+
+# Run dotnet in background using nohup
+# If DOTNET_RUN_URL_ARG is set, include it; otherwise run without --urls to allow launch profile in Dev
+if [ ${#DOTNET_RUN_URL_ARG[@]} -gt 0 ]; then
+  nohup dotnet run --no-build --project "$PROJECT_PATH" "${DOTNET_RUN_URL_ARG[@]}" $LAUNCH_ARG \
+    > "$LOG_FILE" 2>&1 &
+else
+  nohup dotnet run --no-build --project "$PROJECT_PATH" $LAUNCH_ARG \
+    > "$LOG_FILE" 2>&1 &
+fi
+
+API_PID=$!
 
 # Save the PID for potential later use (e.g., by a stop script)
 echo $API_PID > "$ROOT_DIR/api.pid"
 echo "[INFO] PID saved to $ROOT_DIR/api.pid"
+
 echo "[INFO] API process started with PID=${API_PID}"
 echo "[INFO] Logs are being written to $LOG_FILE"
 

@@ -4,6 +4,7 @@
     "SUBTITLE": "Por favor, inicie sessão com a sua conta Google.",
     "FOOTER": "Ao iniciar sessão concorda com os nossos Termos de Serviço e Política de Privacidade.",
     "BUTTON_LOAD_ERROR": "Não foi possível carregar o botão de login do Google. Atualize a página, por favor.",
+    "GOOGLE_LOADING": "A carregar o botão de login do Google...",
     "GOOGLE_CREDENTIALS_MISSING": "Não foi possível obter as credenciais do Google. Tente iniciar sessão novamente.",
     "LOGIN_SUCCESS": "Login bem sucedido. Bem-vindo!",
     "USER_NOT_REGISTERED": "Não existe uma conta local associada a esta conta Google. Contacte o administrador para criar a sua conta.",

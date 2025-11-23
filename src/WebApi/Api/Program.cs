@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Authentication;
 using Api.Security;
 using Api.Middleware;
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.HttpOverrides;
 
 // If the run script set FORCE_STAGING=1, set ASPNETCORE_ENVIRONMENT to Staging immediately so CreateBuilder uses it
@@ -226,6 +227,14 @@ builder.Services.AddScoped<AuthService>();
 
 // User service for admin user management
 builder.Services.AddScoped<UserService>();
+
+// Inserir após a linha 228
+// Adicionar a configuração do cookie para cross-site (necessário para frontend em localhost e backend em servidor)
+builder.Services.Configure<CookieAuthenticationOptions>(CookieUserAuthenticationHandler.SchemeName, options =>
+{
+    options.Cookie.SameSite = SameSiteMode.None;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+});
 
 // Access log repository (for recording unauthorized attempts)
 builder.Services.AddScoped<AccessLogRepository>();
