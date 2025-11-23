@@ -70,8 +70,13 @@
     "CUBE_MODULE": "Cube Module",
 
     "PORT_VISUALIZATION": "Port Visualization",
+    "VESSEL_SCHEDULING": "Vessel Scheduling",
 
-    "ACCESS_LOG": "Access Log"
+    "ACCESS_LOG": "Access Log",
+
+    "SHARED_FOLDER": "Shared Folder",
+    "SHARED_FOLDER_LIST": "Files",
+    "SHARED_FOLDER_UPLOAD": "Upload File"
   },
 
   "HOME": {
@@ -103,6 +108,8 @@
     "REQUIRED_FIELD": "Required field",
     "MUST_BE_POSITIVE": "Must be a positive number",
     "REFRESH": "Refresh",
+    "DOWNLOAD": "Download",
+    "DELETE": "Delete",
     "APPROVE": "Approve",
     "REJECT": "Reject",
     "REASON_OPTIONAL": "Reason (optional)",
@@ -523,5 +530,24 @@
     "BRUTEFORCE_TAKE_LONGER": "Optimal scheduling can take several minutes. Please be patient.",
     "TAKE_LONGER": "Fast scheduling may take some time. Please be patient.",
     "PLEASE_CONFIGURE": "Please configure all visits before running scheduling."
+  },
+
+  "SHARED": {
+    "TITLE": "Shared Folder",
+    "REFRESH": "Refresh",
+    "UPLOAD": "Upload",
+    "READ_ONLY_HINT": "You can download files shared by administrators.",
+    "COLUMN_NAME": "Name",
+    "COLUMN_SIZE": "Size",
+    "COLUMN_CREATED": "Created",
+    "COLUMN_UPDATED": "Updated",
+    "EMPTY": "No files available.",
+    "ERROR_LOAD": "Failed to load files.",
+    "ERROR_DOWNLOAD": "Failed to download file.",
+    "ERROR_UPLOAD": "Upload failed.",
+    "ERROR_DELETE": "Delete failed.",
+    "SUCCESS_UPLOAD": "Uploaded {file}",
+    "SUCCESS_DELETE": "Deleted {file}",
+    "CONFIRM_DELETE": "Delete {file}?"
   }
 }
