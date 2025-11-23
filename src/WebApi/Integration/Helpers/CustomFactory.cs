@@ -30,7 +30,9 @@ public class CustomFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         // Force the same environment as in your IDE
-        builder.UseEnvironment("Development");
+        // Use a dedicated testing environment so middleware that enforces Development-only
+        // checks (like IP restrictions) can be disabled during automated integration tests.
+        builder.UseEnvironment("Testing");
 
         builder.ConfigureServices(services =>
         {
