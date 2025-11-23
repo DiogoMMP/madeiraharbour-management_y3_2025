@@ -24,28 +24,33 @@
   ],
 
   "vessels": [
-    { "id": "Vessel Dock 1", "x": -650, "y": 0, "z": -250, "width": 120, "length": 240, "height": 60, "rotationY": 270 },
-    { "id": "Vessel Dock 2", "x": -650, "y": 0, "z": 50,  "width": 120, "length": 240, "height": 60, "rotationY": 270 },
-    { "id": "Vessel Dock 3", "x": -650, "y": 0, "z": 350,  "width": 120, "length": 240, "height": 60, "rotationY": 270 }
+    { "id": "Vessel Dock A", "x": -1160, "y": -75, "z": 1030, "width": 220, "length": 440, "height": 100, "rotationY": 0 },
+    { "id": "Vessel Dock B", "x": -1715, "y": -75, "z": 1030, "width": 220, "length": 440, "height": 100, "rotationY": 0 },
+    { "id": "Vessel Dock C", "x": -2280, "y": -75, "z": 1030, "width": 220, "length": 440, "height": 100, "rotationY": 0 },
+    { "id": "Vessel Dock D", "x": -1150, "y": -75, "z": 1400, "width": 220, "length": 440, "height": 100, "rotationY": 0 },
+    { "id": "Vessel Dock E", "x": -1645, "y": -75, "z": 1400, "width": 220, "length": 440, "height": 100, "rotationY": 0 },
+    { "id": "Vessel Dock F", "x": -2280, "y": -75, "z": 1400, "width": 220, "length": 440, "height": 100, "rotationY": 0 }
   ],
 
   "cranes": [
-    { "id": "Crane Dock 1", "x": -500, "y": -15, "z": -150, "width": 400, "length": 300, "height": 500, "rotationY": 270 },
-    { "id": "Crane Dock 2", "x": -500, "y": -15, "z": 150,  "width": 400, "length": 300, "height": 500, "rotationY": 270 },
-    { "id": "Crane Dock 3", "x": -500, "y": -15, "z": 450,  "width": 400, "length": 300, "height": 500, "rotationY": 270 },
+    { "id": "Crane Dock A", "x": -880,  "y": 0, "z": 860,  "width": 200, "length": 100, "height": 300, "rotationY": 90 },
+    { "id": "Crane Dock B", "x": -1415, "y": 0, "z": 860,  "width": 200, "length": 100, "height": 300, "rotationY": 90 },
+    { "id": "Crane Dock C", "x": -2050, "y": 0, "z": 860,  "width": 200, "length": 100, "height": 300, "rotationY": 90 },
+    { "id": "Crane Dock D", "x": -900,  "y": 0, "z": 1470, "width": 200, "length": 100, "height": 300, "rotationY": 270 },
+    { "id": "Crane Dock E", "x": -1565, "y": 0, "z": 1470, "width": 200, "length": 100, "height": 300, "rotationY": 270 },
+    { "id": "Crane Dock F", "x": -2200, "y": 0, "z": 1470, "width": 200, "length": 100, "height": 300, "rotationY": 270 },
 
-    { "id": "Crane Yard A", "x": 100, "y": -15, "z": 50, "width": 400, "length": 300, "height": 400, "rotationY": 180 },
-    { "id": "Crane Yard B", "x": 520, "y": -15, "z": 100, "width": 400, "length": 300, "height": 400, "rotationY": 180 },
-    { "id": "Crane Yard C", "x": 260, "y": -15, "z": 350, "width": 400, "length": 300, "height": 400, "rotationY": 180 },
-    { "id": "Crane Yard D", "x": 560, "y": -15, "z": 360, "width": 400, "length": 300, "height": 400, "rotationY": 180 },
-    { "id": "Crane Yard E", "x": 0,   "y": -15, "z": 350, "width": 400, "length": 300, "height": 400, "rotationY": 180 }
+    { "id": "Mobile Crane Yard 1", "x": -100, "y": 0, "z": 50, "width": 400, "length": 300, "height": 400, "rotationY": 180, "model": "Mobile Crane.glb" },
+    { "id": "Mobile Crane Yard 2", "x": 520, "y": 0, "z": 25, "width": 400, "length": 300, "height": 400, "rotationY": 0, "model": "Mobile Crane.glb" },
+    { "id": "Mobile Crane Yard 3", "x": 560, "y": 0, "z": 360, "width": 400, "length": 300, "height": 400, "rotationY": 0, "model": "Mobile Crane.glb" },
+    { "id": "Mobile Crane Yard 4", "x": 0,   "y": 0, "z": 350, "width": 400, "length": 300, "height": 400, "rotationY": 180, "model": "Mobile Crane.glb" }
   ],
 
   "trucks": [
-    { "id": "Warehouse North - Truck 1", "x": 250, "y": 0, "z": -200, "width": 80, "length": 150, "height": 80, "rotationY": 180 },
-    { "id": "Warehouse North - Truck 2", "x": 350, "y": 0, "z": -200, "width": 80, "length": 150, "height": 80, "rotationY": 180 },
+    { "id": "Warehouse North - Truck 1", "x": 250, "y": 0, "z": -50, "width": 80, "length": 150, "height": 80, "rotationY": 180 },
+    { "id": "Warehouse North - Truck 2", "x": 350, "y": 0, "z": -50, "width": 80, "length": 150, "height": 80, "rotationY": 180 },
 
-    { "id": "Warehouse South - Truck 1", "x": 200, "y": 0, "z": 200, "width": 80, "length": 150, "height": 80, "rotationY": 0 },
-    { "id": "Warehouse South - Truck 2", "x": -100, "y": 0, "z": 210, "width": 80, "length": 150, "height": 80, "rotationY": 0 }
+    { "id": "Warehouse South - Truck 1", "x": 200, "y": 0, "z": 900, "width": 80, "length": 150, "height": 80, "rotationY": 0 },
+    { "id": "Warehouse South - Truck 2", "x": -100, "y": 0, "z": 900, "width": 80, "length": 150, "height": 80, "rotationY": 0 }
   ]
 }

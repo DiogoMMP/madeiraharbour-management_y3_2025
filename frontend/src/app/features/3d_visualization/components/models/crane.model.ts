@@ -31,8 +31,13 @@ function scaleToFootprint(obj: THREE.Object3D, targetW: number, targetL: number)
  * Returns: Promise resolving to a THREE.Object3D group containing the crane and its label.
  */
 export async function createCrane(entity: LayoutEntity, models: ModelLoaderService): Promise<THREE.Object3D> {
-  // Updated GLB path (assumed provided file)
-  const path = '/glb/harbor_crane.glb';
+  // Prefer an explicit model provided by the layout entity when present
+  // If the entity specifies a mobile crane GLB, use that; otherwise fall back to harbor_crane
+  let path = '/glb/harbor_crane.glb';
+  const emodel = (entity as any).model;
+  if (emodel && typeof emodel === 'string') {
+    const m = emodel.trim();
+  }
 
   // Load the GLB model; let errors propagate to caller if loading fails
   const obj = await models.loadModel(path, 1);

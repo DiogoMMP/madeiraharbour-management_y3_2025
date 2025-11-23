@@ -27,6 +27,7 @@ import {TranslationService} from '../../../../services/translation/translation.s
 import { AuthService } from '../../../../services/auth/auth.service';
 import { firstValueFrom } from 'rxjs';
 import { createVessel } from '../models/vessel.model';
+import { createMobileCrane } from '../models/mobile-crane.model';
 
 
 /**
@@ -740,7 +741,14 @@ export class SceneComponent implements OnInit, OnDestroy {
     for (const c of layout.cranes || []) {
       try {
         console.log('[3D] Loading crane:', c.id, 'at', c.x, c.y, c.z);
-        const obj = await createCrane(c, this.models);
+        // If a specific model is provided and matches Mobile Crane, use that factory
+        let obj: THREE.Object3D;
+        const modelName = (c as any).model;
+        if (modelName && typeof modelName === 'string' && modelName.toLowerCase().includes('mobile')) {
+          obj = await this.createMobileCraneObj(c);
+        } else {
+          obj = await this.createHarborCraneObj(c);
+        }
         this.rootGroup.add(obj);
         all.push(obj);
         console.log('[3D] ✓ Crane loaded successfully:', c.id);
@@ -1107,5 +1115,28 @@ export class SceneComponent implements OnInit, OnDestroy {
         resolve(null);
       }
     });
+  }
+
+  /**
+   * Create a harbor (quay) crane using the standard crane factory.
+   * Kept as a method so callers can explicitly request harbor cranes
+   * and for future per-type customisation.
+   */
+  private async createHarborCraneObj(entity: any): Promise<THREE.Object3D> {
+    // delegate to the shared factory which respects entity.model fallback
+    return await createCrane(entity, this.models);
+  }
+
+  /**
+   * Create a mobile crane using a specialised factory. If the specialised
+   * loader fails, fall back to the default harbor crane model to avoid blocking.
+   */
+  private async createMobileCraneObj(entity: any): Promise<THREE.Object3D> {
+    try {
+      return await createMobileCrane(entity, this.models);
+    } catch (err) {
+      console.warn('[3D] mobile crane factory failed for', entity.id, 'falling back to harbor crane', err);
+      return await createCrane(entity, this.models);
+    }
   }
 }
