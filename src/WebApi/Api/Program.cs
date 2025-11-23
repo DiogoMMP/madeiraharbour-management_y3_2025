@@ -255,6 +255,20 @@ builder.Services.AddAuthorization();
 
 // Public folder configuration
 builder.Services.Configure<PublicFolderOptions>(builder.Configuration.GetSection("PublicFolder"));
+// Ensure directories exist even if environment overrides are missing
+builder.Services.PostConfigure<PublicFolderOptions>(options =>
+{
+    options.RootPath = string.IsNullOrWhiteSpace(options.RootPath)
+        ? "/srv/port_public"
+        : options.RootPath;
+    options.AuditLogPath = string.IsNullOrWhiteSpace(options.AuditLogPath)
+        ? "/var/log/port_public_access.log"
+        : options.AuditLogPath;
+    options.TempPath = string.IsNullOrWhiteSpace(options.TempPath)
+        ? "/tmp/port_public_uploads"
+        : options.TempPath;
+});
+
 builder.Services.AddSingleton<PublicFolderService>();
 
 builder.Services.AddEndpointsApiExplorer();
