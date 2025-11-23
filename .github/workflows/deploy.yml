@@ -40,45 +40,64 @@ jobs:
           sudo apt-get install -y openvpn
 
       # ---------------------------------------------------
-      # USE LOCAL OVPN FILE (NO SECRET CONFIG)
+      # CREATE OVPN FILE FROM SECRET (CORRECTED)
       # ---------------------------------------------------
-      - name: Prepare VPN config
+      - name: Prepare VPN config file
         shell: bash
+        env:
+          VPN_CONFIG: ${{ secrets.DEINET_VPN_CONFIG }}
         run: |
           set -euo pipefail
           mkdir -p .github/vpn
           
-          echo "Using local OpenVPN config (.github/deinet.ovpn)"
-          cp .github/deinet.ovpn .github/vpn/deinet.ovpn
+          if [ -z "${VPN_CONFIG}" ]; then
+            echo "ERROR: Secret DEINET_VPN_CONFIG is empty!"
+            exit 1
+          fi
+          
+          printf '%s\n' "${VPN_CONFIG}" > .github/vpn/deinet.ovpn
+          
+          if [ ! -s .github/vpn/deinet.ovpn ]; then
+            echo "ERROR: VPN config file is empty!"
+            exit 1
+          fi
+          
+          echo "✓ VPN config file created"
+          echo "File size: $(wc -c < .github/vpn/deinet.ovpn) bytes"
 
-          echo "=== FIRST 20 LINES OF deinet.ovpn ==="
-          head -20 .github/vpn/deinet.ovpn
-
+      # ---------------------------------------------------
+      # OPENVPN CONNECTION (NO FILE MODIFICATION)
+      # ---------------------------------------------------
       - name: Connect to DEINET VPN
         shell: bash
         run: |
           set -euo pipefail
-
-          # Credentials file
+          
+          # Create auth file
           cat > .github/vpn/up.txt <<EOF
           ${{ secrets.DEINET_VPN_USERNAME }}
           ${{ secrets.DEINET_VPN_PASSWORD }}
           EOF
           chmod 600 .github/vpn/up.txt
 
-          echo "=== Starting OpenVPN using local config ==="
-
+          echo "=== Starting OpenVPN ==="
+          set +e
           sudo openvpn \
             --config .github/vpn/deinet.ovpn \
             --auth-user-pass .github/vpn/up.txt \
             --daemon \
             --log openvpn.log \
             --writepid openvpn.pid
+          EXIT_CODE=$?
+          set -e
 
-          sleep 5
+          echo "OpenVPN launch exit code: $EXIT_CODE"
 
+          sleep 4
+
+          # Check for PID
           if [ ! -f openvpn.pid ]; then
-            echo "ERROR: OpenVPN PID file not created"
+            echo "ERROR: OpenVPN PID file missing"
             cat openvpn.log || true
             exit 1
           fi
@@ -86,19 +105,27 @@ jobs:
           PID=$(cat openvpn.pid)
           echo "OpenVPN PID: $PID"
 
-          echo "=== Checking tun0 interface ==="
-          if ! ip addr show tun0 2>/dev/null | grep -q "inet "; then
-            echo "ERROR: tun0 not created — VPN failed"
-            echo "=== OPENVPN LOG ==="
-            cat openvpn.log || true
-            exit 1
-          fi
+          # CHECK TUN0
+          echo "Waiting for tun0..."
+          for i in {1..30}; do
+            if ip addr show tun0 2>/dev/null | grep -q "inet "; then
+              echo "✓ VPN connected (tun0 detected)"
+              ip addr show tun0
+              break
+            fi
 
-          echo "✓ VPN connected successfully"
-          ip addr show tun0
+            if [ "$i" -eq 30 ]; then
+              echo "✗ VPN timeout — tun0 never appeared"
+              echo "=== OpenVPN LOG ==="
+              cat openvpn.log || true
+              exit 1
+            fi
 
-          echo "Testing ping to VM..."
-          ping -c 3 ${{ env.SSH_HOST }} || echo "Warning: could not ping host"
+            sleep 2
+          done
+
+          echo "Testing connectivity to VM..."
+          ping -c 2 ${{ env.SSH_HOST }} || echo "Warning: VM not pingable (but VPN is up)"
 
       # ---------------------------------------------------
 
@@ -108,18 +135,12 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [ -z "${SSH_HOST:-}" ] || [ -z "${SSH_USER:-}" ]; then
-            echo "One of SSH_HOST / SSH_USER is empty. Ensure repository secrets are set."
-            exit 1
-          fi
-
           if [ -z "${{ secrets.SSH_KEY }}" ]; then
-            echo "SSH_KEY secret is empty. Deployment cannot proceed."
+            echo "SSH_KEY secret missing."
             exit 1
           fi
 
           mkdir -p ~/.ssh
-
           printf '%s\n' "${{ secrets.SSH_KEY }}" | sed 's/\r$//' > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
 
@@ -129,127 +150,91 @@ jobs:
 
       - name: Compute current commit SHA
         id: sha
-        shell: bash
         run: |
           echo "CURRENT_SHA=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Check for new version
         id: version_check
         if: github.event_name == 'schedule' && github.event.inputs.skip_version_check != 'true'
-        shell: bash
         run: |
-          set -euo pipefail
           CURRENT_SHA="${{ steps.sha.outputs.CURRENT_SHA }}"
-          LAST_DEPLOY_SHA=$(ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST "cat $DEPLOY_PATH/${PROJECT_NAME}/deploy_sha.txt 2>/dev/null || echo ''")
+          LAST=$(ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST \
+            "cat $DEPLOY_PATH/${PROJECT_NAME}/deploy_sha.txt 2>/dev/null || echo ''")
 
-          echo "LAST_DEPLOY_SHA=$LAST_DEPLOY_SHA"
+          echo "LAST_SHA=$LAST"
           echo "CURRENT_SHA=$CURRENT_SHA"
 
-          if [ "$CURRENT_SHA" = "$LAST_DEPLOY_SHA" ]; then
+          if [ "$CURRENT_SHA" = "$LAST" ]; then
             echo "needs_deploy=false" >> "$GITHUB_OUTPUT"
           else
             echo "needs_deploy=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Deploy and restart (remote cleanup + create dir)
-        if: >
-          github.event_name == 'workflow_dispatch' ||
-          github.event_name == 'push' ||
-          (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
-        shell: bash
-        env:
-          PROJECT_NAME: ${{ env.PROJECT_NAME }}
-          DEPLOY_PATH: ${{ env.DEPLOY_PATH }}
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
         run: |
-          set -euo pipefail
           CURRENT_SHA="${{ steps.sha.outputs.CURRENT_SHA }}"
+          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST "bash -s" -- "$PROJECT_NAME" "$DEPLOY_PATH" <<'EOF'
+            set -euo pipefail
+            PROJECT="$1"
+            ROOT="$2"
 
-          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST "bash -s" -- "$PROJECT_NAME" "$DEPLOY_PATH" <<'REMOTE'
-          set -euo pipefail
-          PROJECT_NAME="$1"
-          DEPLOY_PATH="$2"
+            if [ -d "$ROOT/$PROJECT" ]; then
+              cd "$ROOT/$PROJECT"
+              [ -x "./stop-all.sh" ] && ./stop-all.sh || true
+              cd "$ROOT"
+              rm -rf "$PROJECT"
+            fi
 
-          if [ -d "${DEPLOY_PATH}/${PROJECT_NAME}" ]; then
-            echo "Stopping existing service and removing old directory..."
-            cd "${DEPLOY_PATH}/${PROJECT_NAME}" || true
-            [ -x "./stop-all.sh" ] && ./stop-all.sh || true
-            cd "${DEPLOY_PATH}"
-            rm -rf "${PROJECT_NAME}"
-          fi
+            mkdir -p "$ROOT/$PROJECT"
+  EOF
 
-          mkdir -p "${DEPLOY_PATH}/${PROJECT_NAME}"
-          REMOTE
+- name: Upload project files to VM
+  if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
+  run: |
+    scp -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes -r -q . "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/$PROJECT_NAME"
 
-      - name: Upload project files to VM
-        if: >
-          github.event_name == 'workflow_dispatch' ||
-          github.event_name == 'push' ||
-          (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
-        shell: bash
-        run: |
-          set -euo pipefail
-          echo "Copying repository files to remote host..."
-          scp -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes -r -q . "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/$PROJECT_NAME"
+- name: Start service on VM and write deploy SHA
+  if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
+  run: |
+    CURRENT_SHA="${{ steps.sha.outputs.CURRENT_SHA }}"
+    ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST "bash -s" -- "$PROJECT_NAME" "$DEPLOY_PATH" "$CURRENT_SHA" <<'EOF'
+      set -euo pipefail
+      PROJECT="$1"
+      ROOT="$2"
+      SHA="$3"
+    
+      cd "$ROOT/$PROJECT"
+      chmod +x *.sh || true
+    
+      if [ -x ./start_project.sh ]; then
+        nohup ./start_project.sh >/dev/null 2>&1 &
+      fi
+    
+      echo "$SHA" > "$ROOT/$PROJECT/deploy_sha.txt"
+  EOF
 
-      - name: Start service on VM and write deploy SHA
-        if: >
-          github.event_name == 'workflow_dispatch' ||
-          github.event_name == 'push' ||
-          (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
-        shell: bash
-        env:
-          PROJECT_NAME: ${{ env.PROJECT_NAME }}
-          DEPLOY_PATH: ${{ env.DEPLOY_PATH }}
-        run: |
-          set -euo pipefail
-          CURRENT_SHA="${{ steps.sha.outputs.CURRENT_SHA }}"
+- name: Automated Validation (Test Plan)
+  if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
+  run: |
+    ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST \
+      "curl -s -f --max-time 10 http://localhost:8080/health || exit 1"
+    echo "Health check OK"
 
-          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST "bash -s" -- "$PROJECT_NAME" "$DEPLOY_PATH" "$CURRENT_SHA" <<'REMOTE'
-          set -euo pipefail
-          PROJECT_NAME="$1"
-          DEPLOY_PATH="$2"
-          CURRENT_SHA="$3"
+- name: Copy api.log from VM (if exists)
+  if: always() && (github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true'))
+  run: |
+    scp -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes -q \
+      $SSH_USER@$SSH_HOST:$DEPLOY_PATH/$PROJECT_NAME/api.log \
+      ./api.log || echo "api.log not found"
 
-          cd "${DEPLOY_PATH}/${PROJECT_NAME}"
+- name: Upload Artifacts for Traceability
+  if: always()
+  uses: actions/upload-artifact@v4
+  with:
+    name: deployment-logs-${{ github.sha }}-${{ github.run_id }}
+    path: ./api.log
+    retention-days: 7
 
-          chmod +x ./*.sh || true
-
-          if [ -x ./start_project.sh ]; then
-            nohup ./start_project.sh > /dev/null 2>&1 &
-          fi
-
-          echo "$CURRENT_SHA" > "${DEPLOY_PATH}/${PROJECT_NAME}/deploy_sha.txt"
-          echo "Deployment finished on remote host."
-          REMOTE
-
-      - name: Automated Validation (Test Plan)
-        if: >
-          github.event_name == 'workflow_dispatch' ||
-          github.event_name == 'push' ||
-          (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true')
-        shell: bash
-        run: |
-          set -euo pipefail
-          echo "Running remote health check..."
-          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes $SSH_USER@$SSH_HOST "curl -s -f --max-time 10 http://localhost:8080/health || exit 1"
-          echo "Health check passed."
-
-      - name: Copy api.log from VM (if exists)
-        if: always() && (github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true'))
-        shell: bash
-        run: |
-          set -euo pipefail
-          echo "Attempting to copy api.log from remote host..."
-          scp -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes -q $SSH_USER@$SSH_HOST:$DEPLOY_PATH/$PROJECT_NAME/api.log ./api.log || echo "api.log not found or copy failed."
-
-      - name: Upload Artifacts for Traceability
-        if: always() && (github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event_name == 'schedule' && steps.version_check.outputs.needs_deploy == 'true'))
-        uses: actions/upload-artifact@v4
-        with:
-          name: deployment-logs-${{ github.sha }}-${{ github.run_id }}
-          path: ./api.log
-          retention-days: 7
-
-      - name: Final Status
-        shell: bash
-        run: echo "Deployment workflow finished."
+- name: Final Status
+  run: echo "Deployment workflow finished."
