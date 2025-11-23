@@ -63,23 +63,68 @@ jobs:
           EOF
           chmod 600 .github/vpn/up.txt
           
+          # Verify config file exists and is valid
+          echo "=== Checking VPN config file ==="
+          ls -lah .github/vpn/deinet.ovpn
+          echo "=== First 20 lines of config ==="
+          head -20 .github/vpn/deinet.ovpn
+          
           # Update config to use credentials file
           echo "auth-user-pass .github/vpn/up.txt" >> .github/vpn/deinet.ovpn
           
-          # Start OpenVPN in background
+          # Start OpenVPN in background (without pipefail for this command)
+          echo "=== Starting OpenVPN ==="
+          set +e
           sudo openvpn --config .github/vpn/deinet.ovpn --daemon --log openvpn.log --writepid openvpn.pid
+          OPENVPN_EXIT=$?
+          set -e
+          
+          echo "OpenVPN start command exit code: $OPENVPN_EXIT"
+          
+          # Give OpenVPN a moment to start
+          sleep 3
+          
+          # Check if OpenVPN process is running
+          if [ -f openvpn.pid ]; then
+            PID=$(cat openvpn.pid)
+            echo "OpenVPN PID: $PID"
+            if ps -p $PID > /dev/null 2>&1; then
+              echo "OpenVPN process is running"
+            else
+              echo "ERROR: OpenVPN process is not running!"
+              echo "=== OpenVPN Log ==="
+              cat openvpn.log || echo "No log file found"
+              exit 1
+            fi
+          else
+            echo "ERROR: OpenVPN PID file not created!"
+            echo "=== OpenVPN Log ==="
+            cat openvpn.log || echo "No log file found"
+            exit 1
+          fi
           
           # Wait for VPN connection to establish
-          echo "Waiting for VPN connection..."
+          echo "=== Waiting for VPN connection ==="
           for i in {1..30}; do
+            echo "Attempt $i/30..."
+          
+            # Check if tun0 interface exists
             if ip addr show tun0 2>/dev/null | grep -q "inet "; then
-              echo "VPN connected successfully!"
+              echo "✓ VPN connected successfully!"
               ip addr show tun0
+              echo "=== Testing connectivity to target host ==="
+              ping -c 2 ${{ env.SSH_HOST }} || echo "Warning: Cannot ping target host"
               break
             fi
+          
             if [ $i -eq 30 ]; then
-              echo "VPN connection timeout"
-              cat openvpn.log
+              echo "✗ VPN connection timeout after 60 seconds"
+              echo "=== Current network interfaces ==="
+              ip addr show
+              echo "=== OpenVPN Log ==="
+              cat openvpn.log || echo "No log file found"
+              echo "=== OpenVPN process status ==="
+              ps aux | grep openvpn || echo "No OpenVPN process found"
               exit 1
             fi
             sleep 2
