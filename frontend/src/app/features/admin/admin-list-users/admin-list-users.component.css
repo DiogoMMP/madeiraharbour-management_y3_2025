@@ -27,6 +27,14 @@
   background: #38a169;
 }
 
+.edit-role-btn {
+  background: #4299e1;
+}
+
+.edit-role-btn:hover {
+  background: #3182ce;
+}
+
 .no-action {
   color: #a0aec0;
   font-size: 1.2rem;

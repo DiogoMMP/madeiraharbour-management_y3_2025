@@ -5,6 +5,7 @@ import { GLTF, GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 @Injectable({ providedIn: 'root' })
 export class ModelLoaderService {
   private loader = new GLTFLoader();
+  private textureLoader = new THREE.TextureLoader();
 
   async loadModel(path: string, scale = 1): Promise<THREE.Object3D> {
     const gltf: GLTF = await this.loader.loadAsync(path);
@@ -22,6 +23,10 @@ export class ModelLoaderService {
       }
     });
     return clone;
+  }
+
+  async getTexture(path: string): Promise<THREE.Texture> {
+    return this.textureLoader.loadAsync(path);
   }
 }
 

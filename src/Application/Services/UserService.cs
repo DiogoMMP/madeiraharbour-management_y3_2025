@@ -137,12 +137,6 @@ public class UserService
             return false;
         }
 
-        // Only allow role assignment if user's current role is "Pending"
-        if (!user.GetRole().ToString().Equals("Pending", StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
         if (!Enum.TryParse<Domain.Model.User.ValueObjects.Role>(role, true, out var parsedRole))
         {
             return false;

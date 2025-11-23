@@ -35,6 +35,9 @@ export interface PortLayout {
   docks: LayoutEntity[];
   yards: LayoutEntity[];
   warehouses: LayoutEntity[];
+  cranes?: LayoutEntity[]; // optional cranes array so scene can instantiate cranes from layout JSON
+  trucks?: LayoutEntity[]; // optional trucks array for vehicle resources
+  vessels?: LayoutEntity[]; // optional vessels array for ship resources
 }
 
 /**
@@ -62,9 +65,16 @@ export class ThreeDataService {
       map(fileNames => fileNames || []),
       switchMap(fileNames => {
         if (!fileNames.length) return of([]);
-        const requests = fileNames.map(fn => this.http.get<PortLayout>(`${this.baseUrl}/${fn}`).pipe(
-          map(layout => ({ fileName: fn, displayName: layout.name || fn }))
-        ));
+        const requests = fileNames.map(fn =>
+          this.http.get<PortLayout>(`${this.baseUrl}/${fn}`).pipe(
+            map(layout => ({ fileName: fn, displayName: layout.name || fn })),
+            // if fetching a particular layout fails, return a fallback meta so UI still shows available filenames
+            catchError(err => {
+              console.warn('[3D][HTTP] getLayout failed for', fn, err);
+              return of({ fileName: fn, displayName: fn });
+            })
+          )
+        );
         return forkJoin(requests);
       }),
       catchError(err => {
@@ -85,6 +95,20 @@ export class ThreeDataService {
       catchError(err => {
         console.error('[3D][HTTP] getLayout error', name, err);
         return of({ name, dimensions: { width: 0, length: 0, height: 0 }, docks: [], yards: [], warehouses: [] });
+      })
+    );
+  }
+
+  /**
+   * Get dynamic resources (cranes, trucks, etc.) from the layout file.
+   * This calls the backend endpoint that returns only resources so the scene can load them separately.
+   */
+  getLayoutResources(name: string): Observable<any> {
+    return this.http.get<any>(`${this.baseUrl}/${name}/resources`).pipe(
+      tap(() => console.log('[3D][HTTP] getLayoutResources success', name)),
+      catchError(err => {
+        console.error('[3D][HTTP] getLayoutResources error', name, err);
+        return of({});
       })
     );
   }
