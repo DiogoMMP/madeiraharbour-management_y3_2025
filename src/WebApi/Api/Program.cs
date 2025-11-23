@@ -9,6 +9,8 @@ using Microsoft.AspNetCore.Authentication;
 using Api.Security;
 using Api.Middleware;
 using System.Security.Claims;
+using Microsoft.Extensions.Options;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.HttpOverrides;
 
@@ -251,6 +253,10 @@ builder.Services.AddAuthentication(options =>
 
 builder.Services.AddAuthorization();
 
+// Public folder configuration
+builder.Services.Configure<PublicFolderOptions>(builder.Configuration.GetSection("PublicFolder"));
+builder.Services.AddSingleton<PublicFolderService>();
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -340,6 +346,7 @@ bool IsFromSwaggerReferer(HttpContext ctx)
 
 // Always run authentication/authorization
 app.UseAuthentication();
+app.UseMiddleware<HeaderAuthMiddleware>();
 
 // Move AccessLogMiddleware earlier so it captures blocked attempts
 app.UseMiddleware<AccessLogMiddleware>();
@@ -379,8 +386,23 @@ if (app.Environment.IsDevelopment())
 app.UseAuthorization();
 
 app.MapControllers();
+// Ensure public folder temp directory exists
+EnsurePublicFolderPaths(app.Services);
 
 app.Run();
+
+void EnsurePublicFolderPaths(IServiceProvider services)
+{
+    using var scope = services.CreateScope();
+    var options = scope.ServiceProvider.GetRequiredService<IOptions<PublicFolderOptions>>().Value;
+    Directory.CreateDirectory(options.RootPath);
+    Directory.CreateDirectory(options.TempPath);
+    var logDir = Path.GetDirectoryName(options.AuditLogPath);
+    if (!string.IsNullOrWhiteSpace(logDir))
+    {
+        Directory.CreateDirectory(logDir);
+    }
+}
 
 // Minimal partial Program type to allow Microsoft.AspNetCore.Mvc.Testing's WebApplicationFactory<Program>
 // to locate the entry point during integration tests.

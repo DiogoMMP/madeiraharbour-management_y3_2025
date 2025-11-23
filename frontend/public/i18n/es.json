@@ -71,7 +71,11 @@
 
     "PORT_VISUALIZATION": "Visualización del Puerto",
 
-    "ACCESS_LOG": "Registro de Accesos"
+    "ACCESS_LOG": "Registro de Accesos",
+
+    "SHARED_FOLDER": "Carpeta Compartida",
+    "SHARED_FOLDER_LIST": "Archivos",
+    "SHARED_FOLDER_UPLOAD": "Subir"
   },
 
   "HOME": {
@@ -519,5 +523,24 @@
     "BRUTEFORCE_TAKE_LONGER": "La programación óptima puede tardar varios minutos. Por favor, sea paciente.",
     "TAKE_LONGER": "La programación rápida puede tardar un poco. Por favor, sea paciente.",
     "PLEASE_CONFIGURE": "Por favor, configure todas las visitas antes de ejecutar la programación."
+  },
+
+  "SHARED": {
+    "TITLE": "Carpeta Compartida",
+    "REFRESH": "Actualizar",
+    "UPLOAD": "Subir",
+    "READ_ONLY_HINT": "Puede descargar los archivos compartidos por los administradores.",
+    "COLUMN_NAME": "Nombre",
+    "COLUMN_SIZE": "Tamaño",
+    "COLUMN_CREATED": "Creado",
+    "COLUMN_UPDATED": "Actualizado",
+    "EMPTY": "No hay archivos.",
+    "ERROR_LOAD": "Error al cargar archivos.",
+    "ERROR_DOWNLOAD": "Error al descargar archivo.",
+    "ERROR_UPLOAD": "Error al subir archivo.",
+    "ERROR_DELETE": "Error al eliminar archivo.",
+    "SUCCESS_UPLOAD": "Archivo {file} subido",
+    "SUCCESS_DELETE": "Archivo {file} eliminado",
+    "CONFIRM_DELETE": "¿Eliminar {file}?"
   }
 }

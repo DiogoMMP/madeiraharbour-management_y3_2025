@@ -68,8 +68,9 @@
 
     "PORT_VISUALIZATION": "Visualização do Porto",
     "ACCESS_LOG": "Registo de Acessos",
-
-    "VESSEL_SCHEDULING": "Agendamento de Embarcações"
+    "SHARED_FOLDER": "Pasta Partilhada",
+    "SHARED_FOLDER_LIST": "Ficheiros",
+    "SHARED_FOLDER_UPLOAD": "Carregar"
   },
 
   "HOME": {
@@ -525,5 +526,24 @@
     "BRUTEFORCE_TAKE_LONGER": "O agendamento ótimo pode demorar vários minutos. Por favor, seja paciente.",
     "TAKE_LONGER": "O agendamento rápido pode demorar algum tempo. Por favor, seja paciente.",
     "PLEASE_CONFIGURE": "Por favor, configure todas as visitas antes de executar o agendamento."
+  },
+
+  "SHARED": {
+    "TITLE": "Pasta Partilhada",
+    "REFRESH": "Atualizar",
+    "UPLOAD": "Carregar",
+    "READ_ONLY_HINT": "Pode descarregar os ficheiros partilhados pelos administradores.",
+    "COLUMN_NAME": "Nome",
+    "COLUMN_SIZE": "Tamanho",
+    "COLUMN_CREATED": "Criado",
+    "COLUMN_UPDATED": "Atualizado",
+    "EMPTY": "Sem ficheiros.",
+    "ERROR_LOAD": "Falha ao carregar ficheiros.",
+    "ERROR_DOWNLOAD": "Falha ao descarregar ficheiro.",
+    "ERROR_UPLOAD": "Falha no upload.",
+    "ERROR_DELETE": "Falha ao apagar ficheiro.",
+    "SUCCESS_UPLOAD": "Ficheiro {file} carregado",
+    "SUCCESS_DELETE": "Ficheiro {file} eliminado",
+    "CONFIRM_DELETE": "Eliminar {file}?"
   }
 }
