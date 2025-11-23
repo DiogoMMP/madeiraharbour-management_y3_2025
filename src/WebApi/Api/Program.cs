@@ -398,8 +398,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseAuthorization();
 
-// Run header-based auth after authorization so OAuth callback headers are untouched
-app.UseMiddleware<HeaderAuthMiddleware>();
+// Remove header-based auth middleware to avoid altering OAuth headers
 
 app.MapControllers();
 // Ensure public folder temp directory exists
