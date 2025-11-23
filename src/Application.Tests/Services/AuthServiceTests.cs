@@ -216,6 +216,63 @@ namespace Application.Tests.Services
             Assert.Equal(AuthResultStatus.BadRequest, result.Status);
         }
 
+        [Fact]
+        public async Task SendActivationLink_EmailServiceNotConfigured_ReturnsBadRequest()
+        {
+            // Arrange: ensure user exists and is inactive
+            _userRepoMock.Setup(r => r.GetByUserIdAsync("u-send")).ReturnsAsync(Inactive("u-send", "Send", "send@example.com", Role.Guest));
+
+            // AuthService was constructed without an EmailService in the test ctor => _email_service == null
+            var result = await _service.SendActivationLinkAsync("u-send");
+
+            // Assert
+            Assert.Equal(AuthResultStatus.BadRequest, result.Status);
+            Assert.NotNull(result.Extra);
+        }
+
+        [Fact]
+        public async Task SendActivationLink_UserNotFound_ReturnsNotFound()
+        {
+            // Arrange: repository returns null
+            _userRepoMock.Setup(r => r.GetByUserIdAsync("missing")).ReturnsAsync((User?)null);
+
+            // Act
+            var result = await _service.SendActivationLinkAsync("missing");
+
+            // Assert
+            Assert.Equal(AuthResultStatus.NotFound, result.Status);
+        }
+
+        [Fact]
+        public async Task ActivateUserById_UserAlreadyActive_ReturnsOk()
+        {
+            var userId = "already";
+            _userRepoMock.Setup(r => r.GetByUserIdAsync(userId)).ReturnsAsync(Active(userId, "A", "a@ex.com", Role.Admin));
+
+            var result = await _service.ActivateUserByIdAsync(userId);
+            Assert.Equal(AuthResultStatus.Ok, result.Status);
+            Assert.NotNull(result.Payload);
+        }
+
+        [Fact]
+        public async Task ActivateUserById_UserMissing_ReturnsNotFound()
+        {
+            _userRepoMock.Setup(r => r.GetByUserIdAsync("no-user")).ReturnsAsync((User?)null);
+            var result = await _service.ActivateUserByIdAsync("no-user");
+            Assert.Equal(AuthResultStatus.NotFound, result.Status);
+        }
+
+        [Fact]
+        public async Task ActivateUserById_UpdateStatusFails_ReturnsBadRequest()
+        {
+            var userId = "u-fail";
+            _userRepoMock.Setup(r => r.GetByUserIdAsync(userId)).ReturnsAsync(Inactive(userId, "Fail", "fail@ex.com", Role.Guest));
+            _userRepoMock.Setup(r => r.UpdateStatusAsync(userId, Domain.Model.User.ValueObjects.Status.Active)).ReturnsAsync((User?)null);
+
+            var result = await _service.ActivateUserByIdAsync(userId);
+            Assert.Equal(AuthResultStatus.BadRequest, result.Status);
+        }
+
         private class InMemoryExternalRepo {
             // Reactive list that writes any added items into the attached DbContext (if set)
             public ReactiveList<ExternalIdentityModel> Store { get; } = new ReactiveList<ExternalIdentityModel>();

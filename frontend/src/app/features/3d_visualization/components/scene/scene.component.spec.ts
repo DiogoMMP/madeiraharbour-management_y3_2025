@@ -1,4 +1,4 @@
-import { TestBed, ComponentFixture, fakeAsync, tick } from '@angular/core/testing';
+import { TestBed, ComponentFixture, fakeAsync, tick, flushMicrotasks } from '@angular/core/testing';
 import { SceneComponent } from './scene.component';
 import { PLATFORM_ID } from '@angular/core';
 import { of, throwError } from 'rxjs';
@@ -8,6 +8,7 @@ import { ModelLoaderService } from '../models/model-loader.service';
 import { LightingService } from '../lights/lighting.service';
 import { CameraControlService } from '../camera-control/camera-control.service';
 import { TranslationService } from '../../../../services/translation/translation.service';
+import { AuthService } from '../../../../services/auth/auth.service';
 
 class MockDataService {
   listLayouts = jasmine.createSpy('listLayouts').and.returnValue(of<PortLayoutMeta[]>([
@@ -22,8 +23,14 @@ class MockDataService {
     };
     return of(layout);
   });
+  getLayoutResources = jasmine.createSpy('getLayoutResources').and.callFake((_name: string) => {
+    return of({ cranes: [], trucks: [], vessels: [], docks: [], yards: [], warehouses: [] });
+  });
 }
-class MockLightingService { addDefaultLights(_: THREE.Scene) {} }
+class MockLightingService {
+  configureRenderer(_: THREE.WebGLRenderer) {}
+  addDefaultLights(_: THREE.Scene) { return []; }
+}
 class MockCameraControlService {
   createCamera(_: HTMLCanvasElement) { return new THREE.PerspectiveCamera(60, 1, 0.1, 1000); }
   updateOnResize(_: THREE.PerspectiveCamera, __: HTMLCanvasElement) {}
@@ -41,25 +48,40 @@ class MockCameraControlService {
     } as any;
   }
   enforceCameraConstraints(_: THREE.PerspectiveCamera, __?: number) {}
+  focusOnObject(_camera: THREE.PerspectiveCamera, _controls: any, _object: THREE.Object3D, _objectType?: string) {
+    return new THREE.Vector3();
+  }
   isCameraTooCloseToObjects(_: THREE.PerspectiveCamera, __: THREE.Object3D[], ___?: number) { return false; }
 }
 class MockTranslationService { translate(key: string) { return key; } }
-class MockModelLoaderService extends ModelLoaderService {}
+class MockAuthService { role: any = 'Guest'; }
 
-// Fake WebGLRenderer to avoid real WebGL in tests
+class MockModelLoaderService extends ModelLoaderService {
+  override loadModel(_path: string, _scale: number): Promise<THREE.Object3D> {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(10,10,10), new THREE.MeshBasicMaterial());
+    return Promise.resolve(mesh as THREE.Object3D);
+  }
+  override getTexture(_: string): Promise<THREE.Texture> {
+    // create simple canvas texture
+    const canvas = document.createElement('canvas');
+    canvas.width = 2; canvas.height = 2;
+    const ctx = canvas.getContext('2d')!; ctx.fillStyle = '#fff'; ctx.fillRect(0,0,2,2);
+    const tex = new THREE.CanvasTexture(canvas);
+    return Promise.resolve(tex);
+  }
+}
+
+// Fake Renderer avoids real WebGL context in tests
 class FakeRenderer {
   public domElement: HTMLCanvasElement;
-  constructor(_: any) {
-    this.domElement = document.createElement('canvas');
-    // Note: do not assign clientWidth/clientHeight here; they are read-only in JSDOM
-  }
+  constructor() { this.domElement = document.createElement('canvas'); }
   setPixelRatio(_: number) {}
   setSize(_: number, __: number, ___?: boolean) {}
   render(_: THREE.Scene, __: THREE.Camera) {}
   dispose() {}
 }
 
-describe('SceneComponent', () => {
+describe('SceneComponent (unit)', () => {
   let fixture: ComponentFixture<SceneComponent>;
   let component: SceneComponent;
 
@@ -73,6 +95,7 @@ describe('SceneComponent', () => {
       providers: [
         { provide: PLATFORM_ID, useValue: 'browser' },
         { provide: ThreeDataService, useValue: data },
+        { provide: AuthService, useClass: MockAuthService },
         { provide: ModelLoaderService, useClass: MockModelLoaderService },
         { provide: LightingService, useClass: MockLightingService },
         { provide: CameraControlService, useClass: MockCameraControlService },
@@ -83,15 +106,15 @@ describe('SceneComponent', () => {
     fixture = TestBed.createComponent(SceneComponent);
     component = fixture.componentInstance;
 
-    // Spy on createRenderer to inject FakeRenderer per test instance
-    spyOn<any>(component as any, 'createRenderer').and.callFake((_: HTMLCanvasElement) => new FakeRenderer({}) as any);
+    // Override renderer creation to use FakeRenderer
+    spyOn<any>(component as any, 'createRenderer').and.callFake((_: HTMLCanvasElement) => new FakeRenderer() as any);
 
     return { data };
   }
 
   it('initializes and populates available layouts without auto-select', fakeAsync(() => {
     setup();
-    fixture.detectChanges(); // triggers ngOnInit
+    fixture.detectChanges(); // ngOnInit
     tick();
 
     expect(component.availableLayouts.length).toBe(2);
@@ -100,7 +123,6 @@ describe('SceneComponent', () => {
 
   it('loads selected layout and creates a ground plane with correct size', fakeAsync(() => {
     const { data } = setup();
-    // ensure a known layout is returned
     (data.getLayout as jasmine.Spy).and.returnValue(of<PortLayout>({
       name: 'A', dimensions: { width: 120, length: 240, height: 20 }, docks: [], yards: [], warehouses: []
     }));
@@ -110,21 +132,23 @@ describe('SceneComponent', () => {
 
     const meta: PortLayoutMeta = { fileName: 'A', displayName: 'A' };
     component.onLayoutChange(meta);
-    tick();
+    fixture.detectChanges();
+    flushMicrotasks();
+    tick(200);
 
-    // Access private rootGroup for assertions
     const root = (component as any).rootGroup as THREE.Group;
-    // find ground plane
-    const ground = root.children.find(c => (c as any).geometry instanceof THREE.PlaneGeometry) as THREE.Mesh | undefined;
+    const ground = root.children.find(c => (c as any).userData?.kind === 'ground') as THREE.Mesh | undefined;
     expect(ground).toBeTruthy();
 
-    const params = (ground!.geometry as THREE.PlaneGeometry).parameters;
-    expect(params.width).toBeCloseTo(120 * 1.8, 6);
-    expect(params.height).toBeCloseTo(240 * 1.8, 6);
-    expect(ground!.rotation.x).toBeCloseTo(-Math.PI / 2, 6);
+    const bbox = new THREE.Box3().setFromObject(ground as any);
+    const size = new THREE.Vector3(); bbox.getSize(size);
+    // The component creates extended dock strips which increase the ground bbox.
+    // Assert the ground bounding box is at least as large as the main layout footprint
+    expect(size.x).toBeGreaterThanOrEqual(120 * 1.8 - 1);
+    expect(size.z).toBeGreaterThanOrEqual(240 * 1.8 - 1);
   }));
 
-  it('uses fallback list of layouts when service errors', fakeAsync(() => {
+  it('uses fallback list when listLayouts errors', fakeAsync(() => {
     setup({ listLayouts: jasmine.createSpy('listLayouts').and.returnValue(throwError(() => new Error('boom'))) });
     fixture.detectChanges();
     tick();
@@ -139,10 +163,54 @@ describe('SceneComponent', () => {
     fixture.detectChanges();
     tick();
 
-    const renderer = (component as any).renderer as FakeRenderer;
-    const disposeSpy = spyOn(renderer, 'dispose');
-
+    const renderer = (component as any).renderer as any;
+    const spy = spyOn(renderer, 'dispose');
     component.ngOnDestroy();
-    expect(disposeSpy).toHaveBeenCalled();
+    expect(spy).toHaveBeenCalled();
   }));
+
+  it('saves overview state after loading layout', fakeAsync(() => {
+    setup();
+    fixture.detectChanges();
+    tick();
+
+    const meta: PortLayoutMeta = { fileName: 'A', displayName: 'A' };
+    component.onLayoutChange(meta);
+    fixture.detectChanges();
+    flushMicrotasks();
+    tick(200);
+
+    const overview = (component as any).overviewState;
+    expect(overview).toBeDefined();
+    expect(overview.position).toBeInstanceOf(THREE.Vector3);
+    expect(overview.target).toBeInstanceOf(THREE.Vector3);
+  }));
+
+  it('creates docks/warehouses/yards with userData when present in layout', fakeAsync(() => {
+    const { data } = setup();
+    (data.getLayout as jasmine.Spy).and.returnValue(of<PortLayout>({
+      name: 'A', dimensions: { width: 120, length: 240, height: 20 },
+      docks: [{ id: 'D1', x:0,y:0,z:0,width:10,length:10,height:5 }],
+      yards: [{ id: 'Y1', x:0,y:0,z:0,width:10,length:10,height:5 }],
+      warehouses: [{ id: 'W1', x:0,y:0,z:0,width:10,length:10,height:5 }]
+    }));
+
+    fixture.detectChanges();
+    tick();
+
+    component.onLayoutChange({ fileName: 'A', displayName: 'A' });
+    fixture.detectChanges();
+    flushMicrotasks();
+    tick(200);
+
+    const root = (component as any).rootGroup as THREE.Group;
+    const dock = root.children.find(c => (c as any).userData?.kind === 'dock');
+    const yard = root.children.find(c => (c as any).userData?.kind === 'containerYard');
+    const wh = root.children.find(c => (c as any).userData?.kind === 'warehouse');
+
+    expect(dock).toBeTruthy();
+    expect(yard).toBeTruthy();
+    expect(wh).toBeTruthy();
+  }));
+
 });

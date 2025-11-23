@@ -133,6 +133,14 @@ export class MenuService {
       ]
     },
 
+    // Shared Folder
+    {
+      id: 'shared-folder',
+      labelKey: 'MENU.SHARED_FOLDER',
+      route: '/shared-folder',
+      roles: ['Admin', 'PortAuthority', 'LogisticsOperator', 'ShippingAgentRepresentative']
+    },
+
     // 3D Visualization
     {
       id: 'port-3d',

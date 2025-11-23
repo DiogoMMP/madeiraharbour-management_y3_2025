@@ -31,22 +31,6 @@ export interface CameraConfig {
     maxPolarAngle: number;
   };
 
-  /** Collision detection configuration */
-  collision: {
-    /** Base safe distance buffer around objects */
-    baseSafeDistance: number;
-    /** Margin for bounding box expansion (prevents touching walls) */
-    boundingBoxMargin: number;
-    /** Proximity threshold for nearby object detection */
-    proximityThreshold: number;
-    /** Movement buffer multiplier (adds safety margin when approaching) */
-    movementBufferMultiplier: number;
-    /** Emergency buffer added when blocking movement */
-    emergencyBuffer: number;
-    /** Multiplier for previous distance to prevent stuck camera */
-    stuckPreventionMultiplier: number;
-  };
-
   /** Ground constraint */
   groundConstraint: {
     /** Minimum Y position (camera cannot go below this) */
@@ -61,7 +45,8 @@ export interface CameraConfig {
 export const DEFAULT_CAMERA_CONFIG: CameraConfig = {
   fov: 60,
   near: 0.1,
-  far: 5000,
+  // Increased far plane to allow much larger scene extents (ground may be below y=0)
+  far: 15000,
 
   orbitControls: {
     enableDamping: true,
@@ -72,15 +57,6 @@ export const DEFAULT_CAMERA_CONFIG: CameraConfig = {
     rotateSpeed: 0.9,
     zoomSpeed: 0.8,
     maxPolarAngle: Math.PI / 2 - 0.01, // Prevent going below horizon
-  },
-
-  collision: {
-    baseSafeDistance: 100,
-    boundingBoxMargin: 80,
-    proximityThreshold: 100,
-    movementBufferMultiplier: 1.1,
-    emergencyBuffer: 40,
-    stuckPreventionMultiplier: 0.95,
   },
 
   groundConstraint: {
@@ -102,28 +78,14 @@ export interface ObjectCameraConfig {
 
 export const OBJECT_CAMERA_CONFIGS: Record<string, ObjectCameraConfig> = {
   warehouse: {
-    minDistance: 50,
-    maxDistance: 500,
+    minDistance: 800,
+    maxDistance: 1200,
     rotateSpeed: 0.8,
     zoomSpeed: 0.7,
     offsetY: 0.3, // Look slightly down at warehouse
   },
-  dock: {
-    minDistance: 80,
-    maxDistance: 600,
-    rotateSpeed: 0.9,
-    zoomSpeed: 0.8,
-    offsetY: 0.4, // Look down at dock from above
-  },
-  containerYard: {
-    minDistance: 100,
-    maxDistance: 800,
-    rotateSpeed: 1.0,
-    zoomSpeed: 0.9,
-    offsetY: 0.5, // Higher view for yard overview
-  },
   default: {
-    minDistance: 150,
+    minDistance: 500,
     maxDistance: 1000,
     rotateSpeed: 0.9,
     zoomSpeed: 0.8,
@@ -131,74 +93,6 @@ export const OBJECT_CAMERA_CONFIGS: Record<string, ObjectCameraConfig> = {
   },
 };
 
-/**
- * Relaxed camera configuration.
- * Allows closer approach to objects, less aggressive collision detection.
- * Use when users need to inspect objects more closely.
- */
-export const RELAXED_CAMERA_CONFIG: CameraConfig = {
-  ...DEFAULT_CAMERA_CONFIG,
-
-  orbitControls: {
-    ...DEFAULT_CAMERA_CONFIG.orbitControls,
-    minDistance: 50,
-    rotateSpeed: 1.2,
-    zoomSpeed: 1.0,
-  },
-};
-
-/**
- * Strict camera configuration.
- * Maintains larger distances from objects, more aggressive collision prevention.
- * Use when safety and preventing clipping is critical.
- */
-export const STRICT_CAMERA_CONFIG: CameraConfig = {
-  ...DEFAULT_CAMERA_CONFIG,
-
-  orbitControls: {
-    ...DEFAULT_CAMERA_CONFIG.orbitControls,
-    minDistance: 300,
-    rotateSpeed: 0.7,
-    zoomSpeed: 0.6,
-  },
-
-  collision: {
-    ...DEFAULT_CAMERA_CONFIG.collision,
-    baseSafeDistance: 150,
-    boundingBoxMargin: 120,
-    proximityThreshold: 150,
-    movementBufferMultiplier: 1.2,
-    emergencyBuffer: 60,
-    stuckPreventionMultiplier: 0.98,
-  },
-};
-
-/**
- * Debug camera configuration.
- * Allows very close approach and relaxed constraints for testing.
- * WARNING: May allow clipping through objects - for development only!
- */
-export const DEBUG_CAMERA_CONFIG: CameraConfig = {
-  ...DEFAULT_CAMERA_CONFIG,
-
-  orbitControls: {
-    ...DEFAULT_CAMERA_CONFIG.orbitControls,
-    minDistance: 10,
-    maxDistance: 10000,
-    rotateSpeed: 1.5,
-    zoomSpeed: 1.5,
-  },
-
-  collision: {
-    ...DEFAULT_CAMERA_CONFIG.collision,
-    baseSafeDistance: 20,
-    boundingBoxMargin: 15,
-    proximityThreshold: 30,
-    movementBufferMultiplier: 1.02,
-    emergencyBuffer: 10,
-    stuckPreventionMultiplier: 0.85,
-  },
-};
 
 
 

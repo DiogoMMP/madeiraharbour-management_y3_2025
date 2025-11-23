@@ -9,8 +9,28 @@ using Microsoft.AspNetCore.Authentication;
 using Api.Security;
 using Api.Middleware;
 using System.Security.Claims;
+using Microsoft.Extensions.Options;
+using Microsoft.Extensions.FileProviders;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.Extensions.Options;
+using System.Net;
+
+// If the run script set FORCE_STAGING=1, set ASPNETCORE_ENVIRONMENT to Staging immediately so CreateBuilder uses it
+if (Environment.GetEnvironmentVariable("FORCE_STAGING") == "1")
+{
+    Environment.SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", Environments.Staging);
+    Console.WriteLine("[INFO] FORCE_STAGING detected at process start: ASPNETCORE_ENVIRONMENT set to Staging");
+}
 
 var builder = WebApplication.CreateBuilder(args);
+
+// If the run script sets FORCE_STAGING=1, enforce Staging at runtime to avoid accidental Development runs
+if (Environment.GetEnvironmentVariable("FORCE_STAGING") == "1")
+{
+    builder.Environment.EnvironmentName = Environments.Staging;
+    Console.WriteLine("[INFO] FORCE_STAGING detected: overriding environment to Staging");
+}
 
 // Add CORS policy for local development (allows frontend and Swagger UI with credentials support)
 builder.Services.AddCors(options =>
@@ -23,11 +43,28 @@ builder.Services.AddCors(options =>
             "https://localhost:4200",
             // Allow direct browser calls from the dev API addresses
             "http://localhost:5137",
-            "https://localhost:7166"
+            "https://localhost:7166",
+            // Allow access via DEI VPN host IP used during development/testing
+            "https://10.8.237.85:7166",
+            "http://10.8.237.85:5137"
         };
 
         policy
             .WithOrigins(origins)
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .AllowCredentials();
+    });
+
+    // Permissive policy used when deploying to an isolated DEI environment / internal VM.
+    // WARNING: Allowing any origin with credentials is a security risk for public-facing services.
+    // If you do not need cookies/credentials across origins, prefer AllowAnyOrigin() without AllowCredentials().
+    options.AddPolicy("AllowAnyOriginForDeploy", policy =>
+    {
+        // Use SetIsOriginAllowed to accept any origin while still permitting credentials.
+        // This effectively behaves like AllowAnyOrigin + AllowCredentials but avoids the runtime exception.
+        policy
+            .SetIsOriginAllowed(_ => true)
             .AllowAnyHeader()
             .AllowAnyMethod()
             .AllowCredentials();
@@ -186,11 +223,22 @@ builder.Services.AddScoped<IUserRepository, UserRepository>();
 // External identity repository for provider account linking
 builder.Services.AddScoped<ExternalIdentityRepository>();
 
+// Email service for sending activation emails (US 3.2.6)
+builder.Services.AddScoped<EmailService>();
+
 // Auth service for authentication and external identity linking
 builder.Services.AddScoped<AuthService>();
 
 // User service for admin user management
 builder.Services.AddScoped<UserService>();
+
+// Inserir após a linha 228
+// Adicionar a configuração do cookie para cross-site (necessário para frontend em localhost e backend em servidor)
+builder.Services.Configure<CookieAuthenticationOptions>(CookieUserAuthenticationHandler.SchemeName, options =>
+{
+    options.Cookie.SameSite = SameSiteMode.None;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+});
 
 // Access log repository (for recording unauthorized attempts)
 builder.Services.AddScoped<AccessLogRepository>();
@@ -207,13 +255,56 @@ builder.Services.AddAuthentication(options =>
 
 builder.Services.AddAuthorization();
 
+// Public folder configuration
+builder.Services.Configure<PublicFolderOptions>(builder.Configuration.GetSection("PublicFolder"));
+// Ensure directories exist even if environment overrides are missing
+builder.Services.PostConfigure<PublicFolderOptions>(options =>
+{
+    options.RootPath = string.IsNullOrWhiteSpace(options.RootPath)
+        ? "/srv/port_public"
+        : options.RootPath;
+    options.AuditLogPath = string.IsNullOrWhiteSpace(options.AuditLogPath)
+        ? "/var/log/port_public_access.log"
+        : options.AuditLogPath;
+    options.TempPath = string.IsNullOrWhiteSpace(options.TempPath)
+        ? "/tmp/port_public_uploads"
+        : options.TempPath;
+});
+
+builder.Services.AddSingleton<PublicFolderService>();
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
+builder.Configuration.AddJsonFile("/etc/app/allowedIps.json",
+    optional: true,
+    reloadOnChange: true);
+
+
 var app = builder.Build();
 
+// Log effective environment early so it's visible in api.log
+Console.WriteLine($"[INFO] Effective ASPNETCORE_ENVIRONMENT={builder.Environment.EnvironmentName}");
+
 // Enable CORS so the API returns Access-Control-Allow-Origin for matching requests
-app.UseCors("AllowLocalDev");
+// Use the local-dev policy in Development, otherwise use the permissive deploy policy.
+if (app.Environment.IsDevelopment())
+{
+    app.UseCors("AllowLocalDev");
+}
+else
+{
+    // In non-development (DEI/prod) environments we use the permissive policy to "allow from anywhere"
+    // Be sure this environment is internal/restricted and that you understand the security implications.
+    app.UseCors("AllowAnyOriginForDeploy");
+}
+
+// Respect X-Forwarded-* headers (when the app runs behind a reverse proxy or load balancer).
+// Note: For security, configure KnownProxies/KnownNetworks in configuration if the app is behind an untrusted network.
+app.UseForwardedHeaders(new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+});
 
 if (app.Environment.IsDevelopment())
 {
@@ -277,6 +368,12 @@ bool IsFromSwaggerReferer(HttpContext ctx)
 // Always run authentication/authorization
 app.UseAuthentication();
 
+// Move AccessLog earlier so it captures blocked attempts without interfering with OAuth headers
+app.UseMiddleware<AccessLogMiddleware>();
+
+// Apply IP restriction early to avoid unnecessary work for unauthorized external requests
+app.UseMiddleware<IpRestrictionMiddleware>();
+
 // In Development, auto-authenticate requests initiated from Swagger UI so "Try it out" works
 if (app.Environment.IsDevelopment())
 {
@@ -308,12 +405,47 @@ if (app.Environment.IsDevelopment())
 
 app.UseAuthorization();
 
-// Keep access logging after authorization to record 401/403 for non-Swagger/non-dev flows
-app.UseMiddleware<AccessLogMiddleware>();
+// Remove header-based auth middleware to avoid altering OAuth headers
 
 app.MapControllers();
+// Ensure public folder temp directory exists
+EnsurePublicFolderPaths(app.Services);
 
 app.Run();
+
+void EnsurePublicFolderPaths(IServiceProvider services)
+{
+    using var scope = services.CreateScope();
+    var optionsMonitor = scope.ServiceProvider.GetRequiredService<IOptions<PublicFolderOptions>>();
+    var options = optionsMonitor.Value;
+
+    options.RootPath = EnsureWritableDirectory(options.RootPath, "RootPath");
+    options.TempPath = EnsureWritableDirectory(options.TempPath, "TempPath");
+
+    var logDir = Path.GetDirectoryName(options.AuditLogPath);
+    if (!string.IsNullOrWhiteSpace(logDir))
+    {
+        var ensuredLogDir = EnsureWritableDirectory(logDir, "AuditLogPath");
+        var logFile = Path.GetFileName(options.AuditLogPath) ?? "port_public_access.log";
+        options.AuditLogPath = Path.Combine(ensuredLogDir, logFile);
+    }
+}
+
+string EnsureWritableDirectory(string preferredPath, string name)
+{
+    try
+    {
+        Directory.CreateDirectory(preferredPath);
+        return preferredPath;
+    }
+    catch (Exception ex) when (ex is UnauthorizedAccessException || ex is IOException)
+    {
+        Console.WriteLine($"[WARN] Unable to create {name} at '{preferredPath}' ({ex.Message}). Falling back to temp directory.");
+        var fallback = Path.Combine(Path.GetTempPath(), $"port_public_{name.ToLowerInvariant()}");
+        Directory.CreateDirectory(fallback);
+        return fallback;
+    }
+}
 
 // Minimal partial Program type to allow Microsoft.AspNetCore.Mvc.Testing's WebApplicationFactory<Program>
 // to locate the entry point during integration tests.

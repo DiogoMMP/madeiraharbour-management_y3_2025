@@ -4,13 +4,17 @@
     "SUBTITLE": "Por favor, inicie sessão com a sua conta Google.",
     "FOOTER": "Ao iniciar sessão concorda com os nossos Termos de Serviço e Política de Privacidade.",
     "BUTTON_LOAD_ERROR": "Não foi possível carregar o botão de login do Google. Atualize a página, por favor.",
+    "GOOGLE_LOADING": "A carregar o botão de login do Google...",
     "GOOGLE_CREDENTIALS_MISSING": "Não foi possível obter as credenciais do Google. Tente iniciar sessão novamente.",
     "LOGIN_SUCCESS": "Login bem sucedido. Bem-vindo!",
     "USER_NOT_REGISTERED": "Não existe uma conta local associada a esta conta Google. Contacte o administrador para criar a sua conta.",
     "USER_NOT_REGISTERED_SHORT": "Conta não registada — contacte um administrador.",
     "AUTHENTICATION_ERROR": "Ocorreu um erro durante a autenticação. Tente novamente ou contacte o suporte.",
-    "USER_INACTIVE": "A sua conta está inativa. Contacte um administrador para a ativar.",
-    "INVALID_GOOGLE_CREDENTIAL": "Credencial Google inválida. Tente iniciar sessão novamente."
+    "USER_INACTIVE": "A sua conta está inativa. Enviámos um email com um link para ativar a sua conta — verifique a sua caixa de entrada.",
+    "USER_INACTIVE_EMAIL_SENT": "A sua conta está inativa. Enviámos um email com um link para ativar a sua conta — verifique a sua caixa de entrada.",
+    "INVALID_GOOGLE_CREDENTIAL": "Credencial Google inválida. Tente iniciar sessão novamente.",
+    "IP_RESTRICTED": "O acesso foi negado: o seu endereço IP ({ip}) não está autorizado. Ligue à VPN da DEI ou contacte o administrador.",
+    "IP_UNKNOWN": "O acesso foi negado: não foi possível determinar o seu IP. Verifique se está ligado à VPN da DEI ou contacte o administrador."
   },
 
   "HEADER": {
@@ -63,9 +67,11 @@
     "DEACTIVATE_PHYSICAL_RESOURCE": "Desativar Recurso",
 
     "PORT_VISUALIZATION": "Visualização do Porto",
+    "VESSEL_SCHEDULING": "Agendamento de Embarcações",
     "ACCESS_LOG": "Registo de Acessos",
-
-    "VESSEL_SCHEDULING": "Agendamento de Embarcações"
+    "SHARED_FOLDER": "Pasta Partilhada",
+    "SHARED_FOLDER_LIST": "Ficheiros",
+    "SHARED_FOLDER_UPLOAD": "Carregar"
   },
 
   "HOME": {
@@ -97,6 +103,8 @@
     "REQUIRED_FIELD": "Campo obrigatório",
     "MUST_BE_POSITIVE": "Deve ser um número positivo",
     "REFRESH": "Atualizar",
+    "DOWNLOAD": "Descarregar",
+    "DELETE": "Eliminar",
     "APPROVE": "Aprovar",
     "REJECT": "Rejeitar",
     "REASON_OPTIONAL": "Motivo (opcional)",
@@ -430,8 +438,13 @@
     "STATUS_INACTIVE": "Inativo",
     "ACTIONS": "Ações",
     "ASSIGN_ROLE": "Atribuir Papel",
+    "EDIT_ROLE": "Editar Papel",
     "CREATE_USER": "Criar Utilizador",
     "ONLY_PENDING_CAN_ASSIGN_ROLE": "Apenas utilizadores com estado Pendente podem receber um papel",
+    "ONLY_NON_PENDING_CAN_EDIT_ROLE": "Não é possível editar o papel de utilizadores pendentes",
+    "CANNOT_CHANGE_ADMIN_ROLE": "Não é possível alterar o papel de um utilizador Administrador",
+    "CANNOT_EDIT_OWN_ROLE": "Não pode editar o seu próprio papel",
+    "ADMIN_CAN_ONLY_BE_ADMIN": "Utilizadores Administradores só podem ser reatribuídos como Administrador, não alterados para outro papel",
     "NO_USER_SELECTED": "Nenhum utilizador selecionado. Por favor, retorne à lista e selecione um utilizador.",
     "USER_NOT_FOUND": "Utilizador não encontrado.",
     "SELECT_ROLE": "Por favor, selecione um papel",
@@ -521,5 +534,24 @@
     "BRUTEFORCE_TAKE_LONGER": "O agendamento ótimo pode demorar vários minutos. Por favor, seja paciente.",
     "TAKE_LONGER": "O agendamento rápido pode demorar algum tempo. Por favor, seja paciente.",
     "PLEASE_CONFIGURE": "Por favor, configure todas as visitas antes de executar o agendamento."
+  },
+
+  "SHARED": {
+    "TITLE": "Pasta Partilhada",
+    "REFRESH": "Atualizar",
+    "UPLOAD": "Carregar",
+    "READ_ONLY_HINT": "Pode descarregar os ficheiros partilhados pelos administradores.",
+    "COLUMN_NAME": "Nome",
+    "COLUMN_SIZE": "Tamanho",
+    "COLUMN_CREATED": "Criado",
+    "COLUMN_UPDATED": "Atualizado",
+    "EMPTY": "Sem ficheiros.",
+    "ERROR_LOAD": "Falha ao carregar ficheiros.",
+    "ERROR_DOWNLOAD": "Falha ao descarregar ficheiro.",
+    "ERROR_UPLOAD": "Falha no upload.",
+    "ERROR_DELETE": "Falha ao apagar ficheiro.",
+    "SUCCESS_UPLOAD": "Ficheiro {file} carregado",
+    "SUCCESS_DELETE": "Ficheiro {file} eliminado",
+    "CONFIRM_DELETE": "Eliminar {file}?"
   }
 }

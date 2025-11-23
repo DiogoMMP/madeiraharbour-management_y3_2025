@@ -6,6 +6,8 @@ import { NotificationService } from '../../../services/notification/notification
 import { Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { UserDTO } from '../data/users.model';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 
 describe('AdminListUsersComponent', () => {
   let component: AdminListUsersComponent;
@@ -52,6 +54,8 @@ describe('AdminListUsersComponent', () => {
     await TestBed.configureTestingModule({
       imports: [AdminListUsersComponent],
       providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: UsersService, useValue: mockUsersService },
         { provide: Router, useValue: mockRouter },
         { provide: NotificationService, useValue: mockNotifier },

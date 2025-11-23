@@ -16,6 +16,11 @@ export const routes: Routes = [
     canActivate: [NoLoginGuard],
     loadChildren: () => import('./features/auth/auth.component').then(m => m.routes)
   },
+  // Activation page (public, no guards)
+  {
+    path: 'activation',
+    loadComponent: () => import('./features/activation/activation.component').then(m => m.ActivationComponent)
+  },
   {
     path: '',
     component: AppLayoutComponent,
@@ -41,7 +46,7 @@ export const routes: Routes = [
 
       // Not authorized route (accessible without matching other feature routes)
       { path: 'not-authorized', loadChildren: () => import('./features/not_authorized/not_authorized.component').then(m => m.routes) },
-
+      { path: 'shared-folder', loadComponent: () => import('./features/shared-folder/shared-folder.component').then(m => m.SharedFolderComponent), data: { allowedRoles: ['Admin','PortAuthority','LogisticsOperator','ShippingAgentRepresentative'] } },
       { path: '**', loadChildren: () => import('./features/not_found/not_found.component').then(m => m.routes) }
     ]
   }
