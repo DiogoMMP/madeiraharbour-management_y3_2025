@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed, fakeAsync, tick, waitForAsync } from '@angular/core/testing';
 import { of } from 'rxjs';
-import { VesselSchedulingComponent } from './vessel_scheduling.component';
+import { VesselSchedulingSingleCraneComponent } from './vessel_scheduling-single-crane.component';
 import { VesselVisitNotificationsService } from '../../vessel_visit_notification/data/vessel_visit_notifications.service';
 import { NotificationService } from '../../../services/notification/notification.service';
 import { VesselSchedulingService } from '../data/vessel_scheduling.service';
@@ -9,9 +9,9 @@ import { PhysicalResourcesService } from '../../physical_resources/data/physical
 import { StaffService } from '../data/staff.service';
 import { TranslationService } from '../../../services/translation/translation.service';
 
-describe('VesselSchedulingComponent', () => {
-  let component: VesselSchedulingComponent;
-  let fixture: ComponentFixture<VesselSchedulingComponent>;
+describe('VesselSchedulingSingleCraneComponent', () => {
+  let component: VesselSchedulingSingleCraneComponent;
+  let fixture: ComponentFixture<VesselSchedulingSingleCraneComponent>;
 
   // service spies / stubs
   let vvnServiceSpy: any;
@@ -50,7 +50,7 @@ describe('VesselSchedulingComponent', () => {
     };
 
     TestBed.configureTestingModule({
-      imports: [VesselSchedulingComponent],
+      imports: [VesselSchedulingSingleCraneComponent],
       providers: [
         { provide: VesselVisitNotificationsService, useValue: vvnServiceSpy },
         { provide: NotificationService, useValue: notificationSpy },
@@ -61,7 +61,7 @@ describe('VesselSchedulingComponent', () => {
         { provide: TranslationService, useValue: translationSpy }
       ]
     }).compileComponents().then(() => {
-      fixture = TestBed.createComponent(VesselSchedulingComponent);
+      fixture = TestBed.createComponent(VesselSchedulingSingleCraneComponent);
       component = fixture.componentInstance;
       fixture.detectChanges();
     });

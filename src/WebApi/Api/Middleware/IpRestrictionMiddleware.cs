@@ -107,33 +107,83 @@ public class IpRestrictionMiddleware
         if (parts.Length != 2)
             throw new FormatException($"Invalid CIDR format: {cidr}");
 
-        var baseIp = IPAddress.Parse(parts[0]);
-        int prefix = int.Parse(parts[1]);
+        if (!IPAddress.TryParse(parts[0], out var baseIp))
+            throw new FormatException($"Invalid CIDR base IP: {parts[0]}");
 
-        var ipBytes = ip.GetAddressBytes();
-        var baseBytes = baseIp.GetAddressBytes();
+        if (!int.TryParse(parts[1], out int prefix))
+            throw new FormatException($"Invalid CIDR prefix: {parts[1]}");
 
-        // Normalizar IPv4-mapped IPv6
-        if (ipBytes.Length == 16) ipBytes = ip.MapToIPv4().GetAddressBytes();
-        if (baseBytes.Length == 16) baseBytes = baseIp.MapToIPv4().GetAddressBytes();
-
-        int bytesToCheck = prefix / 8;
-        int bitsToCheck = prefix % 8;
-
-        for (int i = 0; i < bytesToCheck; i++)
+        // If the range is IPv4
+        if (baseIp.AddressFamily == AddressFamily.InterNetwork)
         {
-            if (ipBytes[i] != baseBytes[i])
-                return false;
+            if (prefix < 0 || prefix > 32) throw new FormatException($"Invalid IPv4 prefix: {prefix}");
+
+            // Ensure ip is IPv4 (try to map if IPv6 mapped)
+            IPAddress ipToCheck = ip;
+            if (ip.AddressFamily == AddressFamily.InterNetworkV6)
+            {
+                try { ipToCheck = ip.MapToIPv4(); }
+                catch { /* leave as-is */ }
+            }
+
+            if (ipToCheck.AddressFamily != AddressFamily.InterNetwork) return false;
+
+            var ipBytes = ipToCheck.GetAddressBytes(); // 4 bytes
+            var baseBytes = baseIp.GetAddressBytes(); // 4 bytes
+
+            int bytesToCheck = prefix / 8;
+            int bitsToCheck = prefix % 8;
+
+            for (int i = 0; i < bytesToCheck; i++)
+            {
+                if (ipBytes[i] != baseBytes[i]) return false;
+            }
+
+            if (bitsToCheck > 0)
+            {
+                int mask = (byte)(~(255 >> bitsToCheck));
+                if ((ipBytes[bytesToCheck] & mask) != (baseBytes[bytesToCheck] & mask)) return false;
+            }
+
+            return true;
         }
 
-        if (bitsToCheck > 0)
+        // Otherwise treat as IPv6
+        if (baseIp.AddressFamily == AddressFamily.InterNetworkV6)
         {
-            int mask = (byte)(~(255 >> bitsToCheck));
-            if ((ipBytes[bytesToCheck] & mask) != (baseBytes[bytesToCheck] & mask))
-                return false;
+            if (prefix < 0 || prefix > 128) throw new FormatException($"Invalid IPv6 prefix: {prefix}");
+
+            // Ensure ip is IPv6 (map IPv4 into IPv6-mapped form if necessary)
+            IPAddress ipToCheck = ip;
+            if (ip.AddressFamily == AddressFamily.InterNetwork)
+            {
+                ipToCheck = ip.MapToIPv6();
+            }
+
+            if (ipToCheck.AddressFamily != AddressFamily.InterNetworkV6) return false;
+
+            var ipBytes = ipToCheck.GetAddressBytes(); // 16 bytes
+            var baseBytes = baseIp.GetAddressBytes(); // 16 bytes
+
+            int bytesToCheck = prefix / 8;
+            int bitsToCheck = prefix % 8;
+
+            for (int i = 0; i < bytesToCheck; i++)
+            {
+                if (ipBytes[i] != baseBytes[i]) return false;
+            }
+
+            if (bitsToCheck > 0)
+            {
+                int mask = (byte)(~(255 >> bitsToCheck));
+                if ((ipBytes[bytesToCheck] & mask) != (baseBytes[bytesToCheck] & mask)) return false;
+            }
+
+            return true;
         }
 
-        return true;
+        // Unknown address family
+        return false;
     }
 
 }

@@ -1,7 +1,4 @@
-﻿// ...existing code...
-using System.Collections.Generic;
-
-namespace DataModel.DTO;
+﻿namespace DataModel.DTO;
 
 public class MultiCraneScheduleResponseDto
 {
@@ -21,6 +18,10 @@ public class MultiCraneScheduleResponseDto
     public string? AssignedDockId { get; set; }
     public List<string> AssignedStaffIds { get; set; }
     public List<string> AssignedCraneIds { get; set; }
+    // Per-crane usage and timelines
+    public List<CraneUsageDto> CraneUsages { get; set; }
+    // Sum of worked hours across all cranes in the response
+    public int TotalCraneWorkedHours { get; set; }
 
     public MultiCraneScheduleResponseDto()
     {
@@ -32,6 +33,7 @@ public class MultiCraneScheduleResponseDto
         AssignedDockId = null;
         AssignedStaffIds = new List<string>();
         AssignedCraneIds = new List<string>();
+        CraneUsages = new List<CraneUsageDto>();
+        TotalCraneWorkedHours = 0;
     }
 }
-// ...existing code...
