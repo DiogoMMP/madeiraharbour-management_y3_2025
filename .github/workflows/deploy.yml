@@ -30,7 +30,7 @@ jobs:
           fetch-depth: 0
 
       - name: Connect to DEINET VPN
-        uses: "kota65535/github-openvpn-connect-action@v1"
+        uses: "kota65535/github-openvpn-connect-action@v2"
         with:
           config_file: .github/vpn/deinet.ovpn
           username: ${{ env.DEINET_VPN_USERNAME }}
