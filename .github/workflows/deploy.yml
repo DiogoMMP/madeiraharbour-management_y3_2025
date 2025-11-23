@@ -54,6 +54,13 @@ jobs:
         run: |
           echo "CURRENT_SHA=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
+      - name: Diagnóstico de DNS e Conectividade
+        shell: bash
+        run: |
+          echo "A tentar resolver o hostname: ${{ env.SSH_HOST }}"
+          nslookup ${{ env.SSH_HOST }}
+          ping -c 3 ${{ env.SSH_HOST }}
+
       - name: Check for new version
         id: version_check
         if: github.event_name == 'schedule' && github.event.inputs.skip_version_check != 'true'
