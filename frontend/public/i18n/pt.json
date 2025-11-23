@@ -4,6 +4,7 @@
     "SUBTITLE": "Por favor, inicie sessão com a sua conta Google.",
     "FOOTER": "Ao iniciar sessão concorda com os nossos Termos de Serviço e Política de Privacidade.",
     "BUTTON_LOAD_ERROR": "Não foi possível carregar o botão de login do Google. Atualize a página, por favor.",
+    "GOOGLE_LOADING": "A carregar o botão de login do Google...",
     "GOOGLE_CREDENTIALS_MISSING": "Não foi possível obter as credenciais do Google. Tente iniciar sessão novamente.",
     "LOGIN_SUCCESS": "Login bem sucedido. Bem-vindo!",
     "USER_NOT_REGISTERED": "Não existe uma conta local associada a esta conta Google. Contacte o administrador para criar a sua conta.",
@@ -11,7 +12,9 @@
     "AUTHENTICATION_ERROR": "Ocorreu um erro durante a autenticação. Tente novamente ou contacte o suporte.",
     "USER_INACTIVE": "A sua conta está inativa. Enviámos um email com um link para ativar a sua conta — verifique a sua caixa de entrada.",
     "USER_INACTIVE_EMAIL_SENT": "A sua conta está inativa. Enviámos um email com um link para ativar a sua conta — verifique a sua caixa de entrada.",
-    "INVALID_GOOGLE_CREDENTIAL": "Credencial Google inválida. Tente iniciar sessão novamente."
+    "INVALID_GOOGLE_CREDENTIAL": "Credencial Google inválida. Tente iniciar sessão novamente.",
+    "IP_RESTRICTED": "O acesso foi negado: o seu endereço IP ({ip}) não está autorizado. Ligue à VPN da DEI ou contacte o administrador.",
+    "IP_UNKNOWN": "O acesso foi negado: não foi possível determinar o seu IP. Verifique se está ligado à VPN da DEI ou contacte o administrador."
   },
 
   "HEADER": {

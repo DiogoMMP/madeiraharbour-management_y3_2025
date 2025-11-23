@@ -4,6 +4,7 @@
     "SUBTITLE": "Please sign in using your Google account.",
     "FOOTER": "By signing in you agree to our Terms of Service and Privacy Policy.",
     "BUTTON_LOAD_ERROR": "Couldn't load the Google login button. Please refresh the page.",
+    "GOOGLE_LOADING": "Loading Google sign-in...",
     "GOOGLE_CREDENTIALS_MISSING": "Couldn't obtain Google credentials. Please try signing in again.",
     "LOGIN_SUCCESS": "Login successful. Welcome!",
     "USER_NOT_REGISTERED": "No local account is associated with this Google account. Contact an administrator to create your account.",
@@ -11,7 +12,9 @@
     "AUTHENTICATION_ERROR": "An error occurred during authentication. Try again or contact support.",
     "USER_INACTIVE": "Your account is inactive. We've sent an email with an activation link — check your inbox.",
     "USER_INACTIVE_EMAIL_SENT": "Your account is inactive. We've sent an email with an activation link — check your inbox.",
-    "INVALID_GOOGLE_CREDENTIAL": "Invalid Google credential. Please try signing in again."
+    "INVALID_GOOGLE_CREDENTIAL": "Invalid Google credential. Please try signing in again.",
+    "IP_RESTRICTED": "Access denied: your IP ({ip}) is not authorized to access this application. Connect to the DEI VPN or contact the system administrator.",
+    "IP_UNKNOWN": "Access denied: could not determine your IP. Ensure you're connected to the DEI VPN or contact the system administrator."
   },
 
   "HEADER": {
