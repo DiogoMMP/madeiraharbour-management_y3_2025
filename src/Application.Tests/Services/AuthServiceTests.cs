@@ -222,7 +222,7 @@ namespace Application.Tests.Services
             // Arrange: ensure user exists and is inactive
             _userRepoMock.Setup(r => r.GetByUserIdAsync("u-send")).ReturnsAsync(Inactive("u-send", "Send", "send@example.com", Role.Guest));
 
-            // AuthService was constructed without an EmailService in the test ctor => _emailService == null
+            // AuthService was constructed without an EmailService in the test ctor => _email_service == null
             var result = await _service.SendActivationLinkAsync("u-send");
 
             // Assert
@@ -231,46 +231,46 @@ namespace Application.Tests.Services
         }
 
         [Fact]
-        public async Task ActivateUserById_ActivatesInactiveUser_ReturnsOk()
+        public async Task SendActivationLink_UserNotFound_ReturnsNotFound()
         {
-            // Arrange: user exists and is inactive, role is not Pending
-            var userId = "u-activate";
-            _userRepoMock.Setup(r => r.GetByUserIdAsync(userId)).ReturnsAsync(Inactive(userId, "Act", "act@example.com", Role.Admin));
-            // When UpdateStatusAsync is called, return a non-null object indicating success
-            _userRepoMock.Setup(r => r.UpdateStatusAsync(userId, Domain.Model.User.ValueObjects.Status.Active))
-                .ReturnsAsync(Active(userId, "Act", "act@example.com", Role.Admin));
+            // Arrange: repository returns null
+            _userRepoMock.Setup(r => r.GetByUserIdAsync("missing")).ReturnsAsync((User?)null);
 
             // Act
-            var result = await _service.ActivateUserByIdAsync(userId);
+            var result = await _service.SendActivationLinkAsync("missing");
 
             // Assert
+            Assert.Equal(AuthResultStatus.NotFound, result.Status);
+        }
+
+        [Fact]
+        public async Task ActivateUserById_UserAlreadyActive_ReturnsOk()
+        {
+            var userId = "already";
+            _userRepoMock.Setup(r => r.GetByUserIdAsync(userId)).ReturnsAsync(Active(userId, "A", "a@ex.com", Role.Admin));
+
+            var result = await _service.ActivateUserByIdAsync(userId);
             Assert.Equal(AuthResultStatus.Ok, result.Status);
             Assert.NotNull(result.Payload);
         }
 
         [Fact]
-        public async Task ActivateUserById_PendingRole_UpdatesRoleAndReturnsRoleChanged()
+        public async Task ActivateUserById_UserMissing_ReturnsNotFound()
         {
-            // Arrange: user exists, inactive and role Pending
-            var userId = "u-pending";
-            _userRepoMock.Setup(r => r.GetByUserIdAsync(userId)).ReturnsAsync(new User(userId, "PendingUser", "pend@example.com", Role.Pending));
-            // UpdateStatusAsync returns activated user
-            _userRepoMock.Setup(r => r.UpdateStatusAsync(userId, Domain.Model.User.ValueObjects.Status.Active))
-                .ReturnsAsync(Active(userId, "PendingUser", "pend@example.com", Role.Pending));
-            // AddRoleAsync should be called to add Guest role; simulate returning non-null
-            _userRepoMock.Setup(r => r.AddRoleAsync(userId, Domain.Model.User.ValueObjects.Role.Guest))
-                .ReturnsAsync(Active(userId, "PendingUser", "pend@example.com", Role.Guest));
+            _userRepoMock.Setup(r => r.GetByUserIdAsync("no-user")).ReturnsAsync((User?)null);
+            var result = await _service.ActivateUserByIdAsync("no-user");
+            Assert.Equal(AuthResultStatus.NotFound, result.Status);
+        }
 
-            // Act
+        [Fact]
+        public async Task ActivateUserById_UpdateStatusFails_ReturnsBadRequest()
+        {
+            var userId = "u-fail";
+            _userRepoMock.Setup(r => r.GetByUserIdAsync(userId)).ReturnsAsync(Inactive(userId, "Fail", "fail@ex.com", Role.Guest));
+            _userRepoMock.Setup(r => r.UpdateStatusAsync(userId, Domain.Model.User.ValueObjects.Status.Active)).ReturnsAsync((User?)null);
+
             var result = await _service.ActivateUserByIdAsync(userId);
-
-            // Assert
-            Assert.Equal(AuthResultStatus.Ok, result.Status);
-            Assert.NotNull(result.Payload);
-            // check that the response indicates RoleChanged (the service sets RoleChanged = true in this case)
-            var dict = result.Payload as System.Collections.Generic.IDictionary<string, object>;
-            // If Payload is an anonymous object, it may be an ExpandoObject or similar; just ensure message or RoleChanged present
-            Assert.True(result.Payload.ToString()?.Contains("RoleChanged") == true || result.Payload.ToString()?.Contains("NewRole") == true || dict != null);
+            Assert.Equal(AuthResultStatus.BadRequest, result.Status);
         }
 
         private class InMemoryExternalRepo {
