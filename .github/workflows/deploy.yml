@@ -52,11 +52,38 @@ jobs:
           printf '%s' "${{ secrets.DEINET_VPN_CONFIG_BASE64 }}" | base64 -d > .github/vpn/deinet.ovpn
 
       - name: Connect to DEINET VPN
-        uses: kota65535/github-openvpn-connect-action@v2
-        with:
-          config_file: .github/vpn/deinet.ovpn
-          username: ${{ secrets.DEINET_VPN_USERNAME }}
-          password: ${{ secrets.DEINET_VPN_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          
+          # Create credentials file
+          cat > .github/vpn/up.txt <<EOF
+          ${{ secrets.DEINET_VPN_USERNAME }}
+          ${{ secrets.DEINET_VPN_PASSWORD }}
+          EOF
+          chmod 600 .github/vpn/up.txt
+          
+          # Update config to use credentials file
+          echo "auth-user-pass .github/vpn/up.txt" >> .github/vpn/deinet.ovpn
+          
+          # Start OpenVPN in background
+          sudo openvpn --config .github/vpn/deinet.ovpn --daemon --log openvpn.log --writepid openvpn.pid
+          
+          # Wait for VPN connection to establish
+          echo "Waiting for VPN connection..."
+          for i in {1..30}; do
+            if ip addr show tun0 2>/dev/null | grep -q "inet "; then
+              echo "VPN connected successfully!"
+              ip addr show tun0
+              break
+            fi
+            if [ $i -eq 30 ]; then
+              echo "VPN connection timeout"
+              cat openvpn.log
+              exit 1
+            fi
+            sleep 2
+          done
       # ---------------------------------------------------
 
       - name: Prepare SSH key and known_hosts (robust)
