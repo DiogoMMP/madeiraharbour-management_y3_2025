@@ -109,8 +109,8 @@
     "REQUIRED_FIELD": "Required field",
     "MUST_BE_POSITIVE": "Must be a positive number",
     "REFRESH": "Refresh",
-    "DOWNLOAD": "Descarregar",
-    "DELETE": "Eliminar",
+    "DOWNLOAD": "Download",
+    "DELETE": "Delete",
     "APPROVE": "Approve",
     "REJECT": "Reject",
     "REASON_OPTIONAL": "Reason (optional)",
@@ -453,7 +453,7 @@
     "USER_DETAILS": "User Details",
     "CURRENT_ROLE": "Current Role",
     "SELECT_NEW_ROLE": "Select New Role",
-    "CHOOSE_ROLE": "-- Choose a role --",
+    "EDIT_ROLE": "Edit Role",
     "ASSIGN": "Assign Role"
   },
 

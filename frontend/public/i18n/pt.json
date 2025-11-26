@@ -110,7 +110,9 @@
     "REJECT": "Rejeitar",
     "REASON_OPTIONAL": "Motivo (opcional)",
     "REASON_PLACEHOLDER": "Introduza o motivo (opcional)",
-    "SELECT": "Selecionar"
+    "SELECT": "Selecionar",
+    "DOWNLOAD": "Descarregar",
+    "DELETE": "Eliminar"
   },
 
   "ERRORS": {
@@ -450,7 +452,8 @@
     "CURRENT_ROLE": "Papel Atual",
     "SELECT_NEW_ROLE": "Selecionar Novo Papel",
     "CHOOSE_ROLE": "-- Escolha um papel --",
-    "ASSIGN": "Atribuir Papel"
+    "ASSIGN": "Atribuir Papel",
+    "EDIT_ROLE": "Editar Papel"
   },
 
   "ADMIN_CREATE_USER": {

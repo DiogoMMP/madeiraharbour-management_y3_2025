@@ -109,7 +109,7 @@
     "REQUIRED_FIELD": "Campo obligatorio",
     "MUST_BE_POSITIVE": "Debe ser un número positivo",
     "REFRESH": "Actualizar",
-    "DOWNLOAD": "Descarregar",
+    "DOWNLOAD": "Descargar",
     "DELETE": "Eliminar",
     "APPROVE": "Aprobar",
     "REJECT": "Rechazar",
@@ -455,7 +455,8 @@
     "CURRENT_ROLE": "Rol Actual",
     "SELECT_NEW_ROLE": "Seleccionar Nuevo Rol",
     "CHOOSE_ROLE": "-- Elija un rol --",
-    "ASSIGN": "Asignar Rol"
+    "ASSIGN": "Asignar Rol",
+    "EDIT_ROLE": "Editar Rol"
   },
 
   "ADMIN_CREATE_USER": {
