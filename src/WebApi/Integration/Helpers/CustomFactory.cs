@@ -11,10 +11,11 @@ using Microsoft.Extensions.Options;
 using Microsoft.AspNetCore.TestHost;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
+using Api;
 
 namespace IntegrationTests.Helpers;
 
-public class CustomFactory : WebApplicationFactory<Program>
+public class CustomFactory : WebApplicationFactory<WebApiEntryPoint>
 {
     /// <summary>
     /// Unique database name for InMemory database instance

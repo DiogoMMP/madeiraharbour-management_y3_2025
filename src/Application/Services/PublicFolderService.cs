@@ -22,22 +22,24 @@ public class PublicFolderService
         return Path.Combine(_options.RootPath, safeName);
     }
 
-    public async Task<IReadOnlyCollection<PublicFileDto>> ListFilesAsync()
+    public Task<IReadOnlyCollection<PublicFileDto>> ListFilesAsync()
     {
         var dir = new DirectoryInfo(_options.RootPath);
         if (!dir.Exists)
         {
             _logger.LogWarning("Public folder not found at {Path}", _options.RootPath);
-            return Array.Empty<PublicFileDto>();
+            return Task.FromResult((IReadOnlyCollection<PublicFileDto>)Array.Empty<PublicFileDto>());
         }
 
-        return dir.GetFiles().Select(file => new PublicFileDto
+        var result = dir.GetFiles().Select(file => new PublicFileDto
         {
             Name = file.Name,
             Size = file.Length,
             CreatedAt = file.CreationTimeUtc,
             ModifiedAt = file.LastWriteTimeUtc
         }).ToArray();
+
+        return Task.FromResult((IReadOnlyCollection<PublicFileDto>)result);
     }
 
     public Task<PublicFileStream> GetFileStreamAsync(string fileName)
@@ -92,4 +94,3 @@ public record PublicFileDto
 }
 
 public record PublicFileStream(string Path, string Name);
-
