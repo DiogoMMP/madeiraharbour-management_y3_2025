@@ -1,0 +1,46 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+actor "Port Authority Officer" as Officer
+participant "<<system (C4)>>\nSystem APRAM" as System
+
+activate Officer
+Officer -> System : 1. Requests the creation/update of a vessel type
+
+activate System
+System --> Officer : 2. Asks if it is to create or update a vessel type
+deactivate System
+
+Officer -> System : 3. Selects create or update
+activate System
+
+alt Update Vessel Type
+
+System --> Officer : 4.Asks for vessel type name
+deactivate System
+
+Officer -> System : 5. Provides the vessel type name
+activate System
+end
+
+System --> Officer : 6. Displays the vessel type creation/update form
+deactivate System
+
+Officer -> System : 7. Fills out the form and submits it
+activate System
+
+System --> Officer : 8.  Displays operation success message
+deactivate System
+
+@enduml
+
