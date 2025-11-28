@@ -13,6 +13,7 @@ skinparam interface {
 interface "UI Port Authority Officer" as Officer
 interface "UI Shipping Agent Representative" as Representative
 interface "UI Logistics Operator" as Operator
+interface "UI Admin" as Admin
 
 component "System APRAM" as System <<component>> <<system (C4)>> {
     port " " as p1
@@ -21,18 +22,32 @@ component "System APRAM" as System <<component>> <<system (C4)>> {
         port " " as pUI1
         port " " as pUI2
         port " " as pUI3
+        port " " as pUI4
+        port " " as pUI5
     }
 
     component "Backend" as Backend <<component>> <<container (C4)>> {
         port " " as pB1
         port " " as pB2
+        port " " as pB3
+        port " " as pB4
     }
+    
     
     component "OAuth2 " as OAuth2 <<component>> <<container (C4)>> {
         port " " as pO1
     }
+    
+    component "Docking Schedule" as DockingSchedule <<component>> <<container (C4)>>{
+        port " " as pDS1
+    }
+    component "3D Visualization" as Visualization3D <<component>> <<container (C4)>>{
+        port " " as p3D1
+    }
     interface "Backend API" as API 
     interface "OAuth2 Provider" as OAuth2API
+    interface "Docking Schedule API" as DockingScheduleAPI
+    interface "3D Visualization API" as Visualization3DAPI
 
     pUI2 --( API
     pB1 -- API
@@ -40,6 +55,12 @@ component "System APRAM" as System <<component>> <<system (C4)>> {
     pB2 --( OAuth2API
     pO1 -- OAuth2API
     pUI3 --( OAuth2API
+    pB3 --( DockingScheduleAPI
+    pDS1 --- DockingScheduleAPI
+    pUI4 --( DockingScheduleAPI
+    pB4 --( Visualization3DAPI
+    p3D1 --- Visualization3DAPI
+    pUI5 ---( Visualization3DAPI
     
 }
 
@@ -47,6 +68,7 @@ component "System APRAM" as System <<component>> <<system (C4)>> {
 Officer -- p1
 Representative -- p1
 Operator -- p1
+Admin -- p1
 
 
 

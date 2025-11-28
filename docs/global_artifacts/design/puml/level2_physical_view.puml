@@ -15,25 +15,37 @@ skinparam folder {
   BorderColor #000000
 }
 
+skinparam database {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
 node "localhost:??" as localhost {
     component "Browser" as browser{
         [UI] as ui
     }
 
+    ui -down-> localhost : "http://vs354.dei.isep.ipp.pt"
 
 
 }
 
-node "System APRAM:WEB API" as system_apram {
+node "System APRAM:WEB API (Frontend)" as system_apram_frontend {
+    component "UI" as UI <<component>>     
+    system_apram_frontend -down-> UI : "port 4200"
+}
 
-    component "UI" as UI <<component>>
+node "System APRAM:WEB API (Backend)" as system_apram_backend {
     component "Backend" as Backend <<component>>
+    component "3D Visualization" as Visualization3D <<component>>
+    component "Docking Schedule" as DockingSchedule <<component>>
+    
+    Backend -down-> Visualization3D : "3D Visualization API"
+    Backend -down-> DockingSchedule : "Docking Schedule API"
+}
 
-    
-    UI -- Backend
-    
-    
-    localhost -down-> system_apram : "http/s"
+node "Database Server" as database_server {
+    database "PostgreSQL Database" as postgresql_db
 }
 
 node "OAUTH2 provider" as system_apram_http {
@@ -44,6 +56,10 @@ node "OAUTH2 provider" as system_apram_http {
     localhost -down- system_apram_http : "redirect"
 }
 
-system_apram ---> system_apram_http : "autorization"
+system_apram_frontend ---> system_apram_http : "autorization"
+    localhost -down-> system_apram_frontend : "http/s ports 80,443"
+system_apram_frontend -down-> system_apram_backend : "ports 5137,7166"
+system_apram_backend -down-> system_apram_http : "autorization"
+system_apram_backend -down-> database_server : "port 5432"
 
 @enduml

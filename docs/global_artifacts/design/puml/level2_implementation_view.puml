@@ -9,11 +9,18 @@ folder "System APRAM" {
     folder "UI"
     folder "Backend" 
     folder "OAUTH2"
+    folder "Docking Schedule"
+    folder "3D Visualization"
 
     UI ..> Backend
     UI ..> OAUTH2
+    UI ..> "Docking Schedule"
+    UI ..> "3D Visualization"
+    Backend <.. "Docking Schedule"
+    Backend <.. "3D Visualization"
     Backend ..> OAUTH2
 
 }
+
 
 @enduml

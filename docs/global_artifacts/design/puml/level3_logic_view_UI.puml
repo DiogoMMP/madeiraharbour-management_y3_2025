@@ -13,13 +13,14 @@ skinparam interface {
 () "UI Port Authority Officer" as Officer
 () "UI Shipping Agent Representative" as Representative
 () "UI Logistics Operator" as Operator
+() "UI Admin" as Admin
 () "Backend API" as Backend
 
 component "UI" as System_logic <<component>> <<container (C4)>> {
 
         
       package "Interface Gráfica" {
-        component "Pages" as HTML_Pages <<component>>{
+        component "Views/Pages" as HTML_Pages <<component>>{
             
         }
       }        
@@ -31,24 +32,31 @@ component "UI" as System_logic <<component>> <<container (C4)>> {
       }
       
       package "Components" as UI_Components {
-        component "Models" as Models {
+        component "View Models" as View_Models_Presenters {
+                
+            }    
+            component "Models" as Models {
+                
+            }
             
-        }
-        
-        component "Actions" as ActionsUI {
+            component "DTOs" as DTOs {
+                
+            }
             
-        }
       }
       
-      HTML_Pages .down.> Models
-        Models .right.> ActionsUI
-         ActionsUI .up.> UI_App_Services
-         HTML_Pages <.right. UI_App_Services
+         HTML_Pages .right. UI_App_Services
+         Models .up. HTML_Pages
+             Models .up. View_Models_Presenters
+             HTML_Pages .down. View_Models_Presenters
+             View_Models_Presenters .down. UI_App_Services
+            UI_App_Services .up. DTOs
          
       UI_App_Services -up-> Backend
       Officer -- HTML_Pages
         Representative -- HTML_Pages
         Operator -- HTML_Pages
+        Admin -- HTML_Pages
       
 }
 
