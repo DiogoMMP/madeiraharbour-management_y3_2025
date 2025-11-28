@@ -45,17 +45,22 @@
               <button type="button" class="secondary-btn" (click)="loadVesselTypes()">{{ t.translate('COMMON.REFRESH')}}</button>
             </div>
             <div *ngIf="!vesselTypesLoading && !vesselTypesError">
-              <div class="radio-list">
-                <label class="radio-item" *ngFor="let vt of vesselTypesOptions">
-                  <input
-                    type="radio"
-                    class="vessel-type-radio"
-                    name="vesselType"
-                    formControlName="vesselTypeName"
-                    [value]="vt"
-                  />
-                  <span class="radio-label">{{ vt }}</span>
-                </label>
+              <div class="vessels-controls" [class.invalid]="form.get('vesselTypeName')?.invalid && (form.get('vesselTypeName')?.touched || formSubmitted)">
+                <div class="checkbox-list">
+                  <label class="checkbox-item" *ngFor="let vt of vesselTypesOptions">
+                    <input
+                      type="checkbox"
+                      name="selectedVesselType"
+                      [checked]="form.get('vesselTypeName')?.value === vt"
+                      (change)="form.get('vesselTypeName')?.setValue(form.get('vesselTypeName')?.value === vt ? null : vt)"
+                    />
+                    <span class="checkbox-label">{{ vt }}</span>
+                  </label>
+                </div>
+                <div class="error" *ngIf="(form.get('vesselTypeName')?.invalid && (form.get('vesselTypeName')?.touched || formSubmitted))">
+                  <small *ngIf="form.get('vesselTypeName')?.errors?.['required']">{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
+                  <small *ngIf="form.get('vesselTypeName')?.errors?.['server']">{{ form.get('vesselTypeName')?.errors?.['server'] }}</small>
+                </div>
               </div>
             </div>
             <div class="error" *ngIf="(form.get('vesselTypeName')?.invalid && (form.get('vesselTypeName')?.touched || formSubmitted))">
