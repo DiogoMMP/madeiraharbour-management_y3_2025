@@ -32,29 +32,43 @@ export async function createMobileCrane(entity: LayoutEntity, models: ModelLoade
   const s = Math.min(sx, sz);
   obj.scale.setScalar(s);
 
-  // Apply rotation if provided
-  if (entity.rotationY !== undefined) {
-    obj.rotation.y = THREE.MathUtils.degToRad(entity.rotationY);
-  }
+  // Do not rotate the child model in world-space; rotate the group later so
+  // label and other children stay in sync with object transforms.
 
   obj.updateMatrixWorld(true);
   const newBox = new THREE.Box3().setFromObject(obj);
   const newSize = new THREE.Vector3(); newBox.getSize(newSize);
   const minY = newBox.min.y;
 
-  obj.position.set(entity.x, entity.y - minY, entity.z);
+  // Position the model relative to its group so the group can be placed/rotated
+  // as a single entity at the layout coordinates.
+  obj.position.set(0, -minY, 0);
 
   const group = new THREE.Group();
   group.add(obj);
 
-  const label = createLabelSprite(entity.id);
-  label.position.set(entity.x, entity.y + newSize.y + 20, entity.z);
-  (label as any).userData.parentObject = group;
-  group.add(label);
+  // Place and rotate the group in world coordinates (entity-provided)
+  group.position.set(entity.x || 0, entity.y || 0, entity.z || 0);
+  if (entity.rotationY !== undefined) {
+    group.rotation.y = THREE.MathUtils.degToRad(entity.rotationY);
+  }
+
+  // Create label after the group's world transform is set so bbox is correct
+  try {
+    const label = createLabelSprite(entity.id);
+    group.updateMatrixWorld(true);
+    const bbox = new THREE.Box3().setFromObject(group);
+    const center = bbox.getCenter(new THREE.Vector3());
+    const topY = bbox.max.y;
+    const worldLabelPos = new THREE.Vector3(center.x, topY + 20, center.z);
+    const localLabelPos = group.worldToLocal(worldLabelPos.clone());
+    label.position.copy(localLabelPos);
+    (label as any).userData.parentObject = group;
+    group.add(label);
+  } catch (e) { console.warn('[3D] failed to create mobile crane label', e); }
 
   // mark userData so scene can identify it
   (group as any).userData = { kind: 'mobileCrane' };
 
   return group;
 }
-

@@ -107,6 +107,14 @@ export class SceneComponent implements OnInit, OnDestroy {
    * @private
    */
   private hoveredLabel: THREE.Sprite | null = null;
+  /**
+   * Currently visible label (only shown after a click). We ensure only one label
+   * is visible at a time — clicking an object will show its label, clicking
+   * elsewhere hides it.
+   */
+  private visibleLabel: THREE.Sprite | null = null;
+  /** Currently focused top-level object (when a label is visible) */
+  private focusedObject: THREE.Object3D | null = null;
 
   /**
    * OrbitControls for camera interaction.
@@ -284,6 +292,7 @@ export class SceneComponent implements OnInit, OnDestroy {
       // Ensure orientation is consistent and apply
       this.camera.lookAt(this.controls.target);
       this.controls.update();
+      this.clearVisibleLabel();
       return;
     }
 
@@ -836,6 +845,9 @@ export class SceneComponent implements OnInit, OnDestroy {
         // Update orbit controls
         this.controls?.update();
 
+        // Ensure focused object's label remains visible (defensive against accidental hides)
+        try { this.ensureFocusedLabelVisible(); } catch (e) { /* ignore */ }
+
         // Animate water waves by shifting normal map offset over time
         // SAFETY: Add error handling and null checks
         try {
@@ -859,6 +871,35 @@ export class SceneComponent implements OnInit, OnDestroy {
       loop();
     });
   }
+
+  /**
+   * Ensure the focused object's label sprite remains visible. If the focused
+   * object has no label, clear the focus to avoid stale locks.
+   */
+  private ensureFocusedLabelVisible() {
+    if (!this.focusedObject) return;
+    try {
+      // Traverse and pick the first object that claims to be a label. Use
+      // a wider Object3D type during traversal to avoid narrow-type inference
+      // issues; cast to Sprite only when we need to access sprite properties.
+      let foundObj: THREE.Object3D | null = null;
+      this.focusedObject.traverse(o => {
+        if (!foundObj && (o as any).userData?.isLabel) foundObj = o;
+      });
+      if (foundObj && (foundObj as any).isSprite) {
+        const sprite = foundObj as THREE.Sprite;
+        try { if (!sprite.visible) sprite.visible = true; } catch {}
+        this.visibleLabel = sprite;
+      } else {
+        // no label present on focused object -> clear focus
+        this.focusedObject = null;
+        this.visibleLabel = null;
+      }
+    } catch (e) {
+      // swallow errors
+    }
+  }
+
   /**
    * Resize handler that updates renderer size and camera projection.
    */
@@ -910,240 +951,223 @@ export class SceneComponent implements OnInit, OnDestroy {
     this.mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
 
     this.raycaster.setFromCamera(this.mouse, this.camera);
-    console.debug('[3D][click] mouse NDC:', { x: this.mouse.x, y: this.mouse.y }, 'client:', { x: event.clientX, y: event.clientY });
 
-    // First, check if we clicked on a label
+    // 1) Check if user clicked a label sprite directly
     const labels: THREE.Object3D[] = [];
-    this.rootGroup.traverse(o => {
-      if ((o as any).userData?.isLabel) {
-        labels.push(o);
-      }
-    });
-
+    this.rootGroup.traverse(o => { if ((o as any).userData?.isLabel) labels.push(o); });
     const labelIntersects = this.raycaster.intersectObjects(labels, false);
-    console.debug('[3D][click] labelIntersects:', labelIntersects.length);
+    // Determine label clicked (if any).
+    const clickedLabel = labelIntersects.length > 0 ? (labelIntersects[0].object as THREE.Sprite) : null;
+    const parentObject = clickedLabel ? (clickedLabel as any).userData?.parentObject : null;
 
-    if (labelIntersects.length > 0) {
-      // Clicked on a label - find its parent object
-      const clickedLabel = labelIntersects[0].object;
-      const parentObject = (clickedLabel as any).userData?.parentObject;
-
-      if (parentObject && this.controls) {
-        const objectType = (parentObject as any).userData?.['kind'] || 'default';
-        console.log(`Focusing on ${objectType} via label:`, (parentObject as any).userData?.['name'] || 'unnamed');
-
-        // Focus camera on the parent object
-        this.cameraControl.focusOnObject(
-          this.camera,
-          this.controls,
-          parentObject,
-          objectType
-        );
+    // If a label is visible anywhere in the scene, only allow interaction
+    // when the user clicks that same visible label (to toggle/clear it).
+    if (this.isAnyLabelVisible()) {
+      if (clickedLabel && this.visibleLabel === clickedLabel) {
+        // Clicked the already-visible label: just re-focus the camera on its parent
+        // but do NOT clear or toggle the label. This preserves the focus lock.
+        if (parentObject && this.controls) {
+          try {
+            const objectType = (parentObject as any).userData?.['kind'] || 'default';
+            this.cameraControl.focusOnObject(this.camera, this.controls, parentObject, objectType);
+          } catch (e) { /* ignore */ }
+        }
         return;
       }
+
+      // Clicking anywhere else is ignored while a label is visible (focus locked).
+      console.debug('[3D] Focus locked on an object; ignoring click while focused (label visible)');
+      return;
     }
 
-    // If no label clicked, check for direct object clicks (exclude ground and water)
-    // Only consider top-level children of rootGroup as selectable targets. This
-    // avoids false-positive intersections with nested/hidden geometry that can
-    // cause the camera to jump to seemingly random places when clicking empty space.
+    // If no global focus-lock is active and user clicked a label directly,
+    // focus on its parent and show the label.
+    if (clickedLabel && parentObject && this.controls) {
+      const objectType = (parentObject as any).userData?.['kind'] || 'default';
+      this.cameraControl.focusOnObject(this.camera, this.controls, parentObject, objectType);
+      clickedLabel.visible = true;
+      this.setVisibleLabel(clickedLabel);
+      return;
+    }
+
+    // 2) Raycast against selectable top-level objects
     const clickableObjects: THREE.Object3D[] = [];
-    // Whitelist of top-level kinds that are considered selectable by user clicks.
-    // This avoids selecting background geometry like ground/ocean or helper meshes.
     const allowedKinds = new Set(['containerYard', 'dock', 'warehouse', 'crane', 'truck', 'vessel']);
     for (const child of this.rootGroup.children) {
       const ud = (child as any).userData || {};
       const kind = ud.kind as string | undefined;
-      // Allow explicit opt-in via userData.selectable = true, or kinds in allowed set
-      if (ud.selectable === true || (kind && allowedKinds.has(kind))) {
-        clickableObjects.push(child);
-      }
+      if (ud.selectable === true || (kind && allowedKinds.has(kind))) clickableObjects.push(child);
     }
 
-    console.debug('[3D][click] clickableObjects count:', clickableObjects.length);
     const intersects = this.raycaster.intersectObjects(clickableObjects, true);
-    console.debug('[3D][click] raw intersects count:', intersects.length);
 
-    if (intersects.length > 0) {
-      // Quick screen-space proximity check: ensure the nearest intersection's
-      // projected point is within a small pixel radius of the mouse pointer.
-      // This avoids selecting distant geometry that projects near the pointer.
-      const nearest = intersects[0];
-      try {
-        const rect2 = this.renderer.domElement.getBoundingClientRect();
-        const p = nearest.point.clone().project(this.camera);
-        const px = rect2.left + (p.x * 0.5 + 0.5) * rect2.width;
-        const py = rect2.top + (-p.y * 0.5 + 0.5) * rect2.height;
-        const dx = px - event.clientX;
-        const dy = py - event.clientY;
-        const pixelDist = Math.sqrt(dx * dx + dy * dy);
-        const PIXEL_THRESHOLD = 8; // pixels (stricter)
-        console.debug('[3D][click] nearest point screen px,py:', px, py, 'pixelDist:', Math.round(pixelDist));
-        if (pixelDist > PIXEL_THRESHOLD) {
-          // nearest intersection is too far from mouse click target; ignore
-          console.log('[3D] nearest intersection is', Math.round(pixelDist), 'px away — ignoring click');
-          return;
-        }
-      } catch (e) {
-        // ignore and continue to selection fallback
-        console.warn('[3D][click] pixel proximity check failed', e);
+    if (!intersects || intersects.length === 0) {
+      // Clicked empty space - hide any visible label
+      this.clearVisibleLabel();
+      return;
+    }
+
+    // Proximity check (screen-space)
+    const nearest = intersects[0];
+    try {
+      const rect2 = this.renderer.domElement.getBoundingClientRect();
+      const p = nearest.point.clone().project(this.camera);
+      const px = rect2.left + (p.x * 0.5 + 0.5) * rect2.width;
+      const py = rect2.top + (-p.y * 0.5 + 0.5) * rect2.height;
+      const dx = px - event.clientX;
+      const dy = py - event.clientY;
+      const pixelDist = Math.sqrt(dx * dx + dy * dy);
+      const PIXEL_THRESHOLD = 8;
+      if (pixelDist > PIXEL_THRESHOLD) {
+        // ignore accidental distant hits
+        return;
+      }
+    } catch (e) {
+      // ignore and continue
+    }
+
+    // Walk up to top-level selectable object
+    let selectedObject: THREE.Object3D | null = intersects[0].object as THREE.Object3D | null;
+    while (selectedObject && !clickableObjects.includes(selectedObject) && selectedObject.parent) {
+      selectedObject = selectedObject.parent;
+    }
+
+    if (!selectedObject || !(selectedObject as any).userData?.kind || !clickableObjects.includes(selectedObject) || !this.controls) {
+      // No valid selection -> hide labels and return
+      this.clearVisibleLabel();
+      return;
+    }
+
+    const objectType = (selectedObject as any).userData['kind'];
+
+    // Bounding sphere / screen-bounds acceptance checks
+    try {
+      const firstIntersectDistance = intersects[0].distance ?? Infinity;
+      const bboxForSphere = new THREE.Box3().setFromObject(selectedObject);
+      const sphereForHit = new THREE.Sphere();
+      bboxForSphere.getBoundingSphere(sphereForHit);
+      const hitPointOnSphere = this.raycaster.ray.intersectSphere(sphereForHit, new THREE.Vector3());
+      if (!hitPointOnSphere) {
+        return;
+      }
+      const sphereDist = hitPointOnSphere.distanceTo(this.camera.position);
+      const EPS = 1e-3;
+      if (sphereDist > firstIntersectDistance + EPS) {
+        return;
       }
 
-      // Find the nearest ancestor that is one of the clickableObjects (top-level)
-      let selectedObject: THREE.Object3D | null = intersects[0].object as THREE.Object3D | null;
-      while (selectedObject && !clickableObjects.includes(selectedObject) && selectedObject.parent) {
-        selectedObject = selectedObject.parent;
-      }
+      const bbox = new THREE.Box3().setFromObject(selectedObject);
+      if (!bbox.isEmpty()) {
+        const points = [
+          new THREE.Vector3(bbox.min.x, bbox.min.y, bbox.min.z),
+          new THREE.Vector3(bbox.min.x, bbox.min.y, bbox.max.z),
+          new THREE.Vector3(bbox.min.x, bbox.max.y, bbox.min.z),
+          new THREE.Vector3(bbox.min.x, bbox.max.y, bbox.max.z),
+          new THREE.Vector3(bbox.max.x, bbox.min.y, bbox.min.z),
+          new THREE.Vector3(bbox.max.x, bbox.min.y, bbox.max.z),
+          new THREE.Vector3(bbox.max.x, bbox.max.y, bbox.min.z),
+          new THREE.Vector3(bbox.max.x, bbox.max.y, bbox.max.z)
+        ];
 
-      if (selectedObject && (selectedObject as any).userData?.kind && clickableObjects.includes(selectedObject) && this.controls) {
-        const objectType = (selectedObject as any).userData['kind'];
-        console.log(`Candidate focus on ${objectType}:`, (selectedObject as any).userData['name'] || 'unnamed');
-
-        // First, ensure the camera ray actually intersects the object's bounding sphere
-        // and that intersection is not farther than the raw intersect distance. This
-        // avoids cases where a tiny child mesh far away causes a spurious hit.
-        const firstIntersectDistance = intersects[0].distance ?? Infinity;
-        const bboxForSphere = new THREE.Box3().setFromObject(selectedObject);
-        const sphereForHit = new THREE.Sphere();
-        bboxForSphere.getBoundingSphere(sphereForHit);
-        const hitPointOnSphere = this.raycaster.ray.intersectSphere(sphereForHit, new THREE.Vector3());
-        if (!hitPointOnSphere) {
-          console.log('Ray does not intersect bounding sphere; ignoring');
-          return;
+        const ndcXs: number[] = [];
+        const ndcYs: number[] = [];
+        for (const p of points) {
+          const proj = p.clone().project(this.camera);
+          ndcXs.push(proj.x);
+          ndcYs.push(proj.y);
         }
-        const sphereDist = hitPointOnSphere.distanceTo(this.camera.position);
-        // If sphereDist is significantly greater than the raw intersect distance, reject.
-        const EPS = 1e-3;
-        if (sphereDist > firstIntersectDistance + EPS) {
-          console.log('Sphere intersection farther than mesh hit; ignoring to avoid accidental focus');
-          return;
-        }
+        const minX = Math.min(...ndcXs);
+        const maxX = Math.max(...ndcXs);
+        const minY = Math.min(...ndcYs);
+        const maxY = Math.max(...ndcYs);
 
-        // Strict acceptance: compute screen-space bounding box of the top-level object
-        // and only focus if the click point lies within that projected box. This
-        // prevents accidental focusing when the ray hit a small/hidden child or
-        // when clicking empty space that happens to intersect distant geometry.
-        try {
-          const bbox = new THREE.Box3().setFromObject(selectedObject);
-          if (!bbox.isEmpty()) {
-            const points = [
-              new THREE.Vector3(bbox.min.x, bbox.min.y, bbox.min.z),
-              new THREE.Vector3(bbox.min.x, bbox.min.y, bbox.max.z),
-              new THREE.Vector3(bbox.min.x, bbox.max.y, bbox.min.z),
-              new THREE.Vector3(bbox.min.x, bbox.max.y, bbox.max.z),
-              new THREE.Vector3(bbox.max.x, bbox.min.y, bbox.min.z),
-              new THREE.Vector3(bbox.max.x, bbox.min.y, bbox.max.z),
-              new THREE.Vector3(bbox.max.x, bbox.max.y, bbox.min.z),
-              new THREE.Vector3(bbox.max.x, bbox.max.y, bbox.max.z)
-            ];
-
-            const ndcXs: number[] = [];
-            const ndcYs: number[] = [];
-            for (const p of points) {
-              const proj = p.clone().project(this.camera);
-              ndcXs.push(proj.x);
-              ndcYs.push(proj.y);
-            }
-            const minX = Math.min(...ndcXs);
-            const maxX = Math.max(...ndcXs);
-            const minY = Math.min(...ndcYs);
-            const maxY = Math.max(...ndcYs);
-
-            // mouse is in NDC already (this.mouse.x / y)
-            const margin = 0.01; // smaller tolerance
-            console.debug('[3D][click] projected bbox ndc min/max:', {minX, maxX, minY, maxY}, 'mouse:', {x: this.mouse.x, y: this.mouse.y});
-            if (this.mouse.x >= (minX - margin) && this.mouse.x <= (maxX + margin) &&
-              this.mouse.y >= (minY - margin) && this.mouse.y <= (maxY + margin)) {
-               console.log('Click inside projected bounds, performing focus');
-               this.cameraControl.focusOnObject(
-                 this.camera,
-                 this.controls,
-                 selectedObject,
-                 objectType
-               );
-             } else {
-               console.log('Click outside projected bounds — ignoring to avoid accidental focus');
-             }
-          } else {
-            // fallback: if bounding box is empty, still perform focus
-            this.cameraControl.focusOnObject(this.camera, this.controls, selectedObject, objectType);
+        const margin = 0.01;
+        if (this.mouse.x >= (minX - margin) && this.mouse.x <= (maxX + margin) &&
+          this.mouse.y >= (minY - margin) && this.mouse.y <= (maxY + margin)) {
+          // Accept selection: focus and show label
+          // Only allow focusing a different object when the camera is at the global overview
+          if (!this.isAtOverview()) {
+            console.debug('[3D] Focus action blocked: camera not at overview position');
+            return;
           }
-        } catch (e) {
-          // On error, fallback to default focus behavior
-          console.warn('[3D] focus acceptance check failed, falling back to focus', e);
           this.cameraControl.focusOnObject(this.camera, this.controls, selectedObject, objectType);
+          this.showLabelForObject(selectedObject);
+        } else {
+          // Click outside projected bounds - ignore
+          return;
         }
+      } else {
+        // Empty bbox: fallback to focusing and showing label
+        if (!this.isAtOverview()) {
+          console.debug('[3D] Focus action blocked: camera not at overview position (empty bbox)');
+          return;
+        }
+        this.cameraControl.focusOnObject(this.camera, this.controls, selectedObject, objectType);
+        this.showLabelForObject(selectedObject);
       }
+    } catch (e) {
+      // On error, fallback to focus and try to show label
+      try {
+        this.cameraControl.focusOnObject(this.camera, this.controls, selectedObject, objectType);
+        this.showLabelForObject(selectedObject);
+      } catch {}
     }
   };
+
+  private setVisibleLabel(sprite: THREE.Sprite | null) {
+    // set visibleLabel while ensuring others are hidden
+    if (this.visibleLabel && this.visibleLabel !== sprite) {
+      try { this.visibleLabel.visible = false; } catch {}
+    }
+    this.visibleLabel = sprite;
+    try {
+      // keep focusedObject in sync with the visible label's parent so focus-locks persist
+      if (sprite) {
+        const parentObj = (sprite as any).userData?.parentObject as THREE.Object3D | undefined;
+        if (parentObj) this.focusedObject = parentObj;
+      } else {
+        this.focusedObject = null;
+      }
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  private clearVisibleLabel() {
+    if (this.visibleLabel) {
+      try { this.visibleLabel.visible = false; } catch {}
+      this.visibleLabel = null;
+    }
+    // clear focusedObject when label is cleared
+    this.focusedObject = null;
+  }
+
+  private showLabelForObject(obj: THREE.Object3D) {
+    // Search descendants for a label sprite and show the first found.
+    let found: THREE.Sprite | null = null;
+    obj.traverse(o => {
+      if (!found && (o as any).userData?.isLabel && (o as THREE.Sprite).isSprite) {
+        found = o as THREE.Sprite;
+      }
+    });
+    if (found) {
+      // Hide previous
+      if (this.visibleLabel && this.visibleLabel !== found) {
+        try { this.visibleLabel.visible = false; } catch {}
+      }
+      (found as THREE.Sprite).visible = true;
+      this.visibleLabel = found as THREE.Sprite;
+      // remember focused object so we keep the focus lock
+      this.focusedObject = obj;
+    } else {
+      // If object has no label, clear any existing visible label
+      this.clearVisibleLabel();
+    }
+  }
 
   private createRenderer(canvas: HTMLCanvasElement): THREE.WebGLRenderer {
     return new THREE.WebGLRenderer({canvas, antialias: true});
   }
-
-
-  private async createHeightTextureFromUrl(url: string, maxSize = 1024): Promise<THREE.Texture | null> {
-    // Load image
-    return new Promise<THREE.Texture | null>(resolve => {
-      try {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.onload = () => {
-          try {
-            // Downscale to reasonable size to avoid huge canvases
-            const w = img.width;
-            const h = img.height;
-            const scale = Math.min(1, maxSize / Math.max(w, h));
-            const sw = Math.max(1, Math.floor(w * scale));
-            const sh = Math.max(1, Math.floor(h * scale));
-
-            const canvas = document.createElement('canvas');
-            canvas.width = sw;
-            canvas.height = sh;
-            const ctx = canvas.getContext('2d');
-            if (!ctx) { resolve(null); return; }
-
-            ctx.drawImage(img, 0, 0, sw, sh);
-            const imgData = ctx.getImageData(0, 0, sw, sh);
-            const data = imgData.data;
-
-            // create grayscale heightmap on a new canvas3
-            const out = document.createElement('canvas');
-            out.width = sw;
-            out.height = sh;
-            const outCtx = out.getContext('2d');
-            if (!outCtx) { resolve(null); return; }
-            const outImg = outCtx.createImageData(sw, sh);
-            const outData = outImg.data;
-
-            for (let i = 0; i < data.length; i += 4) {
-              // luminance approximation
-              const r = data[i], g = data[i + 1], b = data[i + 2];
-              const lum = Math.round((0.2126 * r + 0.7152 * g + 0.0722 * b));
-              // write same value to R,G,B and full alpha
-              outData[i] = outData[i + 1] = outData[i + 2] = lum;
-              outData[i + 3] = 255;
-            }
-            outCtx.putImageData(outImg, 0, 0);
-
-            const tex = new THREE.CanvasTexture(out);
-            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-            tex.needsUpdate = true;
-            resolve(tex);
-          } catch (e) {
-            console.warn('[3D] createHeightTextureFromUrl failed while processing image', e);
-            resolve(null);
-          }
-        };
-        img.onerror = () => resolve(null);
-        img.src = url;
-      } catch (e) {
-        console.warn('[3D] createHeightTextureFromUrl failed', e);
-        resolve(null);
-      }
-    });
-  }
-
   /**
    * Create a harbor (quay) crane using the standard crane factory.
    * Kept as a method so callers can explicitly request harbor cranes
@@ -1165,5 +1189,32 @@ export class SceneComponent implements OnInit, OnDestroy {
       console.warn('[3D] mobile crane factory failed for', entity.id, 'falling back to harbor crane', err);
       return await createCrane(entity, this.models);
     }
+  }
+
+  private isAtOverview(tolerance = 0.5): boolean {
+    if (!this.overviewState) return false;
+    try {
+      const posDiff = this.camera.position.distanceTo(this.overviewState.position);
+      const target = this.controls?.target || new THREE.Vector3();
+      const targetDiff = target.distanceTo(this.overviewState.target);
+      return posDiff <= tolerance && targetDiff <= tolerance;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  private isAnyLabelVisible(): boolean {
+    let found = false;
+    try {
+      this.rootGroup.traverse(o => {
+        if (found) return;
+        if ((o as any).userData?.isLabel && (o as THREE.Sprite).isSprite) {
+          try { if ((o as THREE.Sprite).visible) found = true; } catch {}
+        }
+      });
+    } catch (e) {
+      // ignore
+    }
+    return found;
   }
 }

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { LayoutEntity } from '../../3d-data.service';
 import { ModelLoaderService } from './model-loader.service';
+import { createLabelSprite } from '../../three-helpers';
 
 /**
  * Create a vessel using the container_ship GLB when available via ModelLoaderService.
@@ -30,6 +31,20 @@ export async function createVessel(entity: LayoutEntity, models?: ModelLoaderSer
       (group as any).userData = (group as any).userData || {};
       (group as any).userData.kind = 'vessel';
       (group as any).userData.name = entity.id;
+
+      // Add label attached to vessel group positioned above group bbox
+      try {
+        const label = createLabelSprite(entity.id);
+        group.updateMatrixWorld(true);
+        const bbox = new THREE.Box3().setFromObject(group);
+        const center = bbox.getCenter(new THREE.Vector3());
+        const topY = bbox.max.y;
+        const worldLabelPos = new THREE.Vector3(center.x, topY + 40, center.z);
+        const localLabelPos = group.worldToLocal(worldLabelPos.clone());
+        label.position.copy(localLabelPos);
+        (label as any).userData.parentObject = group;
+        group.add(label);
+      } catch (e) { console.warn('[3D] failed to create vessel label', e); }
 
       return group;
     } catch (err) {
@@ -76,6 +91,19 @@ export async function createVessel(entity: LayoutEntity, models?: ModelLoaderSer
   (group as any).userData = (group as any).userData || {};
   (group as any).userData.kind = 'vessel';
   (group as any).userData.name = entity.id;
+
+  try {
+    const label = createLabelSprite(entity.id);
+    group.updateMatrixWorld(true);
+    const bbox = new THREE.Box3().setFromObject(group);
+    const center = bbox.getCenter(new THREE.Vector3());
+    const topY = bbox.max.y;
+    const worldLabelPos = new THREE.Vector3(center.x, topY + 40, center.z);
+    const localLabelPos = group.worldToLocal(worldLabelPos.clone());
+    label.position.copy(localLabelPos);
+    (label as any).userData.parentObject = group;
+    group.add(label);
+  } catch (e) { console.warn('[3D] failed to create fallback vessel label', e); }
 
   return group;
 }

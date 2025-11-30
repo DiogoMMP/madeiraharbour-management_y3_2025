@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { LayoutEntity } from '../../3d-data.service';
 import { ModelLoaderService } from './model-loader.service';
+import { createLabelSprite } from '../../three-helpers';
 
 /**
  * Scale an object uniformly to fit within the target footprint (width x length).
@@ -102,6 +103,24 @@ export async function createTruck(entity: LayoutEntity, models?: ModelLoaderServ
   (group as any).userData = (group as any).userData || {};
   (group as any).userData.kind = 'truck';
   (group as any).userData.name = entity.id;
+
+  // Add a label for trucks (previously intentionally omitted to reduce clutter)
+  try {
+    const label = createLabelSprite(entity.id);
+    // compute group bbox in world space and place label above it, then convert to group's local space
+    group.updateMatrixWorld(true);
+    const bbox = new THREE.Box3().setFromObject(group);
+    const center = bbox.getCenter(new THREE.Vector3());
+    const topY = bbox.max.y;
+    const worldLabelPos = new THREE.Vector3(center.x, topY + 20, center.z);
+    const localLabelPos = group.worldToLocal(worldLabelPos.clone());
+    label.position.copy(localLabelPos);
+    (label as any).userData.parentObject = group;
+    group.add(label);
+  } catch (e) {
+    // non-fatal if label creation fails
+    console.warn('[3D] failed to create truck label', e);
+  }
 
   return group;
 }

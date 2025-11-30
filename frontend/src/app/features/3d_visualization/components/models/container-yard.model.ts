@@ -209,10 +209,18 @@ export async function createContainerYard(entity: LayoutEntity, models?: ModelLo
       cluster.position.set(entity.x - center2.x, entity.y, entity.z - center2.z);
       group.add(cluster);
 
-      const label = createLabelSprite(entity.id);
-      label.position.set(entity.x, entity.y + entity.height + 40, entity.z);
-      (label as any).userData.parentObject = group; // Store reference to parent for click handling
-      group.add(label);
+      try {
+        const label = createLabelSprite(entity.id);
+        group.updateMatrixWorld(true);
+        const bbox3 = new THREE.Box3().setFromObject(group);
+        const center3 = bbox3.getCenter(new THREE.Vector3());
+        const topY3 = bbox3.max.y;
+        const worldLabelPos3 = new THREE.Vector3(center3.x, topY3 + 40, center3.z);
+        const localLabelPos3 = group.worldToLocal(worldLabelPos3.clone());
+        label.position.copy(localLabelPos3);
+        (label as any).userData.parentObject = group;
+        group.add(label);
+      } catch (e) { console.warn('[3D] failed to create yard label', e); }
       return group;
     } catch (e) {
       // fall through to geometry fallback below
@@ -230,9 +238,17 @@ export async function createContainerYard(entity: LayoutEntity, models?: ModelLo
   fallback.position.set(entity.x, entity.y + entity.height / 2, entity.z);
   group.add(fallback);
 
-  const label = createLabelSprite(entity.id);
-  label.position.set(entity.x, entity.y + entity.height + 40, entity.z);
-  (label as any).userData.parentObject = group; // Store reference to parent for click handling
-  group.add(label);
+  try {
+    const label = createLabelSprite(entity.id);
+    group.updateMatrixWorld(true);
+    const bboxF = new THREE.Box3().setFromObject(group);
+    const centerF = bboxF.getCenter(new THREE.Vector3());
+    const topYF = bboxF.max.y;
+    const worldLabelPosF = new THREE.Vector3(centerF.x, topYF + 40, centerF.z);
+    const localLabelPosF = group.worldToLocal(worldLabelPosF.clone());
+    label.position.copy(localLabelPosF);
+    (label as any).userData.parentObject = group;
+    group.add(label);
+  } catch (e) { console.warn('[3D] failed to create yard fallback label', e); }
   return group;
 }
