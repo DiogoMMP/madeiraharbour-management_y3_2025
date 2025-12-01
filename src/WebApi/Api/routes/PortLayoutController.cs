@@ -91,6 +91,20 @@ public class PortLayoutController : ControllerBase
             if (root?["warehouses"] is JsonNode whs)
                 result["warehouses"] = JsonNode.Parse(whs.ToJsonString());
 
+            // Copy custom park/building arrays if present (solar parks, wind parks, admin buildings, car parks)
+            if (root?["solarParks"] is JsonNode solar)
+                result["solarParks"] = JsonNode.Parse(solar.ToJsonString());
+            if (root?["windParks"] is JsonNode wind)
+                result["windParks"] = JsonNode.Parse(wind.ToJsonString());
+            if (root?["adminBuildings"] is JsonNode admin)
+                result["adminBuildings"] = JsonNode.Parse(admin.ToJsonString());
+            if (root?["carParks"] is JsonNode cars)
+                result["carParks"] = JsonNode.Parse(cars.ToJsonString());
+
+            // Copy groundExtension if present so frontend can read custom extension instructions
+            if (root?["groundExtension"] is JsonNode groundExt)
+                result["groundExtension"] = JsonNode.Parse(groundExt.ToJsonString());
+
             // Return the filtered JSON
             return Content(result.ToJsonString(new JsonSerializerOptions { WriteIndented = false }), "application/json");
         }

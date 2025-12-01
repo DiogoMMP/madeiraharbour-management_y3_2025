@@ -1,3 +1,5 @@
+// Purpose: Create and configure a warehouse 3D object (GLB or fallback) with label and interaction metadata.
+
 import * as THREE from 'three';
 import { LayoutEntity } from '../../3d-data.service';
 import { ModelLoaderService } from './model-loader.service';
@@ -20,9 +22,10 @@ function scaleToFootprint(obj: THREE.Object3D, targetW: number, targetL: number)
 
 /**
  * Create a warehouse as a THREE.Group using a GLB model when available.
- * The model is scaled to match the width/length footprint and vertically aligned so its base sits on Y=entity.y.
- * If 'rotationY' is provided in the LayoutEntity (degrees), the model is rotated around the Y axis accordingly.
- * A text label is added above the warehouse. When loading fails, a box mesh fallback is used.
+ * The model is scaled to match the width/length footprint and vertically aligned
+ * so its base sits on Y=entity.y. If 'rotationY' is provided in the LayoutEntity
+ * (degrees), the model is rotated around the Y axis accordingly. A text label is
+ * added above the warehouse. When loading fails, a simple box mesh fallback is used.
  *
  * Parameters:
  * - entity: LayoutEntity with position/footprint and optional rotationY (degrees).
@@ -96,7 +99,7 @@ export async function createWarehouse(entity: LayoutEntity, models?: ModelLoader
     }
   }
 
-  // fallback - usar material simples
+  // Fallback - use a simple material and box geometry when GLB is unavailable
   const geom = new THREE.BoxGeometry(entity.width, entity.height, entity.length);
   const mat = new THREE.MeshStandardMaterial({
     color: 0xaaaaaa,

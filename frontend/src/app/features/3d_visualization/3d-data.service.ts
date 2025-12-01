@@ -38,6 +38,8 @@ export interface PortLayout {
   cranes?: LayoutEntity[]; // optional cranes array so scene can instantiate cranes from layout JSON
   trucks?: LayoutEntity[]; // optional trucks array for vehicle resources
   vessels?: LayoutEntity[]; // optional vessels array for ship resources
+  solarParks?: LayoutEntity[];
+  carParks?: LayoutEntity[];
 }
 
 /**

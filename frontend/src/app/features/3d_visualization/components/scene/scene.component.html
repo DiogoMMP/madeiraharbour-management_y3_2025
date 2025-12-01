@@ -16,6 +16,9 @@
     <button class="reset-camera-btn" (click)="resetToGlobalView()" [disabled]="!selectedLayout">
       {{t.translate('PORT_VISUALIZATION.RESET_VIEW')}}
     </button>
+    <button class="reload-layout-btn" (click)="reloadLayout()" [disabled]="!selectedLayout" title="Ctrl+R">
+      {{t.translate('PORT_VISUALIZATION.RELOAD_LAYOUT')}}
+    </button>
   </div>
 
   <div class="canvas-container">

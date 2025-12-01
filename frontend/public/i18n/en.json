@@ -473,6 +473,14 @@
 
   "MISSING_FIELDS": "Missing required fields: UserId, Provider, ProviderId",
 
+  "PORT_VISUALIZATION": {
+    "TITLE": "Port Visualization",
+    "HINT": "View the current layout of vessels, docks, physical resources, and storage areas at the port.",
+    "CHOOSE_LAYOUT": "Choose Layout",
+    "RESET_VIEW": "Reset View",
+    "RELOAD_LAYOUT": "Reload Layout"
+  },
+
   "ADMIN_ACCESS_LOG": {
     "TITLE": "Access Log",
     "PAGE": "Page",

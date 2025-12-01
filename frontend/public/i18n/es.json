@@ -475,6 +475,14 @@
 
   "MISSING_FIELDS": "Campos obligatorios faltantes: UserId, Provider, ProviderId",
 
+  "PORT_VISUALIZATION": {
+    "TITLE": "Visualización del Puerto",
+    "HINT": "Visualice la disposición actual de los buques, muelles, recursos físicos y áreas de almacenamiento en el puerto.",
+    "CHOOSE_LAYOUT": "Elegir Layout",
+    "RESET_VIEW": "Restablecer Vista",
+    "RELOAD_LAYOUT": "Recargar Layout"
+  },
+
   "ADMIN_ACCESS_LOG": {
     "TITLE": "Registro de Accesos",
     "PAGE": "Página",
