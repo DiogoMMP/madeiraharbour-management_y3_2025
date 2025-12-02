@@ -26,7 +26,6 @@
 
   "solarParks": [
     { "id": "Solar Park 1", "x": 1220, "y": 0, "z": 450, "width": 1000, "length": 200, "height": 3 }
-
   ],
 
   "carParks": [
