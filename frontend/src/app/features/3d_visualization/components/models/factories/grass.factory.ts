@@ -149,8 +149,14 @@ export async function createGrassPatch(ext: GrassExtension, models?: ModelLoader
   // Use a second try-catch block for geometry and mesh creation,
   // ensuring mesh variables are set within a scope that can be returned.
   try {
-    // Ensure depthWrite false like ground top-plane so it doesn't occlude underlying geometry
-    try { (grassMaterial as any).depthWrite = false; } catch {}
+    // Ensure the grass plane can receive shadows correctly: make the material opaque and write depth.
+    // We keep polygonOffset on the plane to avoid z-fighting with the underlying box but enable depthWrite
+    // so shadows are rendered onto the grass surface.
+    try {
+      (grassMaterial as any).depthWrite = true;
+      (grassMaterial as any).transparent = false;
+      (grassMaterial as any).alphaTest = 0.0;
+    } catch {}
     (grassMaterial as any).needsUpdate = true;
 
     const segX = Math.min(200, Math.max(16, Math.floor(width / 50)));
@@ -159,14 +165,21 @@ export async function createGrassPatch(ext: GrassExtension, models?: ModelLoader
     planeGeo.rotateX(-Math.PI / 2);
 
     planeMesh = new THREE.Mesh(planeGeo, grassMaterial);
-    planeMesh.receiveShadow = false;
+    // Allow the grass plane to receive shadows cast by other objects (e.g., trees, buildings)
+    planeMesh.receiveShadow = true;
     planeMesh.castShadow = false;
     // Render above the ground top-plane which uses renderOrder 950
     planeMesh.renderOrder = 951;
-    try { (planeMesh.material as any).depthWrite = false; } catch {}
+    // Ensure the plane material can receive shadows: write depth and set shadowSide to cover both faces.
+    try {
+      (planeMesh.material as any).depthWrite = true; // allow depth writes so shadow map compares correctly
+      // `shadowSide` helps ensure shadows render on double-sided materials in some Three.js versions
+      (planeMesh.material as any).shadowSide = THREE.DoubleSide;
+      (planeMesh.material as any).needsUpdate = true;
+    } catch {}
 
-    // position the patch slightly above the surface to avoid z-fighting
-    const offset = Math.max(0.05, extHeight * 0.01);
+    // position the patch slightly above the surface to avoid z-fighting; increase offset to favor shadow rendering
+    const offset = Math.max(0.1, extHeight * 0.01);
     planeMesh.position.set(x, surfaceY + offset, z);
 
     try {
@@ -177,7 +190,22 @@ export async function createGrassPatch(ext: GrassExtension, models?: ModelLoader
     (planeMesh as any).userData = { kind: 'grass' };
 
     // Underlying box to give volume similar to ground factory
-    const groundMat = new THREE.MeshStandardMaterial({ color: 0x648B2F, roughness: 0.9, metalness: 0 });
+    // Use the same material as the grass texture to avoid green line appearance
+    // If grassMaterial exists clone it; otherwise fall back to a solid fallback material.
+    const groundMat = grassMaterial ? (grassMaterial.clone() as THREE.MeshStandardMaterial) : new THREE.MeshStandardMaterial({ color: 0x648B2F, roughness: 0.9, metalness: 0 });
+    // Force the cloned or fallback material to be fully opaque and write into the depth buffer.
+    // This prevents any accidental transparency coming from cloned properties (maps, alpha, etc.).
+    try {
+      groundMat.depthWrite = true;       // write to depth buffer
+      groundMat.depthTest = true;        // test against depth buffer
+      groundMat.transparent = false;     // ensure not marked as transparent
+      groundMat.opacity = 1.0;           // fully opaque
+      groundMat.alphaTest = 0.0;         // don't discard fragments by alpha
+      (groundMat as any).premultipliedAlpha = false; // defensive
+      // Render both sides to avoid missing faces due to winding when clustered geometry
+      groundMat.side = THREE.DoubleSide;
+      groundMat.needsUpdate = true;
+    } catch {}
     const box = new THREE.Mesh(new THREE.BoxGeometry(width, extHeight, length), groundMat);
     box.position.set(x, surfaceY - extHeight / 2, z);
     box.receiveShadow = true;
@@ -186,6 +214,22 @@ export async function createGrassPatch(ext: GrassExtension, models?: ModelLoader
 
     group.add(box);
     group.add(planeMesh);
+    // Add a thin overlay plane that uses ShadowMaterial to render shadows on top of the grass texture.
+    try {
+      const shadowMat = new (THREE as any).ShadowMaterial({ opacity: 0.65 });
+      // Use a fresh geometry so polygonOffset or other flags won't interfere
+      const shadowGeo = new THREE.PlaneGeometry(width, length, Math.max(1, segX), Math.max(1, segZ));
+      shadowGeo.rotateX(-Math.PI / 2);
+      const shadowPlane = new THREE.Mesh(shadowGeo, shadowMat);
+      shadowPlane.receiveShadow = true;
+      shadowPlane.castShadow = false;
+      // Render after the textured plane so it overlays its shadow on top
+      shadowPlane.renderOrder = 952;
+      // Slightly above the textured plane to avoid z-fighting
+      shadowPlane.position.set(x, surfaceY + offset + 0.001, z);
+      group.add(shadowPlane);
+    } catch (e) { /* ShadowMaterial may not be available in some builds; ignore if fails */ }
+
     try {
       const mat = planeMesh.material as any;
       console.log('[3D][grass] plane material map present?', !!mat.map);
