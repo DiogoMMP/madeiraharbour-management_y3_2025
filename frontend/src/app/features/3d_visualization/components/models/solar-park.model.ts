@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { LayoutEntity } from '../../3d-data.service';
 import { ModelLoaderService } from './model-loader.service';
+import {createLabelSprite} from '../../three-helpers';
 
 /**
  * Options required to create the solar park.
@@ -94,14 +95,16 @@ function createSolarCellTexture(size = 512): THREE.CanvasTexture {
 export function createSolarPark(optsOrEntity: SolarParkOptions | LayoutEntity, models?: ModelLoaderService): THREE.Group {
   // Allow caller to pass either SolarParkOptions or a LayoutEntity from the layout JSON
   let centerX: number, centerZ: number, spanX: number, thicknessZ: number, topY: number;
+  let entity: LayoutEntity | undefined; // preserve the entity when provided so it can be used for labels
+
   if ((optsOrEntity as LayoutEntity).x !== undefined && (optsOrEntity as LayoutEntity).z !== undefined) {
-    const e = optsOrEntity as LayoutEntity;
-    centerX = e.x ?? 0;
-    centerZ = e.z ?? 0;
+    entity = optsOrEntity as LayoutEntity;
+    centerX = entity.x ?? 0;
+    centerZ = entity.z ?? 0;
     // Map layout fields width/length/height -> spanX/thicknessZ/topY
-    spanX = e.width ?? 0;
-    thicknessZ = e.length ?? 0;
-    topY = e.y ?? 0;
+    spanX = entity.width ?? 0;
+    thicknessZ = entity.length ?? 0;
+    topY = entity.y ?? 0;
   } else {
     const opts = optsOrEntity as SolarParkOptions;
     centerX = opts.centerX; centerZ = opts.centerZ; spanX = opts.spanX; thicknessZ = opts.thicknessZ; topY = opts.topY;
@@ -173,7 +176,11 @@ export function createSolarPark(optsOrEntity: SolarParkOptions | LayoutEntity, m
     color: 0xffffff, // Use white base color so map shows true color
     roughness: 0.1,
     metalness: 0.9,
-    side: THREE.DoubleSide
+    // Keep panels opaque and write to depth buffer to avoid semi-transparent artifacts
+    transparent: false,
+    opacity: 1.0,
+    depthWrite: true,
+    side: THREE.FrontSide
   });
 
   // --- GEOMETRIES ---
@@ -187,7 +194,8 @@ export function createSolarPark(optsOrEntity: SolarParkOptions | LayoutEntity, m
   const instancedPanels = new THREE.InstancedMesh(panelGeo, panelMat, totalInstances);
 
   instancedPanels.castShadow = true;
-  instancedPanels.receiveShadow = false;
+  // Ensure instanced panels both cast and receive shadows
+  instancedPanels.receiveShadow = true;
 
   let instanceIndex = 0;
 
@@ -214,5 +222,25 @@ export function createSolarPark(optsOrEntity: SolarParkOptions | LayoutEntity, m
   instancedPanels.instanceMatrix.needsUpdate = true;
   group.add(instancedPanels);
 
-   return group;
+  // Ensure every mesh in this group (including any nested meshes) has shadows enabled
+  // This mirrors the pattern used in `warehouse.model.ts` where loaded GLB meshes
+  // are traversed and have `castShadow` / `receiveShadow` set.
+  group.traverse((n: any) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+
+  try {
+    // Use the entity id for the label when available, otherwise fall back to a generic text
+    const labelText = entity?.id ?? 'Solar Park';
+    const label = createLabelSprite(labelText);
+    group.updateMatrixWorld(true);
+    const bboxF = new THREE.Box3().setFromObject(group);
+    const topYF = bboxF.max.y;
+    const centerF = bboxF.getCenter(new THREE.Vector3());
+    const worldLabelPosF = new THREE.Vector3(centerF.x, topYF + 20, centerF.z);
+    const localLabelPosF = group.worldToLocal(worldLabelPosF.clone());
+    label.position.copy(localLabelPosF);
+    (label as any).userData.parentObject = group;
+    group.add(label);
+  } catch (e) { /* ignore label failures */ }
+
+  return group;
 }

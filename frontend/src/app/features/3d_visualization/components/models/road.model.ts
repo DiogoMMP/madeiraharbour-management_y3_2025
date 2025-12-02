@@ -61,8 +61,6 @@ export function createRoadBand(opts: RoadOptions): THREE.Group {
   // Force road to render last so it's not visually covered by transparent geometry
   roadMesh.renderOrder = 2000;
   try { roadMesh.visible = true; } catch {}
-  roadMesh.receiveShadow = true;
-  roadMesh.castShadow = false;
   (roadMesh as any).userData = { kind: 'road' };
   group.add(roadMesh);
 
@@ -105,11 +103,9 @@ export function createRoadBand(opts: RoadOptions): THREE.Group {
     const instancedTrunks = new THREE.InstancedMesh(trunkGeo, trunkMat, totalTrees);
     const instancedCanopies = new THREE.InstancedMesh(dodeGeo, leafMat, totalTrees);
 
-    // Configuration
-    instancedTrunks.renderOrder = 3000;
-    instancedCanopies.renderOrder = 3001;
-    instancedTrunks.receiveShadow = false; instancedTrunks.castShadow = false;
-    instancedCanopies.receiveShadow = false; instancedCanopies.castShadow = false;
+    // Configuration: enable shadows and normal depth behavior so trees render correctly
+    instancedTrunks.receiveShadow = true; instancedTrunks.castShadow = true;
+    instancedCanopies.receiveShadow = true; instancedCanopies.castShadow = true;
     (instancedTrunks as any).userData = { kind: 'treeTrunkInstanced' };
     (instancedCanopies as any).userData = { kind: 'treeCanopyInstanced' };
 
@@ -124,11 +120,13 @@ export function createRoadBand(opts: RoadOptions): THREE.Group {
         const trunkCenterY = topY + trunkHeight / 2 + ROAD_Y_OFFSET;
         tempMatrix.makeTranslation(tx, trunkCenterY, tz);
         instancedTrunks.setMatrixAt(instanceIndex, tempMatrix);
+        instancedTrunks.renderOrder = 2002;
 
         // 2. CANOPY POSITION
         const canopyCenterY = topY + trunkHeight + TREE_LEAF_DODECA_RADIUS * 0.2 + ROAD_Y_OFFSET;
         tempMatrix.makeTranslation(tx, canopyCenterY, tz);
         instancedCanopies.setMatrixAt(instanceIndex, tempMatrix);
+        instancedCanopies.renderOrder = 2002;
 
         instanceIndex++;
       }

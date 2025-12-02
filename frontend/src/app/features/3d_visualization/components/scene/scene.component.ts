@@ -359,6 +359,50 @@ export class SceneComponent implements OnInit, OnDestroy {
         minDistance: fitResult.minDistance
       };
     }
+
+    // Adjust directional light position and shadow camera to tightly cover the scene
+    try {
+      const bbox = new THREE.Box3().setFromObject(this.rootGroup);
+      if (!bbox.isEmpty()) {
+        const center = bbox.getCenter(new THREE.Vector3());
+        const size = bbox.getSize(new THREE.Vector3());
+        const radius = Math.max(size.x, size.z, 100);
+        const offset = radius * 1.2;
+
+        // Find the first directional light in the scene
+        let keyLight: THREE.DirectionalLight | undefined;
+        this.scene.traverse(o => { if ((o as any).isDirectionalLight) keyLight = o as THREE.DirectionalLight; });
+        if (keyLight) {
+          // Position the light so it illuminates the center from above/side
+          keyLight.position.set(center.x + offset, center.y + size.y + offset, center.z + offset);
+          // Ensure the light targets the scene center so shadows point inward
+          try { keyLight.target.position.copy(center); this.scene.add(keyLight.target); } catch {}
+
+          // Tighten shadow camera bounds based on scene size for better resolution
+          const b = Math.max(500, radius * 1.1);
+          try {
+            const cam = keyLight.shadow.camera as THREE.OrthographicCamera;
+            cam.left = -b; cam.right = b; cam.top = b; cam.bottom = -b;
+            keyLight.shadow.camera.near = 0.5;
+            keyLight.shadow.camera.far = 5000;
+            keyLight.shadow.mapSize.set(2048, 2048);
+            keyLight.shadow.bias = -0.0005;
+            keyLight.shadow.normalBias = 0.02;
+            keyLight.shadow.camera.updateProjectionMatrix();
+          } catch (e) { /* ignore if shadow camera not orthographic or not available */ }
+
+          // Add helpers to visualize the directional light and its shadow frustum (debug only)
+          try {
+            const dh = new THREE.DirectionalLightHelper(keyLight, Math.max(25, radius * 0.15));
+            const ch = new THREE.CameraHelper(keyLight.shadow.camera);
+            // Remove existing helpers to avoid duplicates
+            this.scene.traverse(n => { if ((n as any).isDirectionalLightHelper || (n as any).isCameraHelper) { try { this.scene.remove(n); } catch {} } });
+            this.scene.add(dh);
+            this.scene.add(ch);
+          } catch (e) { /* ignore helper creation failures */ }
+        }
+      }
+    } catch (e) { console.warn('[3D] failed to position directional light for shadows', e); }
   }
 
   /**
@@ -602,10 +646,7 @@ export class SceneComponent implements OnInit, OnDestroy {
       };
     }
 
-    // Note: resources are fetched and merged before calling renderLayout in `loadSelectedLayout`.
-    // Do not load resources here to avoid double-fetching and ensure authorization check happens once.
-
-    // Expose minimal stats for e2e tests (safe in browser only)
+    // Adjust directional light position and shadow camera to tightly cover the scene
     try {
       const w = (window as any);
       const stats = {objectCount: this.rootGroup.children.length} as any;

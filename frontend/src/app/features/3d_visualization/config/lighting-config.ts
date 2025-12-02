@@ -43,7 +43,7 @@ export interface LightingConfig {
 export const DEFAULT_LIGHTING_CONFIG: LightingConfig = {
   ambient: { color: 0xffffff, intensity: 0.25 },
   hemisphere: { skyColor: 0xb1e1ff, groundColor: 0x515151, intensity: 0.55 },
-  directionalKey: { color: 0xffffff, intensity: 0.95, position: { x: 400, y: 700, z: 300 } },
+  directionalKey: { color: 0xffffff, intensity: 0.95, position: { x: 400, y: 1000, z: 300 } },
   shadows: {
     enabled: true,
     mapSize: 4096,

@@ -47,6 +47,9 @@ export async function createCarPark(entity: LayoutEntity, models?: ModelLoaderSe
       const minY = box.min.y;
       obj.position.set(entity.x, (entity.y || 0) - minY, entity.z);
 
+      // Ensure car park meshes render after panels (renderOrder 2004)
+      try { obj.traverse((n: any) => { if (n.isMesh) { n.renderOrder = 2001; } }); } catch (e) { /* ignore */ }
+
       // Shadows
       obj.traverse((n: any) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
       if (entity.rotationY !== undefined) obj.rotation.y = THREE.MathUtils.degToRad(entity.rotationY);
@@ -76,15 +79,16 @@ export async function createCarPark(entity: LayoutEntity, models?: ModelLoaderSe
   }
 
   // fallback: simple box sized to entity.width x entity.height x entity.length
-  const geom = new THREE.BoxGeometry(entity.width || 10, entity.height || 6, entity.length || 10);
-  const mat = new THREE.MeshStandardMaterial({ color: 0x999999, roughness: 0.8 });
-  const mesh = new THREE.Mesh(geom, mat);
-  mesh.castShadow = true; mesh.receiveShadow = true;
-  mesh.position.set(entity.x, (entity.y || 0) + (entity.height || 6) / 2, entity.z);
+   const geom = new THREE.BoxGeometry(entity.width || 10, entity.height || 6, entity.length || 10);
+   const mat = new THREE.MeshStandardMaterial({ color: 0x999999, roughness: 0.8 });
+   const mesh = new THREE.Mesh(geom, mat);
+   try { mesh.renderOrder = 2001; } catch (e) { /* ignore */ }
+   mesh.castShadow = true; mesh.receiveShadow = true;
+   mesh.position.set(entity.x, (entity.y || 0) + (entity.height || 6) / 2, entity.z);
 
-  const group = new THREE.Group();
-  (group as any).userData = { kind: 'carPark', name: entity.id };
-  group.add(mesh);
+   const group = new THREE.Group();
+   (group as any).userData = { kind: 'carPark', name: entity.id };
+   group.add(mesh);
 
   try {
     const label = createLabelSprite(entity.id);
