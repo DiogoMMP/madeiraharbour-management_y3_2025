@@ -443,7 +443,7 @@ namespace Application.Services
                               _configuration?["WebApi:BaseUrl"] ?? "https://localhost:7166";
             var frontendBase = _configuration?["Frontend:BaseUrl"] ?? "http://localhost:4200";
             var activationUrl =
-                $"{backendBase}/api/auth/activate?token={tokenString}&redirect={Uri.EscapeDataString(frontendBase)}";
+                $"{backendBase}/auth/activate?token={tokenString}&redirect={Uri.EscapeDataString(frontendBase)}";
 
             if (_emailService == null)
                 return AuthResult<ActivationLinkResponseDto>.BadRequest(new

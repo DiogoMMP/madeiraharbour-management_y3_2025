@@ -81,10 +81,8 @@ public class AuthController : ControllerBase
                     var cookieOptions = new CookieOptions
                     {
                         HttpOnly = true,
-                        Secure = (isHttps && !IsDev), // require Secure only outside local development
-                        SameSite = IsDev
-                            ? SameSiteMode.Lax
-                            : SameSiteMode.None, // Lax for local dev, None for cross-site in prod
+                        Secure = true,
+                        SameSite = SameSiteMode.None,
                         Expires = DateTimeOffset.UtcNow.AddDays(expirationDays),
                         Path = "/"
                     };
