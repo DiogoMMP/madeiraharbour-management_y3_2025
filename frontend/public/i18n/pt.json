@@ -476,8 +476,14 @@
     "TITLE": "Visualização do Porto",
     "HINT": "Visualize a disposição atual das embarcações, docas, recursos físicos e áreas de armazenamento no porto.",
     "CHOOSE_LAYOUT": "Escolha um Layout",
-    "RESET_VIEW": "Redefinir Vista",
-    "RELOAD_LAYOUT": "Recarregar Layout"
+    "COMMANDS": "Comandos",
+    "RESET_VIEW": "Redefinir Vista [R]",
+    "RELOAD_LAYOUT": "Recarregar Layout [U]",
+    "TOGGLE_FULLSCREEN": "Ecrã Completo [F]",
+    "ZOOM_IN": "Aproximar [+]",
+    "ZOOM_OUT": "Afastar [-]",
+    "TOGGLE_INFO_PANEL": "Painel de Informação [I]",
+    "SCREENSHOT": "Captura de Ecrã [S]"
   },
 
   "ADMIN_ACCESS_LOG": {

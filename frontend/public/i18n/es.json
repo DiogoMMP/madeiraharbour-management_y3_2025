@@ -479,8 +479,14 @@
     "TITLE": "Visualización del Puerto",
     "HINT": "Visualice la disposición actual de los buques, muelles, recursos físicos y áreas de almacenamiento en el puerto.",
     "CHOOSE_LAYOUT": "Elegir Layout",
-    "RESET_VIEW": "Restablecer Vista",
-    "RELOAD_LAYOUT": "Recargar Layout"
+    "COMMANDS": "Comandos",
+    "RESET_VIEW": "Restablecer Vista [R]",
+    "RELOAD_LAYOUT": "Recargar Layout [U]",
+    "TOGGLE_FULLSCREEN": "Pantalla Completa [F]",
+    "ZOOM_IN": "Aproximar [+]",
+    "ZOOM_OUT": "Alejar [-]",
+    "TOGGLE_INFO_PANEL": "Panel de Información [I]",
+    "SCREENSHOT": "Captura de Pantalla [S]"
   },
 
   "ADMIN_ACCESS_LOG": {

@@ -1,4 +1,4 @@
-import {   Component,   ElementRef,   NgZone,   OnDestroy,   OnInit,   ViewChild,   Inject,   PLATFORM_ID,   ChangeDetectorRef,   inject } from '@angular/core';
+import {   Component,   ElementRef,   NgZone,   OnDestroy,   OnInit,   AfterViewInit,   ViewChild,   Inject,   PLATFORM_ID,   ChangeDetectorRef,   inject } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -21,6 +21,7 @@ import { createMobileCrane } from '../models/mobile-crane.model';
 import { createGround } from '../models/factories/ground.factory';
 import { createWater } from '../models/factories/water.factory';
 import {createCarPark} from '../models/car-park.model';
+import GUI from 'lil-gui';
 
 /**
  * Component that sets up a Three.js scene to visualize port layouts in 3D.
@@ -39,12 +40,14 @@ import {createCarPark} from '../models/car-park.model';
  * SceneComponent class that manages the Three.js scene for port layout visualization.
  * It handles initialization, layout loading, rendering, and user interactions.
  */
-export class SceneComponent implements OnInit, OnDestroy {
+export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /**
    * Reference to the canvas element where Three.js will render the scene.
    */
   @ViewChild('canvas', {static: true}) canvasRef!: ElementRef<HTMLCanvasElement>;
+  // Template-provided GUI container (kept inside canvas area)
+  @ViewChild('guiContainer', {static: false}) guiContainerRef!: ElementRef<HTMLDivElement>;
 
   /**
    * Three.js renderer for rendering the scene.
@@ -113,6 +116,15 @@ export class SceneComponent implements OnInit, OnDestroy {
    * @private
    */
   private controls: OrbitControls | null = null;
+
+  // GUI (lil-gui) instance for showing command menu
+  private gui: GUI | null = null;
+  // UI state for toggles
+  private labelsVisible = true;
+  private helpersVisible = true;
+
+  // Whether the GUI container is present in the DOM and ready to be initialized
+  guiReady = false;
 
   /**
    * Cached global overview state (camera position/target/minDistance) to enable a reliable reset.
@@ -237,11 +249,25 @@ export class SceneComponent implements OnInit, OnDestroy {
     canvas.addEventListener('click', this.onCanvasClick);
     // Also listen for pointerdown (left button) to improve reliability with OrbitControls
     // Use capture so we receive pointerdown before OrbitControls handlers
-    canvas.addEventListener('pointerdown', this.onCanvasPointerDown, { capture: true });
+    canvas.addEventListener('pointerdown', this.onCanvasPointerDown, {capture: true});
     console.debug('[3D] canvas listeners registered');
 
     // Keyboard: press Ctrl+R to reload the currently selected layout (unless typing in an input)
     window.addEventListener('keydown', this.onKeyDown);
+    // Listen for fullscreen changes to resize renderer/camera accordingly
+    document.addEventListener('fullscreenchange', this.onFullscreenChange);
+    // Safari prefix
+    (document as any).addEventListener && (document as any).addEventListener('webkitfullscreenchange', this.onFullscreenChange);
+  }
+
+  // After view init: ensure ViewChild references are resolved
+  ngAfterViewInit(): void {
+    try {
+      // Access the native element defensively so Angular resolves ViewChild
+      void (this.guiContainerRef?.nativeElement);
+    } catch {
+      // ignore
+    }
   }
 
   /**
@@ -255,11 +281,154 @@ export class SceneComponent implements OnInit, OnDestroy {
     this.canvasRef?.nativeElement?.removeEventListener('click', this.onCanvasClick);
     this.canvasRef?.nativeElement?.removeEventListener('pointerdown', this.onCanvasPointerDown);
     window.removeEventListener('keydown', this.onKeyDown);
+    document.removeEventListener('fullscreenchange', this.onFullscreenChange);
+    (document as any).removeEventListener && (document as any).removeEventListener('webkitfullscreenchange', this.onFullscreenChange);
     if (this.animationId) cancelAnimationFrame(this.animationId);
     this.renderer.dispose();
 
     // Dispose orbit controls
-    try { this.controls?.dispose(); } catch {}
+    try {
+      this.controls?.dispose();
+    } catch {
+    }
+
+    // Destroy GUI if present
+    try {
+      this.gui?.destroy();
+    } catch {
+    }
+  }
+
+  // ===================================================================
+  // GUI AND COMMAND HELPERS
+  // ===================================================================
+  private createGuiCommands(container?: HTMLElement) {
+    // Guard: only in browser
+    if (!this.isBrowser) return;
+    try {
+      // Instantiate lil-gui with explicit container (prefer template container)
+      this.gui = new GUI({title: this.t.translate('PORT_VISUALIZATION.COMMANDS'), container: container ?? undefined});
+
+      // Reload layout
+      const reloadCtrl = this.gui.add({reload: () => this.reloadLayout()}, 'reload').name(this.t.translate('PORT_VISUALIZATION.RELOAD_LAYOUT'));
+      try { (reloadCtrl.domElement as HTMLElement).title = 'Re-fetch and re-render the selected layout (U also triggers this)'; } catch {}
+
+      // Reset camera to global view
+      const resetCtrl = this.gui.add({resetView: () => this.resetToGlobalView()}, 'resetView').name(this.t.translate('PORT_VISUALIZATION.RESET_VIEW'));
+      try { (resetCtrl.domElement as HTMLElement).title = 'Reset camera to global overview of the scene and restore controls (R Key also triggers this)'; } catch {}
+
+      // Fullscreen
+      const fsCtrl = this.gui.add({fullscreen: () => this.toggleFullscreen()}, 'fullscreen').name(this.t.translate('PORT_VISUALIZATION.TOGGLE_FULLSCREEN'));
+      try { (fsCtrl.domElement as HTMLElement).title = 'Toggle fullscreen for the canvas area (F Key also triggers this)'; } catch {}
+
+      // Zoom-In
+      const ziCtrl = this.gui.add({ zoomIn: () => this.zoomIn() }, 'zoomIn').name(this.t.translate('PORT_VISUALIZATION.ZOOM_IN'));
+      try { (ziCtrl.domElement as HTMLElement).title = 'Zoom in the camera view (+ also triggers this)'; } catch {}
+
+      // Zoom-out
+      const zoCtrl = this.gui.add({ zoomOut: () => this.zoomOut() }, 'zoomOut').name(this.t.translate('PORT_VISUALIZATION.ZOOM_OUT'));
+      try { (zoCtrl.domElement as HTMLElement).title = 'Zoom out the camera view (- also triggers this)'; } catch {}
+
+      // Toggle Info Panel
+
+      // Screenshot
+      const snapCtrl = this.gui.add({screenshot: () => this.takeScreenshot()}, 'screenshot').name(this.t.translate('PORT_VISUALIZATION.SCREENSHOT'));
+      try {
+        (snapCtrl.domElement as HTMLElement).title = 'Capture a PNG screenshot of the current canvas view (S Key also triggers this)';
+      } catch {
+      }
+
+    } catch (e) {
+      console.warn('[3D] createGuiCommands failed', e);
+    }
+  }
+
+  // Toggle fullscreen for the canvas container (uses Fullscreen API)
+  private async toggleFullscreen() {
+    if (!this.isBrowser) return;
+    try {
+      // Use a common container that wraps both canvas and GUI overlay so GUI remains visible in fullscreen
+      const container = this.getFullscreenContainer();
+       if (!container) return;
+
+       if (!document.fullscreenElement) {
+         if (typeof container.requestFullscreen === 'function') {
+           await container.requestFullscreen();
+         } else if ((container as any).webkitRequestFullScreen) {
+           // Safari
+           (container as any).webkitRequestFullScreen();
+         }
+         // After entering fullscreen, ensure renderer/camera are resized and a frame is rendered
+         try { this.onFullscreenChange(); } catch {}
+       } else {
+         if (typeof document.exitFullscreen === 'function') {
+           await document.exitFullscreen();
+         } else if ((document as any).webkitExitFullscreen) {
+           (document as any).webkitExitFullscreen();
+         }
+         // After exiting fullscreen, ensure renderer/camera are resized back and a frame is rendered
+         try { this.onFullscreenChange(); } catch {}
+       }
+     } catch (e) {
+       console.warn('[3D] toggleFullscreen failed', e);
+     }
+   }
+
+  // Find the closest common ancestor element of canvas and GUI container; fallback to canvas parent
+  private getFullscreenContainer(): HTMLElement | undefined {
+    try {
+      const canvasEl = this.canvasRef?.nativeElement as HTMLElement | undefined;
+      const guiEl = this.guiContainerRef?.nativeElement as HTMLElement | undefined;
+      if (!canvasEl) return undefined;
+      if (!guiEl) return canvasEl.parentElement || canvasEl;
+
+      const ancestors = new Set<HTMLElement>();
+      let a: HTMLElement | null = canvasEl;
+      while (a) { ancestors.add(a); a = a.parentElement; }
+      let b: HTMLElement | null = guiEl;
+      while (b) {
+        if (ancestors.has(b)) return b;
+        b = b.parentElement;
+      }
+      return canvasEl.parentElement || canvasEl;
+    } catch {
+      return this.canvasRef?.nativeElement as HTMLElement | undefined;
+    }
+  }
+
+  /**
+   * Public helper to initialize GUI using the template-provided container
+   */
+  initGuiFromTemplate() {
+    try {
+      const container = (this.guiContainerRef && this.guiContainerRef.nativeElement) ? this.guiContainerRef.nativeElement : undefined;
+      this.createGuiCommands(container);
+      // Leave sizing/position to CSS; do not register scroll listeners.
+    } catch (e) {
+      console.warn('[3D] initGuiFromTemplate failed', e);
+    }
+  }
+
+  private takeScreenshot() {
+    try {
+      if (!this.renderer) return;
+      // Ensure the latest frame is rendered into the drawing buffer before capture
+      try { this.renderer.render(this.scene, this.camera); } catch {}
+      const dataUrl = this.renderer.domElement.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = 'scene-screenshot.png';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        try {
+          document.body.removeChild(a);
+        } catch (e) {
+        }
+      }, 100);
+    } catch (e) {
+      console.warn('[3D] screenshot failed', e);
+    }
   }
 
   // Keydown handler: press Ctrl+R to reload layout (avoid when user is typing in inputs)
@@ -268,15 +437,55 @@ export class SceneComponent implements OnInit, OnDestroy {
       // ignore if focus is in an input/textarea/contentEditable element
       const active = document.activeElement as HTMLElement | null;
       if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable)) return;
-      // Trigger only on Ctrl+R (or Cmd+R on mac via metaKey) to avoid accidental presses
-      const isReloadKey = (ev.key && ev.key.toLowerCase() === 'r');
-      const ctrlOrCmd = (ev.ctrlKey || ev.metaKey);
-      if (isReloadKey && ctrlOrCmd) {
-        // Prevent browser's default reload
-        try { ev.preventDefault(); } catch {}
-        console.debug('[3D] Ctrl/Cmd+R pressed — reloading layout');
+      const key = (ev.key || '').toLowerCase();
+
+      // 1) R -> reload selected layout
+      if (key === 'u') {
+        ev.preventDefault?.();
         this.reloadLayout();
+        return;
       }
+
+      // 2) R -> reset to global view
+      /*
+      if (key === 'r') {
+        ev.preventDefault?.();
+        this.resetToGlobalView();
+        return;
+      }
+      */
+
+      // 3) S -> screenshot
+      if (key === 's') {
+        ev.preventDefault?.();
+        this.takeScreenshot();
+        return;
+      }
+
+      // 4) F -> toggle fullscreen
+      if (key === 'f') {
+        ev.preventDefault?.();
+        this.toggleFullscreen();
+        return;
+      }
+
+      // 5) + -> zoom in
+      if (ev.key === '+') {
+        ev.preventDefault?.();
+        this.zoomIn();
+        return;
+      }
+
+      // 6) - -> zoom out
+      if (ev.key === '-') {
+        ev.preventDefault?.();
+        this.zoomOut();
+        return;
+      }
+
+
+      // 7) I -> toggle info panel
+
     } catch (e) { /* ignore */ }
   };
 
@@ -371,38 +580,58 @@ export class SceneComponent implements OnInit, OnDestroy {
 
         // Find the first directional light in the scene
         let keyLight: THREE.DirectionalLight | undefined;
-        this.scene.traverse(o => { if ((o as any).isDirectionalLight) keyLight = o as THREE.DirectionalLight; });
+        this.scene.traverse(o => {
+          if ((o as any).isDirectionalLight) keyLight = o as THREE.DirectionalLight;
+        });
         if (keyLight) {
           // Position the light so it illuminates the center from above/side
           keyLight.position.set(center.x + offset, center.y + size.y + offset, center.z + offset);
           // Ensure the light targets the scene center so shadows point inward
-          try { keyLight.target.position.copy(center); this.scene.add(keyLight.target); } catch {}
+          try {
+            keyLight.target.position.copy(center);
+            this.scene.add(keyLight.target);
+          } catch {
+          }
 
           // Tighten shadow camera bounds based on scene size for better resolution
           const b = Math.max(500, radius * 1.1);
           try {
             const cam = keyLight.shadow.camera as THREE.OrthographicCamera;
-            cam.left = -b; cam.right = b; cam.top = b; cam.bottom = -b;
+            cam.left = -b;
+            cam.right = b;
+            cam.top = b;
+            cam.bottom = -b;
             keyLight.shadow.camera.near = 0.5;
             keyLight.shadow.camera.far = 5000;
             keyLight.shadow.mapSize.set(2048, 2048);
             keyLight.shadow.bias = -0.0005;
             keyLight.shadow.normalBias = 0.02;
             keyLight.shadow.camera.updateProjectionMatrix();
-          } catch (e) { /* ignore if shadow camera not orthographic or not available */ }
+          } catch (e) { /* ignore if shadow camera not orthographic or not available */
+          }
 
           // Add helpers to visualize the directional light and its shadow frustum (debug only)
           try {
             const dh = new THREE.DirectionalLightHelper(keyLight, Math.max(25, radius * 0.15));
             const ch = new THREE.CameraHelper(keyLight.shadow.camera);
             // Remove existing helpers to avoid duplicates
-            this.scene.traverse(n => { if ((n as any).isDirectionalLightHelper || (n as any).isCameraHelper) { try { this.scene.remove(n); } catch {} } });
+            this.scene.traverse(n => {
+              if ((n as any).isDirectionalLightHelper || (n as any).isCameraHelper) {
+                try {
+                  this.scene.remove(n);
+                } catch {
+                }
+              }
+            });
             this.scene.add(dh);
             this.scene.add(ch);
-          } catch (e) { /* ignore helper creation failures */ }
+          } catch (e) { /* ignore helper creation failures */
+          }
         }
       }
-    } catch (e) { console.warn('[3D] failed to position directional light for shadows', e); }
+    } catch (e) {
+      console.warn('[3D] failed to position directional light for shadows', e);
+    }
   }
 
   /**
@@ -516,7 +745,8 @@ export class SceneComponent implements OnInit, OnDestroy {
       try {
         const mat = (oceanMesh as any).material as THREE.MeshStandardMaterial | undefined;
         if (mat && this.waterMaterials.length < 50) this.waterMaterials.push(mat);
-      } catch (e) { /* ignore */ }
+      } catch (e) { /* ignore */
+      }
       console.log('[3D] Ocean created via factory and added to scene');
     } catch (e) {
       console.warn('[3D] failed to create ocean via factory', e);
@@ -661,6 +891,22 @@ export class SceneComponent implements OnInit, OnDestroy {
       w.__sceneStats = stats;
     } catch {
     }
+
+    // Initialize GUI once after the layout and all objects are created so the
+    // menu only appears when the scene is fully built and ready.
+    try {
+      if (!this.gui && this.isBrowser) {
+        // Initialize GUI now that the scene and layout are built and the template container exists
+        try {
+          this.initGuiFromTemplate();
+          // small delay to ensure DOM updates have applied (safe microtask)
+          Promise.resolve().then(() => {
+            this.guiReady = true;
+            try { this.cdr.markForCheck(); } catch { }
+          });
+        } catch (e) { console.warn('[3D] gui init after renderLayout failed', e); }
+      }
+    } catch (e) { /* ignore */ }
   }
 
   /**
@@ -683,7 +929,10 @@ export class SceneComponent implements OnInit, OnDestroy {
         this.controls?.update();
 
         // Ensure focused object's label remains visible (defensive against accidental hides)
-        try { this.ensureFocusedLabelVisible(); } catch (e) { /* ignore */ }
+        try {
+          this.ensureFocusedLabelVisible();
+        } catch (e) { /* ignore */
+        }
 
         // Animate water waves by shifting normal map offset over time
         // SAFETY: Add error handling and null checks
@@ -725,7 +974,10 @@ export class SceneComponent implements OnInit, OnDestroy {
       });
       if (foundObj && (foundObj as any).isSprite) {
         const sprite = foundObj as THREE.Sprite;
-        try { if (!sprite.visible) sprite.visible = true; } catch {}
+        try {
+          if (!sprite.visible) sprite.visible = true;
+        } catch {
+        }
         this.visibleLabel = sprite;
       } else {
         // no label present on focused object -> clear focus
@@ -750,6 +1002,8 @@ export class SceneComponent implements OnInit, OnDestroy {
    * Pauses during camera control dragging to avoid conflicts.
    */
   private onMouseMove = (event: MouseEvent) => {
+    // ignore mouse moves that come from the GUI overlay so hover logic doesn't fight GUI interactions
+    try { if (this.isEventInsideGui(event)) return; } catch { }
     if (this.controlsDragging) return;
 
     const rect = this.renderer.domElement.getBoundingClientRect();
@@ -783,57 +1037,62 @@ export class SceneComponent implements OnInit, OnDestroy {
    * Click handler for selecting and focusing on objects.
    */
   private onCanvasClick = (event: MouseEvent) => {
-    console.debug('[3D] onCanvasClick start', { clientX: event.clientX, clientY: event.clientY });
-     const rect = this.renderer.domElement.getBoundingClientRect();
-     this.mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-     this.mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    // If the click happened inside the GUI container, don't run the scene selection logic
+    try { if (this.isEventInsideGui(event)) return; } catch { }
+    console.debug('[3D] onCanvasClick start', {clientX: event.clientX, clientY: event.clientY});
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    this.mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    this.mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
 
-     this.raycaster.setFromCamera(this.mouse, this.camera);
+    this.raycaster.setFromCamera(this.mouse, this.camera);
 
     // 1) Check if user clicked a label sprite directly
     const labels: THREE.Object3D[] = [];
-    this.rootGroup.traverse(o => { if ((o as any).userData?.isLabel) labels.push(o); });
+    this.rootGroup.traverse(o => {
+      if ((o as any).userData?.isLabel) labels.push(o);
+    });
     const labelIntersects = this.raycaster.intersectObjects(labels, false);
     console.debug('[3D] labelIntersects count', labelIntersects.length);
-     // Determine label clicked (if any).
-     const clickedLabel = labelIntersects.length > 0 ? (labelIntersects[0].object as THREE.Sprite) : null;
-     const parentObject = clickedLabel ? (clickedLabel as any).userData?.parentObject : null;
+    // Determine label clicked (if any).
+    const clickedLabel = labelIntersects.length > 0 ? (labelIntersects[0].object as THREE.Sprite) : null;
+    const parentObject = clickedLabel ? (clickedLabel as any).userData?.parentObject : null;
 
-     // If a label is visible anywhere in the scene, only allow interaction
-     // when the user clicks that same visible label (to toggle/clear it).
-     if (this.isAnyLabelVisible()) {
+    // If a label is visible anywhere in the scene, only allow interaction
+    // when the user clicks that same visible label (to toggle/clear it).
+    if (this.isAnyLabelVisible()) {
       console.debug('[3D] isAnyLabelVisible -> true, visibleLabel:', this.visibleLabel?.name || this.visibleLabel?.uuid || null);
-       if (clickedLabel && this.visibleLabel === clickedLabel) {
-         // Clicked the already-visible label: just re-focus the camera on its parent
-         // but do NOT clear or toggle the label. This preserves the focus lock.
-         if (parentObject && this.controls) {
-           try {
-             const objectType = (parentObject as any).userData?.['kind'] || 'default';
+      if (clickedLabel && this.visibleLabel === clickedLabel) {
+        // Clicked the already-visible label: just re-focus the camera on its parent
+        // but do NOT clear or toggle the label. This preserves the focus lock.
+        if (parentObject && this.controls) {
+          try {
+            const objectType = (parentObject as any).userData?.['kind'] || 'default';
             console.debug('[3D] focusing via label on parentObject', (parentObject as any).userData?.name || objectType);
             this.cameraControl.focusOnObject(this.camera, this.controls, parentObject, objectType);
-           } catch (e) { /* ignore */ }
-         }
-         return;
-       }
+          } catch (e) { /* ignore */
+          }
+        }
+        return;
+      }
 
-       // Clicking anywhere else is ignored while a label is visible (focus locked).
-       console.debug('[3D] Focus locked on an object; ignoring click while focused (label visible)');
-       return;
-     }
+      // Clicking anywhere else is ignored while a label is visible (focus locked).
+      console.debug('[3D] Focus locked on an object; ignoring click while focused (label visible)');
+      return;
+    }
 
-     // If no global focus-lock is active and user clicked a label directly,
-     // focus on its parent and show the label.
-     if (clickedLabel && parentObject && this.controls) {
-       const objectType = (parentObject as any).userData?.['kind'] || 'default';
+    // If no global focus-lock is active and user clicked a label directly,
+    // focus on its parent and show the label.
+    if (clickedLabel && parentObject && this.controls) {
+      const objectType = (parentObject as any).userData?.['kind'] || 'default';
       console.debug('[3D] focusing via clickedLabel on parentObject', (parentObject as any).userData?.name || objectType);
       this.cameraControl.focusOnObject(this.camera, this.controls, parentObject, objectType);
-       clickedLabel.visible = true;
-       this.setVisibleLabel(clickedLabel);
-       return;
-     }
+      clickedLabel.visible = true;
+      this.setVisibleLabel(clickedLabel);
+      return;
+    }
 
-     // 2) Raycast against selectable top-level objects
-     const clickableObjects: THREE.Object3D[] = [];
+    // 2) Raycast against selectable top-level objects
+    const clickableObjects: THREE.Object3D[] = [];
     // Allow both 'containerYard' and legacy 'yard' used in some factories; be permissive.
     const allowedKinds = new Set(['containerYard', 'yard', 'dock', 'warehouse', 'crane', 'truck', 'vessel']);
     for (const child of this.rootGroup.children) {
@@ -841,13 +1100,18 @@ export class SceneComponent implements OnInit, OnDestroy {
       const kind = ud.kind as string | undefined;
       // Also include any top-level group that contains a label sprite (parentObject pattern)
       let containsLabel = false;
-      try { child.traverse(o => { if ((o as any).userData?.isLabel) containsLabel = true; }); } catch (e) { /* ignore */ }
+      try {
+        child.traverse(o => {
+          if ((o as any).userData?.isLabel) containsLabel = true;
+        });
+      } catch (e) { /* ignore */
+      }
       if (ud.selectable === true || containsLabel || (kind && allowedKinds.has(kind))) {
         clickableObjects.push(child);
       }
     }
 
-    const sampleKinds = clickableObjects.slice(0,5).map(o => (o as any).userData?.kind || (o as any).name || o.type);
+    const sampleKinds = clickableObjects.slice(0, 5).map(o => (o as any).userData?.kind || (o as any).name || o.type);
     console.debug('[3D] clickableObjects count', clickableObjects.length, 'sampleKinds', sampleKinds);
     const intersects = this.raycaster.intersectObjects(clickableObjects, true);
 
@@ -934,36 +1198,40 @@ export class SceneComponent implements OnInit, OnDestroy {
         const margin = 0.01;
         if (this.mouse.x >= (minX - margin) && this.mouse.x <= (maxX + margin) &&
           this.mouse.y >= (minY - margin) && this.mouse.y <= (maxY + margin)) {
-           // Accept selection: focus and show label
-           // Focus immediately on click and show label
+          // Accept selection: focus and show label
+          // Focus immediately on click and show label
           console.debug('[3D] focus candidate accepted for', (selectedObject as any).userData?.name || objectType);
           this.cameraControl.focusOnObject(this.camera, this.controls, selectedObject, objectType);
-           this.showLabelForObject(selectedObject);
-         } else {
-           // Click outside projected bounds - ignore
-           return;
-         }
-       } else {
-         // Empty bbox: fallback to focusing and showing label
-         // Focus immediately on click and show label (empty bbox fallback)
+          this.showLabelForObject(selectedObject);
+        } else {
+          // Click outside projected bounds - ignore
+          return;
+        }
+      } else {
+        // Empty bbox: fallback to focusing and showing label
+        // Focus immediately on click and show label (empty bbox fallback)
         console.debug('[3D] empty bbox fallback focus for', (selectedObject as any).userData?.name || objectType);
         this.cameraControl.focusOnObject(this.camera, this.controls, selectedObject, objectType);
-         this.showLabelForObject(selectedObject);
-       }
-     } catch (e) {
-       // On error, fallback to focus and try to show label
-       try {
+        this.showLabelForObject(selectedObject);
+      }
+    } catch (e) {
+      // On error, fallback to focus and try to show label
+      try {
         console.debug('[3D] focus fallback after exception for', (selectedObject as any).userData?.name || objectType, e);
         this.cameraControl.focusOnObject(this.camera, this.controls, selectedObject, objectType);
-         this.showLabelForObject(selectedObject);
-       } catch {}
-     }
-   };
+        this.showLabelForObject(selectedObject);
+      } catch {
+      }
+    }
+  };
 
   private setVisibleLabel(sprite: THREE.Sprite | null) {
     // set visibleLabel while ensuring others are hidden
     if (this.visibleLabel && this.visibleLabel !== sprite) {
-      try { this.visibleLabel.visible = false; } catch {}
+      try {
+        this.visibleLabel.visible = false;
+      } catch {
+      }
     }
     this.visibleLabel = sprite;
     try {
@@ -981,7 +1249,10 @@ export class SceneComponent implements OnInit, OnDestroy {
 
   private clearVisibleLabel() {
     if (this.visibleLabel) {
-      try { this.visibleLabel.visible = false; } catch {}
+      try {
+        this.visibleLabel.visible = false;
+      } catch {
+      }
       this.visibleLabel = null;
     }
     // clear focusedObject when label is cleared
@@ -999,7 +1270,10 @@ export class SceneComponent implements OnInit, OnDestroy {
     if (found) {
       // Hide previous
       if (this.visibleLabel && this.visibleLabel !== found) {
-        try { this.visibleLabel.visible = false; } catch {}
+        try {
+          this.visibleLabel.visible = false;
+        } catch {
+        }
       }
       (found as THREE.Sprite).visible = true;
       this.visibleLabel = found as THREE.Sprite;
@@ -1014,6 +1288,31 @@ export class SceneComponent implements OnInit, OnDestroy {
   private createRenderer(canvas: HTMLCanvasElement): THREE.WebGLRenderer {
     return new THREE.WebGLRenderer({canvas, antialias: true});
   }
+
+  // Fullscreen change handler: resize renderer and update camera aspect when entering/exiting fullscreen
+  private onFullscreenChange = () => {
+    try {
+      if (!this.renderer || !this.camera) return;
+      const fsEl = (document as any).fullscreenElement || (document as any).webkitFullscreenElement || null;
+      let width: number;
+      let height: number;
+      if (fsEl && fsEl.getBoundingClientRect) {
+        const r = fsEl.getBoundingClientRect();
+        width = Math.max(1, Math.round(r.width));
+        height = Math.max(1, Math.round(r.height));
+      } else {
+        width = Math.max(1, Math.round(window.innerWidth || this.renderer.domElement.clientWidth));
+        height = Math.max(1, Math.round(window.innerHeight || this.renderer.domElement.clientHeight));
+      }
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      this.renderer.setSize(width, height, false);
+      this.camera.aspect = width / Math.max(1, height);
+      this.camera.updateProjectionMatrix();
+      try { this.controls?.update(); } catch {}
+    } catch (e) {
+      console.warn('[3D] onFullscreenChange failed', e);
+    }
+  };
 
   /**
    * Create a harbor (quay) crane using the standard crane factory.
@@ -1038,29 +1337,101 @@ export class SceneComponent implements OnInit, OnDestroy {
     }
   }
 
+  // Pointer down handler: translate left-button presses into click handling
+  private onCanvasPointerDown = (event: PointerEvent) => {
+    // Only handle left button (0)
+    try {
+      if (event.button !== 0) return;
+      // If the pointerdown started inside the GUI overlay, ignore it so GUI receives the event
+      if (this.isEventInsideGui(event)) return;
+      // Prevent default to avoid accidental focus/selection interfering when interacting with the canvas
+      event.preventDefault?.();
+      // Reuse the click handler logic
+      this.onCanvasClick(event as unknown as MouseEvent);
+    } catch {}
+  };
+
+  // Robust helper to check whether a DOM event originated inside the GUI container.
+  // Uses composedPath (for Shadow DOM), element.contains, and bounding rect hit testing as fallbacks.
+  private isEventInsideGui(ev: Event & { clientX?: number; clientY?: number }): boolean {
+    try {
+      const container = this.guiContainerRef?.nativeElement as HTMLElement | undefined;
+      if (!container) return false;
+
+      // 1) If composedPath is available (covers Shadow DOM), check the path
+      const anyEv: any = ev as any;
+      if (typeof anyEv.composedPath === 'function') {
+        const path = anyEv.composedPath();
+        if (Array.isArray(path)) {
+          for (const node of path) {
+            try {
+              if (node === container) return true;
+              if (node && node.nodeType === 1 && container.contains(node as Node)) return true;
+            } catch {}
+          }
+        }
+      }
+
+      // 2) Fallback to target containment
+      const t = ev.target as Node | null;
+      if (t && container.contains(t)) return true;
+
+      // 3) Bounding-rect hit test using client coordinates
+      if (typeof ev['clientX'] === 'number' && typeof ev['clientY'] === 'number') {
+        const rect = container.getBoundingClientRect();
+        const x = ev['clientX'] as number;
+        const y = ev['clientY'] as number;
+        if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) return true;
+      }
+
+      return false;
+    } catch {
+      return false;
+    }
+  }
+
+  // Check if any label sprite is currently visible in the scene
   private isAnyLabelVisible(): boolean {
     let found = false;
     try {
       this.rootGroup.traverse(o => {
         if (found) return;
         if ((o as any).userData?.isLabel && (o as THREE.Sprite).isSprite) {
-          try { if ((o as THREE.Sprite).visible) found = true; } catch {}
+          try {
+            if ((o as THREE.Sprite).visible) found = true;
+          } catch {}
         }
       });
-    } catch (e) {
-      // ignore
-    }
+    } catch {}
     return found;
   }
 
-  // Pointer down handler: translate left-button presses into click handling
-  private onCanvasPointerDown = (event: PointerEvent) => {
-    // Only handle left button (0)
-    console.debug('[3D] onCanvasPointerDown', { button: event.button, pointerType: (event as any).pointerType });
-    if (event.button !== 0) return;
-    // Prevent default to avoid accidental focus/selection interfering
-    try { event.preventDefault(); } catch {}
-    // Reuse the click handler logic
-    this.onCanvasClick(event as unknown as MouseEvent);
-  };
+  // Zoom helpers for keyboard and GUI
+  private zoomIn(stepFactor: number = 0.9): void {
+    try {
+      if (!this.camera || !this.controls) return;
+      const target = this.controls.target.clone();
+      const dir = this.camera.position.clone().sub(target);
+      const dist = Math.max(1e-6, dir.length());
+      const minD = Math.max(1, this.controls.minDistance || 1);
+      const newDist = Math.max(minD, dist * stepFactor);
+      this.camera.position.copy(target.add(dir.normalize().multiplyScalar(newDist)));
+      this.camera.updateProjectionMatrix();
+      this.controls.update();
+    } catch {}
+  }
+
+  private zoomOut(stepFactor: number = 0.9): void {
+    try {
+      if (!this.camera || !this.controls) return;
+      const target = this.controls.target.clone();
+      const dir = this.camera.position.clone().sub(target);
+      const dist = Math.max(1e-6, dir.length());
+      const maxD = Math.max(dist, this.controls.maxDistance || dist * 10);
+      const newDist = Math.min(maxD, dist / stepFactor);
+      this.camera.position.copy(target.add(dir.normalize().multiplyScalar(newDist)));
+      this.camera.updateProjectionMatrix();
+      this.controls.update();
+    } catch {}
+  }
 }
