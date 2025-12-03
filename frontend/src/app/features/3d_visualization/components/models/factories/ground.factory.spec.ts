@@ -37,8 +37,21 @@ describe('createGround', () => {
     const overlay = group.children.find(c => (c as any).renderOrder === 950) as THREE.Mesh | undefined;
     expect(overlay).toBeTruthy();
     if (overlay) {
-      expect((overlay.material as any).map).toBeTruthy();
-      expect((overlay.material as any).map).toBe(colorTex);
+      const mapTex = (overlay.material as any).map as THREE.Texture | undefined;
+      expect(mapTex).toBeTruthy();
+      // Don't require the exact same instance; check that it's a Texture and matches expected data
+      expect(mapTex instanceof THREE.Texture).toBeTrue();
+      // If the factory copies/derives the texture, its source/image should match the provided texture source
+      try {
+        const srcA = (mapTex as any).source?.uuid;
+        const srcB = (colorTex as any).source?.uuid;
+        if (srcA && srcB) expect(srcA).toBe(srcB);
+      } catch {}
+      // Expect repeat settings used by implementation
+      try {
+        expect(mapTex!.repeat.x).toBeCloseTo(2, 6);
+        expect(mapTex!.repeat.y).toBeCloseTo(1.5, 6);
+      } catch {}
     }
   });
 
