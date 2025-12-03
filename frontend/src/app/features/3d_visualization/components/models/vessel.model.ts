@@ -17,6 +17,18 @@ export async function createVessel(entity: LayoutEntity, models?: ModelLoaderSer
       // The path is served from the app root, so `/glb/vessel.glb` is correct.
       const ship = await models.loadModel('/glb/vessel.glb', 3.0);
 
+      // Ensure all meshes in the loaded ship can cast and receive shadows
+      try {
+        ship.traverse((n: any) => {
+          if (n.isMesh) {
+            n.castShadow = true;
+            n.receiveShadow = true;
+          }
+        });
+      } catch {
+        // non-critical; fall back to whatever defaults ModelLoaderService applied
+      }
+
       // Center the loaded model inside the group and position the group at the desired coordinates
       ship.position.set(0, 0, 0);
       group.add(ship);

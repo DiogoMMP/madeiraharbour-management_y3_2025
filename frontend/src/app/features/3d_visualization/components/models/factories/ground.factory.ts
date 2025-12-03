@@ -133,43 +133,97 @@ export async function createGround(gw: number, gl: number, dockObjects?: THREE.O
   const groundMesh = new THREE.Mesh(groundGeometry, groundMaterial);
   groundMesh.position.set(0, -groundThickness, 0);
   groundMesh.receiveShadow = true;
-  groundMesh.castShadow = true;
+  groundMesh.castShadow = false; // Ground volume doesn't need to cast shadows
   (groundMesh as any).userData = { kind: 'ground' };
   group.add(groundMesh);
 
-  // Top overlay plane (use original layout size so ground can include extra land)
+  // Create a top surface plane that follows the exact ground shape for better shadow receiving
+  // This plane sits slightly above the extruded mesh to provide a smooth shadow-receiving surface
   try {
     if (colorTexture) {
-      colorTexture.wrapS = colorTexture.wrapT = THREE.RepeatWrapping;
-      colorTexture.repeat.set(repeatX, repeatZ);
-      colorTexture.needsUpdate = true;
+      // Clone the ground shape to create a flat top surface
+      const topShape = new THREE.Shape();
+      topShape.moveTo(groundShapePoints[0][0], groundShapePoints[0][1]);
+      for (let i = 1; i < groundShapePoints.length; i++) {
+        topShape.lineTo(groundShapePoints[i][0], groundShapePoints[i][1]);
+      }
 
-      // Keep top plane equal to the layout footprint to avoid covering docks with grass
-      const segX = Math.min(200, Math.max(16, Math.floor(gw / 50)));
-      const segZ = Math.min(200, Math.max(16, Math.floor(gl / 50)));
-
-      const planeGeo = new THREE.PlaneGeometry(gw, gl, segX, segZ);
-      planeGeo.rotateX(-Math.PI / 2);
-
-      const topMat = new THREE.MeshStandardMaterial({
-        map: colorTexture,
-        normalMap: normalTexture || undefined,
-        roughnessMap: roughnessTexture || undefined,
-        roughness: groundMaterialProps.roughness,
-        metalness: groundMaterialProps.metalness,
-        side: THREE.DoubleSide,
-        depthWrite: false
+      // Create a thin extruded surface (almost 2D) that matches the exact ground polygon
+      const topGeometry = new (THREE as any).ExtrudeGeometry(topShape, {
+        depth: 0.1,
+        bevelEnabled: false
       });
 
-      const planeMesh = new THREE.Mesh(planeGeo, topMat);
-      planeMesh.position.set(0, 0.5, 0);
-      planeMesh.receiveShadow = false;
-      planeMesh.castShadow = false;
-      planeMesh.renderOrder = 950;
-      group.add(planeMesh);
+      // Compute UVs for the top surface matching the ground mesh approach
+      try {
+        topGeometry.computeBoundingBox();
+        const bb = topGeometry.boundingBox;
+        const sizeX = (bb.max.x - bb.min.x) || 1;
+        const sizeY = (bb.max.y - bb.min.y) || 1;
+        const posAttr = topGeometry.attributes['position'] as THREE.BufferAttribute;
+        const uvArray = new Float32Array(posAttr.count * 2);
+        for (let i = 0; i < posAttr.count; i++) {
+          const x = posAttr.getX(i);
+          const y = posAttr.getY(i);
+          const u = ((x - bb.min.x) / sizeX) * repeatX;
+          const v = ((y - bb.min.y) / sizeY) * repeatZ;
+          uvArray[2 * i] = u;
+          uvArray[2 * i + 1] = v;
+        }
+        topGeometry.setAttribute('uv', new THREE.BufferAttribute(uvArray, 2));
+      } catch (uvErr) {
+        console.warn('[3D][ground] failed to compute top surface UVs', uvErr);
+      }
+
+      topGeometry.rotateX(-Math.PI / 2);
+
+      // Clone textures for the top surface
+      const topColorTex = colorTexture.clone();
+      topColorTex.wrapS = topColorTex.wrapT = THREE.RepeatWrapping;
+      topColorTex.repeat.set(repeatX, repeatZ);
+      topColorTex.needsUpdate = true;
+
+      let topNormalTex: THREE.Texture | undefined;
+      let topRoughnessTex: THREE.Texture | undefined;
+
+      if (normalTexture) {
+        topNormalTex = normalTexture.clone();
+        topNormalTex.wrapS = topNormalTex.wrapT = THREE.RepeatWrapping;
+        topNormalTex.repeat.set(repeatX, repeatZ);
+        topNormalTex.needsUpdate = true;
+      }
+
+      if (roughnessTexture) {
+        topRoughnessTex = roughnessTexture.clone();
+        topRoughnessTex.wrapS = topRoughnessTex.wrapT = THREE.RepeatWrapping;
+        topRoughnessTex.repeat.set(repeatX, repeatZ);
+        topRoughnessTex.needsUpdate = true;
+      }
+
+      const topMat = new THREE.MeshStandardMaterial({
+        map: topColorTex,
+        normalMap: topNormalTex || undefined,
+        roughnessMap: topRoughnessTex || undefined,
+        roughness: groundMaterialProps.roughness,
+        metalness: groundMaterialProps.metalness,
+        side: THREE.FrontSide,
+        depthWrite: true,
+        depthTest: true,
+        transparent: false
+      });
+
+      const topMesh = new THREE.Mesh(topGeometry, topMat);
+      topMesh.position.set(0, 0.5, 0);
+      topMesh.receiveShadow = true;
+      topMesh.castShadow = false;
+      topMesh.renderOrder = 950;
+      (topMesh as any).userData = { kind: 'groundTop' };
+      group.add(topMesh);
+
+      console.log('[3D][ground] Top surface created following exact ground polygon shape');
     }
   } catch (e) {
-    console.warn('[3D][ground] failed to add top-plane overlay', e);
+    console.warn('[3D][ground] failed to add top surface', e);
   }
 
   // After ground has been created, create one or more extra grass patches if extensions are provided

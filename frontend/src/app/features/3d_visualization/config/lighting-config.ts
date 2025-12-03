@@ -41,17 +41,17 @@ export interface LightingConfig {
 }
 
 export const DEFAULT_LIGHTING_CONFIG: LightingConfig = {
-  ambient: { color: 0xffffff, intensity: 0.25 },
-  hemisphere: { skyColor: 0xb1e1ff, groundColor: 0x515151, intensity: 0.55 },
-  directionalKey: { color: 0xffffff, intensity: 0.95, position: { x: 400, y: 1000, z: 300 } },
+  ambient: { color: 0xffffff, intensity: 0.35 },
+  hemisphere: { skyColor: 0xb1e1ff, groundColor: 0x515151, intensity: 0.45 },
+  directionalKey: { color: 0xffffff, intensity: 1.2, position: { x: 400, y: 1000, z: 300 } },
   shadows: {
     enabled: true,
-    mapSize: 4096,
-    bias: -0.001,
-    normalBias: 0.03,
-    cameraBounds: 3000,
-    near: 1,
-    far: 4096,
+    mapSize: 8192,
+    bias: -0.0003,
+    normalBias: 0.08,
+    cameraBounds: 3500,
+    near: 0.5,
+    far: 6000,
     mapType: THREE.PCFSoftShadowMap
   },
   showDirectionalHelper: false
