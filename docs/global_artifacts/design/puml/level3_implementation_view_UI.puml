@@ -11,32 +11,35 @@ skinparam interface {
 }
 
 folder "UI" as UI {
-  folder "Interface Grafica" as UI_Interface {
-    folder "Pages" as HTML_Pages {
+  
+    folder "Views/Pages" as Views_Pages {
         
     }
-  }
-  
-  folder "Services" as UI_Services {
-    folder "UI Services" as UI_App_Services {
+
+    
+
+    folder "UI Services" as UI_Controllers {
         
     }
-  }
-  
-  folder "Components" as UI_Components {
+    
+    folder "View Models" as View_Models_Presenters {
+        
+    }    
     folder "Models" as Models {
         
     }
     
-    folder "Actions" as ActionsUI {
+    folder "DTOs" as DTOs {
         
     }
-  }
-  
-  HTML_Pages .down.> Models
-  Models <.right. ActionsUI
-   ActionsUI .up.> UI_App_Services
-   HTML_Pages <.right. UI_App_Services
+    
+    
+    Models .up. Views_Pages
+    Models .up. View_Models_Presenters
+    Views_Pages .down. View_Models_Presenters
+    View_Models_Presenters .down. UI_Controllers
+   UI_Controllers .up. DTOs
+    
 }
 
 @enduml

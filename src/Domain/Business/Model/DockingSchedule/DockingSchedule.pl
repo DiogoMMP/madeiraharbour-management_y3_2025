@@ -2,16 +2,41 @@
 :-dynamic vessel/5.
 :-dynamic best_multicrane_sol/3. % Structure: best_multicrane_sol(SeqTriplets, TotalDelay, NumExtraCranes)
 
-% Ensure data facts are loaded from the local data.pl file
-:- ensure_loaded('data.pl').
+% Clear any existing vessel facts
+:- retractall(vessel(_,_,_,_,_))
 
-% ----------------------------
-% TEMPORIZATION WITH 24h LIMIT
-% ----------------------------
+% Ensure data facts are loaded from the local data.pl file
+:- consult('data.pl').
+
+% ---------------------------------
+% PREDICADOS AUXILIARES
+% ---------------------------------
+
+% vessel(Vessel, TIn, TOut, TUnload, TLoad) - Fato base
+% (Assumindo que este predicado está definido no seu código)
+
+% calculate_vessel_timing(+Vessel, +EndPrevSeq, -WaitTime, -TInActual, -ToutActual)
+% Calcula a temporização e o tempo de espera para um navio específico.
+calculate_vessel_timing(Vessel, EndPrevSeq, WaitTime, TInActual, ToutActual) :-
+    vessel(Vessel, TIn, _, TUnload, TLoad),
+    % 1. Calcula TInActual (máximo entre TIn e EndPrevSeq + 1)
+    ( (TIn > EndPrevSeq,!, TInActual is TIn)
+    ;   TInActual is EndPrevSeq+1 ),
+    % 2. Calcula ToutActual
+    ToutActual is TInActual + TUnload + TLoad - 1,
+    % 3. Verifica a restrição de tempo (ToutActual <= 24)
+    ToutActual =< 24,
+    % 4. Calcula WaitTime (o critério guloso)
+    (TInActual > TIn -> WaitTime is TInActual - TIn ; WaitTime is 0).
+
+% ---------------------------------
+% TEMPORIZAÇÃO DE SEQUÊNCIA (CORRIGIDO)
+% ---------------------------------
 
 sequence_temporization(LV, SeqTriplets):-
         sequence_temporization1(0, LV, SeqTriplets).
 
+% 1. Caso de Sucesso: O navio V é temporizado e incluído na sequência.
 sequence_temporization1(EndPrevSeq,[V|LV],[(V,TInActual,ToutActual)|SeqTriplets]):-
     vessel(V,TIn,_,TUnload,TLoad),
     ( (TIn > EndPrevSeq,!, TInActual is TIn)
@@ -20,6 +45,8 @@ sequence_temporization1(EndPrevSeq,[V|LV],[(V,TInActual,ToutActual)|SeqTriplets]
     ToutActual =< 24,
     sequence_temporization1(ToutActual,LV,SeqTriplets).
 
+% 2. Caso de Falha (Descarte): O navio V excede o limite de tempo (24) e é descartado.
+% O EndPrevSeq não é atualizado, pois o navio não ocupou o cais.
 sequence_temporization1(EndPrevSeq,[V|LV],SeqTriplets):-
     vessel(V,TIn,_,TUnload,TLoad),
     ( (TIn > EndPrevSeq,!, TInActual is TIn)
@@ -28,46 +55,73 @@ sequence_temporization1(EndPrevSeq,[V|LV],SeqTriplets):-
     ToutActual > 24, !,
     sequence_temporization1(EndPrevSeq,LV,SeqTriplets).
 
+% 3. Caso Base: Lista de navios vazia.
 sequence_temporization1(_,[],[]).
 
 % ---------------------------------
-% GREEDY SEQUENCING (MAX WAIT TIME)
+% GREEDY SEQUENCING (MAX WAIT TIME) - OTIMIZADO SEM FINDALL
 % ---------------------------------
 
+:- dynamic best_vessel/4.
+% best_vessel(MaxWaitTime, Vessel, TInActual, ToutActual)
+
+% find_best_greedy_vessel(+LV, +EndPrevSeq, -BestVessel, -BestTIn, -BestTout)
+% Encontra o navio em LV que maximiza o WaitTime, respeitando ToutActual <= 24,
+% usando fatos dinâmicos e ciclo de falha para evitar findall.
+find_best_greedy_vessel(LV, EndPrevSeq, BestVessel, BestTIn, BestTout) :-
+    % Inicializa o melhor navio com um WaitTime negativo
+    asserta(best_vessel(-1, none, 0, 0)),
+
+    % Itera sobre todos os navios em LV (ciclo de falha)
+    (
+        member(Vessel, LV),
+        calculate_vessel_timing(Vessel, EndPrevSeq, WaitTime, TInActual, ToutActual),
+
+        % Compara e atualiza o melhor navio
+        retract(best_vessel(CurrentBestWait, _, _, _)),
+        (
+            WaitTime >= CurrentBestWait, !,
+            asserta(best_vessel(WaitTime, Vessel, TInActual, ToutActual))
+        ;
+            asserta(best_vessel(CurrentBestWait, _, _, _)) % Restaura o anterior
+        ),
+        fail % Força a iteração para o próximo navio
+    ;
+        true % Sucesso após a iteração
+    ),
+
+    % Recupera o resultado e limpa o fato dinâmico
+    retract(best_vessel(MaxWait, BestVessel, BestTIn, BestTout)),
+    % Garante que um navio válido foi encontrado
+    BestVessel \== none,
+    MaxWait >= 0.
+
+
 sequence_greedy(SeqTriplets) :-
+    % 1. Coleta e ordena a lista inicial de navios por TIn (como no original)
     findall(TIn-V, vessel(V,TIn,_,_,_), TInList),
     keysort(TInList, SortedTInList),
     maplist(arg(2), SortedTInList, LV),
+
+    % 2. Inicia a recursão gulosa
     (LV = [] -> SeqTriplets = [] ; sequence_greedy_aux(0, LV, SeqTriplets)).
 
-sequence_greedy_aux(_, [], []).
+% sequence_greedy_aux(+EndPrevSeq, +LV_Remaining, -SeqTriplets)
 sequence_greedy_aux(EndPrevSeq, LV, [(Vessel, TInActual, ToutActual)|SeqTriplets]) :-
+    % 1. Encontra o melhor navio (Vessel) para o próximo passo
+    find_best_greedy_vessel(LV, EndPrevSeq, Vessel, TInActual, ToutActual),
 
-    findall(
-        WaitTime - (Vessel, TInActual, ToutActual),
-        (
-            member(Vessel, LV),
-            vessel(Vessel, TIn, _, TUnload, TLoad),
-            ( (TIn > EndPrevSeq,!, TInActual is TIn)
-            ;   TInActual is EndPrevSeq+1 ),
-            ToutActual is TInActual + TUnload + TLoad - 1,
-            ToutActual =< 24,
-            (TInActual > TIn -> WaitTime is TInActual - TIn ; WaitTime is 0)
-        ),
-        WaitList
-    ),
-
-    WaitList = [_-_ | _],  
-    keysort(WaitList, SortedWaitList),
-    reverse(SortedWaitList, [ _ - (Vessel, TInActual, ToutActual) | _ ]),
-
+    % 2. Remove o navio selecionado da lista de navios restantes
     select(Vessel, LV, LVRest),
+
+    % 3. Continua a recursão com o novo tempo de fim e a lista restante
     sequence_greedy_aux(ToutActual, LVRest, SeqTriplets).
 
+% Caso Base: Não há mais navios válidos para temporizar
 sequence_greedy_aux(_, _, []) :- !.
 
 % --------------------------------
-% GREEDY SEQ + DELAY COMPUTATION
+% GREEDY SEQ + DELAY COMPUTATION (MANTIDO)
 % --------------------------------
 
 obtain_seq_greedy_delay(SeqTriplets, SShortestDelay) :-
@@ -80,6 +134,7 @@ sum_delays([(V,TInActual,_)|LV],S):-
     (TInActual > TIn -> SV is TInActual - TIn ; SV is 0),
     sum_delays(LV,SLV),
     S is SV + SLV.
+
 
 obtain_seq_shortest_delay(Dock, StaffList, CraneList,
                           SeqBetterTriplets, SShortestDelay):-

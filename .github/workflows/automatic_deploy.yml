@@ -1,0 +1,45 @@
+name: DEI VM Root Deployment
+
+on:
+  schedule:
+    # Runs at 02:00 UTC every day (Nightly)
+    - cron: '0 2 * * *'
+  workflow_dispatch: # Allows manual trigger (Always deploys)
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    steps:
+      - name: Check Version on VM
+        id: check_version
+        run: |
+          # Navigate to project directory
+          cd /root/lei-sem5-pi-2025-26-3di-01
+          
+          # Get the current commit hash running on the VM
+          VM_COMMIT=$(git rev-parse HEAD)
+          
+          # Get the latest commit hash from GitHub event
+          GITHUB_COMMIT="${{ github.sha }}"
+          
+          echo "VM Current Commit: $VM_COMMIT"
+          echo "GitHub Latest Commit: $GITHUB_COMMIT"
+          echo "Trigger Event: ${{ github.event_name }}"
+          
+          # Logic: Deploy if Manual OR if Commits are different
+          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
+            echo "Manual trigger detected. Forcing deployment."
+            echo "DEPLOY_NEEDED=true" >> $GITHUB_OUTPUT
+          elif [ "$VM_COMMIT" != "$GITHUB_COMMIT" ]; then
+            echo "New commit detected. Deployment needed."
+            echo "DEPLOY_NEEDED=true" >> $GITHUB_OUTPUT
+          else
+            echo "VM is already up to date. Skipping deployment."
+            echo "DEPLOY_NEEDED=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Execute Root Deployment Script
+        if: steps.check_version.outputs.DEPLOY_NEEDED == 'true'
+        run: |
+          echo "Starting Deployment..."
+          /root/deploy_update.sh
