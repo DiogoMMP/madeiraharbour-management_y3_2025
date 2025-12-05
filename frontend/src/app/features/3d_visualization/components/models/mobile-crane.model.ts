@@ -60,6 +60,7 @@ export async function createMobileCrane(entity: LayoutEntity, models: ModelLoade
     const bbox = new THREE.Box3().setFromObject(group);
     const center = bbox.getCenter(new THREE.Vector3());
     const topY = bbox.max.y;
+    // Center the label horizontally above the crane
     const worldLabelPos = new THREE.Vector3(center.x, topY + 20, center.z);
     const localLabelPos = group.worldToLocal(worldLabelPos.clone());
     label.position.copy(localLabelPos);
@@ -67,8 +68,8 @@ export async function createMobileCrane(entity: LayoutEntity, models: ModelLoade
     group.add(label);
   } catch (e) { console.warn('[3D] failed to create mobile crane label', e); }
 
-  // mark userData so scene can identify it
-  (group as any).userData = { kind: 'mobileCrane' };
+  // mark userData so scene can identify it - BEFORE returning
+  (group as any).userData = { kind: 'crane', name: entity.id };
 
   return group;
 }

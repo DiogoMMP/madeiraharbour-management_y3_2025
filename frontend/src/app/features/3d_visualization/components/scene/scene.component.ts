@@ -22,6 +22,7 @@ import { createGround } from '../models/factories/ground.factory';
 import { createWater } from '../models/factories/water.factory';
 import {createCarPark} from '../models/car-park.model';
 import GUI from 'lil-gui';
+import {ObjectPickerService} from '../object-picker/object-picker.service';
 
 /**
  * Component that sets up a Three.js scene to visualize port layouts in 3D.
@@ -172,6 +173,12 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
 
   // inject auth via signal inside class (avoid changing constructor signature)
   private auth = inject(AuthService);
+
+  /**
+   * Object picker service for handling selection and highlighting
+   * @private
+   */
+  private objectPicker = inject(ObjectPickerService);
 
   /**
    * Flag indicating if the code is running in a browser environment.
@@ -1012,6 +1019,7 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
 
     this.raycaster.setFromCamera(this.mouse, this.camera);
 
+    // Handle label hover scaling
     const labels: THREE.Object3D[] = [];
     this.rootGroup.traverse(o => {
       if ((o as any).userData?.isLabel) labels.push(o);
@@ -1031,6 +1039,68 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
       const base = (this.hoveredLabel as any).userData?.baseScale || {x: 360, y: 120};
       this.hoveredLabel.scale.set(base.x * 1.25, base.y * 1.25, 1);
     }
+
+    // Handle object hover highlighting (visual feedback before clicking)
+    // DISABLED if an object is currently focused (has visible label)
+    if (!this.isAnyLabelVisible()) {
+      const allowedKinds = new Set(['containerYard', 'yard', 'dock', 'warehouse', 'crane', 'truck', 'vessel', 'solarPark', 'carPark']);
+      const clickableObjects: THREE.Object3D[] = [];
+
+      for (const child of this.rootGroup.children) {
+        const ud = (child as any).userData || {};
+        const kind = ud.kind as string | undefined;
+        let containsLabel = false;
+        try {
+          child.traverse(o => {
+            if ((o as any).userData?.isLabel) containsLabel = true;
+          });
+        } catch (e) { /* ignore */ }
+
+        if (ud.selectable === true || containsLabel || (kind && allowedKinds.has(kind))) {
+          clickableObjects.push(child);
+        }
+      }
+
+      const objectIntersects = this.raycaster.intersectObjects(clickableObjects, true);
+
+      if (objectIntersects.length > 0) {
+        // Find the top-level selectable object
+        let hoveredObject: THREE.Object3D | null = objectIntersects[0].object as THREE.Object3D;
+        while (hoveredObject && !clickableObjects.includes(hoveredObject) && hoveredObject.parent) {
+          hoveredObject = hoveredObject.parent;
+        }
+
+        if (hoveredObject && clickableObjects.includes(hoveredObject)) {
+          // Apply hover highlighting only if no object is selected
+          try {
+            this.objectPicker.hoverObject(hoveredObject);
+          } catch (e) {
+            // ignore hover errors
+          }
+        } else {
+          // No valid hover target, clear hover
+          try {
+            this.objectPicker.clearHover();
+          } catch (e) {
+            // ignore
+          }
+        }
+      } else {
+        // No intersections, clear hover
+        try {
+          this.objectPicker.clearHover();
+        } catch (e) {
+          // ignore
+        }
+      }
+    } else {
+      // Object is focused, ALWAYS clear hover to prevent blue from staying
+      try {
+        this.objectPicker.clearHover();
+      } catch (e) {
+        // ignore
+      }
+    }
   };
 
   /**
@@ -1039,6 +1109,14 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
   private onCanvasClick = (event: MouseEvent) => {
     // If the click happened inside the GUI container, don't run the scene selection logic
     try { if (this.isEventInsideGui(event)) return; } catch { }
+
+    // If an object is already focused (label visible), ignore clicks to prevent deselection
+    // User must reset view first to deselect
+    if (this.isAnyLabelVisible()) {
+      console.debug('[3D] Click ignored: object is focused, click disabled');
+      return;
+    }
+
     console.debug('[3D] onCanvasClick start', {clientX: event.clientX, clientY: event.clientY});
     const rect = this.renderer.domElement.getBoundingClientRect();
     this.mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
@@ -1046,67 +1124,18 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
 
     this.raycaster.setFromCamera(this.mouse, this.camera);
 
-    // 1) Check if user clicked a label sprite directly
-    const labels: THREE.Object3D[] = [];
-    this.rootGroup.traverse(o => {
-      if ((o as any).userData?.isLabel) labels.push(o);
-    });
-    const labelIntersects = this.raycaster.intersectObjects(labels, false);
-    console.debug('[3D] labelIntersects count', labelIntersects.length);
-    // Determine label clicked (if any).
-    const clickedLabel = labelIntersects.length > 0 ? (labelIntersects[0].object as THREE.Sprite) : null;
-    const parentObject = clickedLabel ? (clickedLabel as any).userData?.parentObject : null;
+    // Label picking is DISABLED - only pick 3D objects directly by clicking on them
+    // Labels are shown after selecting the 3D object, not by clicking the label itself
 
-    // If a label is visible anywhere in the scene, only allow interaction
-    // when the user clicks that same visible label (to toggle/clear it).
-    if (this.isAnyLabelVisible()) {
-      console.debug('[3D] isAnyLabelVisible -> true, visibleLabel:', this.visibleLabel?.name || this.visibleLabel?.uuid || null);
-      if (clickedLabel && this.visibleLabel === clickedLabel) {
-        // Clicked the already-visible label: just re-focus the camera on its parent
-        // but do NOT clear or toggle the label. This preserves the focus lock.
-        if (parentObject && this.controls) {
-          try {
-            const objectType = (parentObject as any).userData?.['kind'] || 'default';
-            console.debug('[3D] focusing via label on parentObject', (parentObject as any).userData?.name || objectType);
-            this.cameraControl.focusOnObject(this.camera, this.controls, parentObject, objectType);
-          } catch (e) { /* ignore */
-          }
-        }
-        return;
-      }
-
-      // Clicking anywhere else is ignored while a label is visible (focus locked).
-      console.debug('[3D] Focus locked on an object; ignoring click while focused (label visible)');
-      return;
-    }
-
-    // If no global focus-lock is active and user clicked a label directly,
-    // focus on its parent and show the label.
-    if (clickedLabel && parentObject && this.controls) {
-      const objectType = (parentObject as any).userData?.['kind'] || 'default';
-      console.debug('[3D] focusing via clickedLabel on parentObject', (parentObject as any).userData?.name || objectType);
-      this.cameraControl.focusOnObject(this.camera, this.controls, parentObject, objectType);
-      clickedLabel.visible = true;
-      this.setVisibleLabel(clickedLabel);
-      return;
-    }
-
-    // 2) Raycast against selectable top-level objects
+    // Raycast against selectable top-level objects
     const clickableObjects: THREE.Object3D[] = [];
-    // Allow both 'containerYard' and legacy 'yard' used in some factories; be permissive.
-    const allowedKinds = new Set(['containerYard', 'yard', 'dock', 'warehouse', 'crane', 'truck', 'vessel']);
+    // All port facilities and operational resources
+    const allowedKinds = new Set(['containerYard', 'yard', 'dock', 'warehouse', 'crane', 'truck', 'vessel', 'solarPark', 'carPark']);
     for (const child of this.rootGroup.children) {
       const ud = (child as any).userData || {};
       const kind = ud.kind as string | undefined;
-      // Also include any top-level group that contains a label sprite (parentObject pattern)
-      let containsLabel = false;
-      try {
-        child.traverse(o => {
-          if ((o as any).userData?.isLabel) containsLabel = true;
-        });
-      } catch (e) { /* ignore */
-      }
-      if (ud.selectable === true || containsLabel || (kind && allowedKinds.has(kind))) {
+
+      if (ud.selectable === true || (kind && allowedKinds.has(kind))) {
         clickableObjects.push(child);
       }
     }
@@ -1257,6 +1286,13 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     // clear focusedObject when label is cleared
     this.focusedObject = null;
+
+    // Clear highlighting when deselecting
+    try {
+      this.objectPicker.clearSelection();
+    } catch (e) {
+      // ignore
+    }
   }
 
   private showLabelForObject(obj: THREE.Object3D) {
@@ -1268,17 +1304,33 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
       }
     });
     if (found) {
-      // Hide previous
+      // Hide previous label and clear previous highlighting
       if (this.visibleLabel && this.visibleLabel !== found) {
         try {
           this.visibleLabel.visible = false;
+          // Clear previous selection when switching to new object
+          this.objectPicker.clearSelection();
         } catch {
         }
       }
+
+      // Show new label
       (found as THREE.Sprite).visible = true;
-      this.visibleLabel = found as THREE.Sprite;
-      // remember focused object so we keep the focus lock
-      this.focusedObject = obj;
+      this.setVisibleLabel(found as THREE.Sprite);
+
+      // Clear hover immediately when focusing
+      try {
+        this.objectPicker.clearHover();
+      } catch (e) {
+        // ignore
+      }
+
+      // Apply selection highlighting to focused object
+      try {
+        this.objectPicker.selectObject(obj, 'emissive');
+      } catch (e) {
+        // ignore highlighting errors
+      }
     } else {
       // If object has no label, clear any existing visible label
       this.clearVisibleLabel();

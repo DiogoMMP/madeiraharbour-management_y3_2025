@@ -84,6 +84,62 @@ export const OBJECT_CAMERA_CONFIGS: Record<string, ObjectCameraConfig> = {
     zoomSpeed: 0.7,
     offsetY: 0.3, // Look slightly down at warehouse
   },
+  dock: {
+    minDistance: 600,
+    maxDistance: 1500,
+    rotateSpeed: 0.85,
+    zoomSpeed: 0.75,
+    offsetY: 0.35, // Look down at dock facilities
+  },
+  containerYard: {
+    minDistance: 700,
+    maxDistance: 1300,
+    rotateSpeed: 0.8,
+    zoomSpeed: 0.75,
+    offsetY: 0.3, // View container stacks from above
+  },
+  yard: {
+    minDistance: 700,
+    maxDistance: 1300,
+    rotateSpeed: 0.8,
+    zoomSpeed: 0.75,
+    offsetY: 0.3, // Same as containerYard
+  },
+  crane: {
+    minDistance: 400,
+    maxDistance: 900,
+    rotateSpeed: 0.9,
+    zoomSpeed: 0.8,
+    offsetY: 0.5, // View crane from elevated angle
+  },
+  vessel: {
+    minDistance: 500,
+    maxDistance: 1200,
+    rotateSpeed: 0.85,
+    zoomSpeed: 0.75,
+    offsetY: 0.4, // View vessel from side angle
+  },
+  truck: {
+    minDistance: 200,
+    maxDistance: 600,
+    rotateSpeed: 0.9,
+    zoomSpeed: 0.85,
+    offsetY: 0.3, // Close-up view of truck
+  },
+  solarPark: {
+    minDistance: 600,
+    maxDistance: 1200,
+    rotateSpeed: 0.8,
+    zoomSpeed: 0.75,
+    offsetY: 0.35, // View solar panels from above
+  },
+  carPark: {
+    minDistance: 500,
+    maxDistance: 1000,
+    rotateSpeed: 0.8,
+    zoomSpeed: 0.75,
+    offsetY: 0.35, // View car park layout from above
+  },
   default: {
     minDistance: 500,
     maxDistance: 1000,

@@ -73,6 +73,9 @@ export async function createCrane(entity: LayoutEntity, models: ModelLoaderServi
   const group = new THREE.Group();
   group.add(obj);
 
+  // Set userData for object picking
+  (group as any).userData = { kind: 'crane', name: entity.id };
+
   // Create label and position it above the group using its world bounding box
   try {
     const label = createLabelSprite(entity.id);
