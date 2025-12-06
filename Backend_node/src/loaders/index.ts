@@ -1,11 +1,12 @@
-import expressLoader from './express';
-import dependencyInjectorLoader from './dependencyInjector';
-import mongooseLoader from './mongoose';
-import Logger from './logger';
+import expressLoader from './express.js';
+import dependencyInjectorLoader from './dependencyInjector.js';
+import mongooseLoader from './mongoose.js';
+import Logger from './logger.js';
+import type { Application } from 'express';
 
 import config from '../config/index.js';
 
-export default async ({ expressApp }) => {
+export default async ({ expressApp }: { expressApp: Application }) => {
   const mongoConnection = await mongooseLoader();
   Logger.info('✌️ DB loaded and connected!');
 /*

@@ -1,4 +1,15 @@
+import isAuth from './isAuth.js';
+import authorize, { Role } from './authorize.js';
+import type { AuthenticatedRequest, AuthUser } from './isAuth.js';
 
-export default {
-
+export {
+  isAuth,
+  authorize,
+  Role,
 };
+
+export type {
+  AuthenticatedRequest,
+  AuthUser
+};
+

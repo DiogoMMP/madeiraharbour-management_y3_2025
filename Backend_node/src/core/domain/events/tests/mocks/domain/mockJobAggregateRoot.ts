@@ -1,8 +1,8 @@
 
-import { AggregateRoot } from "../../../../AggregateRoot";
-import { MockJobCreatedEvent } from '../events/mockJobCreatedEvent'
-import { UniqueEntityID } from "../../../../UniqueEntityID";
-import { MockJobDeletedEvent } from "../events/mockJobDeletedEvent";
+import { AggregateRoot } from "../../../../AggregateRoot.js";
+import { MockJobCreatedEvent } from '../events/mockJobCreatedEvent.js'
+import { UniqueEntityID } from "../../../../UniqueEntityID.js";
+import { MockJobDeletedEvent } from "../events/mockJobDeletedEvent.js";
 
 export interface IMockJobProps {
 

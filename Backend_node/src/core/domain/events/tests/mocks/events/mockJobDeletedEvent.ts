@@ -1,6 +1,6 @@
 
-import { IDomainEvent } from "../../../IDomainEvent";
-import { UniqueEntityID } from "../../../../UniqueEntityID";
+import type { IDomainEvent } from "../../../IDomainEvent.js";
+import { UniqueEntityID } from "../../../../UniqueEntityID.js";
 
 export class MockJobDeletedEvent implements IDomainEvent {
   dateTimeOccurred: Date;

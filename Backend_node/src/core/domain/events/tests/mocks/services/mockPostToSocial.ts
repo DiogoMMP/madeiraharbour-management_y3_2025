@@ -1,8 +1,9 @@
 
-import { MockJobCreatedEvent } from "../events/mockJobCreatedEvent";
-import { MockJobDeletedEvent } from "../events/mockJobDeletedEvent";
-import { IHandle } from "../../../IHandle";
-import { DomainEvents } from "../../../DomainEvents";
+import { MockJobCreatedEvent } from "../events/mockJobCreatedEvent.js";
+import { MockJobDeletedEvent } from "../events/mockJobDeletedEvent.js";
+import type { IHandle } from "../../../IHandle.js";
+import { DomainEvents } from "../../../DomainEvents.js";
+import type { IDomainEvent } from "../../../IDomainEvent.js";
 
 export class MockPostToSocial implements IHandle<MockJobCreatedEvent>, IHandle<MockJobDeletedEvent> {
   constructor () {
@@ -14,8 +15,8 @@ export class MockPostToSocial implements IHandle<MockJobCreatedEvent>, IHandle<M
    */
 
   setupSubscriptions (): void {
-    DomainEvents.register(this.handleJobCreatedEvent, MockJobCreatedEvent.name);
-    DomainEvents.register(this.handleDeletedEvent, MockJobDeletedEvent.name);
+    DomainEvents.register((event: IDomainEvent) => this.handleJobCreatedEvent(event as MockJobCreatedEvent), MockJobCreatedEvent.name);
+    DomainEvents.register((event: IDomainEvent) => this.handleDeletedEvent(event as MockJobDeletedEvent), MockJobDeletedEvent.name);
   }
 
   /**

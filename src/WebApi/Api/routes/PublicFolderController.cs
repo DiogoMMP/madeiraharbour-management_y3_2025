@@ -1,4 +1,5 @@
 using Application.Services;
+using DataModel.DTO;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -41,7 +42,7 @@ public class PublicFolderController : ControllerBase
     [RequestSizeLimit(20_000_000)]
     public async Task<IActionResult> Upload([FromForm] PublicFolderUploadDto dto)
     {
-        var file = dto?.file;
+        var file = dto.File;
         if (file == null)
         {
             return BadRequest("Missing file");

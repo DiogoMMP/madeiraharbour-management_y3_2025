@@ -1,8 +1,8 @@
 import { Container } from 'typedi';
-import LoggerInstance from './logger';
+import LoggerInstance from './logger.js';
 
 export default ({ mongoConnection, schemas, controllers, repos, services}: {
-                    mongoConnection;
+                    mongoConnection: any;
                     schemas: { name: string; schema: any }[],
                     controllers: {name: string; path: string }[],
                     repos: {name: string; path: string }[],
@@ -12,7 +12,7 @@ export default ({ mongoConnection, schemas, controllers, repos, services}: {
 
     /**
      * We are injecting the mongoose models into the DI container.
-     * This is controversial but it will provide a lot of flexibility 
+     * This is controversial but it will provide a lot of flexibility
      * at the time of writing unit tests.
      */
     schemas.forEach(m => {
@@ -20,7 +20,7 @@ export default ({ mongoConnection, schemas, controllers, repos, services}: {
       let schema = require(m.schema).default;
       Container.set(m.name, schema);
     });
-  
+
     repos.forEach(m => {
       let repoClass = require(m.path).default;
       let repoInstance = Container.get(repoClass);
@@ -41,7 +41,7 @@ export default ({ mongoConnection, schemas, controllers, repos, services}: {
       // rename the instance inside the container
       Container.set(m.name, controllerInstance);
     });
-  
+
     return;
   } catch (e) {
     LoggerInstance.error('🔥 Error on dependency injector loader: %o', e);

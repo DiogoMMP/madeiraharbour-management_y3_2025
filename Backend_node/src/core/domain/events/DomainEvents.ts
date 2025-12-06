@@ -1,10 +1,10 @@
 
-import { IDomainEvent } from "./IDomainEvent";
-import { AggregateRoot } from "../AggregateRoot";
-import { UniqueEntityID } from "../UniqueEntityID";
+import type { IDomainEvent } from "./IDomainEvent.js";
+import { AggregateRoot } from "../AggregateRoot.js";
+import { UniqueEntityID } from "../UniqueEntityID.js";
 
 export class DomainEvents {
-  private static handlersMap = {};
+  private static handlersMap: Record<string, ((event: IDomainEvent) => void)[]> = {};
   private static markedAggregates: AggregateRoot<any>[] = [];
 
   /**
@@ -12,7 +12,7 @@ export class DomainEvents {
    * @static
    * @desc Called by aggregate root objects that have created domain
    * events to eventually be dispatched when the infrastructure commits
-   * the unit of work. 
+   * the unit of work.
    */
 
   public static markAggregateForDispatch (aggregate: AggregateRoot<any>): void {
@@ -32,8 +32,8 @@ export class DomainEvents {
     this.markedAggregates.splice(index, 1);
   }
 
-  private static findMarkedAggregateByID (id: UniqueEntityID): AggregateRoot<any> {
-    let found: AggregateRoot<any> = null;
+  private static findMarkedAggregateByID (id: UniqueEntityID): AggregateRoot<any> | null {
+    let found: AggregateRoot<any> | null = null;
     for (let aggregate of this.markedAggregates) {
       if (aggregate.id.equals(id)) {
         found = aggregate;
@@ -54,10 +54,10 @@ export class DomainEvents {
   }
 
   public static register(callback: (event: IDomainEvent) => void, eventClassName: string): void {
-    if (!this.handlersMap.hasOwnProperty(eventClassName)) {
+    if (!Object.prototype.hasOwnProperty.call(this.handlersMap, eventClassName)) {
       this.handlersMap[eventClassName] = [];
     }
-    this.handlersMap[eventClassName].push(callback);
+    this.handlersMap[eventClassName]!.push(callback);
   }
 
   public static clearHandlers(): void {
@@ -71,8 +71,8 @@ export class DomainEvents {
   private static dispatch (event: IDomainEvent): void {
     const eventClassName: string = event.constructor.name;
 
-    if (this.handlersMap.hasOwnProperty(eventClassName)) {
-      const handlers: any[] = this.handlersMap[eventClassName];
+    if (Object.prototype.hasOwnProperty.call(this.handlersMap, eventClassName)) {
+      const handlers = this.handlersMap[eventClassName] ?? [];
       for (let handler of handlers) {
         handler(event);
       }

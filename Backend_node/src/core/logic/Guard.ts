@@ -48,9 +48,9 @@ export class Guard {
     if (isValid) {
       return { succeeded: true }
     } else {
-      return { 
-        succeeded: false, 
-        message: `${argumentName} isn't oneOf the correct types in ${JSON.stringify(validValues)}. Got "${value}".` 
+      return {
+        succeeded: false,
+        message: `${argumentName} isn't oneOf the correct types in ${JSON.stringify(validValues)}. Got "${value}".`
       }
     }
   }
@@ -65,7 +65,7 @@ export class Guard {
   }
 
   public static allInRange (numbers: number[], min: number, max: number, argumentName: string) : IGuardResult {
-    let failingResult: IGuardResult = null;
+    let failingResult: IGuardResult | undefined = undefined;
     for(let num of numbers) {
       const numIsInRangeResult = this.inRange(num, min, max, argumentName);
       if (!numIsInRangeResult.succeeded) failingResult = numIsInRangeResult;

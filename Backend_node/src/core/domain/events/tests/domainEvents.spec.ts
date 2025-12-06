@@ -1,16 +1,16 @@
 
 import * as sinon from 'sinon'
-import { DomainEvents } from '../DomainEvents';
-import { MockJobCreatedEvent } from './mocks/events/mockJobCreatedEvent'
-import { MockJobDeletedEvent } from './mocks/events/mockJobDeletedEvent'
-import { MockJobAggregateRoot } from './mocks/domain/mockJobAggregateRoot'
-import { MockPostToSocial } from './mocks/services/mockPostToSocial'
-import { MockJobAggregateRootId } from './mocks/domain/mockJobAggregateRootId';
-import { UniqueEntityID } from '../../UniqueEntityID';
+import { DomainEvents } from '../DomainEvents.js';
+import { MockJobCreatedEvent } from './mocks/events/mockJobCreatedEvent.js'
+import { MockJobDeletedEvent } from './mocks/events/mockJobDeletedEvent.js'
+import { MockJobAggregateRoot } from './mocks/domain/mockJobAggregateRoot.js'
+import { MockPostToSocial } from './mocks/services/mockPostToSocial.js'
+import { MockJobAggregateRootId } from './mocks/domain/mockJobAggregateRootId.js';
+import { UniqueEntityID } from '../../UniqueEntityID.js';
 
-let social: MockPostToSocial;
-let job: MockJobAggregateRoot;
-let spy;
+let social: MockPostToSocial | null;
+let job: MockJobAggregateRoot | null;
+let spy: sinon.SinonSpy | null;
 
 describe('Domain Events', () => {
 
@@ -29,22 +29,22 @@ describe('Domain Events', () => {
 
       expect(Object.keys(DomainEvents['handlersMap']).length).toBe(2);
 
-      expect(DomainEvents['handlersMap'][MockJobCreatedEvent.name].length).toBe(1);
-      expect(DomainEvents['handlersMap'][MockJobDeletedEvent.name].length).toBe(1);
+      expect(DomainEvents['handlersMap'][MockJobCreatedEvent.name]?.length).toBe(1);
+      expect(DomainEvents['handlersMap'][MockJobDeletedEvent.name]?.length).toBe(1);
     })
 
     it('There should be exactly one handler subscribed to the JobCreatedEvent', () => {
       social = new MockPostToSocial();
       social.setupSubscriptions();
 
-      expect(DomainEvents['handlersMap'][MockJobCreatedEvent.name].length).toBe(1);
+      expect(DomainEvents['handlersMap'][MockJobCreatedEvent.name]?.length).toBe(1);
     })
 
     it('There should be exactly one handler subscribed to the JobDeletedEvent', () => {
       social = new MockPostToSocial();
       social.setupSubscriptions();
 
-      expect(DomainEvents['handlersMap'][MockJobCreatedEvent.name].length).toBe(1);
+      expect(DomainEvents['handlersMap'][MockJobCreatedEvent.name]?.length).toBe(1);
     })
 
     it('Should add the event to the DomainEvents list when the event is created', () => {
@@ -62,7 +62,7 @@ describe('Domain Events', () => {
     });
 
     it('Should call the handlers when the event is dispatched after marking the aggregate root', () => {
-      
+
       social = new MockPostToSocial();
       social.setupSubscriptions();
 
@@ -115,17 +115,17 @@ describe('Domain Events', () => {
       expect(DomainEvents['markedAggregates']['length']).toBe(2);
 
       // However, the second aggregate should have two events now
-      expect(DomainEvents['markedAggregates'][1].domainEvents.length).toBe(2);
+      expect(DomainEvents['markedAggregates'][1]?.domainEvents.length).toBe(2);
 
       // And the first aggregate should have one event
-      expect(DomainEvents['markedAggregates'][0].domainEvents.length).toBe(1);
+      expect(DomainEvents['markedAggregates'][0]?.domainEvents.length).toBe(1);
 
       // Dispatch the event for the first job
       DomainEvents.dispatchEventsForAggregate(new UniqueEntityID('99'));
       expect(DomainEvents['markedAggregates']['length']).toBe(1);
-      
+
       // The job with two events should still be there
-      expect(DomainEvents['markedAggregates'][0].domainEvents.length).toBe(2);
+      expect(DomainEvents['markedAggregates'][0]?.domainEvents.length).toBe(2);
 
       // Dispatch the event for the second job
       DomainEvents.dispatchEventsForAggregate(new UniqueEntityID('12'));

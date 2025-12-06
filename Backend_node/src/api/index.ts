@@ -1,11 +1,11 @@
 import { Router } from 'express';
+import oemRoute from './routes/oemRoute.js';
 
 export default () => {
 	const app = Router();
 
-	//auth(app);
-	//user(app);
-	//role(app);
+	// Register OEM routes with authentication
+	oemRoute(app);
 
 	return app
 }
