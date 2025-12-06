@@ -28,6 +28,10 @@
     "allowJs": false, // Changed to false for a clean TypeScript project
     "checkJs": false,
 
+    // REQUIRED for TypeDI and Bulletproof Architecture
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+
     "sourceMap": true,
     "declaration": true
   },

@@ -1,17 +1,28 @@
-import "dotenv/config";
-import express, { type Request, type Response } from 'express';
+import 'reflect-metadata';
+import 'dotenv/config'; // Just import for side effects (loads .env)
+import express from 'express';
 
-const app = express();
-// Allow the environment to set the port, or default to 3000
-const port = process.env.PORT || 3000;
+// ⚠️ Note: In NodeNext, you often need the .js extension for local imports
+import Logger from './loaders/logger.js';
+import config from './config/index.js'; // You need to create this file!
 
-app.get('/', (req: Request, res: Response) => {
-    
-    console.log("Current Key:", process.env.OPENAI_API_KEY ? "Loaded" : "Missing");
+async function startServer() {
+  const app = express();
 
-    res.send("Server is up and running!");
-});
+  // 🔴 FIX: Replace 'require' with dynamic 'import'
+  const loaders = await import('./loaders/index.js');
+  await loaders.default({ expressApp: app });
 
-app.listen(port, () => {
-    console.log(`Express is listening at http://localhost:${port}`);
-});
+  app.listen(config.port, () => {
+    Logger.info(`
+      ################################################
+      Server listening on port: ${config.port}
+      ################################################
+    `);
+  }).on('error', (err) => {
+    Logger.error(err);
+    process.exit(1);
+  });
+}
+
+startServer();
