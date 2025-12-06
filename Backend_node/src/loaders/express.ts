@@ -1,11 +1,21 @@
 import express, { type Request, type Response, type NextFunction } from 'express';
 import cors from 'cors';
-import routes from '../api/index.js'; // 🟢 FIX: Added .js extension
+import swaggerUi from 'swagger-ui-express';
+import swaggerJsdoc from 'swagger-jsdoc';
+import routes from '../api/index.js';
 import config from '../config/index.js';
 
 export default ({ app }: { app: express.Application }) => {
   /**
-   * Health Check endpoints
+   * @openapi
+   * /status:
+   *  get:
+   *    tags:
+   *    - System
+   *    description: Responds if the app is up and running
+   *  responses:
+   *    200:
+   *      description: App is up
    */
   app.get('/status', (req, res) => {
     res.status(200).end();
@@ -14,16 +24,34 @@ export default ({ app }: { app: express.Application }) => {
     res.status(200).end();
   });
 
-  // Useful if you're behind a reverse proxy (Heroku, Bluemix, AWS ELB, Nginx, etc)
   app.enable('trust proxy');
-
-  // Enable Cross Origin Resource Sharing to all origins by default
   app.use(cors());
-
-  // 🟢 FIX: Removed 'method-override' (not needed for Angular/Modern APIs)
-
-  // 🟢 FIX: Replaced 'body-parser' with built-in express parser
   app.use(express.json());
+
+  // ============================================================
+  // 🟢 SWAGGER CONFIGURATION
+  // ============================================================
+  const options = {
+    definition: {
+      openapi: '3.0.0',
+      info: {
+        title: 'Bulletproof Node API',
+        version: '1.0.0',
+        description: 'API Documentation for the Bulletproof Node.js Boilerplate',
+      },
+      servers: [
+        {
+          url: `http://localhost:${config.port}${config.api.prefix}`,
+        },
+      ],
+    },
+
+    apis: ['./src/api/**/*.ts', './src/loaders/express.ts'],
+  };
+
+  const specs = swaggerJsdoc(options);
+  app.use('/docs', swaggerUi.serve, swaggerUi.setup(specs));
+  // ============================================================
 
   // Load API routes
   app.use(config.api.prefix, routes());
@@ -37,9 +65,6 @@ export default ({ app }: { app: express.Application }) => {
 
   /// error handlers
   app.use((err: any, req: Request, res: Response, next: NextFunction) => {
-    /**
-     * Handle 401 thrown by express-jwt library
-     */
     if (err.name === 'UnauthorizedError') {
       return res
         .status(err.status)
