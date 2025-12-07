@@ -147,3 +147,83 @@ canvas {
   color: #111;
   white-space: pre-wrap; /* preserve newlines like '\n' so distances render one per line */
 }
+
+/* Lightweight hover tooltip anchored in canvas container */
+.hover-tooltip {
+  position: absolute;
+  z-index: 1100 !important;
+  max-width: 260px;
+  background: rgba(25, 25, 25, 0.92);
+  color: #fff;
+  padding: 6px 8px;
+  border-radius: 4px;
+  font-size: 13px;
+  line-height: 1.25;
+  pointer-events: none; /* do not interfere with canvas interactions */
+  transform: translateY(-14px); /* lift slightly above cursor/object */
+  box-shadow: 0 4px 16px rgba(0,0,0,0.35);
+}
+
+/* Status legend next to filters */
+.status-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  font-size: 13px;
+  color: #222;
+}
+
+.status-legend .legend-title {
+  font-weight: 600;
+  font-size: 13px;
+  margin-bottom: 2px;
+}
+
+.legend-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+.legend-label {
+  font-size: 13px;
+  color: #222;
+}
+
+.swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  display: inline-block;
+  box-shadow: 0 1px 0 rgba(0,0,0,0.12) inset;
+  border: 1px solid rgba(0,0,0,0.06);
+}
+
+/* Colors from the STATUS_MAP provided */
+.swatch-unloading { background: #FFC107; }
+.swatch-loading { background: #28A745; }
+.swatch-maintenance { background: #DC3545; }
+
+/* Responsive: collapse into column on small screens */
+@media (max-width: 760px) {
+  .filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .legend-list {
+    gap: 10px;
+  }
+}
+

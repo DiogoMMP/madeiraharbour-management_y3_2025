@@ -454,6 +454,128 @@ public class OperationalStatusController : ControllerBase
         }
     }
 
+    // GET api/operationalstatus/{name}/vessel/{id}
+    // Returns the status of a specific vessel from the operational status file
+    [Authorize(Roles = "Admin, LogisticsOperator")]
+    [HttpGet("{name}/vessel/{vesselId}")]
+    public async Task<IActionResult> GetVesselStatus(string name, string vesselId)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return BadRequest(new { message = "Operational Status file name is required." });
+        if (string.IsNullOrWhiteSpace(vesselId))
+            return BadRequest(new { message = "Vessel Id is required." });
+
+        var candidates = new[]
+        {
+            Path.GetFullPath(Path.Combine(_env.ContentRootPath, "..", "..", "data")),
+            Path.GetFullPath(Path.Combine(_env.ContentRootPath, "..", "data")),
+            Path.GetFullPath(Path.Combine(_env.ContentRootPath, "data"))
+        };
+        var dataDir = candidates.FirstOrDefault(Directory.Exists);
+        if (dataDir == null)
+            return NotFound(new { message = "Data directory not found." });
+
+        var filePath = Path.Combine(dataDir, name + ".json");
+        if (!System.IO.File.Exists(filePath))
+            return NotFound(new { message = "Operational Status file not found.", requested = name });
+
+        try
+        {
+            var json = await System.IO.File.ReadAllTextAsync(filePath);
+
+            // Basic cleaning (allows comments/trailing commas in files) then parse and return the matched object
+            var cleaned = Regex.Replace(json, @"//.*(?=\r?$)", string.Empty, RegexOptions.Multiline);
+            cleaned = Regex.Replace(cleaned, @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+            cleaned = Regex.Replace(cleaned, @",\s*(?=[}\]])", string.Empty);
+
+            var root = JsonNode.Parse(cleaned);
+            if (root == null)
+                return StatusCode(500, new { message = "Failed to parse layout file (empty or invalid JSON)." });
+
+            // Simplified behaviour: only look in 'vessels'. If 'vessels' doesn't exist return BadRequest (not a vessel).
+            if (root is not JsonObject rootObj || rootObj["vessels"] is not JsonArray vesselsArr)
+            {
+                return BadRequest(new { message = "Requested id is not a vessel.", requestedId = vesselId });
+            }
+
+            foreach (var item in vesselsArr)
+            {
+                if (item is JsonObject vo && vo["id"] != null)
+                {
+                    var itemId = vo["id"]!.ToJsonString().Trim('"');
+                    if (string.Equals(itemId, vesselId, StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (vo["restrictedData"] is JsonObject rd)
+                        {
+                            // search recursively for any property name that ends with ".OPERATIONAL_STATUS"
+                            string? op = FindOperationalStatusInNode(rd);
+
+                            if (op != null)
+                                return Ok(new { operationalStatus = op });
+                        }
+
+                        return NotFound(new { message = "Operational status not found for the requested vessel id.", requestedId = vesselId });
+                    }
+                }
+            }
+
+            // vessels array exists but id not found
+            return NotFound(new { message = "Vessel id not found.", requestedId = vesselId });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = "Failed to read or parse layout file.", error = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// Recursively searches a JsonNode for a property that indicates operational status.
+    /// </summary>
+    /// <param name="node">
+    /// The JsonNode to search.
+    /// </param>
+    /// <returns>
+    /// The operational status string if found; otherwise, null.
+    /// </returns>
+    private static string? FindOperationalStatusInNode(JsonNode? node)
+    {
+        if (node == null) return null;
+
+        if (node is JsonObject obj)
+        {
+            foreach (var kvp in obj)
+            {
+                var key = kvp.Key;
+                if (key.EndsWith(".OPERATIONAL_STATUS", StringComparison.OrdinalIgnoreCase) ||
+                    key.Equals("OPERATIONAL_STATUS.VESSELS.OPERATIONAL_STATUS", StringComparison.OrdinalIgnoreCase) ||
+                    key.Equals("operationalStatus", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (kvp.Value != null)
+                        return kvp.Value.ToJsonString().Trim('"');
+                }
+
+                if (kvp.Value is JsonObject || kvp.Value is JsonArray)
+                {
+                    var res = FindOperationalStatusInNode(kvp.Value);
+                    if (res != null) return res;
+                }
+            }
+        }
+        else if (node is JsonArray arr)
+        {
+            foreach (var item in arr)
+            {
+                if (item is JsonObject || item is JsonArray)
+                {
+                    var res = FindOperationalStatusInNode(item);
+                    if (res != null) return res;
+                }
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>
     /// Recursively processes a JsonNode to replace relative date strings with absolute date strings.
     /// </summary>

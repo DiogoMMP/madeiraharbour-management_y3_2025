@@ -480,6 +480,7 @@
     "HINT": "Visualice la disposición actual de los buques, muelles, recursos físicos y áreas de almacenamiento en el puerto.",
     "CHOOSE_LAYOUT": "Elegir Layout",
     "CHOOSE_OPERATIONAL_STATUS": "Elegir Estado Operacional",
+    "STATUS_LEGEND": "Leyenda de Estado",
     "COMMANDS": "Comandos",
     "RESET_VIEW": "Restablecer Vista [R]",
     "RELOAD_LAYOUT": "Recargar Layout [U]",

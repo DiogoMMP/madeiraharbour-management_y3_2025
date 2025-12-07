@@ -379,22 +379,18 @@ if (app.Environment.IsDevelopment())
         // For API calls kicked off from the Swagger UI page, inject a dev principal with broad roles
         if (!IsSwaggerAsset(context) && (IsFromSwaggerReferer(context) || context.Request.Cookies.ContainsKey("from-swagger")))
         {
-            var identity = context.User?.Identity;
-            var isAuth = identity != null && identity.IsAuthenticated;
-            if (!isAuth)
+            // Always replace the current principal for Swagger-initiated requests in Development so "Try it out" works
+            var claims = new[]
             {
-                var claims = new[]
-                {
-                    new Claim(ClaimTypes.NameIdentifier, "swagger-dev"),
-                    new Claim(ClaimTypes.Name, "Swagger Dev"),
-                    // Add common roles to satisfy [Authorize(Roles=...)] across controllers
-                    new Claim(ClaimTypes.Role, "Admin"),
-                    new Claim(ClaimTypes.Role, "LogisticsOperator"),
-                    new Claim(ClaimTypes.Role, "PortAuthority"),
-                    new Claim(ClaimTypes.Role, "ShippingAgentRepresentative")
-                };
-                context.User = new ClaimsPrincipal(new ClaimsIdentity(claims, "SwaggerDev"));
-            }
+                new Claim(ClaimTypes.NameIdentifier, "swagger-dev"),
+                new Claim(ClaimTypes.Name, "Swagger Dev"),
+                // Add common roles to satisfy [Authorize(Roles=...)] across controllers
+                new Claim(ClaimTypes.Role, "Admin"),
+                new Claim(ClaimTypes.Role, "LogisticsOperator"),
+                new Claim(ClaimTypes.Role, "PortAuthority"),
+                new Claim(ClaimTypes.Role, "ShippingAgentRepresentative")
+            };
+            context.User = new ClaimsPrincipal(new ClaimsIdentity(claims, "SwaggerDev"));
         }
         await next();
     });

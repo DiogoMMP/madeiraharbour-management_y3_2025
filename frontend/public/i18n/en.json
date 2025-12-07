@@ -478,6 +478,7 @@
     "HINT": "Visualize the current arrangement of vessels, docks, physical resources and storage areas in the port.",
     "CHOOSE_LAYOUT": "Choose a Layout",
     "CHOOSE_OPERATIONAL_STATUS": "Choose Operational Status",
+    "STATUS_LEGEND": "Status Legend",
     "COMMANDS": "Commands",
     "RESET_VIEW": "Reset View [R]",
     "RELOAD_LAYOUT": "Reload Layout [U]",

@@ -365,4 +365,127 @@ describe('SceneComponent (unit)', () => {
     expect(entries.some((e: any) => e.keyLabel === 'foo' || e.valueLabel === 'bar')).toBeTrue();
   }));
 
+  it('showStatusLegend getter reflects auth role', () => {
+    setup();
+    fixture.detectChanges();
+
+    const auth = TestBed.inject(AuthService) as any;
+    // default MockAuthService role is 'Guest'
+    auth.role = 'Guest';
+    expect((component as any).showStatusLegend).toBeFalse();
+
+    auth.role = 'Admin';
+    expect((component as any).showStatusLegend).toBeTrue();
+
+    auth.role = 'LogisticsOperator';
+    expect((component as any).showStatusLegend).toBeTrue();
+  });
+
+  it('setVisibleLabel and clearVisibleLabel update focusedObject and visibleLabel and clear selection', () => {
+    setup();
+    fixture.detectChanges();
+
+    const parent = new THREE.Object3D();
+    const sprite = new THREE.Sprite();
+    (sprite as any).userData = { parentObject: parent, isLabel: true };
+    // start hidden
+    sprite.visible = false;
+
+    // call private setVisibleLabel
+    (component as any).setVisibleLabel(sprite);
+    expect((component as any).visibleLabel).toBe(sprite);
+    expect((component as any).focusedObject).toBe(parent);
+
+    // Now clear
+    (component as any).clearVisibleLabel();
+    expect((component as any).visibleLabel).toBeNull();
+    expect((component as any).focusedObject).toBeNull();
+
+    const op = TestBed.inject(ObjectPickerService) as any;
+    expect(op.clearSelection).toHaveBeenCalled();
+  });
+
+  it('isAnyLabelVisible scans scene for visible label sprites', () => {
+    setup();
+    fixture.detectChanges();
+
+    const root = (component as any).rootGroup as THREE.Group;
+    const parent = new THREE.Object3D();
+    const sprite = new THREE.Sprite();
+    (sprite as any).userData = { isLabel: true };
+
+    // not visible -> should be false
+    sprite.visible = false;
+    parent.add(sprite);
+    root.add(parent);
+    expect((component as any).isAnyLabelVisible()).toBeFalse();
+
+    // visible -> true
+    sprite.visible = true;
+    expect((component as any).isAnyLabelVisible()).toBeTrue();
+  });
+
+  it('tryOpenInfoOnCurrentTarget uses focused/selected/hovered objects to open info', fakeAsync(() => {
+    setup();
+    fixture.detectChanges();
+
+    // spy on onInfoButtonClicked
+    const spyInfo = spyOn<any>(component as any, 'onInfoButtonClicked');
+
+    // 1) focusedObject path
+    const focused = new THREE.Object3D();
+    (focused as any).userData = { kind: 'warehouse' };
+    (component as any).focusedObject = focused;
+    (component as any).tryOpenInfoOnCurrentTarget();
+    expect(spyInfo).toHaveBeenCalled();
+    spyInfo.calls.reset();
+
+    // 2) objectPicker.getSelectedObject path
+    const op = TestBed.inject(ObjectPickerService) as any;
+    const picked = new THREE.Object3D();
+    (picked as any).userData = { kind: 'dock' };
+    op.getSelectedObject.and.returnValue(picked);
+    (component as any).focusedObject = null;
+    (component as any).tryOpenInfoOnCurrentTarget();
+    expect((component as any).focusedObject).toBe(picked);
+    expect(spyInfo).toHaveBeenCalled();
+    spyInfo.calls.reset();
+
+    // 3) objectPicker.getHoveredObject path
+    // ensure focusedObject is cleared so the hovered path is exercised
+    (component as any).focusedObject = null;
+    op.getSelectedObject.and.returnValue(null);
+    const hovered = new THREE.Object3D();
+    (hovered as any).userData = { kind: 'crane' };
+    op.getHoveredObject.and.returnValue(hovered);
+    (component as any).tryOpenInfoOnCurrentTarget();
+    // Some implementations may replace or rewrap objects; assert on identifying data instead of strict identity
+    expect(((component as any).focusedObject as any)?.userData?.kind).toBe('crane');
+    expect(spyInfo).toHaveBeenCalled();
+  }));
+
+  it('onCanvasMouseLeave hides hoverTooltipVisible', () => {
+    setup();
+    fixture.detectChanges();
+
+    (component as any).hoverTooltipVisible = true;
+    (component as any).onCanvasMouseLeave(new MouseEvent('mouseleave'));
+    expect((component as any).hoverTooltipVisible).toBeFalse();
+  });
+
+  it('onPointerMove hides tooltip when pointer is outside canvas bounds', () => {
+    setup();
+    fixture.detectChanges();
+
+    // ensure renderer.domElement exists and has a bounding rect
+    const canvas = (component as any).renderer.domElement as HTMLCanvasElement;
+    // stub getBoundingClientRect
+    spyOn(canvas, 'getBoundingClientRect').and.returnValue({ left: 0, top: 0, right: 100, bottom: 100, width: 100, height: 100 } as any);
+
+    (component as any).hoverTooltipVisible = true;
+    // pointer outside
+    (component as any).onPointerMove({ clientX: 200, clientY: 200 } as PointerEvent);
+    expect((component as any).hoverTooltipVisible).toBeFalse();
+  });
+
 });

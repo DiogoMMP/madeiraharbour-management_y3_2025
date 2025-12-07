@@ -477,6 +477,7 @@
     "HINT": "Visualize a disposição atual das embarcações, docas, recursos físicos e áreas de armazenamento no porto.",
     "CHOOSE_LAYOUT": "Escolha um Layout",
     "CHOOSE_OPERATIONAL_STATUS": "Escolha o Estado Operacional",
+    "STATUS_LEGEND": "Legenda do Estado",
     "COMMANDS": "Comandos",
     "RESET_VIEW": "Redefinir Vista [R]",
     "RELOAD_LAYOUT": "Recarregar Layout [U]",

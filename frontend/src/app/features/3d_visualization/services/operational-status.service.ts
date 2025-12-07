@@ -39,7 +39,7 @@ export class OperationalStatusService {
       tap(() => console.log('[3D][HTTP] GetOperationalStatusOnlyGeneralData success', name, id)),
       catchError(err => {
         console.error('[3D][HTTP] GetOperationalStatusOnlyGeneralData error', name, id, err);
-        return of({name: ''})
+        return of({name: ''} as any)
       })
     );
   }
@@ -56,7 +56,7 @@ export class OperationalStatusService {
       tap(() => console.log('[3D][HTTP] GetOperationalStatusFull success', name, id)),
       catchError(err => {
         console.error('[3D][HTTP] GetOperationalStatusFull error', name, id, err);
-        return of({name: ''})
+        return of({name: ''} as any)
       })
     );
   }
@@ -71,6 +71,21 @@ export class OperationalStatusService {
       catchError(err => {
         console.error('[3D][HTTP] GetOperationalStatusIds error', name, err);
         return of({});
+      })
+    );
+  }
+
+  /**
+   * Get vessel operational status via controller endpoint
+   * GET /api/OperationalStatus/{name}/vessel/{vesselId}
+   */
+  GetVesselStatus(name: string, vesselId: string): Observable<{ operationalStatus?: string }>{
+    if (!name || !vesselId) return of({ operationalStatus: undefined });
+    return this.http.get<{ operationalStatus?: string }>(`${this.baseUrl}/${encodeURIComponent(name)}/vessel/${encodeURIComponent(vesselId)}`).pipe(
+      tap(() => console.log('[3D][HTTP] GetVesselStatus success', name, vesselId)),
+      catchError(err => {
+        console.error('[3D][HTTP] GetVesselStatus error', name, vesselId, err);
+        return of({ operationalStatus: undefined });
       })
     );
   }

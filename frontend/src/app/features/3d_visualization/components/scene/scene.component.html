@@ -21,6 +21,25 @@
     </select>
   </div>
 
+  <!-- Status legend: visual key for vessel operational statuses (visible only for privileged roles) -->
+  <div *ngIf="showStatusLegend" class="status-legend" aria-label="Operational status legend">
+    <span class="legend-title">{{ t.translate('PORT_VISUALIZATION.STATUS_LEGEND')}}</span>
+    <ul class="legend-list" role="list">
+      <li class="legend-item" role="listitem">
+        <span class="swatch swatch-unloading" aria-hidden="true"></span>
+        <span class="legend-label">{{ t.translate('OPERATIONAL_STATUS.UNLOADING') }}</span>
+      </li>
+      <li class="legend-item" role="listitem">
+        <span class="swatch swatch-loading" aria-hidden="true"></span>
+        <span class="legend-label">{{ t.translate('OPERATIONAL_STATUS.LOADING') }}</span>
+      </li>
+      <li class="legend-item" role="listitem">
+        <span class="swatch swatch-maintenance" aria-hidden="true"></span>
+        <span class="legend-label">{{ t.translate('OPERATIONAL_STATUS.MAINTENANCE') }}</span>
+      </li>
+    </ul>
+  </div>
+
   <div class="canvas-container">
     <canvas #canvas></canvas>
     <!-- GUI overlay container: lil-gui will be mounted here so the menu stays inside the canvas area -->
@@ -44,6 +63,11 @@
           </table>
         </div>
       </div>
+    </div>
+
+    <!-- Hover tooltip for vessel operational status (Admin/LogisticsOperator) -->
+    <div *ngIf="hoverTooltipVisible" class="hover-tooltip" [style.left.px]="hoverTooltipX" [style.top.px]="hoverTooltipY">
+      {{ hoverTooltipText }}
     </div>
   </div>
 </div>

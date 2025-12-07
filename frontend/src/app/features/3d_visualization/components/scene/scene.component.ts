@@ -26,6 +26,7 @@ import {ObjectPickerService} from '../object-picker/object-picker.service';
 import {OperationalStatusMeta} from '../operational-status/operational-status.interfaces';
 import { OperationalStatusService } from '../../services/operational-status.service';
 import { fetchAllowedIdsCache, shouldIncludeEntity as osShouldIncludeEntity, fetchInfoEntries } from '../operational-status/operational-status';
+import { ColorVesselStatus } from '../color-vessel-status/color-vessel-status';
 
 /**
  * Component that sets up a Three.js scene to visualize port layouts in 3D.
@@ -45,6 +46,13 @@ import { fetchAllowedIdsCache, shouldIncludeEntity as osShouldIncludeEntity, fet
  * It handles initialization, layout loading, rendering, and user interactions.
  */
 export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
+  // ColorVesselStatus helper that polls backend and colours vessels
+  private colorVesselStatus?: ColorVesselStatus;
+  // DOM hover tooltip state for vessel operational status
+  hoverTooltipVisible = false;
+  hoverTooltipText = '';
+  hoverTooltipX = 0;
+  hoverTooltipY = 0;
 
   /**
    * Reference to the canvas element where Three.js will render the scene.
@@ -112,6 +120,7 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
    * elsewhere hides it.
    */
   private visibleLabel: THREE.Sprite | null = null;
+
   /** Currently focused top-level object (when a label is visible) */
   private focusedObject: THREE.Object3D | null = null;
 
@@ -121,10 +130,15 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
    */
   private controls: OrbitControls | null = null;
 
-  // GUI (lil-gui) instance for showing command menu
+  /**
+   * GUI instance for command controls.
+   * @private
+   */
   private gui: GUI | null = null;
 
-  // Whether the GUI container is present in the DOM and ready to be initialized
+  /**
+   * Flag indicating if the GUI is ready.
+   */
   guiReady = false;
 
   /**
@@ -159,13 +173,20 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
    */
   selectedOperationalStatus: OperationalStatusMeta | null = null;
 
-  // Info GUI & popup state
+  /**
+   * Info GUI controller reference for showing/hiding the Info button.
+   * @private
+   */
   private infoGuiController: any = null;
   infoPopupVisible = false;
   infoTitle = '';
   infoEntries: { keyLabel: string; valueLabel: string }[] = [];
 
-  // Helper to show/hide the Info button DOM element (wrapped by lil-gui controller)
+  /**
+   * Sets the visibility of the Info button in the GUI.
+   * @param visible - Whether the Info button should be visible.
+   * @private
+   */
   private setInfoButtonVisible(visible: boolean) {
     try {
       if (!this.infoGuiController) return;
@@ -177,16 +198,26 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  // Allowed IDs cache (populated from OperationalStatusService.GetOperationalStatusIds)
+  /**
+   * Cache of allowed IDs per section for filtering entities based on operational status.
+   * @private
+   */
   private allowedIdsCache: { [section: string]: Set<string> } | null = null;
 
-  // Returns true if an entity of given kind/id should be included in the scene.
-  // Delegates to shared helper implementation
+  /**
+   * Determines if an entity of a given kind and ID should be included based on the allowed IDs cache.
+   * @param kind - The kind of entity (e.g., 'dock', 'vessel').
+   * @param id - The ID of the entity.
+   * @private
+   */
   private shouldIncludeEntity(kind: string, id?: string | null): boolean {
     try { return osShouldIncludeEntity(this.allowedIdsCache, kind, id); } catch { return false; }
   }
 
-  // Called when the Info GUI control is clicked. Fetches data and shows popup.
+  /**
+   * Handler for when the Info button is clicked in the GUI.
+   * @private
+   */
   private onInfoButtonClicked() {
     try {
       const obj = this.focusedObject;
@@ -279,6 +310,19 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
   t = this.tService;
 
   /**
+   * Whether the operational status legend should be shown in the scene overlay.
+   * Centralises role-based logic here so the template stays simple.
+   */
+  get showStatusLegend(): boolean {
+    try {
+      const role = (this.auth as any)?.role;
+      return role === 'Admin' || role === 'LogisticsOperator';
+    } catch {
+      return false;
+    }
+  }
+
+  /**
    * Initialize renderer, scene, camera and subscribe to layout metadata.
    * When the list of layouts arrives, automatically load the first layout.
    */
@@ -340,7 +384,11 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     window.addEventListener('resize', this.handleResize);
 
     canvas.addEventListener('mousemove', this.onMouseMove);
+    // Fallback: track pointer globally so tooltip works even if GUI overlay intercepts canvas events
+    window.addEventListener('pointermove', this.onPointerMove);
     canvas.addEventListener('click', this.onCanvasClick);
+    // Hide tooltip when cursor leaves the canvas
+    canvas.addEventListener('mouseleave', this.onCanvasMouseLeave);
     // Also listen for pointerdown (left button) to improve reliability with OrbitControls
     // Use capture so we receive pointerdown before OrbitControls handlers
     canvas.addEventListener('pointerdown', this.onCanvasPointerDown, {capture: true});
@@ -354,7 +402,9 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     (document as any).addEventListener && (document as any).addEventListener('webkitfullscreenchange', this.onFullscreenChange);
   }
 
-  // After view init: ensure ViewChild references are resolved
+  /**
+   * AfterViewInit lifecycle hook to ensure ViewChild references are resolved.
+   */
   ngAfterViewInit(): void {
     try {
       // Access the native element defensively so Angular resolves ViewChild
@@ -372,7 +422,9 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
 
     window.removeEventListener('resize', this.handleResize);
     this.canvasRef?.nativeElement?.removeEventListener('mousemove', this.onMouseMove);
+    window.removeEventListener('pointermove', this.onPointerMove);
     this.canvasRef?.nativeElement?.removeEventListener('click', this.onCanvasClick);
+    this.canvasRef?.nativeElement?.removeEventListener('mouseleave', this.onCanvasMouseLeave);
     this.canvasRef?.nativeElement?.removeEventListener('pointerdown', this.onCanvasPointerDown);
     window.removeEventListener('keydown', this.onKeyDown);
     document.removeEventListener('fullscreenchange', this.onFullscreenChange);
@@ -391,11 +443,20 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
       this.gui?.destroy();
     } catch {
     }
+
+    // Stop vessel status polling if running
+    try { this.colorVesselStatus?.stop(); } catch {}
   }
 
   // ===================================================================
   // GUI AND COMMAND HELPERS
   // ===================================================================
+
+  /**
+   * Create GUI commands using lil-gui library.
+   * @param container - Optional HTML container element for the GUI.
+   * @private
+   */
   private createGuiCommands(container?: HTMLElement) {
     // Guard: only in browser
     if (!this.isBrowser) return;
@@ -444,7 +505,10 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  // Toggle fullscreen for the canvas container (uses Fullscreen API)
+  /**
+   * Toggle fullscreen mode for the canvas and GUI container.
+   * @private
+   */
   private async toggleFullscreen() {
     if (!this.isBrowser) return;
     try {
@@ -475,7 +539,10 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
      }
   }
 
-  // Find the closest common ancestor element of canvas and GUI container; fallback to canvas parent
+  /**
+   * Get the common container element that wraps both canvas and GUI for fullscreen toggling.
+   * @private
+   */
   private getFullscreenContainer(): HTMLElement | undefined {
     try {
       const canvasEl = this.canvasRef?.nativeElement as HTMLElement | undefined;
@@ -510,6 +577,10 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
+  /**
+   * Capture a screenshot of the current canvas view and trigger a download.
+   * @private
+   */
   private takeScreenshot() {
     try {
       if (!this.renderer) return;
@@ -532,7 +603,11 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  // Keydown handler: press Ctrl+R to reload layout (avoid when user is typing in inputs)
+  /**
+   * Keyboard event handler for global shortcuts.
+   * @param ev - KeyboardEvent object.
+   * @private
+   */
   private onKeyDown = (ev: KeyboardEvent) => {
     try {
       // ignore if focus is in an input/textarea/contentEditable element
@@ -1098,6 +1173,22 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
         } catch (e) { console.warn('[3D] gui init after renderLayout failed', e); }
       }
     } catch (e) { /* ignore */ }
+
+    // Start or restart the vessel status polling if the current user is privileged and an operational status file is selected.
+    try {
+      try { this.colorVesselStatus?.stop(); } catch {}
+      const role = this.auth.role;
+      const privileged = role === 'Admin' || role === 'LogisticsOperator';
+      const file = this.selectedOperationalStatus?.fileName || null;
+      if (privileged && file) {
+        try {
+          this.colorVesselStatus = new ColorVesselStatus(this.rootGroup as any, this.operationalStatusService, file, 45000);
+          this.colorVesselStatus.start();
+        } catch (e) {
+          console.warn('[3D] failed to start ColorVesselStatus', e);
+        }
+      }
+    } catch (e) { /* ignore */ }
   }
 
   /**
@@ -1193,97 +1284,114 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
    * Pauses during camera control dragging to avoid conflicts.
    */
   private onMouseMove = (event: MouseEvent) => {
-    // ignore mouse moves that come from the GUI overlay so hover logic doesn't fight GUI interactions
-    try { if (this.isEventInsideGui(event)) return; } catch { }
-    if (this.controlsDragging) return;
-
     const rect = this.renderer.domElement.getBoundingClientRect();
     this.mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     this.mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
 
     this.raycaster.setFromCamera(this.mouse, this.camera);
 
-    // Handle label hover scaling
+    // Label hover scaling remains unchanged
     const labels: THREE.Object3D[] = [];
-    this.rootGroup.traverse(o => {
-      if ((o as any).userData?.isLabel) labels.push(o);
-    });
-
-    const intersects = this.raycaster.intersectObjects(labels, false);
-    const hit = (intersects[0]?.object as THREE.Sprite) || null;
-
-    if (this.hoveredLabel && this.hoveredLabel !== hit) {
+    this.rootGroup.traverse(o => { if ((o as any).userData?.isLabel) labels.push(o); });
+    const intersectsLabels = this.raycaster.intersectObjects(labels, false);
+    const hitLabel = (intersectsLabels[0]?.object as THREE.Sprite) || null;
+    if (this.hoveredLabel && this.hoveredLabel !== hitLabel) {
       const base = (this.hoveredLabel as any).userData?.baseScale || {x: 360, y: 120};
       this.hoveredLabel.scale.set(base.x, base.y, 1);
       this.hoveredLabel = null;
     }
-
-    if (hit) {
-      this.hoveredLabel = hit;
+    if (hitLabel) {
+      this.hoveredLabel = hitLabel;
       const base = (this.hoveredLabel as any).userData?.baseScale || {x: 360, y: 120};
       this.hoveredLabel.scale.set(base.x * 1.25, base.y * 1.25, 1);
     }
 
-    // Handle object hover highlighting (visual feedback before clicking)
-    // DISABLED if an object is currently focused (has visible label)
+    // Tooltip: independent of selection/focus. Raycast against all descendants, find nearest vessel ancestor.
+    try {
+      const role = this.auth.role;
+      const privileged = role === 'Admin' || role === 'LogisticsOperator';
+      if (privileged) {
+        // Build list of all objects to test
+        const allObjects: THREE.Object3D[] = [];
+        this.rootGroup.traverse(o => allObjects.push(o));
+        const hits = this.raycaster.intersectObjects(allObjects, true);
+        if (hits && hits.length > 0) {
+          // Climb to vessel ancestor
+          let node: THREE.Object3D | null = hits[0].object as THREE.Object3D;
+          while (node && node.parent) {
+            const kindRaw = (node as any).userData?.kind || '';
+            const kind = String(kindRaw || '').toLowerCase();
+            if (kind === 'vessel') break;
+            node = node.parent;
+          }
+          const vessel = node;
+          if (vessel && String((vessel as any).userData?.kind || '').toLowerCase() === 'vessel') {
+            // Support multiple shapes that may come from different services/controllers
+            let statusToken: string | undefined = undefined;
+            try {
+              const ud = (vessel as any).userData || {};
+              // common simple case: string token directly
+              if (typeof ud.operationalStatus === 'string') statusToken = ud.operationalStatus;
+              // controller might store an object { operationalStatus: 'TOKEN' }
+              else if (ud.operationalStatus && typeof ud.operationalStatus === 'object' && typeof ud.operationalStatus.operationalStatus === 'string') statusToken = ud.operationalStatus.operationalStatus;
+              // fallback names
+              else if (typeof ud.status === 'string') statusToken = ud.status;
+              else if (typeof ud.operational === 'string') statusToken = ud.operational;
+              else if (typeof ud.operational_status === 'string') statusToken = ud.operational_status;
+            } catch (e) { statusToken = undefined; }
+            console.debug('[3D] hover detected vessel', (vessel as any).name || (vessel as any).userData?.id || '(unnamed)', 'statusToken=', statusToken);
+             if (statusToken) {
+               const translated = this.t.translate(statusToken) || statusToken;
+               const rect2 = this.renderer.domElement.getBoundingClientRect();
+               this.zone.run(() => {
+                 this.hoverTooltipText = translated;
+                 this.hoverTooltipX = event.clientX - rect2.left + 12;
+                 this.hoverTooltipY = event.clientY - rect2.top - 12;
+                 this.hoverTooltipVisible = true;
+                 try { this.cdr.detectChanges(); } catch {}
+               });
+             } else {
+               this.zone.run(() => { this.hoverTooltipVisible = false; });
+               try { this.cdr.detectChanges(); } catch {}
+             }
+          } else {
+            this.zone.run(() => { this.hoverTooltipVisible = false; });
+          }
+        } else {
+          this.zone.run(() => { this.hoverTooltipVisible = false; });
+        }
+      } else {
+        this.zone.run(() => { this.hoverTooltipVisible = false; });
+      }
+    } catch {
+      this.zone.run(() => { this.hoverTooltipVisible = false; });
+    }
+
+    // Object hover highlighting only when no object is focused
     if (!this.isAnyLabelVisible()) {
       const allowedKinds = new Set(['containerYard', 'yard', 'dock', 'warehouse', 'crane', 'truck', 'vessel', 'solarPark', 'carPark']);
       const clickableObjects: THREE.Object3D[] = [];
-
       for (const child of this.rootGroup.children) {
         const ud = (child as any).userData || {};
         const kind = ud.kind as string | undefined;
         let containsLabel = false;
-        try {
-          child.traverse(o => {
-            if ((o as any).userData?.isLabel) containsLabel = true;
-          });
-        } catch (e) { /* ignore */ }
-
-        if (ud.selectable === true || containsLabel || (kind && allowedKinds.has(kind))) {
-          clickableObjects.push(child);
-        }
+        try { child.traverse(o => { if ((o as any).userData?.isLabel) containsLabel = true; }); } catch {}
+        if (ud.selectable === true || containsLabel || (kind && allowedKinds.has(kind))) clickableObjects.push(child);
       }
-
       const objectIntersects = this.raycaster.intersectObjects(clickableObjects, true);
-
       if (objectIntersects.length > 0) {
-        // Find the top-level selectable object
         let hoveredObject: THREE.Object3D | null = objectIntersects[0].object as THREE.Object3D;
-        while (hoveredObject && !clickableObjects.includes(hoveredObject) && hoveredObject.parent) {
-          hoveredObject = hoveredObject.parent;
-        }
-
+        while (hoveredObject && !clickableObjects.includes(hoveredObject) && hoveredObject.parent) hoveredObject = hoveredObject.parent;
         if (hoveredObject && clickableObjects.includes(hoveredObject)) {
-          // Apply hover highlighting only if no object is selected
-          try {
-            this.objectPicker.hoverObject(hoveredObject);
-          } catch (e) {
-            // ignore hover errors
-          }
+          try { this.objectPicker.hoverObject(hoveredObject); } catch {}
         } else {
-          // No valid hover target, clear hover
-          try {
-            this.objectPicker.clearHover();
-          } catch (e) {
-            // ignore
-          }
+          try { this.objectPicker.clearHover(); } catch {}
         }
       } else {
-        // No intersections, clear hover
-        try {
-          this.objectPicker.clearHover();
-        } catch (e) {
-          // ignore
-        }
+        try { this.objectPicker.clearHover(); } catch {}
       }
     } else {
-      // Object is focused, ALWAYS clear hover to prevent blue from staying
-      try {
-        this.objectPicker.clearHover();
-      } catch (e) {
-        // ignore
-      }
+      try { this.objectPicker.clearHover(); } catch {}
     }
   };
 
@@ -1293,6 +1401,8 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
   private onCanvasClick = (event: MouseEvent) => {
     // If the click happened inside the GUI container, don't run the scene selection logic
     try { if (this.isEventInsideGui(event)) return; } catch { }
+    // Clicking should not keep hover tooltip visible; hide it immediately
+    try { this.zone.run(() => { this.hoverTooltipVisible = false; }); } catch {}
 
     // If an object is already focused (label visible), ignore clicks to prevent deselection
     // User must reset view first to deselect
@@ -1307,9 +1417,6 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     this.mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
 
     this.raycaster.setFromCamera(this.mouse, this.camera);
-
-    // Label picking is DISABLED - only pick 3D objects directly by clicking on them
-    // Labels are shown after selecting the 3D object, not by clicking the label itself
 
     // Raycast against selectable top-level objects
     const clickableObjects: THREE.Object3D[] = [];
@@ -1438,6 +1545,11 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   };
 
+  /**
+   * Set the currently visible label sprite, hiding any previously visible label.
+   * @param sprite The sprite to set as visible label.
+   * @private
+   */
   private setVisibleLabel(sprite: THREE.Sprite | null) {
     // set visibleLabel while ensuring others are hidden
     if (this.visibleLabel && this.visibleLabel !== sprite) {
@@ -1460,6 +1572,10 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
+  /**
+   * Clear the currently visible label sprite, if any.
+   * @private
+   */
   private clearVisibleLabel() {
     if (this.visibleLabel) {
       try {
@@ -1482,6 +1598,11 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     try { this.setInfoButtonVisible(false); } catch {}
   }
 
+  /**
+   * Show the label for the specified object, if it has one.
+   * @param obj The object to show the label for.
+   * @private
+   */
   private showLabelForObject(obj: THREE.Object3D) {
     // Search descendants for a label sprite and show the first found.
     let found: THREE.Sprite | null = null;
@@ -1492,6 +1613,9 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     });
     if (found) {
       // Hide previous label and clear previous highlighting
+      // Hide hover tooltip when focusing an object so it doesn't stick behind the label
+      try { this.zone.run(() => { this.hoverTooltipVisible = false; }); } catch {}
+      try { this.cdr.detectChanges(); } catch {}
       if (this.visibleLabel && this.visibleLabel !== found) {
         try {
           this.visibleLabel.visible = false;
@@ -1559,7 +1683,10 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  // Pointer down handler: translate left-button presses into click handling
+  /**
+   * Pointer-down handler to support touch and pen input for selection.
+   * @param event The pointer event.
+   */
   private onCanvasPointerDown = (event: PointerEvent) => {
     // Only handle left button (0)
     try {
@@ -1573,8 +1700,48 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     } catch {}
   };
 
-  // Robust helper to check whether a DOM event originated inside the GUI container.
-  // Uses composedPath (for Shadow DOM), element.contains, and bounding rect hit testing as fallbacks.
+  /**
+   * Mouse-leave handler to hide the hover tooltip when the cursor leaves the canvas.
+   * @param _ev The mouse event.
+   */
+  private onCanvasMouseLeave = (_ev: MouseEvent) => {
+    try {
+      this.zone.run(() => { this.hoverTooltipVisible = false; });
+    try { this.cdr.detectChanges(); } catch {}
+    } catch (e) {
+      // silence
+    }
+  };
+
+  /**
+   * Pointer-move handler to support touch and pen input for hover tooltips.
+   * @param ev The pointer event.
+   */
+  private onPointerMove = (ev: PointerEvent) => {
+    try {
+      const canvas = this.renderer?.domElement as HTMLCanvasElement | undefined;
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = ev.clientX;
+      const y = ev.clientY;
+      if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
+        // Create a lightweight MouseEvent-like object by reusing PointerEvent (compatible with MouseEvent signature)
+        try { this.onMouseMove(ev as unknown as MouseEvent); } catch (e) { /* ignore */ }
+      } else {
+        // pointer is outside canvas -> hide tooltip
+        try { this.zone.run(() => { this.hoverTooltipVisible = false; }); } catch {}
+       try { this.cdr.detectChanges(); } catch {}
+      }
+    } catch {
+      try { this.zone.run(() => { this.hoverTooltipVisible = false; }); } catch {}
+    }
+  };
+
+  /**
+   * Check if the given event occurred inside the GUI container.
+   * @param ev The event to check.
+   * @private
+   */
   private isEventInsideGui(ev: Event & { clientX?: number; clientY?: number }): boolean {
     try {
       const container = this.guiContainerRef?.nativeElement as HTMLElement | undefined;
@@ -1612,7 +1779,10 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  // Check if any label sprite is currently visible in the scene
+  /**
+   * Check if any label sprite is currently visible.
+   * @private
+   */
   private isAnyLabelVisible(): boolean {
     let found = false;
     try {
@@ -1628,7 +1798,11 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     return found;
   }
 
-  // Zoom helpers for keyboard and GUI
+  /**
+   * Zoom the camera in by moving it closer to the controls target.
+   * @param stepFactor The zoom step factor (default is 0.9 for 10% zoom in).
+   * @private
+   */
   private zoomIn(stepFactor: number = 0.9): void {
     try {
       if (!this.camera || !this.controls) return;
@@ -1643,6 +1817,11 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     } catch {}
   }
 
+  /**
+   * Zoom the camera out by moving it away from the controls target.
+   * @param stepFactor The zoom step factor (default is 0.9 for 10% zoom out).
+   * @private
+   */
   private zoomOut(stepFactor: number = 0.9): void {
     try {
       if (!this.camera || !this.controls) return;
@@ -1785,8 +1964,8 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
       if (clickableObjects.length === 0) return;
 
       // Use last known mouse coordinates (updated by onMouseMove). If not set, use center (0,0)
-      const nx = (typeof this.mouse.x === 'number') ? this.mouse.x : 0;
-      const ny = (typeof this.mouse.y === 'number') ? this.mouse.y : 0;
+      const nx = this.mouse.x;
+      const ny = this.mouse.y;
       this.raycaster.setFromCamera(new THREE.Vector2(nx, ny), this.camera);
       const intersects = this.raycaster.intersectObjects(clickableObjects, true);
       if (!intersects || intersects.length === 0) return;
