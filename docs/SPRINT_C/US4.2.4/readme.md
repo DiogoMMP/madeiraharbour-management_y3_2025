@@ -17,9 +17,9 @@ Analysis: ✅ Done
 
 Design: ✅ Done
 
-Implement: 📝 To Do
+Implement: ✅ Done
 
-Test: 📝 To Do
+Test: ✅ Done
 
 ---
 
@@ -124,7 +124,38 @@ clarity of the visual indicator.
 
 ## 5. Implementation
 
-Todo
+The implementation of the Operational Status Visualisation functionality (US 4.2.4) is primarily handled in the 
+front-end's 3D module, leveraging dynamic status data fetched from the back-end's `OperationalStatusController` 
+(US 4.2.3).
+
+### 5.1. Visual Mapping and Polling Mechanism (`color-vessel-status.ts`)
+
+The core logic for continuous monitoring and visual transformation is encapsulated in the `ColorVesselStatus` class:
+
+1.  **Status-to-Colour Mapping:** A static `STATUS_MAP` is defined to establish a clear visual language, associating 
+operational status tokens (e.g., `UNLOADING`, `LOADING`, `MAINTENANCE`) with a specific label and a corresponding hex 
+colour value (e.g., Yellow for Unloading, Green for Loading, Red for Maintenance). This mapping fulfils the requirement 
+for **colour coding** to reflect status changes.
+2.  **Periodic Data Polling:** The class initiates a recurrent timer (`timer`) that triggers an asynchronous loop to 
+fetch the latest status data from the `OperationalStatusService` at a configured interval (`intervalMs`). This mechanism 
+ensures the visual representation is **periodically refreshed** against the back-end data.
+3.  **Visual Application to Mesh:** Upon receiving new status data, the logic identifies the corresponding vessel's 3D 
+object (`obj`). It then applies the visual change by traversing the object's meshes, **cloning the material** 
+(`matClone`), and setting the material's `color` property (and `emissive` property) to the mapped colour. This ensures 
+that only the visual properties of the specific vessel are updated, preserving the original model details.
+4.  **Tooltip Data Integration:** The determined operational status is saved directly into the 3D object's `userData` 
+property (e.g., `(obj as any).userData.operationalStatus`). This makes the current status easily accessible by the 
+rendering engine or auxiliary components to provide a clear **tooltip** or visual indicator when the user hovers over 
+the vessel, thereby clarifying the meaning of the colour cue.
+
+### 5.2. Front-end Integration (`scene.component.ts`)
+
+The `SceneComponent` handles the setup and lifecycle:
+
+1.  **Initialisation:** The component instantiates the `ColorVesselStatus` class immediately after the port layout is 
+successfully loaded, passing the root 3D group that contains all vessel objects.
+2.  **Lifecycle Management:** This ensures the coloring and polling process begins as soon as the port scene is ready 
+for operation.
 
 ---
 
