@@ -49,7 +49,7 @@ describe('createMobileCrane', () => {
     const group = await createMobileCrane(entity, loader as any);
 
     expect(group).toBeTruthy();
-    expect((group as any).userData && (group as any).userData.kind).toBe('crane');
+    expect((group as any).userData && (group as any).userData.kind).toBe('mobileCrane');
 
     // Group placed at entity coords
     expect(group.position.x).toBeCloseTo(entity.x, 6);

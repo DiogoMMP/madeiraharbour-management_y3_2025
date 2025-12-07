@@ -10,11 +10,8 @@ using Api.Security;
 using Api.Middleware;
 using System.Security.Claims;
 using Microsoft.Extensions.Options;
-using Microsoft.Extensions.FileProviders;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.HttpOverrides;
-using Microsoft.Extensions.Options;
-using System.Net;
 
 // If the run script set FORCE_STAGING=1, set ASPNETCORE_ENVIRONMENT to Staging immediately so CreateBuilder uses it
 if (Environment.GetEnvironmentVariable("FORCE_STAGING") == "1")
@@ -426,7 +423,7 @@ void EnsurePublicFolderPaths(IServiceProvider services)
     if (!string.IsNullOrWhiteSpace(logDir))
     {
         var ensuredLogDir = EnsureWritableDirectory(logDir, "AuditLogPath");
-        var logFile = Path.GetFileName(options.AuditLogPath) ?? "port_public_access.log";
+        var logFile = Path.GetFileName(options.AuditLogPath);
         options.AuditLogPath = Path.Combine(ensuredLogDir, logFile);
     }
 }

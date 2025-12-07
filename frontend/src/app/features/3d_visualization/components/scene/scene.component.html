@@ -13,11 +13,37 @@
       <option [ngValue]="null" disabled> {{t.translate('PORT_VISUALIZATION.CHOOSE_LAYOUT')}} </option>
       <option *ngFor="let l of availableLayouts" [ngValue]="l">{{ l.displayName }}</option>
     </select>
+
+    <!-- Only show operational status selector when a layout was chosen -->
+    <select *ngIf="selectedLayout" [(ngModel)]="selectedOperationalStatus" (ngModelChange)="onOperationalStatusChange($event)">
+      <option [ngValue]="null" disabled> {{t.translate('PORT_VISUALIZATION.CHOOSE_OPERATIONAL_STATUS')}} </option>
+      <option *ngFor="let op of availableOperationalStatus" [ngValue]="op">{{ op.displayName }}</option>
+    </select>
   </div>
 
   <div class="canvas-container">
     <canvas #canvas></canvas>
     <!-- GUI overlay container: lil-gui will be mounted here so the menu stays inside the canvas area -->
     <div #guiContainer class="gui-overlay" [class.gui-hidden]="!guiReady"></div>
+
+    <!-- Info popup: appears when infoPopupVisible is true -->
+    <div *ngIf="infoPopupVisible" class="modal-overlay">
+      <div class="modal-window" role="dialog" aria-modal="true">
+        <div class="modal-header">
+          <h2>{{ infoTitle }}</h2>
+          <button (click)="infoPopupVisible = false" class="close-btn">{{ t.translate('COMMON.CLOSE') }}</button>
+        </div>
+        <div class="modal-body">
+          <table class="detail-table">
+            <tbody>
+              <tr *ngFor="let e of infoEntries">
+                <th>{{ e.keyLabel }}</th>
+                <td [innerHTML]="e.valueLabel"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   </div>
 </div>

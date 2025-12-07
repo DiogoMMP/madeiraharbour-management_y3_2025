@@ -2,7 +2,7 @@ import {   Component,   ElementRef,   NgZone,   OnDestroy,   OnInit,   AfterView
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { ThreeDataService, PortLayout, PortLayoutMeta } from '../../3d-data.service';
+import { ThreeDataService, PortLayout, PortLayoutMeta } from '../../services/3d-data.service';
 import { FormsModule } from '@angular/forms';
 import { ModelLoaderService } from '../models/model-loader.service';
 import { createDock } from '../models/dock.model';
@@ -23,6 +23,9 @@ import { createWater } from '../models/factories/water.factory';
 import {createCarPark} from '../models/car-park.model';
 import GUI from 'lil-gui';
 import {ObjectPickerService} from '../object-picker/object-picker.service';
+import {OperationalStatusMeta} from '../operational-status/operational-status.interfaces';
+import { OperationalStatusService } from '../../services/operational-status.service';
+import { fetchAllowedIdsCache, shouldIncludeEntity as osShouldIncludeEntity, fetchInfoEntries } from '../operational-status/operational-status';
 
 /**
  * Component that sets up a Three.js scene to visualize port layouts in 3D.
@@ -120,9 +123,6 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
 
   // GUI (lil-gui) instance for showing command menu
   private gui: GUI | null = null;
-  // UI state for toggles
-  private labelsVisible = true;
-  private helpersVisible = true;
 
   // Whether the GUI container is present in the DOM and ready to be initialized
   guiReady = false;
@@ -145,9 +145,92 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
   availableLayouts: PortLayoutMeta[] = [];
 
   /**
+   * List of available operational status metadata for selection.
+   */
+  availableOperationalStatus: OperationalStatusMeta[] = [];
+
+  /**
    * Currently selected port layout metadata.
    */
   selectedLayout: PortLayoutMeta | null = null;
+
+  /**
+   * Currently selected operational status metadata.
+   */
+  selectedOperationalStatus: OperationalStatusMeta | null = null;
+
+  // Info GUI & popup state
+  private infoGuiController: any = null;
+  infoPopupVisible = false;
+  infoTitle = '';
+  infoEntries: { keyLabel: string; valueLabel: string }[] = [];
+
+  // Helper to show/hide the Info button DOM element (wrapped by lil-gui controller)
+  private setInfoButtonVisible(visible: boolean) {
+    try {
+      if (!this.infoGuiController) return;
+      const el = (this.infoGuiController.domElement as HTMLElement) || null;
+      if (!el) return;
+      el.style.display = visible ? '' : 'none';
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  // Allowed IDs cache (populated from OperationalStatusService.GetOperationalStatusIds)
+  private allowedIdsCache: { [section: string]: Set<string> } | null = null;
+
+  // Returns true if an entity of given kind/id should be included in the scene.
+  // Delegates to shared helper implementation
+  private shouldIncludeEntity(kind: string, id?: string | null): boolean {
+    try { return osShouldIncludeEntity(this.allowedIdsCache, kind, id); } catch { return false; }
+  }
+
+  // Called when the Info GUI control is clicked. Fetches data and shows popup.
+  private onInfoButtonClicked() {
+    try {
+      const obj = this.focusedObject;
+      if (!obj) return;
+      // Disallow info for carparks and solarparks
+      try {
+        const kindRaw = (obj as any).userData?.kind || '';
+        const kind = String(kindRaw || '').toLowerCase();
+        if (kind.includes('carpark') || kind.includes('solarpark')) return;
+      } catch {}
+      const ud = (obj as any).userData || {};
+      const id = ud.id || ud.name || ud.entityId || (obj as any).name;
+      if (!id) return;
+
+      const role = this.auth.role;
+      const privileged = role === 'PortAuthority' || role === 'LogisticsOperator' || role === 'Admin';
+      const file = this.selectedOperationalStatus?.fileName || (this.selectedOperationalStatus as any)?.fileName || (this.selectedOperationalStatus as any) || null;
+      // Use helper that returns translated entries
+      (async () => {
+        try {
+          const info = await fetchInfoEntries(this.operationalStatusService, this.tService, file, String(id), privileged);
+          if (info && info.entries && info.entries.length > 0) {
+            this.infoTitle = String(ud.name || ud.id || id || info.title || 'Info');
+            this.infoEntries = info.entries;
+            this.infoPopupVisible = true;
+            try { this.cdr.markForCheck(); } catch {}
+            return;
+          }
+        } catch (e) {
+          // ignore and fallback to userData below
+        }
+
+        // fallback: use userData fields if remote fetch failed or returned empty
+        const entriesFallback: { keyLabel: string; valueLabel: string }[] = [];
+        Object.keys(ud || {}).forEach(k => entriesFallback.push({ keyLabel: this.t.translate(k) || k, valueLabel: this.t.translate(String(ud[k])) || String(ud[k]) }));
+        this.infoTitle = String(ud.name || ud.id || id || 'Info');
+        this.infoEntries = entriesFallback;
+        this.infoPopupVisible = true;
+        try { this.cdr.markForCheck(); } catch {}
+      })();
+    } catch (e) {
+      console.warn('[3D] onInfoButtonClicked error', e);
+    }
+  }
 
   /**
    * Constructor that injects necessary services and initializes the component.
@@ -158,6 +241,7 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
    * @param models - ModelLoaderService for loading 3D models.
    * @param lighting - LightingService for adding lights to the scene.
    * @param cameraControl - CameraControlService for managing camera behavior.
+   * @param operationalStatusService - OperationalStatusService for fetching operational status data.
    */
   constructor(
     private zone: NgZone,
@@ -166,7 +250,8 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     private cdr: ChangeDetectorRef,
     private models: ModelLoaderService,
     private lighting: LightingService,
-    private cameraControl: CameraControlService
+    private cameraControl: CameraControlService,
+    private operationalStatusService: OperationalStatusService
   ) {
     this.isBrowser = isPlatformBrowser(platformId);
   }
@@ -248,6 +333,8 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
         this.cdr.markForCheck();
       }
     });
+
+    // availableOperationalStatus will be populated when the user selects a layout
 
     this.startLoop();
     window.addEventListener('resize', this.handleResize);
@@ -345,6 +432,13 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
       } catch {
       }
 
+      // Info button (I) - hidden until an object is selected
+      const infoCtrl = this.gui.add({info: () => this.onInfoButtonClicked()}, 'info').name(this.t.translate('PORT_VISUALIZATION.TOGGLE_INFO_PANEL'));
+      try {
+        try { (infoCtrl.domElement as HTMLElement).style.display = 'none'; } catch {}
+        this.infoGuiController = infoCtrl;
+      } catch (e) { }
+
     } catch (e) {
       console.warn('[3D] createGuiCommands failed', e);
     }
@@ -379,7 +473,7 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
      } catch (e) {
        console.warn('[3D] toggleFullscreen failed', e);
      }
-   }
+  }
 
   // Find the closest common ancestor element of canvas and GUI container; fallback to canvas parent
   private getFullscreenContainer(): HTMLElement | undefined {
@@ -490,8 +584,12 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
         return;
       }
 
-
       // 7) I -> toggle info panel
+      if (key === 'i') {
+        ev.preventDefault?.();
+        try { this.tryOpenInfoOnCurrentTarget(); } catch {}
+        return;
+      }
 
     } catch (e) { /* ignore */ }
   };
@@ -501,7 +599,55 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
    */
   onLayoutChange(meta: PortLayoutMeta | null) {
     this.selectedLayout = meta;
-    if (meta) this.loadSelectedLayout();
+    // Clear previous operational status selection and cached data when layout changes
+    this.availableOperationalStatus = [];
+    // do not auto-select operational status: user must pick one before loading layout
+    this.selectedOperationalStatus = null;
+    // clear any previous allowed-ids filter and scene so nothing is shown until status is selected
+    try { this.allowedIdsCache = null; } catch {}
+    try { this.rootGroup.clear(); } catch {}
+    this.cdr.markForCheck();
+
+    if (meta) {
+      // Request operational status file list scoped to selected layout. Do NOT load the layout yet.
+      try {
+        const layoutName = (meta.displayName && meta.displayName.trim()) ? meta.displayName.trim() : (meta.fileName || '');
+        this.operationalStatusService.listOperationalStatus(layoutName).subscribe({
+           next: (metas: OperationalStatusMeta[]) => {
+             this.availableOperationalStatus = metas || [];
+             this.cdr.markForCheck();
+           },
+           error: (err: any) => {
+             console.warn('[3D] failed to list operational status files for layout', meta.fileName, err);
+             this.availableOperationalStatus = [];
+             this.cdr.markForCheck();
+           }
+         });
+       } catch (e) {
+         console.warn('[3D] listOperationalStatus failed', e);
+       }
+     }
+  }
+
+  /**
+    this.selectedOperationalStatus = meta;
+   * @param meta Selected operational status metadata
+   */
+  onOperationalStatusChange(meta: OperationalStatusMeta | null) {
+    // Keep the full meta object and trigger layout load only when a layout is selected as well.
+    this.selectedOperationalStatus = meta;
+    this.cdr.markForCheck();
+    try {
+      if (this.selectedLayout && this.selectedOperationalStatus) {
+        // Now we have both the layout and the status file selected -> load the layout and apply filtering
+        this.loadSelectedLayout();
+      } else {
+        // nothing to load yet; ensure scene is empty
+        try { this.rootGroup.clear(); } catch {}
+      }
+    } catch (e) {
+      console.warn('[3D] onOperationalStatusChange error', e);
+    }
   }
 
   /**
@@ -701,8 +847,26 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
         console.warn('[3D] Role not authorized to fetch resources:', role);
       }
 
+      // Fetch ids filter from operational status file (if selected) and populate allowedIdsCache
+      try {
+        this.allowedIdsCache = null;
+        const file = this.selectedOperationalStatus?.fileName || (this.selectedOperationalStatus as any) || null;
+        if (file) {
+          try {
+            this.allowedIdsCache = await fetchAllowedIdsCache(this.operationalStatusService, file);
+            console.debug('[3D] allowedIdsCache populated for file', file, Object.keys(this.allowedIdsCache || {}));
+          } catch (e) {
+            console.warn('[3D] failed to fetch operational status ids for file', file, e);
+            this.allowedIdsCache = null;
+          }
+        }
+      } catch (e) {
+        console.warn('[3D] allowed ids fetch failed', e);
+        this.allowedIdsCache = null;
+      }
+
       // Render using the (possibly merged) layout object
-      this.renderLayout(layout);
+      await this.renderLayout(layout);
     });
   }
 
@@ -770,15 +934,17 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     if (layout.docks && layout.docks.length > 0) {
       for (const d of layout.docks) {
         try {
-          const dockObj = await createDock(d as any, this.models);
-          this.rootGroup.add(dockObj);
-          all.push(dockObj);
-          console.log('[3D] ✓ Dock created from layout:', (d as any).id || (d as any).name || 'unknown');
-        } catch (e) {
-          console.warn('[3D] ✗ failed to create dock from layout', (d as any).id, e);
-        }
-      }
-    } else {
+          const id = (d as any).id || (d as any).name || null;
+          if (!this.shouldIncludeEntity('docks', id)) continue;
+           const dockObj = await createDock(d as any, this.models);
+           this.rootGroup.add(dockObj);
+           all.push(dockObj);
+           console.log('[3D] ✓ Dock created from layout:', (d as any).id || (d as any).name || 'unknown');
+         } catch (e) {
+           console.warn('[3D] ✗ failed to create dock from layout', (d as any).id, e);
+         }
+       }
+     } else {
       // No procedural fallback: this scene expects docks to come from layout resources.
       console.warn('[3D] No layout.docks found — no docks will be created.');
     }
@@ -787,7 +953,9 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     console.log('[3D] Starting to load cranes, count:', layout.cranes?.length || 0);
     for (const c of layout.cranes || []) {
       try {
-        console.log('[3D] Loading crane:', c.id, 'at', c.x, c.y, c.z);
+        const id = (c as any).id || (c as any).name || null;
+        if (!this.shouldIncludeEntity('cranes', id)) continue;
+         console.log('[3D] Loading crane:', c.id, 'at', c.x, c.y, c.z);
         // If a specific model is provided and matches Mobile Crane, use that factory
         let obj: THREE.Object3D;
         const modelName = (c as any).model;
@@ -809,11 +977,13 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     console.log('[3D] Starting to load trucks, count:', layout.trucks?.length || 0);
     for (const t of layout.trucks || []) {
       try {
-        console.log('[3D] Loading truck:', t.id, 'at', t.x, t.y, t.z);
-        const obj = await createTruck(t, this.models);
-        this.rootGroup.add(obj);
-        all.push(obj);
-        console.log('[3D] ✓ Truck loaded successfully:', t.id);
+        const id = (t as any).id || (t as any).name || null;
+        if (!this.shouldIncludeEntity('trucks', id)) continue;
+         console.log('[3D] Loading truck:', t.id, 'at', t.x, t.y, t.z);
+         const obj = await createTruck(t, this.models);
+         this.rootGroup.add(obj);
+         all.push(obj);
+         console.log('[3D] ✓ Truck loaded successfully:', t.id);
       } catch (e) {
         console.warn('[3D] ✗ failed to load truck model for', t.id, e);
       }
@@ -823,15 +993,21 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     // Add vessels defined in the layout
     for (const v of layout.vessels || []) {
       try {
-        const obj = await createVessel(v, this.models);
-        this.rootGroup.add(obj);
-        all.push(obj);
-      } catch (e) {
+        const id = (v as any).id || (v as any).name || null;
+        if (!this.shouldIncludeEntity('vessels', id)) continue;
+         const obj = await createVessel(v, this.models);
+         this.rootGroup.add(obj);
+         all.push(obj);
+       } catch (e) {
         console.warn('[3D] failed to load vessel model for', v.id, e);
       }
     }
 
     for (const y of layout.yards || []) {
+      try {
+        const id = (y as any).id || (y as any).name || null;
+        if (!this.shouldIncludeEntity('yards', id)) continue;
+      } catch {}
       const obj = await createContainerYard(y, this.models);
       (obj as any).userData.kind = 'containerYard';
       (obj as any).userData.name = y.id;
@@ -840,6 +1016,10 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     for (const w of layout.warehouses || []) {
+      try {
+        const id = (w as any).id || (w as any).name || null;
+        if (!this.shouldIncludeEntity('warehouses', id)) continue;
+      } catch {}
       const obj = await createWarehouse(w, this.models);
       (obj as any).userData.kind = 'warehouse';
       (obj as any).userData.name = w.id;
@@ -851,23 +1031,27 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     // Add solar parks defined in the layout
     for (const sp of layout.solarParks || []) {
       try {
-        const obj = await createSolarPark(sp, this.models);
-        this.rootGroup.add(obj);
-        all.push(obj);
-      } catch (e) {
-        console.warn('[3D] failed to load solar park model for', sp.id, e);
-      }
-    }
+        const id = (sp as any).id || (sp as any).name || null;
+        if (!this.shouldIncludeEntity('solarparks', id)) continue;
+         const obj = createSolarPark(sp, this.models);
+         this.rootGroup.add(obj);
+         all.push(obj);
+       } catch (e) {
+         console.warn('[3D] failed to load solar park model for', sp.id, e);
+       }
+     }
 
-    for (const sp of layout.carParks || []) {
-      try {
-        const obj = await createCarPark(sp, this.models);
-        this.rootGroup.add(obj);
-        all.push(obj);
-      } catch (e) {
-        console.warn('[3D] failed to load car park model for', sp.id, e);
-      }
-    }
+     for (const sp of layout.carParks || []) {
+       try {
+         const id = (sp as any).id || (sp as any).name || null;
+         if (!this.shouldIncludeEntity('carparks', id)) continue;
+         const obj = await createCarPark(sp, this.models);
+         this.rootGroup.add(obj);
+         all.push(obj);
+       } catch (e) {
+         console.warn('[3D] failed to load car park model for', sp.id, e);
+       }
+     }
 
     const fitResult = this.fitCamera(all);
     if (fitResult && this.controls) {
@@ -1293,6 +1477,9 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     } catch (e) {
       // ignore
     }
+
+    // hide info GUI when nothing selected
+    try { this.setInfoButtonVisible(false); } catch {}
   }
 
   private showLabelForObject(obj: THREE.Object3D) {
@@ -1318,12 +1505,24 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
       (found as THREE.Sprite).visible = true;
       this.setVisibleLabel(found as THREE.Sprite);
 
-      // Clear hover immediately when focusing
+      // show info GUI when an object is focused
       try {
-        this.objectPicker.clearHover();
-      } catch (e) {
-        // ignore
-      }
+        // only show the Info button for allowed types (not carparks/solarparks)
+        const kindRaw = (obj as any).userData?.kind || '';
+        const kind = String(kindRaw || '').toLowerCase();
+        if (kind.includes('carpark') || kind.includes('solarpark')) {
+          this.setInfoButtonVisible(false);
+        } else {
+          this.setInfoButtonVisible(true);
+        }
+      } catch {}
+
+       // Clear hover immediately when focusing
+       try {
+         this.objectPicker.clearHover();
+       } catch (e) {
+         // ignore
+       }
 
       // Apply selection highlighting to focused object
       try {
@@ -1336,35 +1535,6 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
       this.clearVisibleLabel();
     }
   }
-
-  private createRenderer(canvas: HTMLCanvasElement): THREE.WebGLRenderer {
-    return new THREE.WebGLRenderer({canvas, antialias: true});
-  }
-
-  // Fullscreen change handler: resize renderer and update camera aspect when entering/exiting fullscreen
-  private onFullscreenChange = () => {
-    try {
-      if (!this.renderer || !this.camera) return;
-      const fsEl = (document as any).fullscreenElement || (document as any).webkitFullscreenElement || null;
-      let width: number;
-      let height: number;
-      if (fsEl && fsEl.getBoundingClientRect) {
-        const r = fsEl.getBoundingClientRect();
-        width = Math.max(1, Math.round(r.width));
-        height = Math.max(1, Math.round(r.height));
-      } else {
-        width = Math.max(1, Math.round(window.innerWidth || this.renderer.domElement.clientWidth));
-        height = Math.max(1, Math.round(window.innerHeight || this.renderer.domElement.clientHeight));
-      }
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      this.renderer.setSize(width, height, false);
-      this.camera.aspect = width / Math.max(1, height);
-      this.camera.updateProjectionMatrix();
-      try { this.controls?.update(); } catch {}
-    } catch (e) {
-      console.warn('[3D] onFullscreenChange failed', e);
-    }
-  };
 
   /**
    * Create a harbor (quay) crane using the standard crane factory.
@@ -1485,5 +1655,160 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
       this.camera.updateProjectionMatrix();
       this.controls.update();
     } catch {}
+  }
+
+  /**
+   * Create and configure the WebGL renderer.
+   * @param canvas The HTML canvas element to use for rendering.
+   * @private
+   */
+  private createRenderer(canvas: HTMLCanvasElement): THREE.WebGLRenderer {
+    const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+    try {
+      r.shadowMap.enabled = true;
+      r.shadowMap.type = THREE.PCFSoftShadowMap;
+      // Set encoding if available
+      (r as any).outputEncoding = (THREE as any).sRGBEncoding || (THREE as any).sRGBColorSpace || undefined;
+    } catch {}
+    return r;
+  }
+
+  /**
+   * Fullscreen change handler to adjust renderer size.
+   */
+  private onFullscreenChange = () => {
+    try {
+      if (!this.renderer) return;
+      try {
+        const canvas = this.renderer.domElement;
+        this.renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+      } catch {}
+      try { this.renderer.render(this.scene, this.camera); } catch {}
+    } catch (e) {
+      console.warn('[3D] onFullscreenChange failed', e);
+    }
+  };
+
+  /**
+   * Attempt to open the info panel for the currently focused or hovered object.
+   * @private
+   */
+  private tryOpenInfoOnCurrentTarget() {
+    try {
+      // If already focused, open directly
+      if (this.focusedObject) {
+        // Do not open info for carparks or solarparks
+        try {
+          const kindRaw = (this.focusedObject as any).userData?.kind || '';
+          const kind = String(kindRaw || '').toLowerCase();
+          if (kind.includes('carpark') || kind.includes('solarpark')) return;
+        } catch {}
+        try { this.onInfoButtonClicked(); } catch {}
+        return;
+      }
+
+      // Try objectPicker's selected object first (if selection logic set it)
+      try {
+        const picked = this.objectPicker.getSelectedObject();
+        if (picked) {
+          // If picked is a carpark/solarpark, do not open info
+          try {
+            const kindRaw = (picked as any).userData?.kind || '';
+            const kind = String(kindRaw || '').toLowerCase();
+            if (kind.includes('carpark') || kind.includes('solarpark')) {
+              // set focus but do not open info
+              this.focusedObject = picked;
+              return;
+            }
+          } catch {}
+          this.focusedObject = picked;
+          try { this.onInfoButtonClicked(); } catch {}
+          return;
+        }
+      } catch {}
+
+      // Try hovered object as last quick attempt
+      try {
+        const hovered = this.objectPicker.getHoveredObject();
+        if (hovered) {
+          // If hovered is carpark/solarpark, set focus and do not open info
+          try {
+            const kindRaw = (hovered as any).userData?.kind || '';
+            const kind = String(kindRaw || '').toLowerCase();
+            if (kind.includes('carpark') || kind.includes('solarpark')) { this.focusedObject = hovered; return; }
+          } catch {}
+          this.focusedObject = hovered;
+          try { this.onInfoButtonClicked(); } catch {}
+          return;
+        }
+      } catch {}
+
+      // If there is a visible label but focusedObject wasn't populated yet,
+      // try to derive the focused object from the label so 'i' works immediately
+      // after focusing (when setVisibleLabel may not have run synchronously).
+      if (!this.focusedObject && this.visibleLabel) {
+        try {
+          // Some labels store a direct parent reference
+          const parentObj = (this.visibleLabel as any).userData?.parentObject as THREE.Object3D | undefined;
+          if (parentObj) {
+            this.focusedObject = parentObj;
+            try { this.onInfoButtonClicked(); } catch {}
+            return;
+          }
+
+          // Otherwise walk up the scene graph from the sprite to find the first node
+          // that looks like a selectable entity (has userData.kind)
+          let p: THREE.Object3D | null = (this.visibleLabel as any).parent || null;
+          while (p) {
+            const ud = (p as any).userData || {};
+            if (ud && ud.kind) {
+              this.focusedObject = p;
+              try { this.onInfoButtonClicked(); } catch {}
+              return;
+            }
+            p = p.parent;
+          }
+        } catch {
+          // swallow fallback errors
+        }
+      }
+
+      // Build clickable objects set (same as in onCanvasClick hover logic)
+      const clickableObjects: THREE.Object3D[] = [];
+      const allowedKinds = new Set(['containerYard', 'yard', 'dock', 'warehouse', 'crane', 'truck', 'vessel', 'solarPark', 'carPark']);
+      for (const child of this.rootGroup.children) {
+        const ud = (child as any).userData || {};
+        const kind = ud.kind as string | undefined;
+        if (ud.selectable === true || (kind && allowedKinds.has(kind))) clickableObjects.push(child);
+      }
+
+      if (clickableObjects.length === 0) return;
+
+      // Use last known mouse coordinates (updated by onMouseMove). If not set, use center (0,0)
+      const nx = (typeof this.mouse.x === 'number') ? this.mouse.x : 0;
+      const ny = (typeof this.mouse.y === 'number') ? this.mouse.y : 0;
+      this.raycaster.setFromCamera(new THREE.Vector2(nx, ny), this.camera);
+      const intersects = this.raycaster.intersectObjects(clickableObjects, true);
+      if (!intersects || intersects.length === 0) return;
+
+      // Walk up to top-level selectable object
+      let selectedObject: THREE.Object3D | null = intersects[0].object as THREE.Object3D | null;
+      while (selectedObject && !clickableObjects.includes(selectedObject) && selectedObject.parent) selectedObject = selectedObject.parent;
+      if (!selectedObject) return;
+
+      // Focus and show label, then open info
+      try {
+        const objectType = (selectedObject as any).userData?.kind || (selectedObject as any).type || '';
+        if (this.controls) {
+          try { this.cameraControl.focusOnObject(this.camera, this.controls, selectedObject, objectType); } catch {}
+        }
+        this.showLabelForObject(selectedObject);
+        try { this.onInfoButtonClicked(); } catch {}
+      } catch (e) {
+        // ignore
+      }
+    } catch (e) {
+      // swallow
+    }
   }
 }

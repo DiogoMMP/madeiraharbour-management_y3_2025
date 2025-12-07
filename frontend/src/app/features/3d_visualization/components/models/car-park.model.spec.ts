@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createCarPark } from './car-park.model';
-import { LayoutEntity } from '../../3d-data.service';
+import { LayoutEntity } from '../../services/3d-data.service';
 
 class TestModelLoaderSuccess {
   constructor(private factory?: () => THREE.Object3D) {}

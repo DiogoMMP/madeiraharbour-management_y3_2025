@@ -68,3 +68,82 @@ canvas {
 .gui-overlay.gui-hidden {
   pointer-events: none !important;
 }
+
+/* Modal popup style (aligned with VVN styles but scoped for this scene popup) */
+.modal-overlay {
+  position: absolute; /* position inside .canvas-container */
+  inset: 0; /* fill the canvas container */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1200; /* above gui overlay */
+  pointer-events: none; /* allow clicks to fall through except for the modal window itself */
+}
+
+.modal-window {
+  pointer-events: auto; /* modal window captures pointer events */
+  min-width: 320px;
+  max-width: 760px;
+  width: 70%;
+  max-height: 80%;
+  background: rgba(255, 255, 255, 0.92); /* slightly off-white, nearly opaque */
+  border-radius: 8px;
+  box-shadow: 0 8px 28px rgba(0,0,0,0.35);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+/* soft backdrop visual (non-blocking) placed visually behind the dialog
+   but not intercepting pointer events – keeps the scene interactive */
+.modal-overlay::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1198;
+  pointer-events: none; /* allow clicks to pass to canvas outside the modal window */
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid rgba(0,0,0,0.06);
+}
+
+.modal-header h2 {
+  color: #222222;
+}
+
+.modal-body {
+  padding: 1rem;
+  overflow: auto;
+}
+
+.modal-footer {
+  padding: 0.5rem 1rem;
+  border-top: 1px solid rgba(0,0,0,0.06);
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.detail-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.detail-table th {
+  text-align: left;
+  vertical-align: top;
+  width: 40%;
+  padding: 0.25rem 0.5rem;
+  color: #333;
+}
+
+.detail-table td {
+  padding: 0.25rem 0.5rem;
+  color: #111;
+  white-space: pre-wrap; /* preserve newlines like '\n' so distances render one per line */
+}

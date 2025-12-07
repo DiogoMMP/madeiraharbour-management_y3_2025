@@ -1,7 +1,7 @@
 // Purpose: Create an instanced solar park optimized for performance with generated panel textures.
 
 import * as THREE from 'three';
-import { LayoutEntity } from '../../3d-data.service';
+import { LayoutEntity } from '../../services/3d-data.service';
 import { ModelLoaderService } from './model-loader.service';
 import {createLabelSprite} from '../../three-helpers';
 

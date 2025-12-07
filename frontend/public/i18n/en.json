@@ -475,15 +475,16 @@
 
   "PORT_VISUALIZATION": {
     "TITLE": "Port Visualization",
-    "HINT": "View the current layout of vessels, docks, physical resources, and storage areas at the port.",
-    "CHOOSE_LAYOUT": "Choose Layout",
+    "HINT": "Visualize the current arrangement of vessels, docks, physical resources and storage areas in the port.",
+    "CHOOSE_LAYOUT": "Choose a Layout",
+    "CHOOSE_OPERATIONAL_STATUS": "Choose Operational Status",
     "COMMANDS": "Commands",
     "RESET_VIEW": "Reset View [R]",
     "RELOAD_LAYOUT": "Reload Layout [U]",
-    "TOGGLE_FULLSCREEN": "Fullscreen [F]",
+    "TOGGLE_FULLSCREEN": "Toggle Fullscreen [F]",
     "ZOOM_IN": "Zoom In [+]",
     "ZOOM_OUT": "Zoom Out [-]",
-    "TOGGLE_INFO_PANEL": "Informational Panel [I]",
+    "TOGGLE_INFO_PANEL": "Info Panel [I]",
     "SCREENSHOT": "Screenshot [S]"
   },
 
@@ -567,5 +568,113 @@
     "SUCCESS_UPLOAD": "Ficheiro {file} carregado",
     "SUCCESS_DELETE": "Ficheiro {file} eliminado",
     "CONFIRM_DELETE": "Eliminar {file}?"
+  },
+
+  "OPERATIONAL_STATUS": {
+
+    "DOCKS": {
+      "LOCATION": "Location",
+      "LENGTH_M": "Length (m)",
+      "DEPTH_M": "Depth (m)",
+      "MAX_DRAFT_M": "Maximum Draft (m)",
+      "VESSEL_TYPES": "Vessel Types",
+      "STATUS": "Status",
+      "VESSEL_ASSIGNED_IMO": "Assigned Vessel (IMO)",
+      "ONGOING_OPERATIONS": "Ongoing Operations",
+
+      "AVAILABLE": "Available (Pending Visit)",
+      "OCCUPIED": "Occupied"
+    },
+
+    "VESSELS": {
+      "NAME": "Name",
+      "SIZE": "Size",
+      "TYPE": "Type",
+      "DOCK_ID": "Dock ID",
+      "OPERATOR": "Operator",
+      "OPERATIONAL_STATUS": "Operational Status",
+      "CARGO_OPERATION_CONTAINERS": "Containers in Operation",
+      "ETA": "Estimated Time of Arrival",
+      "ETD": "Estimated Time of Departure",
+      "AUTHORITY_OFFICER": "Authority Officer",
+      "TOTAL_CREW": "Total Crew",
+      "CREW_MEMBERS": "Crew Members",
+      "CREW_MEMBER_NAME": "Crew Member Name",
+      "CREW_MEMBER_CITIZEN_ID": "Citizen ID",
+      "CREW_MEMBER_NATIONALITY": "Nationality",
+      "TOTAL_CONTAINERS": "Total Containers",
+      "CONTAINERS": "Containers",
+      "CONTAINER_ID": "Container ID",
+      "CONTAINER_SIZE": "Size (TEU)",
+      "CONTAINER_CARGO": "Cargo",
+      "CONTAINER_TYPE": "Container Type"
+    },
+
+    "CRANES": {
+      "ASSIGNED_DOCK": "Assigned Dock",
+      "ASSIGNED_AREA": "Assigned Area",
+      "SETUP_TIME_MIN": "Setup Time (min)",
+      "CONTAINERS_PER_HOUR": "Containers per hour",
+      "OPERATIONAL_WINDOW": "Operational Window",
+      "QUALIFICATIONS": "Qualifications",
+      "CURRENT_STATUS": "Current Status",
+      "STAFF_REQUIRED": "Staff Requirement",
+      "LAST_MAINTENANCE": "Last Maintenance",
+      "NEXT_TASK_ASSIGNMENT": "Next Task Assignment",
+
+      "AVAILABLE": "Available (Standby)",
+      "ACTIVE": "Active (Container Transport)"
+    },
+
+    "TRUCKS": {
+      "ASSIGNED_AREA": "Assigned Area",
+      "SETUP_TIME_MIN": "Setup Time (min)",
+      "CONTAINERS_PER_TRIP": "Containers per Trip",
+      "AVERAGE_SPEED_KMH": "Average Speed (km/h)",
+      "OPERATIONAL_WINDOW": "Operational Window",
+      "QUALIFICATIONS": "Qualifications",
+      "CURRENT_STATUS": "Current Status",
+      "STAFF_REQUIRED": "Staff Requirement",
+      "NEXT_TASK_ASSIGNMENT": "Next Task Assignment",
+
+      "AVAILABLE": "Available (Parked)"
+    },
+
+    "YARDS": {
+      "LOCATION": "Location",
+      "CAPACITY_TEU": "Capacity (TEU)",
+      "ROWS": "Rows",
+      "BAYS": "Bays",
+      "TIERS": "Tiers",
+      "DOCKS_SERVED": "Docks Served",
+      "OCCUPANCY_TEU": "Occupancy (TEU)",
+      "OCCUPANCY_RATE": "Occupancy Rate",
+      "DISTANCES_TO_DOCKS": "Distances to Docks"
+    },
+
+    "WAREHOUSES": {
+      "LOCATION": "Location",
+      "CAPACITY_TEU": "Capacity (TEU)",
+      "ROWS": "Rows",
+      "BAYS": "Bays",
+      "TIERS": "Tiers",
+      "DOCKS_SERVED": "Docks Served",
+      "OCCUPANCY_TEU": "Occupancy (TEU)",
+      "OCCUPANCY_RATE": "Occupancy Rate",
+      "DISTANCES_TO_DOCKS": "Distances to Docks"
+    },
+
+    "UNLOADING": "Unloading",
+    "LOADING": "Loading",
+    "MAINTENANCE": "Maintenance",
+
+    "STANDARD": "Standard",
+    "HAZARDOUS": "Hazardous",
+    "REFRIGERATED": "Refrigerated",
+
+    "CONTINUOUS_OPERATION": "24/7 (Continuous Operation)",
+    "WEEKDAYS_ONLY_8_17": "Weekdays Only (8-17h)",
+
+    "YES": "Yes"
   }
 }
