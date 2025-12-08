@@ -19,10 +19,6 @@ package "VesselVisitNotification " <<aggregate>> {
 
     '==== Value Objects ====
 
-    class Date <<Value Object>> {
-    
-    }
-
     class Reason <<Value Object>> {
     
     }
@@ -52,11 +48,199 @@ package "VesselVisitNotification " <<aggregate>> {
     
     'VesselVisitNotification -> x
     VesselVisitNotification "1" --> "1" CrewManifest: declares
-    VesselVisitNotification "1" --> "1" Date: date
     VesselVisitNotification "1" --> "1" Decision: decisions
     VesselVisitNotification "1" --> "1" Reason: reason
     VesselVisitNotification "1" --> "1" VVNStatus: status
     VesselVisitNotification "1" --> "1" VesselVisitNotificationId: vesselVisitNotificationId
+
+}
+
+package "VesselVisitExecution " <<aggregate>> {
+    
+    '==== Entities ====
+
+    class VesselVisitExecution <<Entity>> <<root>>{
+
+    }
+    
+    '==== Value Objects ====
+    
+    class ActualArrival <<Value Object>> {
+    
+    }
+    
+    class VesselVisitExecutionID <<Value Object>> {
+    
+    }
+    
+    class ExecutionStatus <<Value Object>> {
+    
+    }
+    
+    class VesselVisitExecutionLog <<Value Object>> {
+    
+    }
+    
+    ' ==== Connections ====
+    'VesselVisitExecution -> x
+    VesselVisitExecution "1" --> "1" ActualArrival: actualArrival
+    VesselVisitExecution "1" --> "1" VesselVisitExecutionID: vesselVisitExecution
+    VesselVisitExecution "1" --> "1" ExecutionStatus: executionStatus
+    VesselVisitExecution "1" --> "0..*" VesselVisitExecutionLog: executionLogs
+}
+
+package "IncidentType " <<aggregate>> {
+    
+    '==== Entities ====
+
+    class IncidentType <<Entity>> <<root>>{
+
+    }
+    
+    '==== Value Objects ====
+    
+    class IncidentTypeID <<Value Object>> {
+    
+    }
+    
+    class ParentIncidentTypeID <<Value Object>> {
+    
+    }
+    
+    class IncidentTypeDescription <<Value Object>> {
+    
+    }
+    
+    class SeverityLevel <<Value Object>> {
+    
+    }
+    
+    class IncidentName <<Value Object>> {
+    
+    }
+    
+    ' ==== Connections ====
+    'IncidentTypes -> x
+    IncidentType "1" --> "1" IncidentTypeID: incidentTypeID
+    IncidentType "1" --> "1" IncidentTypeDescription: incidentTypeDescription
+    IncidentType "1" --> "0..1" ParentIncidentTypeID: parentIncidentTypeID
+    IncidentType "1" --> "1" SeverityLevel: severityLevel
+    IncidentType "1" --> "1" IncidentName: incidentName
+}
+
+package "IncidentTypeRecord " <<aggregate>> {
+    
+    '==== Entities ====
+
+    class IncidentTypeRecord <<Entity>> <<root>>{
+
+    }
+    
+    '==== Value Objects ====
+    
+    class IncidentRecordID <<Value Object>> {
+    
+    }
+    
+    class IncidentSeverety <<Value  Object>>{
+    
+    }     
+    
+    class IncidentStatus <<Value Object>> {
+    
+    }
+    
+    class IncidentTypeStart <<Value Object>> {
+    
+    }
+    
+    class IncidentTypeEnd <<Value Object>> {
+    
+    }
+    
+    class IncidentDescription <<Value Object>> {
+    
+    }
+
+    ' ==== Connections ====
+    'IncidentTypeRecord -> x
+    IncidentTypeRecord "1" --> "1" IncidentRecordID: incidentRecordID
+    IncidentTypeRecord "1" --> "1" IncidentSeverety: incidentSeverety
+    IncidentTypeRecord "1" --> "1" IncidentStatus: incidentStatus
+    IncidentTypeRecord "1" --> "1" IncidentTypeStart: incidentTypeStart
+    IncidentTypeRecord "1" --> "0..1" IncidentTypeEnd: incidentType
+    IncidentTypeRecord "1" --> "1" IncidentDescription: incidentDescription
+    
+}
+
+package "ComplementaryTaskCategory " <<aggregate>> {
+    
+    '==== Entities ====
+
+    class ComplementaryTaskCategory <<Entity>> <<root>>{
+
+    }
+    
+    '==== Value Objects ====
+    
+    class TaskCategoryID <<Value Object>> {
+    
+    }
+    
+    class TaskCategoryName <<Value Object>> {
+    
+    }
+    
+    class TaskCategoryDescription <<Value Object>> {
+    
+    }
+    
+    class TaskDuration <<Value Object>> {
+    
+    }
+    
+    ' ==== Connections ====
+    'Task -> x
+    ComplementaryTaskCategory "1" --> "1" TaskCategoryID: taskCategoryID
+    ComplementaryTaskCategory "1" --> "1" TaskCategoryName: taskCategoryName
+    ComplementaryTaskCategory "1" --> "1" TaskCategoryDescription: taskCategoryDescription
+    ComplementaryTaskCategory "1" --> "1" TaskDuration: taskDuration
+}
+
+package "ComplementaryTaskRecord " <<aggregate>> {
+    
+    '==== Entities ====
+
+    class ComplementaryTaskRecord <<Entity>> <<root>>{
+
+    }
+    
+    '==== Value Objects ====
+    
+    class TaskRecordID <<Value Object>> {
+    
+    }
+    
+    class TaskStartTime <<Value Object>> {
+    
+    }
+    
+    class TaskEndTime <<Value Object>> {
+    
+    }
+    class TaskStatus <<Value Object>> {
+    
+
+    }
+    
+    
+    
+    ' ==== Connections ====
+    'Task -> x
+    ComplementaryTaskRecord "1" --> "1" TaskRecordID: taskRecord
+    ComplementaryTaskRecord "1" --> "1" TaskStartTime: taskStartTime
+    ComplementaryTaskRecord "1" --> "0..1" TaskEndTime: taskEndTime
+    ComplementaryTaskRecord "1" --> "1" TaskStatus: taskStatus
 
 }
 
@@ -268,27 +452,44 @@ package "ShippingAgent " <<aggregate>> {
 
 }
 
-package "Task " <<aggregate>> {
+package "OperationalPlan " <<aggregate>> {
     '==== Entities ====
 
     
-    class Task <<Entity>> <<root>>{
+    class OperationalPlan <<Entity>> <<root>>{
 
     }
-
-    class TaskType <<Entity>> {
-
-    }
+    
     '==== Value Objects ====
 
-    class TaskId <<Value Object>> {
-
+    class Operation <<Value Object>> {
+    
     }
-
+    
+    class Algorithm <<Value Object>> {
+    
+    }
+    
+    class LoadingWindow <<Value Object>> {
+    
+    }
+    
+    class UnloadingWindow <<Value Object>> {
+    
+    }
+    
+    class OperationalPlanStatus <<Value Object>> {
+    
+    }
+    
     '==== Connections ====
-    'Task -> x
-    Task "1" --> "1" TaskType: taskType
-    Task "1" --> "1" TaskId: taskId
+    'OperationalPlan -> x
+    
+    OperationalPlan "1" --> "1..*" Operation: operations
+    OperationalPlan "1" --> "1" Algorithm: usedAlgorithm
+    OperationalPlan "1" --> "0..1" LoadingWindow: loadingWindow
+    OperationalPlan "1" --> "0..1" UnloadingWindow: unloadingWindow
+    OperationalPlan "1" --> "1" OperationalPlanStatus: status
 }
 
 
@@ -549,6 +750,11 @@ package "Shared" <<aggregate>> {
     class Size <<Value Object>> {
 
     }
+    
+    class Date <<Value Object>> {
+        
+        }
+
 
 
     ' ==== Connections ====
@@ -564,7 +770,6 @@ package "Shared" <<aggregate>> {
     PhysicalResource "1" ----> "1" Description: description
     VesselType "1" --> "1" Description: description
     Container "1" --> "1" Description: description
-    TaskType "1" --> "1" Description: description
 
     'x -> Capacity
     StorageArea "1" --> "1" Capacity: capacity
@@ -593,6 +798,7 @@ package "Shared" <<aggregate>> {
     'x -> OperationalWindow
     Staff "1" --> "1" OperationalWindow: operationalWindow
     PhysicalResource "1" --> "1" OperationalWindow: operationalWindow
+   
 
     'x -> Rows
     VesselType "1" ----> "1" Rows: rows
@@ -612,6 +818,12 @@ package "Shared" <<aggregate>> {
     'x -> Size
     Container "1" --> "1" Size: size
     Vessel "1" -----> "1" Size: size
+    
+    'x -> Date
+    VesselVisitNotification "1" --> "1" Date: date
+    OperationalPlan "1" --> "1" Date: date
+    OperationalPlan "1" --> "1" Date: creationDate
+    IncidentTypeRecord "1" --> "1" Date: date
 }
 
 ' ==== Inter-Package Connections ====
@@ -620,7 +832,7 @@ package "Shared" <<aggregate>> {
 VesselVisitNotification "1" --> "1" PortAuthorityOfficer: officer
 VesselVisitNotification "1..*" --> "1" ShippingAgentRepresentative: submited
 VesselVisitNotification "*" --> "1" Vessel: refers to
-VesselVisitNotification "1" --> "1..*" Task: requires
+VesselVisitNotification "1" --> "1..*" OperationalPlan: requires
 VesselVisitNotification "1" --> "0..2" CargoManifest: cargoManifest
 
 'Vessel -> x
@@ -639,7 +851,7 @@ Staff "1..*" --> "0..1" PhysicalResource: assigned
 'LogisticOperator -> x
 LogisticOperator "1" --> "1..*" Staff : manages
 LogisticOperator "1" --> "1..*" PhysicalResource : manages
-LogisticOperator "1" --> "1" Task : define
+LogisticOperator "1" --> "1" OperationalPlan : define
 
 'ShippingAgent -> x
 Vessel "1" --> "1" ShippingAgent: owned by
@@ -648,8 +860,8 @@ ShippingAgent "1" --> "*" ShippingAgentRepresentative: represented
 'Dock -> x
 Dock "1" --> "*" VesselType: berth
 
-'Task -> X
-Task "1" --> "1..*" PhysicalResource: assigned to
+'OperationalPlan -> X
+OperationalPlan "1" --> "1..*" PhysicalResource: assigned to
 
 'CargoManifest -> x
 CargoManifest "1" --> "1..*" Container: containers
@@ -667,4 +879,28 @@ DockingSchedule "1" --> "1..*" PhysicalResource: physicalResources
 DockDistance "1" --> "1" Dock: dock
 DockDistance "1" --> "1" StorageArea: storageArea
 
+'VesselVisitExecution -> x
+VesselVisitExecution "1" --> "1" VesselVisitNotification: vesselVisitNotification
+VesselVisitExecution "1" --> "1" Vessel : vessel
+VesselVisitExecution "1" --> "1" LogisticOperator : created by
+VesselVisitExecution "1" --> "1" Dock : docked at
+VesselVisitExecution "1" --> "0..*" OperationalPlan : executed plans
+
+'IncidentTypes -> x
+IncidentType "1" --> "0..*" VesselVisitExecution : related to
+IncidentType "1" --> "0..*" OperationalPlan : related to
+
+'IncidentTypeRecord -> x
+IncidentTypeRecord "1" --> "1" IncidentType : incidentType
+IncidentTypeRecord "1" --> "1..*" VesselVisitExecution : related to
+IncidentTypeRecord "1" --> "1..*" OperationalPlan : related to
+IncidentTypeRecord "1" --> "1" LogisticOperator : created by
+
+'ComplementaryTaskCategory -> x
+
+'ComplementaryTaskRecord -> x
+ComplementaryTaskRecord "1" --> "1" ComplementaryTaskCategory : taskCategory
+ComplementaryTaskRecord "1" --> "1" LogisticOperator : created by
+ComplementaryTaskRecord "1" --> "1..*" Staff : assigned to
+ComplementaryTaskRecord "1" --> "1" VesselVisitExecution : related to
 @enduml
