@@ -11,9 +11,13 @@
 :- dynamic vessel/5.
 :- dynamic best_multicrane_sol/3.
 :- dynamic current_best/5.
+:- dynamic ga_best_so_far/2.     % Melhor solução GA até agora: ga_best_so_far(Sequence, Delay).
+:- dynamic ga_conf/5.            % Configuration: ga_conf(PopSize, ProbCross, ProbMut, MaxGen, TimeLimit).
 
 % Limpa quaisquer factos de navios que possam ter sobrado de execuções anteriores.
 :- retractall(vessel(_,_,_,_,_)).
+:- retractall(ga_best_so_far(_,_)).
+:- retractall(ga_conf(_,_,_,_,_)).
 
 % Carrega os factos do ficheiro 'data.pl'.
 % Certifica-te que este ficheiro existe na mesma diretoria.
@@ -517,4 +521,275 @@ start_analysis_greedy(Dock, StaffList, CraneList) :-
     writeln('---------------------------------------------------------'),
 
     write('=================================================='), nl,
+    !.
+
+% ==============================================================================
+% 2. IMPLEMENTAÇÃO DO ALGORITMO GENÉTICO
+% ==============================================================================
+
+% --- 2.1 Inicialização ---
+% Gera a população inicial de soluções.
+% Cada indivíduo é uma permutação aleatória da lista de navios.
+generate_initial_population(PopSize, Population) :-
+    findall(V, vessel(V,_,_,_,_), VesselList),
+    length(VesselList, _),
+    generate_population_loop(PopSize, VesselList, Population).
+
+generate_population_loop(0, _, []) :- !.
+generate_population_loop(N, VesselList, [Individual|Rest]) :-
+    N > 0,
+    random_permutation(VesselList, Individual), % Cria uma sequência aleatória
+    N1 is N - 1,
+    generate_population_loop(N1, VesselList, Rest).
+
+% --- 2.2 Avaliação (Fitness Sensível aos Recursos) ---
+% Avalia a qualidade de cada indivíduo (sequência de navios).
+% O critério de qualidade (fitness) é o atraso total.
+evaluate_population([], _, _, []).
+evaluate_population([Ind|Rest], StaffList, CraneList, [Ind*Delay|RestEvaluated]) :-
+    % Calcula o atraso real utilizando o escalonador de múltiplas gruas.
+    % Isto garante que a avaliação considera a disponibilidade real dos recursos (Staff/Gruas).
+    generate_schedule_for_sequence(Ind, CraneList, StaffList, _, Delay, _),
+    evaluate_population(Rest, StaffList, CraneList, RestEvaluated).
+
+% --- 2.3 Cruzamento (Order 1 Crossover - OX1) ---
+% Aplica o operador de cruzamento à população para gerar descendentes.
+crossover_population([], _, []).
+crossover_population([Ind], _, [Ind]).
+crossover_population([Ind1, Ind2 | Rest], ProbCross, [NInd1, NInd2 | RestNew]) :-
+    random(0.0, 1.0, R),
+    (R =< ProbCross ->
+        % Se o número aleatório for menor que a probabilidade, executa o cruzamento
+        length(Ind1, Len),
+        random(1, Len, P1),
+        random(1, Len, P2),
+        MinP is min(P1, P2),
+        MaxP is max(P1, P2),
+        % Gera dois filhos trocando material genético entre os pais
+        ox1_crossover(Ind1, Ind2, MinP, MaxP, NInd1),
+        ox1_crossover(Ind2, Ind1, MinP, MaxP, NInd2)
+    ;
+        % Caso contrário, os pais passam para a próxima fase sem alterações
+        NInd1 = Ind1,
+        NInd2 = Ind2
+    ),
+    crossover_population(Rest, ProbCross, RestNew).
+
+% Implementação do Cruzamento de Ordem 1 (OX1).
+% Este método é específico para problemas de permutação (como sequenciação),
+% pois evita a criação de navios duplicados ou em falta no cromossoma filho.
+ox1_crossover(P1, P2, Cut1, Cut2, Child) :-
+    sublist_indices(P1, Cut1, Cut2, SubTour),      % 1. Extrai sub-sequência do Pai 1
+    rotate_list(P2, Cut2, RotatedP2),              % 2. Reordena o Pai 2 para começar após o segundo corte
+    subtract(RotatedP2, SubTour, CleanedP2),       % 3. Remove do Pai 2 os elementos que já estão na sub-sequência
+    fill_child(CleanedP2, SubTour, Cut1, 1, Child). % 4. Preenche o filho com a sub-sequência e o resto do Pai 2
+
+% Extrai uma sub-lista baseada nos índices de início e fim.
+sublist_indices(List, Start, End, Sub) :-
+    findall(X, (between(Start, End, I), nth1(I, List, X)), Sub).
+
+% Roda a lista para que comece a partir da posição K (para facilitar o preenchimento circular).
+rotate_list(List, K, Rotated) :-
+    % length(List, _), % Removido para evitar aviso de variável 'singleton'
+    append(Front, Back, List),
+    length(Front, K),
+    append(Back, Front, Rotated).
+
+% Preenche o cromossoma filho, inserindo a sub-sequência fixa na posição correta
+% e preenchendo os restantes espaços com os genes ordenados do segundo pai.
+fill_child(Remaining, SubTour, Cut1, Index, [H|T]) :-
+    length(SubTour, LengthSub),
+    (Index >= Cut1, Index < Cut1 + LengthSub ->
+        % Se estivermos dentro da zona de corte, usamos os genes da SubTour (Pai 1)
+        SubIndex is Index - Cut1 + 1,
+        nth1(SubIndex, SubTour, H),
+        NewRemaining = Remaining
+    ;
+        % Fora da zona de corte, usamos os genes restantes (Pai 2)
+        Remaining = [H|NewRemaining]
+    ),
+    NextIndex is Index + 1,
+    fill_child(NewRemaining, SubTour, Cut1, NextIndex, T).
+fill_child([], _, _, _, []).
+
+% --- 2.4 Mutação (Swap Mutation) ---
+% Introduz diversidade na população trocando aleatoriamente a posição de dois navios.
+mutate_population([], _, []).
+mutate_population([Ind|Rest], ProbMut, [NInd|RestNew]) :-
+    random(0.0, 1.0, R),
+    (R =< ProbMut ->
+        swap_mutation(Ind, NInd)
+    ;
+        NInd = Ind
+    ),
+    mutate_population(Rest, ProbMut, RestNew).
+
+% Troca dois genes (navios) em posições aleatórias distintas.
+swap_mutation(Ind, NInd) :-
+    length(Ind, Len),
+    random(1, Len, I1),
+    random(1, Len, I2),
+    I1 \= I2,
+    nth1(I1, Ind, Val1),
+    nth1(I2, Ind, Val2),
+    replace_nth(Ind, I1, Val2, Temp),      % Coloca valor 2 na posição 1
+    replace_nth(Temp, I2, Val1, NInd), !.  % Coloca valor 1 na posição 2
+swap_mutation(Ind, Ind).
+
+% Predicado auxiliar para substituir elemento no índice N.
+replace_nth([_|T], 1, X, [X|T]).
+replace_nth([H|T], I, X, [H|R]) :- I > 1, I1 is I - 1, replace_nth(T, I1, X, R).
+
+% --- 2.5 Seleção Avançada (Elitismo + Probabilística) ---
+% Seleciona quem passa para a próxima geração combinando pais e filhos.
+select_survivors(OldPopEvaluated, NewPopEvaluated, PopSize, NextGen) :-
+    append(OldPopEvaluated, NewPopEvaluated, Combined),
+    sort(2, @=<, Combined, Sorted),             % Ordena por atraso (menor é melhor)
+    remove_duplicates_on_ind(Sorted, UniqueSorted), % Remove soluções duplicadas para manter diversidade
+    
+    % 1. Elitismo: Mantém os top 20% melhores indivíduos garantidamente.
+    ElitismCount is max(1, round(PopSize * 0.2)),
+    extract_top_n(UniqueSorted, ElitismCount, Elites, RestCandidates),
+    
+    % 2. Seleção Probabilística: Preenche o resto da população sorteando
+    % entre os restantes candidatos (para evitar convergência prematura).
+    RemainingSlots is PopSize - ElitismCount,
+    probabilistic_selection(RestCandidates, RemainingSlots, SelectedRest),
+    
+    append(Elites, SelectedRest, NextGenRaw),
+    maplist(extract_ind, NextGenRaw, NextGen).
+
+% Remove duplicados baseando-se apenas na sequência (ignora o valor do fitness na comparação).
+remove_duplicates_on_ind([], []).
+remove_duplicates_on_ind([Ind*Val|T], [Ind*Val|Result]) :-
+    remove_dup_aux(Ind, T, CleanedT),
+    remove_duplicates_on_ind(CleanedT, Result).
+
+remove_dup_aux(_, [], []).
+remove_dup_aux(Ind, [Ind*_|T], Result) :- !, remove_dup_aux(Ind, T, Result).
+remove_dup_aux(Ind, [H|T], [H|Result]) :- remove_dup_aux(Ind, T, Result).
+
+% Extrai os primeiros N elementos da lista.
+extract_top_n(List, 0, [], List) :- !.
+extract_top_n([H|T], N, [H|Elites], Rest) :-
+    N > 0, N1 is N - 1,
+    extract_top_n(T, N1, Elites, Rest).
+extract_top_n([], _, [], []).
+
+% Seleciona N indivíduos introduzindo um fator aleatório no seu peso.
+probabilistic_selection(Candidates, N, Selected) :-
+    maplist(add_random_weight, Candidates, Weighted),
+    sort(2, @=<, Weighted, SortedWeighted),
+    extract_top_n_weighted(SortedWeighted, N, Selected).
+
+% Adiciona um peso aleatório ao valor real (Fitness * Random(0,1)).
+add_random_weight(Ind*Val, Ind*Val-WeightedScore) :-
+    random(0.0, 1.0, R),
+    WeightedScore is Val * R.
+
+extract_top_n_weighted(List, N, Result) :-
+    length(List, Len),
+    Limit is min(Len, N),
+    extract_first_k(List, Limit, Result).
+
+extract_first_k(_, 0, []).
+extract_first_k([Item-_|T], K, [Item|Rest]) :- K > 0, K1 is K - 1, extract_first_k(T, K1, Rest).
+
+extract_ind(Ind*_, Ind).
+
+% --- 2.6 Ciclo Principal de Evolução ---
+% Controla o fluxo das gerações até atingir um critério de paragem.
+run_genetic_algorithm(StaffList, CraneList, BestInd, BestDelay) :-
+    ga_conf(PopSize, ProbCross, ProbMut, MaxGen, TimeLimit),
+    get_time(StartTime),
+    
+    write('GA: A gerar populacao inicial...'), nl,
+    generate_initial_population(PopSize, Population),
+    evaluate_population(Population, StaffList, CraneList, PopEvaluated),
+    
+    % Inicializa a melhor solução encontrada até agora
+    sort(2, @=<, PopEvaluated, [BestIndStart*BestDelayStart|_]),
+    retractall(ga_best_so_far(_,_)),
+    assert(ga_best_so_far(BestIndStart, BestDelayStart)),
+
+    write('GA: A iniciar evolucao...'), nl,
+    evolve(1, MaxGen, Population, PopEvaluated, StaffList, CraneList, ProbCross, ProbMut, StartTime, TimeLimit, BestInd, BestDelay).
+
+% Critério de Paragem 1: Número Máximo de Gerações atingido.
+evolve(Gen, MaxGen, _, _, _, _, _, _, _, _, BestInd, BestVal) :-
+    Gen > MaxGen, !,
+    ga_best_so_far(BestInd, BestVal),
+    format('GA: Maximo de geracoes (~w) atingido.~n', [MaxGen]).
+
+% Critério de Paragem 2: Limite de Tempo excedido.
+evolve(Gen, _, _, _, _, _, _, _, StartTime, TimeLimit, BestInd, BestVal) :-
+    get_time(Now),
+    Elapsed is Now - StartTime,
+    Elapsed > TimeLimit, !,
+    ga_best_so_far(BestInd, BestVal),
+    format('GA: Limite de tempo (~w s) atingido na geracao ~w.~n', [TimeLimit, Gen]).
+
+% Passo Recursivo da Evolução
+evolve(Gen, MaxGen, Population, PopEvaluated, StaffList, CraneList, ProbCross, ProbMut, StartTime, TimeLimit, FinalBestInd, FinalBestVal) :-
+    random_permutation(Population, ShuffledPop),
+    
+    % 1. Cruzamento e Mutação
+    crossover_population(ShuffledPop, ProbCross, Offspring),
+    mutate_population(Offspring, ProbMut, MutatedOffspring),
+    
+    % 2. Avaliação dos Descendentes
+    evaluate_population(MutatedOffspring, StaffList, CraneList, OffspringEvaluated),
+    
+    % 3. Atualização da Melhor Solução Global (Observador)
+    sort(2, @=<, OffspringEvaluated, [GenBestInd*GenBestVal|_]),
+    ga_best_so_far(_, GlobalBestVal),
+    (GenBestVal < GlobalBestVal ->
+        retract(ga_best_so_far(_,_)),
+        assert(ga_best_so_far(GenBestInd, GenBestVal)),
+        format('GA: Nova melhor solucao na Gen ~w: Atraso ~w~n', [Gen, GenBestVal])
+    ;
+        true
+    ),
+    
+    % 4. Seleção para a Próxima Geração
+    length(Population, PopSize),
+    select_survivors(PopEvaluated, OffspringEvaluated, PopSize, NextGenPop),
+    
+    % 5. Recursão para a próxima geração
+    evaluate_population(NextGenPop, StaffList, CraneList, NextGenEvaluated),
+    NextGen is Gen + 1,
+    evolve(NextGen, MaxGen, NextGenPop, NextGenEvaluated, StaffList, CraneList, ProbCross, ProbMut, StartTime, TimeLimit, FinalBestInd, FinalBestVal).
+
+% ==============================================================================
+% 3. INTERFACE DE UTILIZADOR
+% ==============================================================================
+
+start_analysis_genetic(Dock, StaffList, CraneList, PopSize, MaxGen, TimeLimit) :-
+    retractall(ga_conf(_,_,_,_,_)),
+    assert(ga_conf(PopSize, 0.7, 0.1, MaxGen, TimeLimit)), 
+    
+    writeln('=================================================='), nl,
+    writeln('       ANALISE DE ESCALONAMENTO DE NAVIOS (AG)    '), nl,
+    writeln('=================================================='), nl,
+    length(StaffList, NumStaff),
+    length(CraneList, NumCranes),
+    format('Contexto: Cais ~w | Staff: ~w | Gruas: ~w~n', [Dock, NumStaff, NumCranes]),
+    format('Parametros: PopSize=~w, MaxGen=~w, TimeLimit=~w s~n', [PopSize, MaxGen, TimeLimit]),
+    nl,
+
+    get_time(Ti),
+    run_genetic_algorithm(StaffList, CraneList, BestSequence, BestDelay),
+    get_time(Tf),
+    TotalTime is Tf - Ti,
+
+    % Gera o horário completo para a melhor sequência encontrada
+    generate_schedule_for_sequence(BestSequence, CraneList, StaffList, FullSchedule, _, CraneAllocation),
+    
+    nl, writeln('--- SOLUCAO GENETICA OTIMIZADA ---'),
+    format('Tempo de Computacao: ~2f segundos~n', [TotalTime]),
+    format('Melhor Atraso Total Encontrado: ~w~n', [BestDelay]),
+    nl,
+    show_seq_with_delays(FullSchedule),
+    show_crane_timeline_and_utilization(FullSchedule, CraneAllocation),
+    writeln('=================================================='), nl,
     !.
