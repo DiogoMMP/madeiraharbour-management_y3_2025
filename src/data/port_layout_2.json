@@ -38,12 +38,12 @@
   ],
 
   "vessels": [
-    { "id": "5679038", "x": -1160, "y": -75, "z": 1030, "width": 220, "length": 440, "height": 100, "rotationY": 0 },
-    { "id": "5679167", "x": -1715, "y": -75, "z": 1030, "width": 220, "length": 440, "height": 100, "rotationY": 0 },
-    { "id": "5679296", "x": -2280, "y": -75, "z": 1030, "width": 220, "length": 440, "height": 100, "rotationY": 0 },
-    { "id": "5679428", "x": -1150, "y": -75, "z": 1400, "width": 220, "length": 440, "height": 100, "rotationY": 0 },
-    { "id": "5679557", "x": -1645, "y": -75, "z": 1400, "width": 220, "length": 440, "height": 100, "rotationY": 0 },
-    { "id": "5679686", "x": -2280, "y": -75, "z": 1400, "width": 220, "length": 440, "height": 100, "rotationY": 0 }
+    { "id": "5679038", "x": -1400, "y": -75, "z": 1030, "width": 220, "length": 440, "height": 100, "rotationY": 0 },
+    { "id": "5679167", "x": -2055, "y": -75, "z": 1030, "width": 220, "length": 440, "height": 100, "rotationY": 0 },
+    { "id": "5679296", "x": -2700, "y": -75, "z": 1030, "width": 220, "length": 440, "height": 100, "rotationY": 0 },
+    { "id": "5679428", "x": -1400, "y": -75, "z": 1400, "width": 220, "length": 440, "height": 100, "rotationY": 0 },
+    { "id": "5679557", "x": -2055, "y": -75, "z": 1400, "width": 220, "length": 440, "height": 100, "rotationY": 0 },
+    { "id": "5679686", "x": -2700, "y": -75, "z": 1400, "width": 220, "length": 440, "height": 100, "rotationY": 0 }
   ],
 
   "cranes": [
