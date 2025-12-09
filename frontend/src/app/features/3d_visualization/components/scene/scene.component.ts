@@ -1,15 +1,4 @@
-import {
-  Component,
-  ElementRef,
-  NgZone,
-  OnDestroy,
-  OnInit,
-  ViewChild,
-  Inject,
-  PLATFORM_ID,
-  ChangeDetectorRef,
-  inject
-} from '@angular/core';
+import {   Component,   ElementRef,   NgZone,   OnDestroy,   OnInit,   AfterViewInit,   ViewChild,   Inject,   PLATFORM_ID,   ChangeDetectorRef,   inject } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -21,6 +10,7 @@ import { createContainerYard } from '../models/container-yard.model';
 import { createWarehouse } from '../models/warehouse.model';
 import { createCrane } from '../models/crane.model';
 import { createTruck } from '../models/truck.model';
+import { createSolarPark } from '../models/solar-park.model';
 import { LightingService } from '../lights/lighting.service';
 import { CameraControlService } from '../camera-control/camera-control.service';
 import {TranslationService} from '../../../../services/translation/translation.service';
@@ -28,7 +18,11 @@ import { AuthService } from '../../../../services/auth/auth.service';
 import { firstValueFrom } from 'rxjs';
 import { createVessel } from '../models/vessel.model';
 import { createMobileCrane } from '../models/mobile-crane.model';
-
+import { createGround } from '../models/factories/ground.factory';
+import { createWater } from '../models/factories/water.factory';
+import {createCarPark} from '../models/car-park.model';
+import GUI from 'lil-gui';
+import {ObjectPickerService} from '../object-picker/object-picker.service';
 
 /**
  * Component that sets up a Three.js scene to visualize port layouts in 3D.
@@ -47,12 +41,14 @@ import { createMobileCrane } from '../models/mobile-crane.model';
  * SceneComponent class that manages the Three.js scene for port layout visualization.
  * It handles initialization, layout loading, rendering, and user interactions.
  */
-export class SceneComponent implements OnInit, OnDestroy {
+export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /**
    * Reference to the canvas element where Three.js will render the scene.
    */
   @ViewChild('canvas', {static: true}) canvasRef!: ElementRef<HTMLCanvasElement>;
+  // Template-provided GUI container (kept inside canvas area)
+  @ViewChild('guiContainer', {static: false}) guiContainerRef!: ElementRef<HTMLDivElement>;
 
   /**
    * Three.js renderer for rendering the scene.
@@ -107,12 +103,29 @@ export class SceneComponent implements OnInit, OnDestroy {
    * @private
    */
   private hoveredLabel: THREE.Sprite | null = null;
+  /**
+   * Currently visible label (only shown after a click). We ensure only one label
+   * is visible at a time — clicking an object will show its label, clicking
+   * elsewhere hides it.
+   */
+  private visibleLabel: THREE.Sprite | null = null;
+  /** Currently focused top-level object (when a label is visible) */
+  private focusedObject: THREE.Object3D | null = null;
 
   /**
    * OrbitControls for camera interaction.
    * @private
    */
   private controls: OrbitControls | null = null;
+
+  // GUI (lil-gui) instance for showing command menu
+  private gui: GUI | null = null;
+  // UI state for toggles
+  private labelsVisible = true;
+  private helpersVisible = true;
+
+  // Whether the GUI container is present in the DOM and ready to be initialized
+  guiReady = false;
 
   /**
    * Cached global overview state (camera position/target/minDistance) to enable a reliable reset.
@@ -160,6 +173,12 @@ export class SceneComponent implements OnInit, OnDestroy {
 
   // inject auth via signal inside class (avoid changing constructor signature)
   private auth = inject(AuthService);
+
+  /**
+   * Object picker service for handling selection and highlighting
+   * @private
+   */
+  private objectPicker = inject(ObjectPickerService);
 
   /**
    * Flag indicating if the code is running in a browser environment.
@@ -235,6 +254,27 @@ export class SceneComponent implements OnInit, OnDestroy {
 
     canvas.addEventListener('mousemove', this.onMouseMove);
     canvas.addEventListener('click', this.onCanvasClick);
+    // Also listen for pointerdown (left button) to improve reliability with OrbitControls
+    // Use capture so we receive pointerdown before OrbitControls handlers
+    canvas.addEventListener('pointerdown', this.onCanvasPointerDown, {capture: true});
+    console.debug('[3D] canvas listeners registered');
+
+    // Keyboard: press Ctrl+R to reload the currently selected layout (unless typing in an input)
+    window.addEventListener('keydown', this.onKeyDown);
+    // Listen for fullscreen changes to resize renderer/camera accordingly
+    document.addEventListener('fullscreenchange', this.onFullscreenChange);
+    // Safari prefix
+    (document as any).addEventListener && (document as any).addEventListener('webkitfullscreenchange', this.onFullscreenChange);
+  }
+
+  // After view init: ensure ViewChild references are resolved
+  ngAfterViewInit(): void {
+    try {
+      // Access the native element defensively so Angular resolves ViewChild
+      void (this.guiContainerRef?.nativeElement);
+    } catch {
+      // ignore
+    }
   }
 
   /**
@@ -246,12 +286,215 @@ export class SceneComponent implements OnInit, OnDestroy {
     window.removeEventListener('resize', this.handleResize);
     this.canvasRef?.nativeElement?.removeEventListener('mousemove', this.onMouseMove);
     this.canvasRef?.nativeElement?.removeEventListener('click', this.onCanvasClick);
+    this.canvasRef?.nativeElement?.removeEventListener('pointerdown', this.onCanvasPointerDown);
+    window.removeEventListener('keydown', this.onKeyDown);
+    document.removeEventListener('fullscreenchange', this.onFullscreenChange);
+    (document as any).removeEventListener && (document as any).removeEventListener('webkitfullscreenchange', this.onFullscreenChange);
     if (this.animationId) cancelAnimationFrame(this.animationId);
     this.renderer.dispose();
 
     // Dispose orbit controls
-    try { this.controls?.dispose(); } catch {}
+    try {
+      this.controls?.dispose();
+    } catch {
+    }
+
+    // Destroy GUI if present
+    try {
+      this.gui?.destroy();
+    } catch {
+    }
   }
+
+  // ===================================================================
+  // GUI AND COMMAND HELPERS
+  // ===================================================================
+  private createGuiCommands(container?: HTMLElement) {
+    // Guard: only in browser
+    if (!this.isBrowser) return;
+    try {
+      // Instantiate lil-gui with explicit container (prefer template container)
+      this.gui = new GUI({title: this.t.translate('PORT_VISUALIZATION.COMMANDS'), container: container ?? undefined});
+
+      // Reload layout
+      const reloadCtrl = this.gui.add({reload: () => this.reloadLayout()}, 'reload').name(this.t.translate('PORT_VISUALIZATION.RELOAD_LAYOUT'));
+      try { (reloadCtrl.domElement as HTMLElement).title = 'Re-fetch and re-render the selected layout (U also triggers this)'; } catch {}
+
+      // Reset camera to global view
+      const resetCtrl = this.gui.add({resetView: () => this.resetToGlobalView()}, 'resetView').name(this.t.translate('PORT_VISUALIZATION.RESET_VIEW'));
+      try { (resetCtrl.domElement as HTMLElement).title = 'Reset camera to global overview of the scene and restore controls (R Key also triggers this)'; } catch {}
+
+      // Fullscreen
+      const fsCtrl = this.gui.add({fullscreen: () => this.toggleFullscreen()}, 'fullscreen').name(this.t.translate('PORT_VISUALIZATION.TOGGLE_FULLSCREEN'));
+      try { (fsCtrl.domElement as HTMLElement).title = 'Toggle fullscreen for the canvas area (F Key also triggers this)'; } catch {}
+
+      // Zoom-In
+      const ziCtrl = this.gui.add({ zoomIn: () => this.zoomIn() }, 'zoomIn').name(this.t.translate('PORT_VISUALIZATION.ZOOM_IN'));
+      try { (ziCtrl.domElement as HTMLElement).title = 'Zoom in the camera view (+ also triggers this)'; } catch {}
+
+      // Zoom-out
+      const zoCtrl = this.gui.add({ zoomOut: () => this.zoomOut() }, 'zoomOut').name(this.t.translate('PORT_VISUALIZATION.ZOOM_OUT'));
+      try { (zoCtrl.domElement as HTMLElement).title = 'Zoom out the camera view (- also triggers this)'; } catch {}
+
+      // Toggle Info Panel
+
+      // Screenshot
+      const snapCtrl = this.gui.add({screenshot: () => this.takeScreenshot()}, 'screenshot').name(this.t.translate('PORT_VISUALIZATION.SCREENSHOT'));
+      try {
+        (snapCtrl.domElement as HTMLElement).title = 'Capture a PNG screenshot of the current canvas view (S Key also triggers this)';
+      } catch {
+      }
+
+    } catch (e) {
+      console.warn('[3D] createGuiCommands failed', e);
+    }
+  }
+
+  // Toggle fullscreen for the canvas container (uses Fullscreen API)
+  private async toggleFullscreen() {
+    if (!this.isBrowser) return;
+    try {
+      // Use a common container that wraps both canvas and GUI overlay so GUI remains visible in fullscreen
+      const container = this.getFullscreenContainer();
+       if (!container) return;
+
+       if (!document.fullscreenElement) {
+         if (typeof container.requestFullscreen === 'function') {
+           await container.requestFullscreen();
+         } else if ((container as any).webkitRequestFullScreen) {
+           // Safari
+           (container as any).webkitRequestFullScreen();
+         }
+         // After entering fullscreen, ensure renderer/camera are resized and a frame is rendered
+         try { this.onFullscreenChange(); } catch {}
+       } else {
+         if (typeof document.exitFullscreen === 'function') {
+           await document.exitFullscreen();
+         } else if ((document as any).webkitExitFullscreen) {
+           (document as any).webkitExitFullscreen();
+         }
+         // After exiting fullscreen, ensure renderer/camera are resized back and a frame is rendered
+         try { this.onFullscreenChange(); } catch {}
+       }
+     } catch (e) {
+       console.warn('[3D] toggleFullscreen failed', e);
+     }
+   }
+
+  // Find the closest common ancestor element of canvas and GUI container; fallback to canvas parent
+  private getFullscreenContainer(): HTMLElement | undefined {
+    try {
+      const canvasEl = this.canvasRef?.nativeElement as HTMLElement | undefined;
+      const guiEl = this.guiContainerRef?.nativeElement as HTMLElement | undefined;
+      if (!canvasEl) return undefined;
+      if (!guiEl) return canvasEl.parentElement || canvasEl;
+
+      const ancestors = new Set<HTMLElement>();
+      let a: HTMLElement | null = canvasEl;
+      while (a) { ancestors.add(a); a = a.parentElement; }
+      let b: HTMLElement | null = guiEl;
+      while (b) {
+        if (ancestors.has(b)) return b;
+        b = b.parentElement;
+      }
+      return canvasEl.parentElement || canvasEl;
+    } catch {
+      return this.canvasRef?.nativeElement as HTMLElement | undefined;
+    }
+  }
+
+  /**
+   * Public helper to initialize GUI using the template-provided container
+   */
+  initGuiFromTemplate() {
+    try {
+      const container = (this.guiContainerRef && this.guiContainerRef.nativeElement) ? this.guiContainerRef.nativeElement : undefined;
+      this.createGuiCommands(container);
+      // Leave sizing/position to CSS; do not register scroll listeners.
+    } catch (e) {
+      console.warn('[3D] initGuiFromTemplate failed', e);
+    }
+  }
+
+  private takeScreenshot() {
+    try {
+      if (!this.renderer) return;
+      // Ensure the latest frame is rendered into the drawing buffer before capture
+      try { this.renderer.render(this.scene, this.camera); } catch {}
+      const dataUrl = this.renderer.domElement.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = 'scene-screenshot.png';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        try {
+          document.body.removeChild(a);
+        } catch (e) {
+        }
+      }, 100);
+    } catch (e) {
+      console.warn('[3D] screenshot failed', e);
+    }
+  }
+
+  // Keydown handler: press Ctrl+R to reload layout (avoid when user is typing in inputs)
+  private onKeyDown = (ev: KeyboardEvent) => {
+    try {
+      // ignore if focus is in an input/textarea/contentEditable element
+      const active = document.activeElement as HTMLElement | null;
+      if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable)) return;
+      const key = (ev.key || '').toLowerCase();
+
+      // 1) R -> reload selected layout
+      if (key === 'u') {
+        ev.preventDefault?.();
+        this.reloadLayout();
+        return;
+      }
+
+      // 2) R -> reset to global view
+      /*
+      if (key === 'r') {
+        ev.preventDefault?.();
+        this.resetToGlobalView();
+        return;
+      }
+      */
+
+      // 3) S -> screenshot
+      if (key === 's') {
+        ev.preventDefault?.();
+        this.takeScreenshot();
+        return;
+      }
+
+      // 4) F -> toggle fullscreen
+      if (key === 'f') {
+        ev.preventDefault?.();
+        this.toggleFullscreen();
+        return;
+      }
+
+      // 5) + -> zoom in
+      if (ev.key === '+') {
+        ev.preventDefault?.();
+        this.zoomIn();
+        return;
+      }
+
+      // 6) - -> zoom out
+      if (ev.key === '-') {
+        ev.preventDefault?.();
+        this.zoomOut();
+        return;
+      }
+
+
+      // 7) I -> toggle info panel
+
+    } catch (e) { /* ignore */ }
+  };
 
   /**
    * Trigger a layout reload when the selected layout changes in the UI.
@@ -259,6 +502,22 @@ export class SceneComponent implements OnInit, OnDestroy {
   onLayoutChange(meta: PortLayoutMeta | null) {
     this.selectedLayout = meta;
     if (meta) this.loadSelectedLayout();
+  }
+
+  /**
+   * Public method bound to the UI button to re-fetch the selected layout from backend
+   * and re-render the scene. Safe no-op if no layout selected.
+   */
+  reloadLayout() {
+    if (!this.selectedLayout) {
+      console.debug('[3D] reloadLayout called but no layout selected');
+      return;
+    }
+    console.debug('[3D] reloadLayout triggered for', this.selectedLayout.fileName);
+    // Clear visible label/focus and previous objects, then re-request layout
+    this.clearVisibleLabel();
+    // call same flow that handles selection
+    this.loadSelectedLayout();
   }
 
   /**
@@ -284,6 +543,7 @@ export class SceneComponent implements OnInit, OnDestroy {
       // Ensure orientation is consistent and apply
       this.camera.lookAt(this.controls.target);
       this.controls.update();
+      this.clearVisibleLabel();
       return;
     }
 
@@ -314,6 +574,70 @@ export class SceneComponent implements OnInit, OnDestroy {
         target: fitResult.center.clone(),
         minDistance: fitResult.minDistance
       };
+    }
+
+    // Adjust directional light position and shadow camera to tightly cover the scene
+    try {
+      const bbox = new THREE.Box3().setFromObject(this.rootGroup);
+      if (!bbox.isEmpty()) {
+        const center = bbox.getCenter(new THREE.Vector3());
+        const size = bbox.getSize(new THREE.Vector3());
+        const radius = Math.max(size.x, size.z, 100);
+        const offset = radius * 1.2;
+
+        // Find the first directional light in the scene
+        let keyLight: THREE.DirectionalLight | undefined;
+        this.scene.traverse(o => {
+          if ((o as any).isDirectionalLight) keyLight = o as THREE.DirectionalLight;
+        });
+        if (keyLight) {
+          // Position the light so it illuminates the center from above/side
+          keyLight.position.set(center.x + offset, center.y + size.y + offset, center.z + offset);
+          // Ensure the light targets the scene center so shadows point inward
+          try {
+            keyLight.target.position.copy(center);
+            this.scene.add(keyLight.target);
+          } catch {
+          }
+
+          // Tighten shadow camera bounds based on scene size for better resolution
+          const b = Math.max(500, radius * 1.1);
+          try {
+            const cam = keyLight.shadow.camera as THREE.OrthographicCamera;
+            cam.left = -b;
+            cam.right = b;
+            cam.top = b;
+            cam.bottom = -b;
+            keyLight.shadow.camera.near = 0.5;
+            keyLight.shadow.camera.far = 5000;
+            keyLight.shadow.mapSize.set(2048, 2048);
+            keyLight.shadow.bias = -0.0005;
+            keyLight.shadow.normalBias = 0.02;
+            keyLight.shadow.camera.updateProjectionMatrix();
+          } catch (e) { /* ignore if shadow camera not orthographic or not available */
+          }
+
+          // Add helpers to visualize the directional light and its shadow frustum (debug only)
+          try {
+            const dh = new THREE.DirectionalLightHelper(keyLight, Math.max(25, radius * 0.15));
+            const ch = new THREE.CameraHelper(keyLight.shadow.camera);
+            // Remove existing helpers to avoid duplicates
+            this.scene.traverse(n => {
+              if ((n as any).isDirectionalLightHelper || (n as any).isCameraHelper) {
+                try {
+                  this.scene.remove(n);
+                } catch {
+                }
+              }
+            });
+            this.scene.add(dh);
+            this.scene.add(ch);
+          } catch (e) { /* ignore helper creation failures */
+          }
+        }
+      }
+    } catch (e) {
+      console.warn('[3D] failed to position directional light for shadows', e);
     }
   }
 
@@ -410,289 +734,29 @@ export class SceneComponent implements OnInit, OnDestroy {
     const gw = (layout.dimensions.width || 1000) * 1.8;
     const gl = (layout.dimensions.length || 1000) * 1.8;
 
-    // 1. GROUND THICKNESS (in 3D units)
-    const groundThickness = 60;
-
-    // 2. UNIFIED GROUND SHAPE - Single polygon with dock extensions
-    const groundShapePoints = [
-      // two parallel strips for docks
-      [-gw/2, -gl/2],                // start at bottom-left of main area
-      [-gw/2 - 1600, -gl/2],         // extend first strip (1600 units for 2 vessels) - DOCK 1
-      [-gw/2 - 1600, -gl/2 - 200],   // lower the first strip (200 units width)
-      [-gw/2, -gl/2 - 200],          // back to main area
-      [-gw/2, -gl/2 - 700],          // gap between strips (500 units)
-      [-gw/2 - 1600, -gl/2 - 700],   // extend second strip (1600 units for 2 vessels) - DOCK 2
-      [-gw/2 - 1600, -gl/2 - 900],   // lower the second strip (200 units width)
-      [-gw/2, -gl/2 - 900],          // back to main area
-      [gw/2, -gl/2 - 900],           // move to right edge
-      [gw/2, gl/2],                  // top-right corner
-      [-gw/2, gl/2],                 // top-left corner
-      [-gw/2, -gl/2]                 // close polygon
-    ];
-
-
-    // 3. GROUND TEXTURE PATHS
-    const groundTexturePaths = {
-      // Use absolute paths into the `public/textures` folder so the dev server serves them reliably
-      color: '/textures/Floor/Ground021_2K-JPG_Color.jpg',
-      roughness: '/textures/Floor/Ground021_2K-JPG_Roughness.jpg',
-      normal: '/textures/Floor/Ground021_2K-JPG_NormalGL.jpg'
-    };
-
-    // 4. TEXTURE REPEAT FACTOR (bigger -> more repeats)
-    const textureRepeatFactor = 100;
-
-    // 5. MATERIAL PROPERTIES
-    const groundMaterialProps = {
-      roughness: 0.9,
-      metalness: 0.0,
-      color: 0x888888
-    };
-
     // APPLICATION - CREATE CUSTOM SHAPED GROUND
-    let groundMaterial: THREE.MeshStandardMaterial;
-    // expose textures and repeat factors to the outer scope so UV computation and overlay can use them
-    let colorTexture: THREE.Texture | undefined;
-    let roughnessTexture: THREE.Texture | undefined;
-    let normalTexture: THREE.Texture | undefined;
-    const repeatX = gw / textureRepeatFactor;
-    const repeatZ = gl / textureRepeatFactor;
 
+    // Use factory functions to create ground and water so the logic is maintained in one place
     try {
-      // Load ground textures from public/textures via ModelLoaderService (async) when available
-      if (this.models) {
-        try { colorTexture = await this.models.getTexture(groundTexturePaths.color); } catch (e) { /* ignore */ }
-        try { roughnessTexture = await this.models.getTexture(groundTexturePaths.roughness); } catch (e) { /* ignore */ }
-        try { normalTexture = await this.models.getTexture(groundTexturePaths.normal); } catch (e) { /* ignore */ }
-      }
-
-      // Final synchronous fallback via THREE.TextureLoader (browser)
-      const texLoader = new THREE.TextureLoader();
-      if (!colorTexture) {
-        try { colorTexture = texLoader.load(groundTexturePaths.color); } catch {}
-      }
-      if (!roughnessTexture) {
-        try { roughnessTexture = texLoader.load(groundTexturePaths.roughness); } catch {}
-      }
-      if (!normalTexture) {
-        try { normalTexture = texLoader.load(groundTexturePaths.normal); } catch {}
-      }
-
-      // Configure wrapping and repeat
-      const textures = [colorTexture, roughnessTexture, normalTexture];
-      textures.forEach(tex => {
-        if (!tex) return;
-        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-        tex.repeat.set(repeatX, repeatZ);
-        tex.needsUpdate = true;
-      });
-
-      groundMaterial = new THREE.MeshStandardMaterial({
-        map: colorTexture,
-        roughnessMap: roughnessTexture,
-        normalMap: normalTexture,
-        normalScale: new THREE.Vector2(1, 1),
-        roughness: groundMaterialProps.roughness,
-        metalness: groundMaterialProps.metalness,
-        side: THREE.DoubleSide // Ensure the material is visible from both sides
-      });
-      console.log('Ground texture loaded successfully');
+      const extension = (layout as any).groundExtension || (layout as any).groundExt || undefined;
+      const groundGroup = await createGround(gw, gl, null, this.models, extension as any);
+      this.rootGroup.add(groundGroup);
+      console.log('[3D] Ground created via factory and added to scene');
     } catch (e) {
-      console.warn('Failed to load ground texture, using solid color:', e);
-      groundMaterial = new THREE.MeshStandardMaterial({
-        color: groundMaterialProps.color,
-        roughness: groundMaterialProps.roughness,
-        metalness: groundMaterialProps.metalness,
-        side: THREE.DoubleSide
-      });
+      console.warn('[3D] failed to create ground via factory', e);
     }
 
-    // Create unified ground shape with dock extensions
-    const groundShape = new THREE.Shape();
-    groundShape.moveTo(groundShapePoints[0][0], groundShapePoints[0][1]);
-    for (let i = 1; i < groundShapePoints.length; i++) {
-      groundShape.lineTo(groundShapePoints[i][0], groundShapePoints[i][1]);
-    }
-
-
-    const extrudeSettings = {
-      depth: groundThickness,
-      bevelEnabled: false
-    };
-
-    const groundGeometry = new THREE.ExtrudeGeometry(groundShape, extrudeSettings);
-
-    // Compute UVs so the texture maps correctly across the top surface.
-    // Use the geometry's XY bounding box (before rotating to XZ) to generate
-    // planar UVs and apply the same repeat factors used for the texture.
     try {
-      groundGeometry.computeBoundingBox();
-      const bb = groundGeometry.boundingBox!;
-      const sizeX = (bb.max.x - bb.min.x) || 1;
-      const sizeY = (bb.max.y - bb.min.y) || 1;
-      const posAttr = groundGeometry.attributes['position'] as THREE.BufferAttribute;
-      const uvArray = new Float32Array(posAttr.count * 2);
-      for (let i = 0; i < posAttr.count; i++) {
-        const x = posAttr.getX(i);
-        const y = posAttr.getY(i);
-        // Map XY -> UV and scale by repeat factors so the texture tiles
-        const u = ((x - bb.min.x) / sizeX) * repeatX;
-        const v = ((y - bb.min.y) / sizeY) * repeatZ;
-        uvArray[2 * i] = u;
-        uvArray[2 * i + 1] = v;
-      }
-      groundGeometry.setAttribute('uv', new THREE.BufferAttribute(uvArray, 2));
-    } catch (uvErr) {
-      console.warn('[3D] failed to compute UVs for ground geometry', uvErr);
-    }
-
-    // Rotate geometry to lie on the horizontal XZ plane
-    groundGeometry.rotateX(-Math.PI / 2);
-
-    const ground = new THREE.Mesh(groundGeometry, groundMaterial);
-    ground.position.set(0, -groundThickness, 0); // Position so top sits at Y=0
-    ground.receiveShadow = true;
-    ground.castShadow = true;
-    (ground as any).userData.kind = 'ground';
-    this.rootGroup.add(ground);
-
-    // Add a textured top-plane overlay slightly above the extruded ground top
-    // This ensures the floor texture is visible even if the extrude geometry
-    // UVs or material behave unexpectedly across complex shapes.
-    try {
-      if (colorTexture) {
-        // Make sure repeats are set on the texture used by the plane
-        colorTexture.wrapS = colorTexture.wrapT = THREE.RepeatWrapping;
-        colorTexture.repeat.set(repeatX, repeatZ);
-        colorTexture.needsUpdate = true;
-
-        // Create a top-plane overlay without displacement — only map/normal/roughness
-        // Use moderate subdivisions primarily for vertex density but avoid heavy displacement costs
-        const segX = Math.min(120, Math.max(16, Math.floor(gw / 50)));
-        const segZ = Math.min(120, Math.max(16, Math.floor(gl / 50)));
-
-        const planeGeo = new THREE.PlaneGeometry(gw, gl, segX, segZ);
-        planeGeo.rotateX(-Math.PI / 2);
-
-        const topMat = new THREE.MeshStandardMaterial({
-          map: colorTexture,
-          normalMap: normalTexture || undefined,
-          roughnessMap: roughnessTexture || undefined,
-          roughness: groundMaterialProps.roughness,
-          metalness: groundMaterialProps.metalness,
-          side: THREE.DoubleSide,
-          depthWrite: false
-        });
-
-        // Create overlay mesh and place just above the extruded ground top to avoid z-fighting
-        const planeMesh = new THREE.Mesh(planeGeo, topMat);
-        planeMesh.position.set(0, 0.5, 0);
-        planeMesh.receiveShadow = false;
-        planeMesh.castShadow = false;
-        planeMesh.renderOrder = 950;
-        this.rootGroup.add(planeMesh);
-      }
-    } catch (e) {
-      // non-fatal if overlay fails
-      console.warn('[3D] failed to add top-plane overlay for ground texture', e);
-    }
-
-    console.log('Ground mesh added to scene with custom shape');
-
-
-    // ===================================================================
-    // INFINITE OCEAN WATER PLANE (surrounding the port in the void)
-    // ===================================================================
-    try {
-      const oceanTexturePaths = {
-        color: '/textures/Water/Ice004_2K-JPG_Color.jpg',
-        normal: '/textures/Water/Ice004_2K-JPG_NormalGL.jpg',
-        roughness: '/textures/Water/Ice004_2K-JPG_Roughness.jpg',
-        displacement: '/textures/Water/Ice004_2K-JPG_Displacement.jpg'
-      };
-
-      const texLoader = new THREE.TextureLoader();
-      let oceanColorTex: THREE.Texture | undefined;
-      let oceanNormalTex: THREE.Texture | undefined;
-      let oceanRoughnessTex: THREE.Texture | undefined;
-      let oceanDispTex: THREE.Texture | undefined;
-
-      // Load ocean textures
-      try {
-        if (this.models) {
-          try { oceanColorTex = await this.models.getTexture(oceanTexturePaths.color); } catch (e) { /* ignore */ }
-          try { oceanNormalTex = await this.models.getTexture(oceanTexturePaths.normal); } catch (e) { /* ignore */ }
-          try { oceanRoughnessTex = await this.models.getTexture(oceanTexturePaths.roughness); } catch (e) { /* ignore */ }
-          try { oceanDispTex = await this.models.getTexture(oceanTexturePaths.displacement); } catch (e) { /* ignore */ }
-        }
-
-        // Fallback to direct loading
-        if (!oceanColorTex) { try { oceanColorTex = texLoader.load(oceanTexturePaths.color); } catch {} }
-        if (!oceanNormalTex) { try { oceanNormalTex = texLoader.load(oceanTexturePaths.normal); } catch {} }
-        if (!oceanRoughnessTex) { try { oceanRoughnessTex = texLoader.load(oceanTexturePaths.roughness); } catch {} }
-        if (!oceanDispTex) { try { oceanDispTex = texLoader.load(oceanTexturePaths.displacement); } catch {} }
-
-        // Configure ocean texture tiling (larger repeat for vast ocean)
-        const oceanRepeat = new THREE.Vector2(50, 50);
-        [oceanColorTex, oceanNormalTex, oceanRoughnessTex, oceanDispTex].forEach(t => {
-          if (!t) return;
-          t.wrapS = t.wrapT = THREE.RepeatWrapping;
-          t.repeat.copy(oceanRepeat);
-          t.needsUpdate = true;
-        });
-
-        console.log('[3D] Ocean textures loaded successfully');
-      } catch (e) {
-        console.warn('[3D] Failed to load ocean textures:', e);
-      }
-
-      // Create massive ocean plane surrounding the port
-      // SAFETY LIMITS: Cap ocean size and subdivisions to prevent crashes
-      const MAX_OCEAN_SIZE = 50000; // max 50k units
-      const MAX_OCEAN_SUBDIVISIONS = 50; // max 50x50 segments (2500 faces)
-
-      let oceanSize = Math.max(gw, gl) * 10; // 10x the layout size for infinite feel
-      oceanSize = Math.min(oceanSize, MAX_OCEAN_SIZE); // cap to prevent extreme sizes
-
-      // Reduce subdivisions if size is very large to maintain performance
-      const subdivisions = oceanSize > 20000 ? 30 : MAX_OCEAN_SUBDIVISIONS;
-
-      console.log(`[3D] Creating ocean plane: ${oceanSize.toFixed(0)} units, ${subdivisions}x${subdivisions} segments`);
-
-      const oceanGeometry = new THREE.PlaneGeometry(oceanSize, oceanSize, subdivisions, subdivisions);
-
-      const oceanMaterial = new THREE.MeshStandardMaterial({
-        map: oceanColorTex,
-        normalMap: oceanNormalTex,
-        roughnessMap: oceanRoughnessTex,
-        displacementMap: oceanDispTex,
-        displacementScale: 0.0, // flat ocean (only visual waves via normal)
-        color: 0x1e5a8a, // deep ocean blue tint
-        opacity: 0.9,
-        transparent: true,
-        metalness: 0.3,
-        roughness: 0.1, // very smooth/reflective ocean
-        side: THREE.DoubleSide,
-        normalScale: new THREE.Vector2(0.8, 0.8), // stronger wave normals for ocean
-        depthWrite: false
-      });
-
-      const oceanMesh = new THREE.Mesh(oceanGeometry, oceanMaterial);
-      oceanMesh.rotation.x = -Math.PI / 2; // lay flat on XZ plane
-      oceanMesh.position.set(0, -50, 0); // LOWERED: below ground level (was -5, now -20)
-      oceanMesh.receiveShadow = true;
-      oceanMesh.renderOrder = 900; // render before ground
-      (oceanMesh as any).userData = { kind: 'ocean' };
+      const oceanMesh = await createWater(gw, gl, this.models);
       this.rootGroup.add(oceanMesh);
-
-      // Store ocean material for animation (safety limit)
-      if (this.waterMaterials.length < 50) {
-        this.waterMaterials.push(oceanMaterial);
+      try {
+        const mat = (oceanMesh as any).material as THREE.MeshStandardMaterial | undefined;
+        if (mat && this.waterMaterials.length < 50) this.waterMaterials.push(mat);
+      } catch (e) { /* ignore */
       }
-
-      console.log('[3D] ✓ Infinite ocean plane added around port');
+      console.log('[3D] Ocean created via factory and added to scene');
     } catch (e) {
-      console.warn('[3D] failed to create infinite ocean', e);
+      console.warn('[3D] failed to create ocean via factory', e);
     }
 
     const all: THREE.Object3D[] = [];
@@ -783,6 +847,28 @@ export class SceneComponent implements OnInit, OnDestroy {
       all.push(obj);
     }
 
+    // Add solar parks and car parks if present in the layout
+    // Add solar parks defined in the layout
+    for (const sp of layout.solarParks || []) {
+      try {
+        const obj = await createSolarPark(sp, this.models);
+        this.rootGroup.add(obj);
+        all.push(obj);
+      } catch (e) {
+        console.warn('[3D] failed to load solar park model for', sp.id, e);
+      }
+    }
+
+    for (const sp of layout.carParks || []) {
+      try {
+        const obj = await createCarPark(sp, this.models);
+        this.rootGroup.add(obj);
+        all.push(obj);
+      } catch (e) {
+        console.warn('[3D] failed to load car park model for', sp.id, e);
+      }
+    }
+
     const fitResult = this.fitCamera(all);
     if (fitResult && this.controls) {
       this.controls.target.copy(fitResult.center);
@@ -797,10 +883,7 @@ export class SceneComponent implements OnInit, OnDestroy {
       };
     }
 
-    // Note: resources are fetched and merged before calling renderLayout in `loadSelectedLayout`.
-    // Do not load resources here to avoid double-fetching and ensure authorization check happens once.
-
-    // Expose minimal stats for e2e tests (safe in browser only)
+    // Adjust directional light position and shadow camera to tightly cover the scene
     try {
       const w = (window as any);
       const stats = {objectCount: this.rootGroup.children.length} as any;
@@ -815,6 +898,22 @@ export class SceneComponent implements OnInit, OnDestroy {
       w.__sceneStats = stats;
     } catch {
     }
+
+    // Initialize GUI once after the layout and all objects are created so the
+    // menu only appears when the scene is fully built and ready.
+    try {
+      if (!this.gui && this.isBrowser) {
+        // Initialize GUI now that the scene and layout are built and the template container exists
+        try {
+          this.initGuiFromTemplate();
+          // small delay to ensure DOM updates have applied (safe microtask)
+          Promise.resolve().then(() => {
+            this.guiReady = true;
+            try { this.cdr.markForCheck(); } catch { }
+          });
+        } catch (e) { console.warn('[3D] gui init after renderLayout failed', e); }
+      }
+    } catch (e) { /* ignore */ }
   }
 
   /**
@@ -835,6 +934,12 @@ export class SceneComponent implements OnInit, OnDestroy {
 
         // Update orbit controls
         this.controls?.update();
+
+        // Ensure focused object's label remains visible (defensive against accidental hides)
+        try {
+          this.ensureFocusedLabelVisible();
+        } catch (e) { /* ignore */
+        }
 
         // Animate water waves by shifting normal map offset over time
         // SAFETY: Add error handling and null checks
@@ -859,6 +964,38 @@ export class SceneComponent implements OnInit, OnDestroy {
       loop();
     });
   }
+
+  /**
+   * Ensure the focused object's label sprite remains visible. If the focused
+   * object has no label, clear the focus to avoid stale locks.
+   */
+  private ensureFocusedLabelVisible() {
+    if (!this.focusedObject) return;
+    try {
+      // Traverse and pick the first object that claims to be a label. Use
+      // a wider Object3D type during traversal to avoid narrow-type inference
+      // issues; cast to Sprite only when we need to access sprite properties.
+      let foundObj: THREE.Object3D | null = null;
+      this.focusedObject.traverse(o => {
+        if (!foundObj && (o as any).userData?.isLabel) foundObj = o;
+      });
+      if (foundObj && (foundObj as any).isSprite) {
+        const sprite = foundObj as THREE.Sprite;
+        try {
+          if (!sprite.visible) sprite.visible = true;
+        } catch {
+        }
+        this.visibleLabel = sprite;
+      } else {
+        // no label present on focused object -> clear focus
+        this.focusedObject = null;
+        this.visibleLabel = null;
+      }
+    } catch (e) {
+      // swallow errors
+    }
+  }
+
   /**
    * Resize handler that updates renderer size and camera projection.
    */
@@ -872,6 +1009,8 @@ export class SceneComponent implements OnInit, OnDestroy {
    * Pauses during camera control dragging to avoid conflicts.
    */
   private onMouseMove = (event: MouseEvent) => {
+    // ignore mouse moves that come from the GUI overlay so hover logic doesn't fight GUI interactions
+    try { if (this.isEventInsideGui(event)) return; } catch { }
     if (this.controlsDragging) return;
 
     const rect = this.renderer.domElement.getBoundingClientRect();
@@ -880,6 +1019,7 @@ export class SceneComponent implements OnInit, OnDestroy {
 
     this.raycaster.setFromCamera(this.mouse, this.camera);
 
+    // Handle label hover scaling
     const labels: THREE.Object3D[] = [];
     this.rootGroup.traverse(o => {
       if ((o as any).userData?.isLabel) labels.push(o);
@@ -899,250 +1039,332 @@ export class SceneComponent implements OnInit, OnDestroy {
       const base = (this.hoveredLabel as any).userData?.baseScale || {x: 360, y: 120};
       this.hoveredLabel.scale.set(base.x * 1.25, base.y * 1.25, 1);
     }
+
+    // Handle object hover highlighting (visual feedback before clicking)
+    // DISABLED if an object is currently focused (has visible label)
+    if (!this.isAnyLabelVisible()) {
+      const allowedKinds = new Set(['containerYard', 'yard', 'dock', 'warehouse', 'crane', 'truck', 'vessel', 'solarPark', 'carPark']);
+      const clickableObjects: THREE.Object3D[] = [];
+
+      for (const child of this.rootGroup.children) {
+        const ud = (child as any).userData || {};
+        const kind = ud.kind as string | undefined;
+        let containsLabel = false;
+        try {
+          child.traverse(o => {
+            if ((o as any).userData?.isLabel) containsLabel = true;
+          });
+        } catch (e) { /* ignore */ }
+
+        if (ud.selectable === true || containsLabel || (kind && allowedKinds.has(kind))) {
+          clickableObjects.push(child);
+        }
+      }
+
+      const objectIntersects = this.raycaster.intersectObjects(clickableObjects, true);
+
+      if (objectIntersects.length > 0) {
+        // Find the top-level selectable object
+        let hoveredObject: THREE.Object3D | null = objectIntersects[0].object as THREE.Object3D;
+        while (hoveredObject && !clickableObjects.includes(hoveredObject) && hoveredObject.parent) {
+          hoveredObject = hoveredObject.parent;
+        }
+
+        if (hoveredObject && clickableObjects.includes(hoveredObject)) {
+          // Apply hover highlighting only if no object is selected
+          try {
+            this.objectPicker.hoverObject(hoveredObject);
+          } catch (e) {
+            // ignore hover errors
+          }
+        } else {
+          // No valid hover target, clear hover
+          try {
+            this.objectPicker.clearHover();
+          } catch (e) {
+            // ignore
+          }
+        }
+      } else {
+        // No intersections, clear hover
+        try {
+          this.objectPicker.clearHover();
+        } catch (e) {
+          // ignore
+        }
+      }
+    } else {
+      // Object is focused, ALWAYS clear hover to prevent blue from staying
+      try {
+        this.objectPicker.clearHover();
+      } catch (e) {
+        // ignore
+      }
+    }
   };
 
   /**
    * Click handler for selecting and focusing on objects.
    */
   private onCanvasClick = (event: MouseEvent) => {
+    // If the click happened inside the GUI container, don't run the scene selection logic
+    try { if (this.isEventInsideGui(event)) return; } catch { }
+
+    // If an object is already focused (label visible), ignore clicks to prevent deselection
+    // User must reset view first to deselect
+    if (this.isAnyLabelVisible()) {
+      console.debug('[3D] Click ignored: object is focused, click disabled');
+      return;
+    }
+
+    console.debug('[3D] onCanvasClick start', {clientX: event.clientX, clientY: event.clientY});
     const rect = this.renderer.domElement.getBoundingClientRect();
     this.mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     this.mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
 
     this.raycaster.setFromCamera(this.mouse, this.camera);
-    console.debug('[3D][click] mouse NDC:', { x: this.mouse.x, y: this.mouse.y }, 'client:', { x: event.clientX, y: event.clientY });
 
-    // First, check if we clicked on a label
-    const labels: THREE.Object3D[] = [];
-    this.rootGroup.traverse(o => {
-      if ((o as any).userData?.isLabel) {
-        labels.push(o);
-      }
-    });
+    // Label picking is DISABLED - only pick 3D objects directly by clicking on them
+    // Labels are shown after selecting the 3D object, not by clicking the label itself
 
-    const labelIntersects = this.raycaster.intersectObjects(labels, false);
-    console.debug('[3D][click] labelIntersects:', labelIntersects.length);
-
-    if (labelIntersects.length > 0) {
-      // Clicked on a label - find its parent object
-      const clickedLabel = labelIntersects[0].object;
-      const parentObject = (clickedLabel as any).userData?.parentObject;
-
-      if (parentObject && this.controls) {
-        const objectType = (parentObject as any).userData?.['kind'] || 'default';
-        console.log(`Focusing on ${objectType} via label:`, (parentObject as any).userData?.['name'] || 'unnamed');
-
-        // Focus camera on the parent object
-        this.cameraControl.focusOnObject(
-          this.camera,
-          this.controls,
-          parentObject,
-          objectType
-        );
-        return;
-      }
-    }
-
-    // If no label clicked, check for direct object clicks (exclude ground and water)
-    // Only consider top-level children of rootGroup as selectable targets. This
-    // avoids false-positive intersections with nested/hidden geometry that can
-    // cause the camera to jump to seemingly random places when clicking empty space.
+    // Raycast against selectable top-level objects
     const clickableObjects: THREE.Object3D[] = [];
-    // Whitelist of top-level kinds that are considered selectable by user clicks.
-    // This avoids selecting background geometry like ground/ocean or helper meshes.
-    const allowedKinds = new Set(['containerYard', 'dock', 'warehouse', 'crane', 'truck', 'vessel']);
+    // All port facilities and operational resources
+    const allowedKinds = new Set(['containerYard', 'yard', 'dock', 'warehouse', 'crane', 'truck', 'vessel', 'solarPark', 'carPark']);
     for (const child of this.rootGroup.children) {
       const ud = (child as any).userData || {};
       const kind = ud.kind as string | undefined;
-      // Allow explicit opt-in via userData.selectable = true, or kinds in allowed set
+
       if (ud.selectable === true || (kind && allowedKinds.has(kind))) {
         clickableObjects.push(child);
       }
     }
 
-    console.debug('[3D][click] clickableObjects count:', clickableObjects.length);
+    const sampleKinds = clickableObjects.slice(0, 5).map(o => (o as any).userData?.kind || (o as any).name || o.type);
+    console.debug('[3D] clickableObjects count', clickableObjects.length, 'sampleKinds', sampleKinds);
     const intersects = this.raycaster.intersectObjects(clickableObjects, true);
-    console.debug('[3D][click] raw intersects count:', intersects.length);
 
-    if (intersects.length > 0) {
-      // Quick screen-space proximity check: ensure the nearest intersection's
-      // projected point is within a small pixel radius of the mouse pointer.
-      // This avoids selecting distant geometry that projects near the pointer.
-      const nearest = intersects[0];
-      try {
-        const rect2 = this.renderer.domElement.getBoundingClientRect();
-        const p = nearest.point.clone().project(this.camera);
-        const px = rect2.left + (p.x * 0.5 + 0.5) * rect2.width;
-        const py = rect2.top + (-p.y * 0.5 + 0.5) * rect2.height;
-        const dx = px - event.clientX;
-        const dy = py - event.clientY;
-        const pixelDist = Math.sqrt(dx * dx + dy * dy);
-        const PIXEL_THRESHOLD = 8; // pixels (stricter)
-        console.debug('[3D][click] nearest point screen px,py:', px, py, 'pixelDist:', Math.round(pixelDist));
-        if (pixelDist > PIXEL_THRESHOLD) {
-          // nearest intersection is too far from mouse click target; ignore
-          console.log('[3D] nearest intersection is', Math.round(pixelDist), 'px away — ignoring click');
-          return;
-        }
-      } catch (e) {
-        // ignore and continue to selection fallback
-        console.warn('[3D][click] pixel proximity check failed', e);
+    if (!intersects || intersects.length === 0) {
+      // Clicked empty space - hide any visible label
+      this.clearVisibleLabel();
+      return;
+    }
+
+    // Proximity check (screen-space)
+    const nearest = intersects[0];
+    try {
+      const rect2 = this.renderer.domElement.getBoundingClientRect();
+      const p = nearest.point.clone().project(this.camera);
+      const px = rect2.left + (p.x * 0.5 + 0.5) * rect2.width;
+      const py = rect2.top + (-p.y * 0.5 + 0.5) * rect2.height;
+      const dx = px - event.clientX;
+      const dy = py - event.clientY;
+      const pixelDist = Math.sqrt(dx * dx + dy * dy);
+      const PIXEL_THRESHOLD = 12;
+      if (pixelDist > PIXEL_THRESHOLD) {
+        // ignore accidental distant hits
+        return;
+      }
+    } catch (e) {
+      // ignore and continue
+    }
+
+    // Walk up to top-level selectable object
+    let selectedObject: THREE.Object3D | null = intersects[0].object as THREE.Object3D | null;
+    while (selectedObject && !clickableObjects.includes(selectedObject) && selectedObject.parent) {
+      selectedObject = selectedObject.parent;
+    }
+
+    if (!selectedObject || !(selectedObject as any).userData?.kind || !clickableObjects.includes(selectedObject) || !this.controls) {
+      // No valid selection -> hide labels and return
+      this.clearVisibleLabel();
+      return;
+    }
+
+    const objectType = (selectedObject as any).userData['kind'];
+
+    // Bounding sphere / screen-bounds acceptance checks
+    try {
+      const firstIntersectDistance = intersects[0].distance ?? Infinity;
+      const bboxForSphere = new THREE.Box3().setFromObject(selectedObject);
+      const sphereForHit = new THREE.Sphere();
+      bboxForSphere.getBoundingSphere(sphereForHit);
+      const hitPointOnSphere = this.raycaster.ray.intersectSphere(sphereForHit, new THREE.Vector3());
+      if (!hitPointOnSphere) {
+        return;
+      }
+      const sphereDist = hitPointOnSphere.distanceTo(this.camera.position);
+      const EPS = 1e-3;
+      if (sphereDist > firstIntersectDistance + EPS) {
+        return;
       }
 
-      // Find the nearest ancestor that is one of the clickableObjects (top-level)
-      let selectedObject: THREE.Object3D | null = intersects[0].object as THREE.Object3D | null;
-      while (selectedObject && !clickableObjects.includes(selectedObject) && selectedObject.parent) {
-        selectedObject = selectedObject.parent;
-      }
+      const bbox = new THREE.Box3().setFromObject(selectedObject);
+      if (!bbox.isEmpty()) {
+        const points = [
+          new THREE.Vector3(bbox.min.x, bbox.min.y, bbox.min.z),
+          new THREE.Vector3(bbox.min.x, bbox.min.y, bbox.max.z),
+          new THREE.Vector3(bbox.min.x, bbox.max.y, bbox.min.z),
+          new THREE.Vector3(bbox.min.x, bbox.max.y, bbox.max.z),
+          new THREE.Vector3(bbox.max.x, bbox.min.y, bbox.min.z),
+          new THREE.Vector3(bbox.max.x, bbox.min.y, bbox.max.z),
+          new THREE.Vector3(bbox.max.x, bbox.max.y, bbox.min.z),
+          new THREE.Vector3(bbox.max.x, bbox.max.y, bbox.max.z)
+        ];
 
-      if (selectedObject && (selectedObject as any).userData?.kind && clickableObjects.includes(selectedObject) && this.controls) {
-        const objectType = (selectedObject as any).userData['kind'];
-        console.log(`Candidate focus on ${objectType}:`, (selectedObject as any).userData['name'] || 'unnamed');
-
-        // First, ensure the camera ray actually intersects the object's bounding sphere
-        // and that intersection is not farther than the raw intersect distance. This
-        // avoids cases where a tiny child mesh far away causes a spurious hit.
-        const firstIntersectDistance = intersects[0].distance ?? Infinity;
-        const bboxForSphere = new THREE.Box3().setFromObject(selectedObject);
-        const sphereForHit = new THREE.Sphere();
-        bboxForSphere.getBoundingSphere(sphereForHit);
-        const hitPointOnSphere = this.raycaster.ray.intersectSphere(sphereForHit, new THREE.Vector3());
-        if (!hitPointOnSphere) {
-          console.log('Ray does not intersect bounding sphere; ignoring');
-          return;
+        const ndcXs: number[] = [];
+        const ndcYs: number[] = [];
+        for (const p of points) {
+          const proj = p.clone().project(this.camera);
+          ndcXs.push(proj.x);
+          ndcYs.push(proj.y);
         }
-        const sphereDist = hitPointOnSphere.distanceTo(this.camera.position);
-        // If sphereDist is significantly greater than the raw intersect distance, reject.
-        const EPS = 1e-3;
-        if (sphereDist > firstIntersectDistance + EPS) {
-          console.log('Sphere intersection farther than mesh hit; ignoring to avoid accidental focus');
-          return;
-        }
+        const minX = Math.min(...ndcXs);
+        const maxX = Math.max(...ndcXs);
+        const minY = Math.min(...ndcYs);
+        const maxY = Math.max(...ndcYs);
 
-        // Strict acceptance: compute screen-space bounding box of the top-level object
-        // and only focus if the click point lies within that projected box. This
-        // prevents accidental focusing when the ray hit a small/hidden child or
-        // when clicking empty space that happens to intersect distant geometry.
-        try {
-          const bbox = new THREE.Box3().setFromObject(selectedObject);
-          if (!bbox.isEmpty()) {
-            const points = [
-              new THREE.Vector3(bbox.min.x, bbox.min.y, bbox.min.z),
-              new THREE.Vector3(bbox.min.x, bbox.min.y, bbox.max.z),
-              new THREE.Vector3(bbox.min.x, bbox.max.y, bbox.min.z),
-              new THREE.Vector3(bbox.min.x, bbox.max.y, bbox.max.z),
-              new THREE.Vector3(bbox.max.x, bbox.min.y, bbox.min.z),
-              new THREE.Vector3(bbox.max.x, bbox.min.y, bbox.max.z),
-              new THREE.Vector3(bbox.max.x, bbox.max.y, bbox.min.z),
-              new THREE.Vector3(bbox.max.x, bbox.max.y, bbox.max.z)
-            ];
-
-            const ndcXs: number[] = [];
-            const ndcYs: number[] = [];
-            for (const p of points) {
-              const proj = p.clone().project(this.camera);
-              ndcXs.push(proj.x);
-              ndcYs.push(proj.y);
-            }
-            const minX = Math.min(...ndcXs);
-            const maxX = Math.max(...ndcXs);
-            const minY = Math.min(...ndcYs);
-            const maxY = Math.max(...ndcYs);
-
-            // mouse is in NDC already (this.mouse.x / y)
-            const margin = 0.01; // smaller tolerance
-            console.debug('[3D][click] projected bbox ndc min/max:', {minX, maxX, minY, maxY}, 'mouse:', {x: this.mouse.x, y: this.mouse.y});
-            if (this.mouse.x >= (minX - margin) && this.mouse.x <= (maxX + margin) &&
-              this.mouse.y >= (minY - margin) && this.mouse.y <= (maxY + margin)) {
-               console.log('Click inside projected bounds, performing focus');
-               this.cameraControl.focusOnObject(
-                 this.camera,
-                 this.controls,
-                 selectedObject,
-                 objectType
-               );
-             } else {
-               console.log('Click outside projected bounds — ignoring to avoid accidental focus');
-             }
-          } else {
-            // fallback: if bounding box is empty, still perform focus
-            this.cameraControl.focusOnObject(this.camera, this.controls, selectedObject, objectType);
-          }
-        } catch (e) {
-          // On error, fallback to default focus behavior
-          console.warn('[3D] focus acceptance check failed, falling back to focus', e);
+        const margin = 0.01;
+        if (this.mouse.x >= (minX - margin) && this.mouse.x <= (maxX + margin) &&
+          this.mouse.y >= (minY - margin) && this.mouse.y <= (maxY + margin)) {
+          // Accept selection: focus and show label
+          // Focus immediately on click and show label
+          console.debug('[3D] focus candidate accepted for', (selectedObject as any).userData?.name || objectType);
           this.cameraControl.focusOnObject(this.camera, this.controls, selectedObject, objectType);
+          this.showLabelForObject(selectedObject);
+        } else {
+          // Click outside projected bounds - ignore
+          return;
         }
+      } else {
+        // Empty bbox: fallback to focusing and showing label
+        // Focus immediately on click and show label (empty bbox fallback)
+        console.debug('[3D] empty bbox fallback focus for', (selectedObject as any).userData?.name || objectType);
+        this.cameraControl.focusOnObject(this.camera, this.controls, selectedObject, objectType);
+        this.showLabelForObject(selectedObject);
+      }
+    } catch (e) {
+      // On error, fallback to focus and try to show label
+      try {
+        console.debug('[3D] focus fallback after exception for', (selectedObject as any).userData?.name || objectType, e);
+        this.cameraControl.focusOnObject(this.camera, this.controls, selectedObject, objectType);
+        this.showLabelForObject(selectedObject);
+      } catch {
       }
     }
   };
+
+  private setVisibleLabel(sprite: THREE.Sprite | null) {
+    // set visibleLabel while ensuring others are hidden
+    if (this.visibleLabel && this.visibleLabel !== sprite) {
+      try {
+        this.visibleLabel.visible = false;
+      } catch {
+      }
+    }
+    this.visibleLabel = sprite;
+    try {
+      // keep focusedObject in sync with the visible label's parent so focus-locks persist
+      if (sprite) {
+        const parentObj = (sprite as any).userData?.parentObject as THREE.Object3D | undefined;
+        if (parentObj) this.focusedObject = parentObj;
+      } else {
+        this.focusedObject = null;
+      }
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  private clearVisibleLabel() {
+    if (this.visibleLabel) {
+      try {
+        this.visibleLabel.visible = false;
+      } catch {
+      }
+      this.visibleLabel = null;
+    }
+    // clear focusedObject when label is cleared
+    this.focusedObject = null;
+
+    // Clear highlighting when deselecting
+    try {
+      this.objectPicker.clearSelection();
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  private showLabelForObject(obj: THREE.Object3D) {
+    // Search descendants for a label sprite and show the first found.
+    let found: THREE.Sprite | null = null;
+    obj.traverse(o => {
+      if (!found && (o as any).userData?.isLabel && (o as THREE.Sprite).isSprite) {
+        found = o as THREE.Sprite;
+      }
+    });
+    if (found) {
+      // Hide previous label and clear previous highlighting
+      if (this.visibleLabel && this.visibleLabel !== found) {
+        try {
+          this.visibleLabel.visible = false;
+          // Clear previous selection when switching to new object
+          this.objectPicker.clearSelection();
+        } catch {
+        }
+      }
+
+      // Show new label
+      (found as THREE.Sprite).visible = true;
+      this.setVisibleLabel(found as THREE.Sprite);
+
+      // Clear hover immediately when focusing
+      try {
+        this.objectPicker.clearHover();
+      } catch (e) {
+        // ignore
+      }
+
+      // Apply selection highlighting to focused object
+      try {
+        this.objectPicker.selectObject(obj, 'emissive');
+      } catch (e) {
+        // ignore highlighting errors
+      }
+    } else {
+      // If object has no label, clear any existing visible label
+      this.clearVisibleLabel();
+    }
+  }
 
   private createRenderer(canvas: HTMLCanvasElement): THREE.WebGLRenderer {
     return new THREE.WebGLRenderer({canvas, antialias: true});
   }
 
-
-  private async createHeightTextureFromUrl(url: string, maxSize = 1024): Promise<THREE.Texture | null> {
-    // Load image
-    return new Promise<THREE.Texture | null>(resolve => {
-      try {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.onload = () => {
-          try {
-            // Downscale to reasonable size to avoid huge canvases
-            const w = img.width;
-            const h = img.height;
-            const scale = Math.min(1, maxSize / Math.max(w, h));
-            const sw = Math.max(1, Math.floor(w * scale));
-            const sh = Math.max(1, Math.floor(h * scale));
-
-            const canvas = document.createElement('canvas');
-            canvas.width = sw;
-            canvas.height = sh;
-            const ctx = canvas.getContext('2d');
-            if (!ctx) { resolve(null); return; }
-
-            ctx.drawImage(img, 0, 0, sw, sh);
-            const imgData = ctx.getImageData(0, 0, sw, sh);
-            const data = imgData.data;
-
-            // create grayscale heightmap on a new canvas3
-            const out = document.createElement('canvas');
-            out.width = sw;
-            out.height = sh;
-            const outCtx = out.getContext('2d');
-            if (!outCtx) { resolve(null); return; }
-            const outImg = outCtx.createImageData(sw, sh);
-            const outData = outImg.data;
-
-            for (let i = 0; i < data.length; i += 4) {
-              // luminance approximation
-              const r = data[i], g = data[i + 1], b = data[i + 2];
-              const lum = Math.round((0.2126 * r + 0.7152 * g + 0.0722 * b));
-              // write same value to R,G,B and full alpha
-              outData[i] = outData[i + 1] = outData[i + 2] = lum;
-              outData[i + 3] = 255;
-            }
-            outCtx.putImageData(outImg, 0, 0);
-
-            const tex = new THREE.CanvasTexture(out);
-            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-            tex.needsUpdate = true;
-            resolve(tex);
-          } catch (e) {
-            console.warn('[3D] createHeightTextureFromUrl failed while processing image', e);
-            resolve(null);
-          }
-        };
-        img.onerror = () => resolve(null);
-        img.src = url;
-      } catch (e) {
-        console.warn('[3D] createHeightTextureFromUrl failed', e);
-        resolve(null);
+  // Fullscreen change handler: resize renderer and update camera aspect when entering/exiting fullscreen
+  private onFullscreenChange = () => {
+    try {
+      if (!this.renderer || !this.camera) return;
+      const fsEl = (document as any).fullscreenElement || (document as any).webkitFullscreenElement || null;
+      let width: number;
+      let height: number;
+      if (fsEl && fsEl.getBoundingClientRect) {
+        const r = fsEl.getBoundingClientRect();
+        width = Math.max(1, Math.round(r.width));
+        height = Math.max(1, Math.round(r.height));
+      } else {
+        width = Math.max(1, Math.round(window.innerWidth || this.renderer.domElement.clientWidth));
+        height = Math.max(1, Math.round(window.innerHeight || this.renderer.domElement.clientHeight));
       }
-    });
-  }
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      this.renderer.setSize(width, height, false);
+      this.camera.aspect = width / Math.max(1, height);
+      this.camera.updateProjectionMatrix();
+      try { this.controls?.update(); } catch {}
+    } catch (e) {
+      console.warn('[3D] onFullscreenChange failed', e);
+    }
+  };
 
   /**
    * Create a harbor (quay) crane using the standard crane factory.
@@ -1165,5 +1387,103 @@ export class SceneComponent implements OnInit, OnDestroy {
       console.warn('[3D] mobile crane factory failed for', entity.id, 'falling back to harbor crane', err);
       return await createCrane(entity, this.models);
     }
+  }
+
+  // Pointer down handler: translate left-button presses into click handling
+  private onCanvasPointerDown = (event: PointerEvent) => {
+    // Only handle left button (0)
+    try {
+      if (event.button !== 0) return;
+      // If the pointerdown started inside the GUI overlay, ignore it so GUI receives the event
+      if (this.isEventInsideGui(event)) return;
+      // Prevent default to avoid accidental focus/selection interfering when interacting with the canvas
+      event.preventDefault?.();
+      // Reuse the click handler logic
+      this.onCanvasClick(event as unknown as MouseEvent);
+    } catch {}
+  };
+
+  // Robust helper to check whether a DOM event originated inside the GUI container.
+  // Uses composedPath (for Shadow DOM), element.contains, and bounding rect hit testing as fallbacks.
+  private isEventInsideGui(ev: Event & { clientX?: number; clientY?: number }): boolean {
+    try {
+      const container = this.guiContainerRef?.nativeElement as HTMLElement | undefined;
+      if (!container) return false;
+
+      // 1) If composedPath is available (covers Shadow DOM), check the path
+      const anyEv: any = ev as any;
+      if (typeof anyEv.composedPath === 'function') {
+        const path = anyEv.composedPath();
+        if (Array.isArray(path)) {
+          for (const node of path) {
+            try {
+              if (node === container) return true;
+              if (node && node.nodeType === 1 && container.contains(node as Node)) return true;
+            } catch {}
+          }
+        }
+      }
+
+      // 2) Fallback to target containment
+      const t = ev.target as Node | null;
+      if (t && container.contains(t)) return true;
+
+      // 3) Bounding-rect hit test using client coordinates
+      if (typeof ev['clientX'] === 'number' && typeof ev['clientY'] === 'number') {
+        const rect = container.getBoundingClientRect();
+        const x = ev['clientX'] as number;
+        const y = ev['clientY'] as number;
+        if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) return true;
+      }
+
+      return false;
+    } catch {
+      return false;
+    }
+  }
+
+  // Check if any label sprite is currently visible in the scene
+  private isAnyLabelVisible(): boolean {
+    let found = false;
+    try {
+      this.rootGroup.traverse(o => {
+        if (found) return;
+        if ((o as any).userData?.isLabel && (o as THREE.Sprite).isSprite) {
+          try {
+            if ((o as THREE.Sprite).visible) found = true;
+          } catch {}
+        }
+      });
+    } catch {}
+    return found;
+  }
+
+  // Zoom helpers for keyboard and GUI
+  private zoomIn(stepFactor: number = 0.9): void {
+    try {
+      if (!this.camera || !this.controls) return;
+      const target = this.controls.target.clone();
+      const dir = this.camera.position.clone().sub(target);
+      const dist = Math.max(1e-6, dir.length());
+      const minD = Math.max(1, this.controls.minDistance || 1);
+      const newDist = Math.max(minD, dist * stepFactor);
+      this.camera.position.copy(target.add(dir.normalize().multiplyScalar(newDist)));
+      this.camera.updateProjectionMatrix();
+      this.controls.update();
+    } catch {}
+  }
+
+  private zoomOut(stepFactor: number = 0.9): void {
+    try {
+      if (!this.camera || !this.controls) return;
+      const target = this.controls.target.clone();
+      const dir = this.camera.position.clone().sub(target);
+      const dist = Math.max(1e-6, dir.length());
+      const maxD = Math.max(dist, this.controls.maxDistance || dist * 10);
+      const newDist = Math.min(maxD, dist / stepFactor);
+      this.camera.position.copy(target.add(dir.normalize().multiplyScalar(newDist)));
+      this.camera.updateProjectionMatrix();
+      this.controls.update();
+    } catch {}
   }
 }

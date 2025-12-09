@@ -1,5 +1,3 @@
-using System.Security.Claims;
-using Api.Middleware;
 using Microsoft.EntityFrameworkCore;
 using DataModel.Repository;
 using Domain.Factories;
@@ -9,9 +7,14 @@ using Application.Services;
 using Microsoft.AspNetCore.Mvc.Formatters;
 using Microsoft.AspNetCore.Authentication;
 using Api.Security;
+using Api.Middleware;
+using System.Security.Claims;
+using Microsoft.Extensions.Options;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Options;
+using System.Net;
 
 // If the run script set FORCE_STAGING=1, set ASPNETCORE_ENVIRONMENT to Staging immediately so CreateBuilder uses it
 if (Environment.GetEnvironmentVariable("FORCE_STAGING") == "1")
@@ -350,11 +353,7 @@ if (app.Environment.IsDevelopment())
     }
 }
 
-if (app.Environment.IsDevelopment())
-{
-    // In Development, enable HTTPS redirection for local testing
-    app.UseHttpsRedirection();
-}
+app.UseHttpsRedirection();
 
 // Helper predicates
 bool IsSwaggerAsset(HttpContext ctx)
@@ -448,3 +447,6 @@ string EnsureWritableDirectory(string preferredPath, string name)
     }
 }
 
+// Minimal partial Program type to allow Microsoft.AspNetCore.Mvc.Testing's WebApplicationFactory<Program>
+// to locate the entry point during integration tests.
+public partial class Program { }

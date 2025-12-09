@@ -1,6 +1,9 @@
 ﻿{
   "name": "Port Layout A",
   "dimensions": { "width": 800, "length": 800, "height": 200 },
+  "groundExtension": [
+    { "x": 1220, "y": 0, "z": 450, "width": 1000, "length": 2345, "height": 200, "roads": 2 }
+  ],
 
   "docks": [
     { "id": "Dock A", "x": -880, "y": 0, "z": 860, "width": 260, "length": 120, "height": 20, "rotationY": 180},
@@ -19,6 +22,17 @@
 
   "warehouses": [
     { "id": "WH1", "x": 50, "y": 0, "z": -440, "width": 1000, "length": 500, "height": 80 }
+  ],
+
+  "solarParks": [
+    { "id": "Solar Park 1", "x": 1220, "y": 0, "z": 450, "width": 1000, "length": 200, "height": 3 }
+  ],
+
+  "carParks": [
+    { "id": "Car Park A", "x": 1220, "y": 5, "z": 20, "width": 800, "length": 500, "height": 300, "rotationY": 90 },
+    { "id": "Car Park B", "x": 1720, "y": 5, "z": 20, "width": 800, "length": 500, "height": 300, "rotationY": 90 },
+    { "id": "Car Park C", "x": 1220, "y": 5, "z": 880, "width": 800, "length": 500, "height": 300, "rotationY": 270 },
+    { "id": "Car Park D", "x": 720, "y": 5, "z": 880, "width": 800, "length": 500, "height": 300, "rotationY": 270 }
   ],
 
   "vessels": [

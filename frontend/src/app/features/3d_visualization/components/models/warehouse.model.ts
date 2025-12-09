@@ -1,3 +1,5 @@
+// Purpose: Create and configure a warehouse 3D object (GLB or fallback) with label and interaction metadata.
+
 import * as THREE from 'three';
 import { LayoutEntity } from '../../3d-data.service';
 import { ModelLoaderService } from './model-loader.service';
@@ -20,9 +22,10 @@ function scaleToFootprint(obj: THREE.Object3D, targetW: number, targetL: number)
 
 /**
  * Create a warehouse as a THREE.Group using a GLB model when available.
- * The model is scaled to match the width/length footprint and vertically aligned so its base sits on Y=entity.y.
- * If 'rotationY' is provided in the LayoutEntity (degrees), the model is rotated around the Y axis accordingly.
- * A text label is added above the warehouse. When loading fails, a box mesh fallback is used.
+ * The model is scaled to match the width/length footprint and vertically aligned
+ * so its base sits on Y=entity.y. If 'rotationY' is provided in the LayoutEntity
+ * (degrees), the model is rotated around the Y axis accordingly. A text label is
+ * added above the warehouse. When loading fails, a simple box mesh fallback is used.
  *
  * Parameters:
  * - entity: LayoutEntity with position/footprint and optional rotationY (degrees).
@@ -76,11 +79,18 @@ export async function createWarehouse(entity: LayoutEntity, models?: ModelLoader
       (group as any).userData = { kind: 'warehouse', name: entity.id };
       group.add(obj);
 
-      const label = createLabelSprite(entity.id);
-      label.position.set(entity.x, entity.y + size.y + 40, entity.z);
-      (label as any).userData.parentObject = group;
-
-      group.add(label);
+      try {
+        const label = createLabelSprite(entity.id);
+        group.updateMatrixWorld(true);
+        const bboxG = new THREE.Box3().setFromObject(group);
+        const centerG = bboxG.getCenter(new THREE.Vector3());
+        const topYG = bboxG.max.y;
+        const worldLabelPosG = new THREE.Vector3(centerG.x, topYG + 40, centerG.z);
+        const localLabelPosG = group.worldToLocal(worldLabelPosG.clone());
+        label.position.copy(localLabelPosG);
+        (label as any).userData.parentObject = group;
+        group.add(label);
+      } catch (e) { console.warn('[3D] failed to create warehouse label', e); }
 
       return group;
     }
@@ -89,7 +99,7 @@ export async function createWarehouse(entity: LayoutEntity, models?: ModelLoader
     }
   }
 
-  // fallback - usar material simples
+  // Fallback - use a simple material and box geometry when GLB is unavailable
   const geom = new THREE.BoxGeometry(entity.width, entity.height, entity.length);
   const mat = new THREE.MeshStandardMaterial({
     color: 0xaaaaaa,
@@ -106,11 +116,18 @@ export async function createWarehouse(entity: LayoutEntity, models?: ModelLoader
   (group as any).userData = { kind: 'warehouse', name: entity.id };
   group.add(mesh);
 
-  const label = createLabelSprite(entity.id);
-  label.position.set(entity.x, entity.y + entity.height + 40, entity.z);
-  (label as any).userData.parentObject = group;
-
-  group.add(label);
+  try {
+    const label = createLabelSprite(entity.id);
+    group.updateMatrixWorld(true);
+    const bboxF = new THREE.Box3().setFromObject(group);
+    const centerF = bboxF.getCenter(new THREE.Vector3());
+    const topYF = bboxF.max.y;
+    const worldLabelPosF = new THREE.Vector3(centerF.x, topYF + 40, centerF.z);
+    const localLabelPosF = group.worldToLocal(worldLabelPosF.clone());
+    label.position.copy(localLabelPosF);
+    (label as any).userData.parentObject = group;
+    group.add(label);
+  } catch (e) { console.warn('[3D] failed to create warehouse fallback label', e); }
 
   return group;
 }

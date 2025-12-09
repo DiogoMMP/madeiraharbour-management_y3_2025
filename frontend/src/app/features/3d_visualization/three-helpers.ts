@@ -57,5 +57,6 @@ export function createLabelSprite(text: string, options?: { font?: string; fillS
   sprite.scale.set(scale.x, scale.y, 1);
   (sprite as any).userData = { isLabel: true, baseScale: { x: scale.x, y: scale.y } };
   sprite.renderOrder = 9999;
+  sprite.visible = false;
   return sprite;
 }

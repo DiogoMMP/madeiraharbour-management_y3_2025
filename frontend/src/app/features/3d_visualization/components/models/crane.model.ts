@@ -73,10 +73,25 @@ export async function createCrane(entity: LayoutEntity, models: ModelLoaderServi
   const group = new THREE.Group();
   group.add(obj);
 
-  const label = createLabelSprite(entity.id);
-  label.position.set(entity.x, entity.y + size.y + 40, entity.z);
-  (label as any).userData.parentObject = group;
-  group.add(label);
+  // Set userData for object picking
+  (group as any).userData = { kind: 'crane', name: entity.id };
+
+  // Create label and position it above the group using its world bounding box
+  try {
+    const label = createLabelSprite(entity.id);
+    // Ensure matrices are up-to-date before computing bbox
+    group.updateMatrixWorld(true);
+    const bbox = new THREE.Box3().setFromObject(group);
+    const center = bbox.getCenter(new THREE.Vector3());
+    const topY = bbox.max.y;
+    const worldLabelPos = new THREE.Vector3(center.x, topY + 40, center.z);
+    const localLabelPos = group.worldToLocal(worldLabelPos.clone());
+    label.position.copy(localLabelPos);
+    (label as any).userData.parentObject = group;
+    group.add(label);
+  } catch (e) {
+    console.warn('[3D] failed to create crane label', e);
+  }
 
   return group;
 }

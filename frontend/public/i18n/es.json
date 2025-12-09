@@ -475,6 +475,20 @@
 
   "MISSING_FIELDS": "Campos obligatorios faltantes: UserId, Provider, ProviderId",
 
+  "PORT_VISUALIZATION": {
+    "TITLE": "Visualización del Puerto",
+    "HINT": "Visualice la disposición actual de los buques, muelles, recursos físicos y áreas de almacenamiento en el puerto.",
+    "CHOOSE_LAYOUT": "Elegir Layout",
+    "COMMANDS": "Comandos",
+    "RESET_VIEW": "Restablecer Vista [R]",
+    "RELOAD_LAYOUT": "Recargar Layout [U]",
+    "TOGGLE_FULLSCREEN": "Pantalla Completa [F]",
+    "ZOOM_IN": "Aproximar [+]",
+    "ZOOM_OUT": "Alejar [-]",
+    "TOGGLE_INFO_PANEL": "Panel de Información [I]",
+    "SCREENSHOT": "Captura de Pantalla [S]"
+  },
+
   "ADMIN_ACCESS_LOG": {
     "TITLE": "Registro de Accesos",
     "PAGE": "Página",
@@ -519,8 +533,8 @@
     "CRANE": "Grúa",
     "DOCK": "Muelle",
     "STAFF": "Staff",
-    "DELAY": "Retraso",
-    "TOTAL_DELAY": "Retraso total",
+    "DELAY": "Retraso (Horas)",
+    "TOTAL_DELAY": "Retraso total (Horas)",
     "CLEAR_OUTPUT": "Limpiar salida",
     "CONFIGURED_INDICATOR": "Configurado",
     "NO_SCHEDULE_DATA": "No se pudo generar la programación. Verifique que todas las visitas tengan horas de carga/descarga válidas y que los recursos físicos necesarios estén disponibles.",

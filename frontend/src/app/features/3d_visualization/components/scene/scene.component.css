@@ -1,13 +1,70 @@
 .canvas-container {
-  flex:1 1 auto;
-  width:100%;
-  height:100%;
-  overflow:hidden;
-}
-canvas {
-  width:100%;
-  height:100%;
-  display:block;
-  outline:none;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  position: relative; /* make this the positioning context for the gui-overlay */
 }
 
+canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  outline: none;
+}
+
+/* GUI overlay that contains the lil-gui DOM. Adjust these rules to move the
+   GUI inside the canvas (e.g., top/right/bottom/left). By default it is
+   positioned in the top-right inside the canvas. */
+.gui-overlay {
+  position: absolute;
+  top: 0;
+  /* Do not span the whole canvas — size to content so clicks outside the GUI fall through to the canvas */
+  left: 0;
+  width: auto;
+  height: auto;
+  pointer-events: auto; /* allow the overlay and its interactive descendants to receive events */
+  z-index: 1000;
+  display: block;
+}
+
+/* Ensure any descendant of the overlay can receive pointer events. This is
+   important because some GUI libs create multiple nested containers, and the
+   direct-child selector (> ) may not match the actual interactive node. */
+.gui-overlay * {
+  pointer-events: auto;
+}
+
+/* Ensure the GUI root inside the overlay receives pointer events and is positioned */
+.gui-overlay > * {
+  pointer-events: auto; /* allow interacting with the GUI only */
+  position: absolute;   /* place the GUI inside the overlay */
+  top: 8px;
+  right: 8px;
+  left: auto;
+  margin: 0;
+}
+
+/* Small defensive rule: if lil-gui uses .lil-gui or .dg classes, ensure they don't use fixed */
+.gui-overlay .lil-gui, .gui-overlay .dg, .gui-overlay .lil-gui-root {
+  position: absolute !important;
+  transform: none !important;
+}
+
+/* canvas should be behind the overlay */
+.canvas-container canvas {
+  position: relative;
+  z-index: 0;
+}
+
+/* hidden state while GUI not ready */
+.gui-hidden > * {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
+
+/* if container itself is hidden (do not block canvas) */
+.gui-overlay.gui-hidden {
+  pointer-events: none !important;
+}

@@ -1,3 +1,5 @@
+// Purpose: Helper service to load GLTF models and textures for 3D scene objects.
+
 import { Injectable } from '@angular/core';
 import * as THREE from 'three';
 import { GLTF, GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -26,7 +28,14 @@ export class ModelLoaderService {
   }
 
   async getTexture(path: string): Promise<THREE.Texture> {
-    return this.textureLoader.loadAsync(path);
+    try {
+      console.log('[3D][models] getTexture requesting:', path);
+      const tex = await this.textureLoader.loadAsync(path);
+      try { console.log('[3D][models] getTexture loaded:', path, (tex as any).image?.src || null); } catch {}
+      return tex;
+    } catch (err) {
+      console.warn('[3D][models] getTexture failed to load:', path, err);
+      throw err;
+    }
   }
 }
-

@@ -13,12 +13,11 @@
       <option [ngValue]="null" disabled> {{t.translate('PORT_VISUALIZATION.CHOOSE_LAYOUT')}} </option>
       <option *ngFor="let l of availableLayouts" [ngValue]="l">{{ l.displayName }}</option>
     </select>
-    <button class="reset-camera-btn" (click)="resetToGlobalView()" [disabled]="!selectedLayout">
-      {{t.translate('PORT_VISUALIZATION.RESET_VIEW')}}
-    </button>
   </div>
 
   <div class="canvas-container">
     <canvas #canvas></canvas>
+    <!-- GUI overlay container: lil-gui will be mounted here so the menu stays inside the canvas area -->
+    <div #guiContainer class="gui-overlay" [class.gui-hidden]="!guiReady"></div>
   </div>
 </div>

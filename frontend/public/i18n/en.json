@@ -473,6 +473,20 @@
 
   "MISSING_FIELDS": "Missing required fields: UserId, Provider, ProviderId",
 
+  "PORT_VISUALIZATION": {
+    "TITLE": "Port Visualization",
+    "HINT": "View the current layout of vessels, docks, physical resources, and storage areas at the port.",
+    "CHOOSE_LAYOUT": "Choose Layout",
+    "COMMANDS": "Commands",
+    "RESET_VIEW": "Reset View [R]",
+    "RELOAD_LAYOUT": "Reload Layout [U]",
+    "TOGGLE_FULLSCREEN": "Fullscreen [F]",
+    "ZOOM_IN": "Zoom In [+]",
+    "ZOOM_OUT": "Zoom Out [-]",
+    "TOGGLE_INFO_PANEL": "Informational Panel [I]",
+    "SCREENSHOT": "Screenshot [S]"
+  },
+
   "ADMIN_ACCESS_LOG": {
     "TITLE": "Access Log",
     "PAGE": "Page",
@@ -517,8 +531,8 @@
     "CRANE": "Crane",
     "DOCK": "Dock",
     "STAFF": "Staff",
-    "DELAY": "Delay",
-    "TOTAL_DELAY": "Total delay",
+    "DELAY": "Delay (Hours)",
+    "TOTAL_DELAY": "Total delay (Hours)",
     "CLEAR_OUTPUT": "Clear output",
     "CONFIGURED_INDICATOR": "Configured",
     "NO_SCHEDULE_DATA": "Could not generate schedule. Check that all visits have valid load/unload hours and that required physical resources are available.",

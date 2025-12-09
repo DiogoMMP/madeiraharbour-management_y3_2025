@@ -42,18 +42,21 @@
     "@types/three": "^0.181.0",
     "express": "^5.2.1",
     "google-one-tap": "^1.0.6",
+    "lil-gui": "^0.21.0",
     "rxjs": "~7.8.0",
     "three": "^0.181.0",
     "tslib": "^2.3.0",
+    "typescript": "~5.9.2",
     "zone.js": "~0.15.0"
   },
   "devDependencies": {
     "@angular/build": "^20.3.8",
-    "@angular/cli": "^20.3.8",
+    "@angular/cli": "^20.0.6",
     "@angular/compiler-cli": "^20.3.0",
     "@types/express": "^5.0.5",
     "@types/jasmine": "~5.1.0",
     "@types/node": "^20.17.19",
+    "cypress": "^15.6.0",
     "jasmine-core": "~5.9.0",
     "jasmine-marbles": "^0.9.0",
     "karma": "~6.4.0",
@@ -61,7 +64,7 @@
     "karma-coverage": "~2.2.0",
     "karma-jasmine": "~5.1.0",
     "karma-jasmine-html-reporter": "~2.1.0",
-    "typescript": "~5.9.2",
-    "cypress": "^15.6.0"
+    "lil-gui": "^0.21.0",
+    "typescript": "~5.9.2"
   }
 }
