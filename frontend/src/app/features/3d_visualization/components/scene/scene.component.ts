@@ -623,13 +623,11 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
       }
 
       // 2) R -> reset to global view
-      /*
       if (key === 'r') {
         ev.preventDefault?.();
         this.resetToGlobalView();
         return;
       }
-      */
 
       // 3) S -> screenshot
       if (key === 's') {
