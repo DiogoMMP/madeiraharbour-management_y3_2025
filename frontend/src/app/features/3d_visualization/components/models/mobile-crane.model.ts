@@ -69,7 +69,7 @@ export async function createMobileCrane(entity: LayoutEntity, models: ModelLoade
   } catch (e) { console.warn('[3D] failed to create mobile crane label', e); }
 
   // mark userData so scene can identify it - BEFORE returning
-  (group as any).userData = { kind: 'mobileCrane', name: entity.id };
+  (group as any).userData = { kind: 'crane', name: entity.id };
 
   return group;
 }
