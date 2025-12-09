@@ -15,7 +15,7 @@ export async function createVessel(entity: LayoutEntity, models?: ModelLoaderSer
     try {
       // Load the vessel GLB from the public `glb` folder
       // The path is served from the app root, so `/glb/vessel.glb` is correct.
-      const ship = await models.loadModel('/glb/vessel.glb', 3.0);
+      const ship = await models.loadModel('/glb/vessel.glb', 5.0);
 
       // Ensure all meshes in the loaded ship can cast and receive shadows
       try {
