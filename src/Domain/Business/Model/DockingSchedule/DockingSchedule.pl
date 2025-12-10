@@ -3,18 +3,20 @@
 % ==============================================================================
 
 % Declaração de predicados dinâmicos para permitir a manipulação de factos em tempo de execução.
-% shortest_delay/3: Guarda a melhor solução encontrada pelo Brute Force.
-% vessel/5: Representa os dados dos navios carregados.
+% shortest_delay/3: Guarda a melhor solução encontrada pelo Força Bruta.
+% vessel/5: Representa os dados dos navios carregados do ficheiro de dados.
 % best_multicrane_sol/3: Guarda a melhor solução para múltiplas gruas (se usado).
 % current_best/5: Usado pelo algoritmo Greedy para guardar temporariamente o melhor candidato.
+% ga_best_so_far/2: Guarda a melhor solução encontrada pelo Algoritmo Genético até ao momento.
+% ga_conf/5: Guarda as configurações do AG (População, Probabilidades, Gerações, Tempo).
 :- dynamic shortest_delay/3.
 :- dynamic vessel/5.
 :- dynamic best_multicrane_sol/3.
 :- dynamic current_best/5.
-:- dynamic ga_best_so_far/2.     % Melhor solução GA até agora: ga_best_so_far(Sequence, Delay).
-:- dynamic ga_conf/5.            % Configuration: ga_conf(PopSize, ProbCross, ProbMut, MaxGen, TimeLimit).
+:- dynamic ga_best_so_far/2.
+:- dynamic ga_conf/5.
 
-% Limpa quaisquer factos de navios que possam ter sobrado de execuções anteriores.
+% Limpa quaisquer factos de navios ou configurações que possam ter sobrado de execuções anteriores.
 :- retractall(vessel(_,_,_,_,_)).
 :- retractall(ga_best_so_far(_,_)).
 :- retractall(ga_conf(_,_,_,_,_)).
@@ -27,15 +29,15 @@
 % PREDICADOS AUXILIARES DE CÁLCULO DE TEMPO
 % ==============================================================================
 
-% calculate_vessel_timing(+Vessel, +EndPrevSeq, -WaitTime, -TInActual, -ToutActual)
+% calculate_vessel_timing(+Navio, +FimSeqAnterior, -TempoEspera, -TInicioReal, -TFimReal)
 % Calcula os tempos operacionais de um navio com base no momento em que o anterior terminou.
 %
 % Argumentos:
-%   Vessel: O identificador do navio.
-%   EndPrevSeq: O tempo em que a operação do navio anterior terminou.
-%   WaitTime: Tempo de espera calculado (Atraso).
-%   TInActual: Tempo real de início da operação.
-%   ToutActual: Tempo real de fim da operação.
+%   Navio: O identificador do navio.
+%   FimSeqAnterior: O tempo em que a operação do navio anterior terminou.
+%   TempoEspera: Tempo de espera calculado (Atraso).
+%   TInicioReal: Tempo real de início da operação.
+%   TFimReal: Tempo real de fim da operação.
 calculate_vessel_timing(Vessel, EndPrevSeq, WaitTime, TInActual, ToutActual) :-
     vessel(Vessel, TIn, _, TUnload, TLoad),
     % 1. Calcula TInActual: É o máximo entre a chegada (TIn) e quando o cais fica livre (EndPrevSeq + 1).
@@ -96,12 +98,11 @@ sequence_temporization1(_,[],[]).
 find_best_greedy_vessel(LV, EndPrevSeq, BestVessel, BestTIn, BestTout) :-
     % Inicializa o "melhor atual" com valores dummy (pior cenário possível).
     asserta(current_best(none, 99999, 99999, 0, 0)),
-
     (
         % Itera sobre cada navio da lista
         member(V, LV),
 
-        % Tenta calcular os tempos (se passar das 24h, falha e salta para o próximo)
+        % Tenta calcular os tempos
         calculate_vessel_timing(V, EndPrevSeq, _Wait, Start, End),
         vessel(V, TIn, _, TUnload, TLoad),
         Duration is TUnload + TLoad,
@@ -128,26 +129,19 @@ find_best_greedy_vessel(LV, EndPrevSeq, BestVessel, BestTIn, BestTout) :-
         % Quando terminar a lista, sucede.
         true
     ),
-
-    % Recupera o vencedor final e os seus tempos calculados.
+    % Recupera o vencedor final.
     retract(current_best(BestVessel, _, _, BestTIn, BestTout)),
-    % Garante que encontrámos pelo menos um navio válido.
     BestVessel \== none.
 
-% sequence_greedy(-SeqTriplets)
+% sequence_greedy(-SequenciaTriplets)
 % Ponto de entrada para o algoritmo Greedy.
 sequence_greedy(SeqTriplets) :-
-    % Carrega todos os navios da BD para uma lista.
     findall(V, vessel(V, _, _, _, _), AllVessels),
-
-    % Ordena a lista inicial por tempo de chegada.
-    % Isto não é estritamente necessário para o find_best funcionar, mas torna
-    % o algoritmo mais eficiente pois encontra o melhor candidato mais cedo.
+    % Ordena a lista inicial por tempo de chegada para eficiência.
     findall(TIn-V, (member(V, AllVessels), vessel(V, TIn, _, _, _)), Pairs),
     keysort(Pairs, SortedPairs),
     findall(V, member(_-V, SortedPairs), SortedVessels),
-
-    % Inicia a recursão para construir a sequência.
+    % Inicia a recursão.
     sequence_greedy_aux(0, SortedVessels, SeqTriplets).
 
 % sequence_greedy_aux(+FimAnterior, +NaviosPendentes, -SequenciaFinal)
@@ -188,7 +182,6 @@ obtain_seq_greedy_delay(SeqTriplets, SShortestDelay) :-
 sum_delays([],0).
 sum_delays([(V,TInActual,_)|LV],S):-
     vessel(V,TIn,_,_,_),
-    % Proteção: verifica se TInActual é um número antes de comparar (evita erros de instanciação).
     number(TInActual),
     (TInActual > TIn -> SV is TInActual - TIn ; SV is 0),
     sum_delays(LV,SLV),
@@ -203,16 +196,16 @@ obtain_seq_shortest_delay(Dock, StaffList, CraneList, SeqBetterTriplets, SShorte
     T is Tf-Ti,
     nl,
     write('========================================'), nl,
-    write('      GREEDY ALGORITHM RESULTS          '), nl,
+    write('      RESULTADOS ALGORITMO GREEDY       '), nl,
     write('========================================'), nl,
-    format('Assigned Dock: ~w~n', [Dock]),
-    format('Assigned Staff: ~w~n', [StaffList]),
-    format('Assigned Cranes: ~w~n', [CraneList]),
+    format('Cais Atribuido: ~w~n', [Dock]),
+    format('Equipa Atribuida: ~w~n', [StaffList]),
+    format('Gruas Atribuidas: ~w~n', [CraneList]),
     nl,
-    write('Greedy Sequence: '), write(SeqBetterTriplets), nl,
-    write('Greedy Delay: '), write(SShortestDelay), nl,
+    write('Sequencia Greedy: '), write(SeqBetterTriplets), nl,
+    write('Atraso Greedy: '), write(SShortestDelay), nl,
     show_seq_with_delays(SeqBetterTriplets),
-    write('Time to generate solution (Greedy): '), write(T), nl,
+    write('Tempo de geracao (Greedy): '), write(T), nl,
     write('========================================'), nl,
     !.
 
@@ -225,24 +218,22 @@ obtain_seq_shortest_delay(Dock, StaffList, CraneList, SeqBetterTriplets, SShorte
 % Gera todas as permutações e encontra a ótima.
 obtain_seq_shortest_delay_bruteforce(Dock, StaffList, CraneList, SeqBetterTriplets, SShortestDelay):-
     get_time(Ti),
-    % Executa o loop de permutações
     (obtain_seq_shortest_delay_bruteforce1 ; true),
-    % Recupera o melhor resultado guardado no facto dinâmico
     retract(shortest_delay(SeqBetterTriplets, SShortestDelay, _)),
     get_time(Tf),
     T is Tf-Ti,
     nl,
     write('========================================'), nl,
-    write('    BRUTE FORCE ALGORITHM RESULTS       '), nl,
+    write('    RESULTADOS ALGORITMO FORCA BRUTA    '), nl,
     write('========================================'), nl,
-    format('Assigned Dock: ~w~n', [Dock]),
-    format('Assigned Staff: ~w~n', [StaffList]),
-    format('Assigned Cranes: ~w~n', [CraneList]),
+    format('Cais Atribuido: ~w~n', [Dock]),
+    format('Equipa Atribuida: ~w~n', [StaffList]),
+    format('Gruas Atribuidas: ~w~n', [CraneList]),
     nl,
-    write('Best Sequence (Brute Force): '), write(SeqBetterTriplets), nl,
-    write('Shortest Delay: '), write(SShortestDelay), nl,
+    write('Melhor Sequencia (Forca Bruta): '), write(SeqBetterTriplets), nl,
+    write('Menor Atraso: '), write(SShortestDelay), nl,
     show_seq_with_delays(SeqBetterTriplets),
-    write('Time to generate optimal solution: '), write(T), nl,
+    write('Tempo para solucao otima: '), write(T), nl,
     write('========================================'), nl.
 
 % Loop interno do Brute Force
@@ -288,15 +279,15 @@ print_vessel_delay((V, TInActual, ToutActual)) :-
         [V, TIn, TInActual, Tout, ToutActual, TUnload, TLoad, Delay]).
 
 show_seq_with_delays([]) :-
-    writeln('Sequence is empty; nothing to show.').
+    writeln('A sequencia esta vazia.').
 
 show_seq_with_delays(SeqTriplets) :-
-    writeln('Per-vessel details:'),
+    writeln('Detalhes por navio:'),
     writeln('--------------------------------'),
     maplist(print_vessel_delay, SeqTriplets),
     writeln('--------------------------------'),
     sum_delays(SeqTriplets, TotalDelay),
-    format('Total delay: ~w~n', [TotalDelay]).
+    format('Atraso Total: ~w~n', [TotalDelay]).
 
 % ==============================================================================
 % ADAPTAÇÃO PARA MÚLTIPLAS GRUAS (MULTI-CRANE SCHEDULING)
@@ -326,13 +317,19 @@ schedule_vessels([V|Vs], Timelines, AccSchedule, FinalSchedule, AccAllocation, F
     OperationTime is TUnload + TLoad,
     % Encontra a melhor timeline (grua) para este navio.
     find_best_timeline(OperationTime, TIn, Timelines, TimelineIndex, TInActual, TEndActual),
-    % Atualiza a timeline da grua escolhida.
-    nth1(TimelineIndex, Timelines, _, TempTimelines),
-    nth1(TimelineIndex, NewTimelines, TEndActual, TempTimelines),
-    % Guarda o agendamento e a alocação.
-    NewAccSchedule = [(V, TInActual, TEndActual)|AccSchedule],
-    NewAccAllocation = [V-crane(TimelineIndex)|AccAllocation],
-    schedule_vessels(Vs, NewTimelines, NewAccSchedule, FinalSchedule, NewAccAllocation, FinalAllocation).
+    % --- Verificar limite de 24h ---
+    ( TEndActual =< 24 ->
+        % Se couber nas 24h: Atualiza a timeline e adiciona ao agendamento
+        nth1(TimelineIndex, Timelines, _, TempTimelines),
+        nth1(TimelineIndex, NewTimelines, TEndActual, TempTimelines),
+        NewAccSchedule = [(V, TInActual, TEndActual)|AccSchedule],
+        NewAccAllocation = [V-crane(TimelineIndex)|AccAllocation],
+        schedule_vessels(Vs, NewTimelines, NewAccSchedule, FinalSchedule, NewAccAllocation, FinalAllocation)
+    ;
+        % Se ultrapassar 24h: IGNORA este navio e continua para o próximo
+        % (O navio não entra na lista FinalSchedule)
+        schedule_vessels(Vs, Timelines, AccSchedule, FinalSchedule, AccAllocation, FinalAllocation)
+    ).
 
 % find_best_timeline: Encontra qual a grua que permite começar o trabalho mais cedo (Least Busy).
 find_best_timeline(OperationTime, TIn, Timelines, BestIndex, BestTInActual, BestTEndActual) :-
@@ -344,7 +341,7 @@ find_best_timeline(OperationTime, TIn, Timelines, BestIndex, BestTInActual, Best
         ),
         PossibleSlots
     ),
-    % Ordena as possibilidades para escolher a que termina/começa mais cedo.
+    % Ordena para escolher a que termina mais cedo.
     keysort(PossibleSlots, [_-BestIndex-BestTEndActual|_]),
     member((_, BestTInActual)-BestIndex-BestTEndActual, PossibleSlots).
 
@@ -363,9 +360,21 @@ calculate_total_crane_hours(Schedule, TotalCraneHours) :-
     ),
     sum_list(OpTimes, TotalCraneHours).
 
+% Novo predicado auxiliar para encontrar o momento final de toda a operação (Makespan).
+% O Makespan é o tempo máximo que qualquer grua esteve ocupada.
+get_schedule_makespan([], 0).
+get_schedule_makespan(Schedule, Makespan) :-
+    findall(TOut, member((_, _, TOut), Schedule), EndTimes),
+    max_list(EndTimes, Makespan).
+
+% Mostra o cronograma de cada grua e a sua taxa de utilização.
 show_crane_timeline_and_utilization(Schedule, Allocations) :-
-    writeln('--- Crane Activity and Utilization ---'),
-    % Agrupa os navios por grua.
+    writeln('--- Atividade das Gruas e Distribuicao de Carga ---'),
+    
+    % 1. Calcular o TOTAL de horas trabalhadas por TODAS as gruas juntas (Soma)
+    calculate_total_crane_hours(Schedule, GrandTotalHours),
+    (GrandTotalHours =:= 0 -> Denominator is 1 ; Denominator is GrandTotalHours), % Evitar divisão por zero
+
     findall(
         CraneIndex-VesselInfo,
         (   member(V-crane(CraneIndex), Allocations),
@@ -382,12 +391,15 @@ show_crane_timeline_and_utilization(Schedule, Allocations) :-
     % Imprime o relatório detalhado para cada grua.
     forall(member(CraneID-Vessels, Timelines), (
         findall(OpTime, member(_/_/_/OpTime, Vessels), HoursList),
-        sum_list(HoursList, TotalHours),
-        Utilization is round((TotalHours / 24) * 100),
-        format('Crane ~w: (Worked: ~w hrs, Utilization: ~w%%)~n', [CraneID, TotalHours, Utilization]),
-        write('  Timeline: '),
+        sum_list(HoursList, CraneHours),
+            
+        % Cálculo: (Horas desta Grua / Total de Horas de Todas as Gruas) * 100
+        Utilization is round((CraneHours / Denominator) * 100),
+            
+        format('Grua ~w: (Trabalhou: ~w h, Carga: ~w%% das ~w h totais)~n', [CraneID, CraneHours, Utilization, Denominator]),
+        write('  Cronograma: '),
         forall(member(V/TIn/TOut/_, Vessels),
-            format('[~w from H~w to H~w] ', [V, TIn, TOut])
+            format('[~w das H~w as H~w] ', [V, TIn, TOut])
         ),
         nl
     )).
@@ -401,44 +413,43 @@ show_crane_timeline_and_utilization(Schedule, Allocations) :-
 % 1. Calcula a sequência ótima para 1 grua (Brute Force).
 % 2. Aplica essa sequência aos recursos reais disponíveis (Multi-Crane).
 % 3. Compara as métricas.
-start_analysis(Dock, StaffList, CraneList) :-
+start_analysis_bruteforce(Dock, StaffList, CraneList) :-
     writeln('Executing resource-aware scheduling analysis...'), nl,
     write('=================================================='), nl,
-    write('         VESSEL SCHEDULING ANALYSIS             '), nl,
+    write('      ANALISE DE ESCALONAMENTO DE NAVIOS          '), nl,
     write('=================================================='), nl,
 
     (
         obtain_seq_shortest_delay_bruteforce_v2(Dock, StaffList, ['SingleCrane'], SingleCraneSchedule, SingleCraneDelay) ->
             maplist(arg(1), SingleCraneSchedule, VesselSequence),
-            nl, writeln('--- SCENARIO 1: SINGLE-CRANE STRATEGY (OPTIMAL SEQUENCE) ---'),
+            nl, writeln('--- CENARIO 1: ESTRATEGIA GRUA-UNICA (SEQUENCIA OTIMA) ---'),
             show_seq_with_delays(SingleCraneSchedule)
         ;
-            writeln('Brute-force (V2) failed to find a sequence. Aborting.'),
+            writeln('Forca Bruta falhou. A cancelar.'),
             !, fail
     ),
 
-    nl, writeln('--- SCENARIO 2: MULTI-CRANE STRATEGY (WITH AVAILABLE RESOURCES) ---'),
+    nl, writeln('--- CENARIO 2: ESTRATEGIA MULTI-GRUA (COM RECURSOS DISPONIVEIS) ---'),
     length(StaffList, NumStaff),
     length(CraneList, NumCranes),
-    format('Scheduling with Dock: ~w, Staff: ~w, Cranes: ~w~n', [Dock, NumStaff, NumCranes]),
-    format('Using Optimal Sequence: ~w~n', [VesselSequence]),
+    format('A escalonar com Cais: ~w, Staff: ~w, Gruas: ~w~n', [Dock, NumStaff, NumCranes]),
+    format('A usar Sequencia Otima: ~w~n', [VesselSequence]),
 
     generate_schedule_for_sequence(VesselSequence, CraneList, StaffList, MultiCraneSchedule, MultiCraneDelay, CraneAllocation),
 
     show_seq_with_delays(MultiCraneSchedule),
     show_crane_timeline_and_utilization(MultiCraneSchedule, CraneAllocation),
 
-    nl, writeln('--- COMPARISON SUMMARY METRICS ---'),
+    nl, writeln('--- METRICAS DE COMPARACAO ---'),
     calculate_total_crane_hours(SingleCraneSchedule, SCHours),
     calculate_total_crane_hours(MultiCraneSchedule, MCHours),
 
     writeln('---------------------------------------------------------'),
-    format('| Metric                  | Single-Crane | Multi-Crane (~w) |~n', [NumCranes]),
+    format('| Metrica                 | Grua-Unica   | Multi-Grua (~w)  |~n', [NumCranes]),
     writeln('---------------------------------------------------------'),
-    format('| Total Delay (hours)     |~t~12w |~t~16w |~n', [SingleCraneDelay, MultiCraneDelay]),
-    format('| Total Crane-Hours Used  |~t~12w |~t~16w |~n', [SCHours, MCHours]),
+    format('| Atraso Total (horas)    |~t~12w |~t~16w |~n', [SingleCraneDelay, MultiCraneDelay]),
+    format('| Horas-Grua Usadas       |~t~12w |~t~16w |~n', [SCHours, MCHours]),
     writeln('---------------------------------------------------------'),
-
     write('=================================================='), nl,
     !.
 
@@ -459,16 +470,16 @@ obtain_seq_shortest_delay_bruteforce_v2(Dock, StaffList, CraneList, SeqBetterTri
     T is Tf-Ti,
     nl,
     write('========================================'), nl,
-    write('    BRUTE FORCE ALGORITHM RESULTS (V2)    '), nl,
+    write('  RESULTADOS ALGORITMO FORCA BRUTA (V2) '), nl,
     write('========================================'), nl,
-    format('Assigned Dock: ~w~n', [SavedDock]),
-    format('Assigned Staff: ~w~n', [SavedStaff]),
-    format('Assigned Cranes: ~w~n', [SavedCranes]),
+    format('Cais Atribuido: ~w~n', [SavedDock]),
+    format('Equipa Atribuida: ~w~n', [SavedStaff]),
+    format('Gruas Atribuidas: ~w~n', [SavedCranes]),
     nl,
-    write('Best Sequence (Brute Force): '), write(SeqBetterTriplets), nl,
-    write('Shortest Delay: '), write(SShortestDelay), nl,
+    write('Melhor Sequencia (Forca Bruta): '), write(SeqBetterTriplets), nl,
+    write('Menor Atraso: '), write(SShortestDelay), nl,
     show_seq_with_delays(SeqBetterTriplets),
-    write('Time to generate optimal solution: '), write(T), nl,
+    write('Tempo para solucao otima: '), write(T), nl,
     write('========================================'), nl.
 
 % start_analysis_greedy(...)
@@ -478,9 +489,9 @@ obtain_seq_shortest_delay_bruteforce_v2(Dock, StaffList, CraneList, SeqBetterTri
 % 2. Aplica essa sequência aos recursos reais (Multi-Crane).
 % 3. Compara as métricas.
 start_analysis_greedy(Dock, StaffList, CraneList) :-
-    writeln('Executing GREEDY resource-aware scheduling analysis...'), nl,
+    writeln('A executar analise GREEDY com recursos reais...'), nl,
     write('=================================================='), nl,
-    write('    VESSEL SCHEDULING ANALYSIS (GREEDY)   '), nl,
+    write('    ANALISE DE ESCALONAMENTO DE NAVIOS (GREEDY)   '), nl,
     write('=================================================='), nl,
 
     % --- Passo 1: Obter a sequência Greedy (Single Crane) ---
@@ -489,8 +500,8 @@ start_analysis_greedy(Dock, StaffList, CraneList) :-
         get_time(Tf),
         T is Tf - Ti,
         maplist(arg(1), GreedySchedule, VesselSequence),
-        nl, writeln('--- SCENARIO 1: SINGLE-CRANE STRATEGY (GREEDY SEQUENCE) ---'),
-        format('Time to generate greedy sequence: ~w seconds~n', [T]),
+        nl, writeln('--- CENARIO 1: ESTRATEGIA GRUA-UNICA (SEQUENCIA GREEDY) ---'),
+        format('Tempo para gerar sequencia greedy: ~w segundos~n', [T]),
         show_seq_with_delays(GreedySchedule)
     ;
         writeln('ERRO: O predicado obtain_seq_greedy_delay falhou.'),
@@ -498,10 +509,10 @@ start_analysis_greedy(Dock, StaffList, CraneList) :-
     ),
 
     % --- Passo 2: Escalonar com Múltiplas Gruas ---
-    nl, writeln('--- SCENARIO 2: MULTI-CRANE STRATEGY (WITH AVAILABLE RESOURCES) ---'),
+    nl, writeln('--- CENARIO 2: ESTRATEGIA MULTI-GRUA (COM RECURSOS DISPONIVEIS) ---'),
     length(StaffList, NumStaff),
     length(CraneList, NumCranes),
-    format('Scheduling with Dock: ~w, Staff: ~w, Cranes: ~w~n', [Dock, NumStaff, NumCranes]),
+    format('A escalonar com Cais: ~w, Staff: ~w, Gruas: ~w~n', [Dock, NumStaff, NumCranes]),
 
     generate_schedule_for_sequence(VesselSequence, CraneList, StaffList, MultiCraneSchedule, MultiCraneDelay, CraneAllocation),
 
@@ -509,25 +520,24 @@ start_analysis_greedy(Dock, StaffList, CraneList) :-
     show_crane_timeline_and_utilization(MultiCraneSchedule, CraneAllocation),
 
     % --- Passo 3: Comparação ---
-    nl, writeln('--- COMPARISON SUMMARY METRICS (GREEDY BASELINE) ---'),
+    nl, writeln('--- METRICAS DE COMPARACAO (BASE GREEDY) ---'),
     calculate_total_crane_hours(GreedySchedule, SCHours),
     calculate_total_crane_hours(MultiCraneSchedule, MCHours),
 
     writeln('---------------------------------------------------------'),
-    format('| Metric                  | Single-Crane | Multi-Crane (~w) |~n', [NumCranes]),
+    format('| Metrica                 | Grua-Unica   | Multi-Grua (~w)  |~n', [NumCranes]),
     writeln('---------------------------------------------------------'),
-    format('| Total Delay (hours)     |~t~12w |~t~16w |~n', [GreedyDelay, MultiCraneDelay]),
-    format('| Total Crane-Hours Used  |~t~12w |~t~16w |~n', [SCHours, MCHours]),
+    format('| Atraso Total (horas)    |~t~12w |~t~16w |~n', [GreedyDelay, MultiCraneDelay]),
+    format('| Horas-Grua Usadas       |~t~12w |~t~16w |~n', [SCHours, MCHours]),
     writeln('---------------------------------------------------------'),
-
     write('=================================================='), nl,
     !.
 
 % ==============================================================================
-% 2. IMPLEMENTAÇÃO DO ALGORITMO GENÉTICO
+% IMPLEMENTAÇÃO DO ALGORITMO GENÉTICO
 % ==============================================================================
 
-% --- 2.1 Inicialização ---
+% --- Inicialização ---
 % Gera a população inicial de soluções.
 % Cada indivíduo é uma permutação aleatória da lista de navios.
 generate_initial_population(PopSize, Population) :-
@@ -542,34 +552,38 @@ generate_population_loop(N, VesselList, [Individual|Rest]) :-
     N1 is N - 1,
     generate_population_loop(N1, VesselList, Rest).
 
-% --- 2.2 Avaliação (Fitness Sensível aos Recursos) ---
+% --- Avaliação (Fitness Sensível aos Recursos) ---
 % Avalia a qualidade de cada indivíduo (sequência de navios).
 % O critério de qualidade (fitness) é o atraso total.
 evaluate_population([], _, _, []).
-evaluate_population([Ind|Rest], StaffList, CraneList, [Ind*Delay|RestEvaluated]) :-
-    % Calcula o atraso real utilizando o escalonador de múltiplas gruas.
-    % Isto garante que a avaliação considera a disponibilidade real dos recursos (Staff/Gruas).
-    generate_schedule_for_sequence(Ind, CraneList, StaffList, _, Delay, _),
+evaluate_population([Ind|Rest], StaffList, CraneList, [Ind*TotalScore|RestEvaluated]) :-
+    % Gera o horário. Graças à correção acima, navios > 24h não estarão no FinalSchedule.
+    generate_schedule_for_sequence(Ind, CraneList, StaffList, FinalSchedule, ScheduleDelay, _),
+    % Calcular Penalização
+    length(Ind, TotalVessels),              % Total de navios que queríamos agendar
+    length(FinalSchedule, ScheduledVessels),% Total de navios que realmente couberam
+    MissedCount is TotalVessels - ScheduledVessels,
+    % Penalização: 10000 horas por cada navio deixado para trás.
+    % Isto garante que o AG prefira sempre agendar mais navios, mesmo com algum atraso.
+    Penalty is MissedCount * 10000,
+    TotalScore is ScheduleDelay + Penalty,
     evaluate_population(Rest, StaffList, CraneList, RestEvaluated).
 
-% --- 2.3 Cruzamento (Order 1 Crossover - OX1) ---
+% --- Cruzamento (Order 1 Crossover - OX1) ---
 % Aplica o operador de cruzamento à população para gerar descendentes.
 crossover_population([], _, []).
 crossover_population([Ind], _, [Ind]).
 crossover_population([Ind1, Ind2 | Rest], ProbCross, [NInd1, NInd2 | RestNew]) :-
     random(0.0, 1.0, R),
     (R =< ProbCross ->
-        % Se o número aleatório for menor que a probabilidade, executa o cruzamento
         length(Ind1, Len),
         random(1, Len, P1),
         random(1, Len, P2),
         MinP is min(P1, P2),
         MaxP is max(P1, P2),
-        % Gera dois filhos trocando material genético entre os pais
         ox1_crossover(Ind1, Ind2, MinP, MaxP, NInd1),
         ox1_crossover(Ind2, Ind1, MinP, MaxP, NInd2)
     ;
-        % Caso contrário, os pais passam para a próxima fase sem alterações
         NInd1 = Ind1,
         NInd2 = Ind2
     ),
@@ -590,7 +604,6 @@ sublist_indices(List, Start, End, Sub) :-
 
 % Roda a lista para que comece a partir da posição K (para facilitar o preenchimento circular).
 rotate_list(List, K, Rotated) :-
-    % length(List, _), % Removido para evitar aviso de variável 'singleton'
     append(Front, Back, List),
     length(Front, K),
     append(Back, Front, Rotated).
@@ -612,7 +625,7 @@ fill_child(Remaining, SubTour, Cut1, Index, [H|T]) :-
     fill_child(NewRemaining, SubTour, Cut1, NextIndex, T).
 fill_child([], _, _, _, []).
 
-% --- 2.4 Mutação (Swap Mutation) ---
+% --- Mutação (Swap Mutation) ---
 % Introduz diversidade na população trocando aleatoriamente a posição de dois navios.
 mutate_population([], _, []).
 mutate_population([Ind|Rest], ProbMut, [NInd|RestNew]) :-
@@ -640,7 +653,7 @@ swap_mutation(Ind, Ind).
 replace_nth([_|T], 1, X, [X|T]).
 replace_nth([H|T], I, X, [H|R]) :- I > 1, I1 is I - 1, replace_nth(T, I1, X, R).
 
-% --- 2.5 Seleção Avançada (Elitismo + Probabilística) ---
+% --- Seleção Avançada (Elitismo + Probabilística) ---
 % Seleciona quem passa para a próxima geração combinando pais e filhos.
 select_survivors(OldPopEvaluated, NewPopEvaluated, PopSize, NextGen) :-
     append(OldPopEvaluated, NewPopEvaluated, Combined),
@@ -697,7 +710,7 @@ extract_first_k([Item-_|T], K, [Item|Rest]) :- K > 0, K1 is K - 1, extract_first
 
 extract_ind(Ind*_, Ind).
 
-% --- 2.6 Ciclo Principal de Evolução ---
+% --- Ciclo Principal de Evolução ---
 % Controla o fluxo das gerações até atingir um critério de paragem.
 run_genetic_algorithm(StaffList, CraneList, BestInd, BestDelay) :-
     ga_conf(PopSize, ProbCross, ProbMut, MaxGen, TimeLimit),
@@ -761,7 +774,7 @@ evolve(Gen, MaxGen, Population, PopEvaluated, StaffList, CraneList, ProbCross, P
     evolve(NextGen, MaxGen, NextGenPop, NextGenEvaluated, StaffList, CraneList, ProbCross, ProbMut, StartTime, TimeLimit, FinalBestInd, FinalBestVal).
 
 % ==============================================================================
-% 3. INTERFACE DE UTILIZADOR
+% INTERFACE DE UTILIZADOR
 % ==============================================================================
 
 start_analysis_genetic(Dock, StaffList, CraneList, PopSize, MaxGen, TimeLimit) :-
@@ -778,18 +791,39 @@ start_analysis_genetic(Dock, StaffList, CraneList, PopSize, MaxGen, TimeLimit) :
     nl,
 
     get_time(Ti),
-    run_genetic_algorithm(StaffList, CraneList, BestSequence, BestDelay),
+    % O GA devolve o 'BestFitness' (que inclui a penalização de 10000), mas nós
+    % só queremos a 'BestSequence'. O atraso real calculamos a seguir.
+    run_genetic_algorithm(StaffList, CraneList, BestSequence, _BestFitness),
     get_time(Tf),
     TotalTime is Tf - Ti,
 
-    % Gera o horário completo para a melhor sequência encontrada
-    generate_schedule_for_sequence(BestSequence, CraneList, StaffList, FullSchedule, _, CraneAllocation),
+    % Recalcular o cenário real (sem penalizações artificiais) para apresentar ao utilizador
+    generate_schedule_for_sequence(BestSequence, CraneList, StaffList, FullSchedule, RealFinalDelay, CraneAllocation),
     
     nl, writeln('--- SOLUCAO GENETICA OTIMIZADA ---'),
     format('Tempo de Computacao: ~2f segundos~n', [TotalTime]),
-    format('Melhor Atraso Total Encontrado: ~w~n', [BestDelay]),
+    % CORREÇÃO: Mostramos o 'RealFinalDelay' e não o Fitness interno.
+    format('Melhor Atraso Total Encontrado: ~w~n', [RealFinalDelay]),
     nl,
     show_seq_with_delays(FullSchedule),
     show_crane_timeline_and_utilization(FullSchedule, CraneAllocation),
+    
+    nl, writeln('--- METRICAS DE RESUMO (ALGORITMO GENETICO) ---'),
+    calculate_total_crane_hours(FullSchedule, TotalCraneHours),
+    length(FullSchedule, NumScheduled),
+    
+    % Calcular quantos falharam
+    length(BestSequence, TotalRequested),
+    MissedVessels is TotalRequested - NumScheduled,
+
+    writeln('---------------------------------------------------------'),
+    format('| Metrica                 | Otimizado (~w Gruas)  |~n', [NumCranes]),
+    writeln('---------------------------------------------------------'),
+    format('| Atraso Total (horas)    |~t~22w |~n', [RealFinalDelay]),
+    format('| Horas-Grua Usadas       |~t~22w |~n', [TotalCraneHours]),
+    format('| Navios Escalonados      |~t~22w |~n', [NumScheduled]),
+    format('| Navios Nao Agendados    |~t~22w |~n', [MissedVessels]),
+    writeln('---------------------------------------------------------'),
+    
     writeln('=================================================='), nl,
     !.
