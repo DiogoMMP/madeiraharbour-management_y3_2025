@@ -514,29 +514,29 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     try {
       // Use a common container that wraps both canvas and GUI overlay so GUI remains visible in fullscreen
       const container = this.getFullscreenContainer();
-       if (!container) return;
+      if (!container) return;
 
-       if (!document.fullscreenElement) {
-         if (typeof container.requestFullscreen === 'function') {
-           await container.requestFullscreen();
-         } else if ((container as any).webkitRequestFullScreen) {
-           // Safari
-           (container as any).webkitRequestFullScreen();
-         }
-         // After entering fullscreen, ensure renderer/camera are resized and a frame is rendered
-         try { this.onFullscreenChange(); } catch {}
-       } else {
-         if (typeof document.exitFullscreen === 'function') {
-           await document.exitFullscreen();
-         } else if ((document as any).webkitExitFullscreen) {
-           (document as any).webkitExitFullscreen();
-         }
-         // After exiting fullscreen, ensure renderer/camera are resized back and a frame is rendered
-         try { this.onFullscreenChange(); } catch {}
-       }
-     } catch (e) {
-       console.warn('[3D] toggleFullscreen failed', e);
-     }
+      if (!document.fullscreenElement) {
+        if (typeof container.requestFullscreen === 'function') {
+          await container.requestFullscreen();
+        } else if ((container as any).webkitRequestFullScreen) {
+          // Safari
+          (container as any).webkitRequestFullScreen();
+        }
+        // After entering fullscreen, ensure renderer/camera are resized and a frame is rendered
+        try { this.onFullscreenChange(); } catch {}
+      } else {
+        if (typeof document.exitFullscreen === 'function') {
+          await document.exitFullscreen();
+        } else if ((document as any).webkitExitFullscreen) {
+          (document as any).webkitExitFullscreen();
+        }
+        // After exiting fullscreen, ensure renderer/camera are resized back and a frame is rendered
+        try { this.onFullscreenChange(); } catch {}
+      }
+    } catch (e) {
+      console.warn('[3D] toggleFullscreen failed', e);
+    }
   }
 
   /**
@@ -686,24 +686,24 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
       try {
         const layoutName = (meta.displayName && meta.displayName.trim()) ? meta.displayName.trim() : (meta.fileName || '');
         this.operationalStatusService.listOperationalStatus(layoutName).subscribe({
-           next: (metas: OperationalStatusMeta[]) => {
-             this.availableOperationalStatus = metas || [];
-             this.cdr.markForCheck();
-           },
-           error: (err: any) => {
-             console.warn('[3D] failed to list operational status files for layout', meta.fileName, err);
-             this.availableOperationalStatus = [];
-             this.cdr.markForCheck();
-           }
-         });
-       } catch (e) {
-         console.warn('[3D] listOperationalStatus failed', e);
-       }
-     }
+          next: (metas: OperationalStatusMeta[]) => {
+            this.availableOperationalStatus = metas || [];
+            this.cdr.markForCheck();
+          },
+          error: (err: any) => {
+            console.warn('[3D] failed to list operational status files for layout', meta.fileName, err);
+            this.availableOperationalStatus = [];
+            this.cdr.markForCheck();
+          }
+        });
+      } catch (e) {
+        console.warn('[3D] listOperationalStatus failed', e);
+      }
+    }
   }
 
   /**
-    this.selectedOperationalStatus = meta;
+   this.selectedOperationalStatus = meta;
    * @param meta Selected operational status metadata
    */
   onOperationalStatusChange(meta: OperationalStatusMeta | null) {
@@ -1009,15 +1009,15 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
         try {
           const id = (d as any).id || (d as any).name || null;
           if (!this.shouldIncludeEntity('docks', id)) continue;
-           const dockObj = await createDock(d as any, this.models);
-           this.rootGroup.add(dockObj);
-           all.push(dockObj);
-           console.log('[3D] ✓ Dock created from layout:', (d as any).id || (d as any).name || 'unknown');
-         } catch (e) {
-           console.warn('[3D] ✗ failed to create dock from layout', (d as any).id, e);
-         }
-       }
-     } else {
+          const dockObj = await createDock(d as any, this.models);
+          this.rootGroup.add(dockObj);
+          all.push(dockObj);
+          console.log('[3D] ✓ Dock created from layout:', (d as any).id || (d as any).name || 'unknown');
+        } catch (e) {
+          console.warn('[3D] ✗ failed to create dock from layout', (d as any).id, e);
+        }
+      }
+    } else {
       // No procedural fallback: this scene expects docks to come from layout resources.
       console.warn('[3D] No layout.docks found — no docks will be created.');
     }
@@ -1028,7 +1028,7 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
       try {
         const id = (c as any).id || (c as any).name || null;
         if (!this.shouldIncludeEntity('cranes', id)) continue;
-         console.log('[3D] Loading crane:', c.id, 'at', c.x, c.y, c.z);
+        console.log('[3D] Loading crane:', c.id, 'at', c.x, c.y, c.z);
         // If a specific model is provided and matches Mobile Crane, use that factory
         let obj: THREE.Object3D;
         const modelName = (c as any).model;
@@ -1052,11 +1052,11 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
       try {
         const id = (t as any).id || (t as any).name || null;
         if (!this.shouldIncludeEntity('trucks', id)) continue;
-         console.log('[3D] Loading truck:', t.id, 'at', t.x, t.y, t.z);
-         const obj = await createTruck(t, this.models);
-         this.rootGroup.add(obj);
-         all.push(obj);
-         console.log('[3D] ✓ Truck loaded successfully:', t.id);
+        console.log('[3D] Loading truck:', t.id, 'at', t.x, t.y, t.z);
+        const obj = await createTruck(t, this.models);
+        this.rootGroup.add(obj);
+        all.push(obj);
+        console.log('[3D] ✓ Truck loaded successfully:', t.id);
       } catch (e) {
         console.warn('[3D] ✗ failed to load truck model for', t.id, e);
       }
@@ -1068,10 +1068,10 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
       try {
         const id = (v as any).id || (v as any).name || null;
         if (!this.shouldIncludeEntity('vessels', id)) continue;
-         const obj = await createVessel(v, this.models);
-         this.rootGroup.add(obj);
-         all.push(obj);
-       } catch (e) {
+        const obj = await createVessel(v, this.models);
+        this.rootGroup.add(obj);
+        all.push(obj);
+      } catch (e) {
         console.warn('[3D] failed to load vessel model for', v.id, e);
       }
     }
@@ -1106,25 +1106,25 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
       try {
         const id = (sp as any).id || (sp as any).name || null;
         if (!this.shouldIncludeEntity('solarparks', id)) continue;
-         const obj = createSolarPark(sp, this.models);
-         this.rootGroup.add(obj);
-         all.push(obj);
-       } catch (e) {
-         console.warn('[3D] failed to load solar park model for', sp.id, e);
-       }
-     }
+        const obj = createSolarPark(sp, this.models);
+        this.rootGroup.add(obj);
+        all.push(obj);
+      } catch (e) {
+        console.warn('[3D] failed to load solar park model for', sp.id, e);
+      }
+    }
 
-     for (const sp of layout.carParks || []) {
-       try {
-         const id = (sp as any).id || (sp as any).name || null;
-         if (!this.shouldIncludeEntity('carparks', id)) continue;
-         const obj = await createCarPark(sp, this.models);
-         this.rootGroup.add(obj);
-         all.push(obj);
-       } catch (e) {
-         console.warn('[3D] failed to load car park model for', sp.id, e);
-       }
-     }
+    for (const sp of layout.carParks || []) {
+      try {
+        const id = (sp as any).id || (sp as any).name || null;
+        if (!this.shouldIncludeEntity('carparks', id)) continue;
+        const obj = await createCarPark(sp, this.models);
+        this.rootGroup.add(obj);
+        all.push(obj);
+      } catch (e) {
+        console.warn('[3D] failed to load car park model for', sp.id, e);
+      }
+    }
 
     const fitResult = this.fitCamera(all);
     if (fitResult && this.controls) {
@@ -1338,20 +1338,20 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
               else if (typeof ud.operational_status === 'string') statusToken = ud.operational_status;
             } catch (e) { statusToken = undefined; }
             console.debug('[3D] hover detected vessel', (vessel as any).name || (vessel as any).userData?.id || '(unnamed)', 'statusToken=', statusToken);
-             if (statusToken) {
-               const translated = this.t.translate(statusToken) || statusToken;
-               const rect2 = this.renderer.domElement.getBoundingClientRect();
-               this.zone.run(() => {
-                 this.hoverTooltipText = translated;
-                 this.hoverTooltipX = event.clientX - rect2.left + 12;
-                 this.hoverTooltipY = event.clientY - rect2.top - 12;
-                 this.hoverTooltipVisible = true;
-                 try { this.cdr.detectChanges(); } catch {}
-               });
-             } else {
-               this.zone.run(() => { this.hoverTooltipVisible = false; });
-               try { this.cdr.detectChanges(); } catch {}
-             }
+            if (statusToken) {
+              const translated = this.t.translate(statusToken) || statusToken;
+              const rect2 = this.renderer.domElement.getBoundingClientRect();
+              this.zone.run(() => {
+                this.hoverTooltipText = translated;
+                this.hoverTooltipX = event.clientX - rect2.left + 12;
+                this.hoverTooltipY = event.clientY - rect2.top - 12;
+                this.hoverTooltipVisible = true;
+                try { this.cdr.detectChanges(); } catch {}
+              });
+            } else {
+              this.zone.run(() => { this.hoverTooltipVisible = false; });
+              try { this.cdr.detectChanges(); } catch {}
+            }
           } else {
             this.zone.run(() => { this.hoverTooltipVisible = false; });
           }
@@ -1639,12 +1639,12 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
         }
       } catch {}
 
-       // Clear hover immediately when focusing
-       try {
-         this.objectPicker.clearHover();
-       } catch (e) {
-         // ignore
-       }
+      // Clear hover immediately when focusing
+      try {
+        this.objectPicker.clearHover();
+      } catch (e) {
+        // ignore
+      }
 
       // Apply selection highlighting to focused object
       try {
@@ -1705,7 +1705,7 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
   private onCanvasMouseLeave = (_ev: MouseEvent) => {
     try {
       this.zone.run(() => { this.hoverTooltipVisible = false; });
-    try { this.cdr.detectChanges(); } catch {}
+      try { this.cdr.detectChanges(); } catch {}
     } catch (e) {
       // silence
     }
@@ -1728,7 +1728,7 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
       } else {
         // pointer is outside canvas -> hide tooltip
         try { this.zone.run(() => { this.hoverTooltipVisible = false; }); } catch {}
-       try { this.cdr.detectChanges(); } catch {}
+        try { this.cdr.detectChanges(); } catch {}
       }
     } catch {
       try { this.zone.run(() => { this.hoverTooltipVisible = false; }); } catch {}
