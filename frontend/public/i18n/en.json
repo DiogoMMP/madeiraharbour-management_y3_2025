@@ -519,8 +519,7 @@
     "UNLOAD_HOURS": "Unload hours",
     "LOAD_HOURS": "Load hours",
     "RUN_BRUTEFORCE": "Run Optimal Scheduling",
-    "RUN_SCHEDULING": "Run Fast Scheduling",
-    "RUN_SCHEDULING_MULTI_CRANE": "Executar Agendamento com Múltiplas Gruas",
+    "RUN_GREEDY": "Run Fast Scheduling",
     "CLEAR_ALL": "Clear All",
     "RUNNING": "Scheduling in progress...",
     "NO_RESULTS": "No scheduling results available.",
@@ -547,7 +546,16 @@
     "CRANE_UTILIZATION": "Utilização da Grua",
     "WORKED_HOURS": "Horas trabalhadas",
     "TOTAL": "Total de horas",
-    "UTILIZATION": "Utilização (%)"
+    "UTILIZATION": "Utilização (%)",
+    "PLEASE_PROVIDE_VESSEL_IMO": "Please provide vessel IMO for the new schedule.",
+    "PLEASE_FILL_ALL_FIELDS_BEFORE_SAVING": "Please fill all fields before saving.",
+    "SCHEDULE_ALREADY_EXISTS": "Schedule for '{vessel}' already exists.",
+    "NO_VESSELS_CONFIGURED": "No vessels configured.",
+    "SELECT_DOCK": "Select a dock.",
+    "SELECT_AT_LEAST_ONE_CRANE": "Select at least one crane.",
+    "SELECT_STAFF": "Select staff.",
+    "SCHEDULING_TAKING_LONGER": "Scheduling is taking longer than expected.",
+    "SELECT_DATE_FIRST": "Select a date first."
   },
 
   "SHARED": {

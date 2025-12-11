@@ -517,8 +517,7 @@
     "UNLOAD_HOURS": "Horas de descarga",
     "LOAD_HOURS": "Horas de carga",
     "RUN_BRUTEFORCE": "Executar Agendamento Ótimo",
-    "RUN_SCHEDULING": "Executar Agendamento Rápido",
-    "RUN_SCHEDULING_MULTI_CRANE": "Executar Agendamento com Múltiplas Gruas",
+    "RUN_GREEDY": "Executar Agendamento Rápido",
     "CLEAR_ALL": "Limpar Tudo",
     "RUNNING": "Agendamento em execução...",
     "NO_RESULTS": "Nenhum resultado de agendamento disponível.",
@@ -546,7 +545,16 @@
     "CRANE_UTILIZATION": "Utilização da Grua",
     "WORKED_HOURS": "Horas trabalhadas",
     "TOTAL": "Total de horas",
-    "UTILIZATION": "Utilização (%)"
+    "UTILIZATION": "Utilização (%)",
+    "PLEASE_PROVIDE_VESSEL_IMO": "Por favor, indique o IMO da embarcação para o novo agendamento.",
+    "PLEASE_FILL_ALL_FIELDS_BEFORE_SAVING": "Por favor, preencha todos os campos antes de guardar.",
+    "SCHEDULE_ALREADY_EXISTS": "Já existe um agendamento para '{vessel}'.",
+    "NO_VESSELS_CONFIGURED": "Nenhuma embarcação configurada.",
+    "SELECT_DOCK": "Selecione uma doca.",
+    "SELECT_AT_LEAST_ONE_CRANE": "Selecione pelo menos uma grua.",
+    "SELECT_STAFF": "Selecione o staff.",
+    "SCHEDULING_TAKING_LONGER": "O agendamento está a demorar mais do que o esperado.",
+    "SELECT_DATE_FIRST": "Selecione primeiro uma data."
   },
 
   "SHARED": {

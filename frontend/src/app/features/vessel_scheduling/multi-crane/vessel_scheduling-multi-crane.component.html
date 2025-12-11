@@ -15,8 +15,8 @@
       </div>
     </div>
 
-    <!-- Show dock selector only after a date is selected and VVNs have been loaded for that date -->
-    <div class="filter-block" *ngIf="selectedDate && vvnLoaded && vvnKeys.length > 0">
+    <!-- Show dock selector as soon as a date is selected; VVNs and approved docks will populate asynchronously -->
+    <div class="filter-block" *ngIf="selectedDate">
       <label>{{ t.translate('VESSEL_SCHEDULING.DOCK') }}</label>
       <div *ngIf="approvedDocksLoading">{{ t.translate('COMMON.LOADING') }}</div>
       <div *ngIf="approvedDocksError" class="error">{{ approvedDocksError }} <button type="button" class="secondary-btn" (click)="fetchVvnsForDate()">{{ t.translate('COMMON.REFRESH') }}</button></div>
@@ -37,7 +37,7 @@
         <!-- replaced single select with checkbox-list to allow multiple crane selection but keep same layout -->
         <div class="checkbox-list">
           <label class="checkbox-item" *ngFor="let c of dockCranesOptions">
-            <input type="checkbox" [checked]="isCraneSelected(c.id)" (change)="toggleCrane(c.id)" />
+            <input type="checkbox" [checked]="isCraneSelected(c.id)" (change)="toggleCrane(c.id, $event)" />
             <span class="checkbox-label">{{ c.desc || c.id }}</span>
           </label>
         </div>
@@ -59,7 +59,7 @@
           <div style="margin-top:8px; font-weight:bold;">{{ craneId }}</div>
           <div class="checkbox-list" *ngIf="staffOptionsByCrane && staffOptionsByCrane[craneId] && staffOptionsByCrane[craneId].length > 0">
             <label class="checkbox-item" *ngFor="let s of staffOptionsByCrane[craneId]">
-              <input type="checkbox" [checked]="isStaffSelected(craneId, s.id)" (change)="toggleStaff(craneId, s.id)" />
+              <input type="checkbox" [checked]="isStaffSelected(craneId, s.id)" (change)="toggleStaff(craneId, s.id, $event)" />
               <!-- Restored: show the staff name in the filters (no changes to logic) -->
               <span class="checkbox-label">{{ s.name }}</span>
             </label>
@@ -91,13 +91,13 @@
   </div>
 
   <div class="action-group">
-    <!-- Single button: runs the multicrane schedule via the service (visible only when ready) -->
-    <button *ngIf="isReadyToRun" class="primary-btn" (click)="run()">{{ t.translate('VESSEL_SCHEDULING.RUN_SCHEDULING_MULTI_CRANE') }}</button>
+    <button type="button" *ngIf="isReadyToRun" class="primary-btn" (click)="run()" [disabled]="inProgress">{{ t.translate('VESSEL_SCHEDULING.RUN_BRUTEFORCE') }}</button>
+    <button type="button" *ngIf="isReadyToRun" style="margin-left:8px;" class="primary-btn" (click)="run('greedy')" [disabled]="inProgress">{{ t.translate('VESSEL_SCHEDULING.RUN_GREEDY') }}</button>
   </div>
 
   <div class="result">
     <div style="margin-top:8px; display:flex; gap:8px; align-items:center;">
-      <button class="secondary-btn" (click)="clearAll()">{{ t.translate('VESSEL_SCHEDULING.CLEAR_ALL') || 'Clear All' }}</button>
+      <button type="button" class="secondary-btn" (click)="clearAll()">{{ t.translate('VESSEL_SCHEDULING.CLEAR_ALL') }}</button>
     </div>
 
     <!-- If running and no results yet show in-progress message -->

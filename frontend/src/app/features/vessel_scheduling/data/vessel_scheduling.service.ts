@@ -7,12 +7,7 @@ export class VesselSchedulingService {
   private base = '/api/DockingSchedule';
   constructor(private http: HttpClient) {}
 
-  compute(payload: any): Observable<any> {
-    // legacy endpoint removed on backend; keep for backward compatibility but call may fail.
-    return this.http.post<any>(`${this.base}/compute`, payload, { withCredentials: true });
-  }
-
-  // New: run schedules via POST with query params for dockId, staffIds and craneIds
+  // Greedy run
   run(schedules: any[], dockId?: string | null, staffIds?: string[], craneIds?: string[]): Observable<any> {
     const params: any = {};
     if (dockId) params.dockId = dockId;
@@ -22,7 +17,7 @@ export class VesselSchedulingService {
     return this.http.post<any>(`${this.base}/run`, schedules, { params, withCredentials: true, headers });
   }
 
-  // New brute-force run
+  // Brute-force run
   runBruteforce(schedules: any[], dockId?: string | null, staffIds?: string[], craneIds?: string[]): Observable<any> {
     const params: any = {};
     if (dockId) params.dockId = dockId;
@@ -32,16 +27,27 @@ export class VesselSchedulingService {
     return this.http.post<any>(`${this.base}/run/bruteforce`, schedules, { params, withCredentials: true, headers });
   }
 
-  // New multi-crane run
-  runMultiCrane(payload: any, dockId?: string | null): Observable<any> {
+  // Multi-crane brute-force run
+  runMultiCraneBruteforce(payload: any, dockId?: string | null): Observable<any> {
     const params: any = {};
     if (dockId) params.dockId = dockId;
     const headers = { 'Content-Type': 'application/json-patch+json' };
-    return this.http.post<any>(`${this.base}/run/multicrane`, payload, { params, withCredentials: true, headers });
+    return this.http.post<any>(`${this.base}/run/multicrane/bruteforce`, payload, { params, withCredentials: true, headers });
   }
 
-  // sample schedule (controller path has 'shedulling/get')
-  getSampleSchedule(): Observable<any> {
-    return this.http.get<any>(`${this.base}/shedulling/get`, { withCredentials: true });
+  // Multi-crane greedy run
+  runMultiCraneGreedy(payload: any, dockId?: string | null): Observable<any> {
+    const params: any = {};
+    if (dockId) params.dockId = dockId;
+    const headers = { 'Content-Type': 'application/json-patch+json' };
+    return this.http.post<any>(`${this.base}/run/multicrane/greedy`, payload, { params, withCredentials: true, headers });
+  }
+
+  // Multi-crane genetic run
+  runMultiCraneGenetic(payload: any, dockId?: string | null): Observable<any> {
+    const params: any = {};
+    if (dockId) params.dockId = dockId;
+    const headers = { 'Content-Type': 'application/json-patch+json' };
+    return this.http.post<any>(`${this.base}/run/multicrane/genetic`, payload, { params, withCredentials: true, headers });
   }
 }
