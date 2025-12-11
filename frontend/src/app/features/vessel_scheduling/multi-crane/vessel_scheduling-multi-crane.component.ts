@@ -636,15 +636,17 @@ export class VesselSchedulingMultiCraneComponent implements OnInit {
       const ordered = Array.isArray(resp.orderedSchedule) ? resp.orderedSchedule : [];
 
       const table: any[] = [];
+      // Cache the union of selected staff IDs so the table always reflects the real IDs used in the payload
+      const selectedStaffUnion = this.getSelectedStaffUnion();
       for (const s of ordered) {
         const vesselImo = String(s.vesselImo ?? s.vesselIMO ?? s.vesselImo ?? '');
         const asg = this.findAssignmentForIMO(assignments, vesselImo) || null;
-        // Prefer assigned staff from the ordered schedule, then assignments, then the selected staff union
-        let staffIds: any[] = [];
-        if (Array.isArray(s.assignedStaffIds) && s.assignedStaffIds.length > 0) staffIds = s.assignedStaffIds;
-        else if (Array.isArray(asg?.assignedStaffIds) && asg.assignedStaffIds.length > 0) staffIds = asg.assignedStaffIds;
-        else staffIds = this.getSelectedStaffUnion();
-        const staffStr = Array.isArray(staffIds) ? staffIds.map(x => String(x)).join(', ') : '';
+
+        // Always display the staff IDs selected in the UI (the same ones sent in the payload)
+        const staffIds: string[] = Array.isArray(selectedStaffUnion)
+          ? selectedStaffUnion.map(x => String(x))
+          : [];
+        const staffStr = staffIds.join(', ');
 
         const craneStr = (asg && (asg.craneId || asg.crane)) ? (asg.craneId ?? asg.crane) : (Array.isArray(s.assignedCraneIds) && s.assignedCraneIds.length > 0 ? s.assignedCraneIds[0] : (Array.isArray(effectiveCranes) ? effectiveCranes[0] : null));
         const delay = (typeof s.delayHours !== 'undefined' && s.delayHours !== null) ? Number(s.delayHours) : (asg && typeof asg.delayHours !== 'undefined' ? Number(asg.delayHours) : null);
@@ -660,7 +662,7 @@ export class VesselSchedulingMultiCraneComponent implements OnInit {
           delay,
           crane: craneStr,
           dock: s.assignedDockId ?? effectiveDock,
-          staffIds: Array.isArray(staffIds) ? staffIds.map(x => String(x)) : [],
+          staffIds,
           staff: staffStr,
           sequenceOrder: s.sequenceOrder ?? null
         });
