@@ -4,15 +4,15 @@
     "SUBTITLE": "Por favor, inicie sesión con su cuenta de Google.",
     "FOOTER": "Al iniciar sesión acepta nuestros Términos de Servicio y la Política de Privacidad.",
     "BUTTON_LOAD_ERROR": "No se pudo cargar el botón de inicio de sesión de Google. Actualice la página, por favor.",
-    "GOOGLE_LOADING": "A cargar o botão de login do Google...",
+    "GOOGLE_LOADING": "Cargando el botón de inicio de sesión de Google...",
     "GOOGLE_CREDENTIALS_MISSING": "No fue posible obtener las credenciales de Google. Intente iniciar sesión de nuevo.",
     "LOGIN_SUCCESS": "Inicio de sesión exitoso. ¡Bienvenido!",
     "USER_NOT_REGISTERED": "No existe una cuenta local asociada a esta cuenta de Google. Contacte con un administrador para crear su cuenta.",
     "USER_NOT_REGISTERED_SHORT": "Cuenta no registrada — contacte con un administrador.",
     "AUTHENTICATION_ERROR": "Ocurrió un error durante la autenticación. Intente de nuevo o contacte con soporte.",
-    "USER_INACTIVE_EMAIL_SENT": "A sua conta está inativa. Enviámos um email com um link para ativar a sua conta — verifique a sua caixa de entrada.",
-    "IP_RESTRICTED": "O acesso foi negado: o seu endereço IP ({ip}) não está autorizado. Ligue à VPN da DEI ou contacte o administrador.",
-    "IP_UNKNOWN": "O acesso foi negado: não foi possível determinar o seu IP. Verifique se está ligado à VPN da DEI ou contacte o administrador.",
+    "USER_INACTIVE_EMAIL_SENT": "Su cuenta está inactiva. Hemos enviado un correo con un enlace para activar su cuenta — verifique su bandeja de entrada.",
+    "IP_RESTRICTED": "Acceso denegado: su dirección IP ({ip}) no está autorizada. Conéctese a la VPN del DEI o contacte al administrador.",
+    "IP_UNKNOWN": "Acceso denegado: no fue posible determinar su IP. Verifique si está conectado a la VPN del DEI o contacte al administrador.",
     "USER_INACTIVE": "Su cuenta está inactiva. Contacte con un administrador para activarla.",
     "INVALID_GOOGLE_CREDENTIAL": "Credencial de Google inválida. Intente iniciar sesión nuevamente."
   },
@@ -29,16 +29,15 @@
     "CREATE_USER": "Crear Usuario",
     "ADD_ROLES": "Asignar Perfiles",
     "LIST_USERS": "Listar Usuarios",
+    "ACCESS_LOG": "Registro de Accesos",
 
     "VESSELS": "Embarcaciones",
     "VESSELS_LIST": "Lista de Embarcaciones",
     "ADD_VESSEL": "Añadir Embarcación",
-    "UPDATE_VESSEL": "Actualizar Embarcación",
 
     "DOCKS": "Muelles",
     "DOCKS_LIST": "Lista de Muelles",
     "ADD_DOCK": "Añadir Muelle",
-    "UPDATE_DOCK": "Actualizar Muelle",
 
     "STORAGE_AREAS": "Áreas de Almacenamiento",
     "STORAGE_AREAS_LIST": "Lista de Áreas",
@@ -48,36 +47,23 @@
     "SHIPPING_AGENTS_LIST": "Lista de Agencias",
     "ADD_SHIPPING_AGENT": "Añadir Agencia",
 
-    "SHIPPING_AGENT_REPRESENTATIVES": "Representantes de Agencias Marítimas",
-    "SHIPPING_AGENT_REPRESENTATIVES_LIST": "Lista de Representantes",
-    "ADD_SHIPPING_AGENT_REPRESENTATIVE": "Añadir Representante",
-    "UPDATE_SHIPPING_AGENT_REPRESENTATIVE": "Actualizar Representante",
-    "DEACTIVATE_SHIPPING_AGENT_REPRESENTATIVE": "Desactivar Representante",
-
     "VESSEL_VISIT_NOTIFICATIONS": "Visitas de Embarcaciones",
     "VESSEL_VISIT_NOTIFICATIONS_LIST": "Lista de Visitas",
     "REVIEW_VESSEL_VISIT_NOTIFICATION": "Revisar Visita",
     "SUBMIT_VESSEL_VISIT_NOTIFICATION": "Enviar Visita",
-    "UPDATE_VESSEL_VISIT_NOTIFICATION": "Actualizar Visita",
+
+    "VESSEL_SCHEDULING": "Programación de Embarcaciones",
+    "SCHEDULING_SINGLE_CRANE": "Programación de Embarcaciones (1 Grúa)",
+    "SCHEDULING_MULTI_CRANE": "Programación de Embarcaciones (Grúas Múltiples)",
+    "ADAPTIVE_SCHEDULING": "Programación de Embarcaciones Adaptativa",
 
     "PHYSICAL_RESOURCES": "Recursos Físicos",
     "PHYSICAL_RESOURCES_LIST": "Lista de Recursos",
     "ADD_PHYSICAL_RESOURCE": "Añadir Recurso",
-    "UPDATE_PHYSICAL_RESOURCE": "Actualizar Recurso",
-    "DEACTIVATE_PHYSICAL_RESOURCE": "Desactivar Recurso",
 
-    "3D_MODULES": "Módulos 3D",
-    "CUBE_MODULE": "Módulo Cube",
+    "SHARED_FOLDER": "Carpeta compartida",
 
-    "PORT_VISUALIZATION": "Visualización del Puerto",
-    "VESSEL_SCHEDULING": "Agendamento de Embarcações",
-    "SCHEDULING_SINGLE_CRANE": "Agendamento de Embarcações (1 Grua)",
-    "SCHEDULING_MULTI_CRANE": "Agendamento de Embarcações (Múltiplas Gruas)",
-    "SHARED_FOLDER": "Pasta Partilhada",
-    "SHARED_FOLDER_LIST": "Ficheiros",
-    "SHARED_FOLDER_UPLOAD": "Carregar",
-
-    "ACCESS_LOG": "Registro de Accesos"
+    "PORT_VISUALIZATION": "Visualización del Puerto"
   },
 
   "HOME": {
@@ -115,7 +101,9 @@
     "REJECT": "Rechazar",
     "REASON_OPTIONAL": "Motivo (opcional)",
     "REASON_PLACEHOLDER": "Ingrese motivo (opcional)",
-    "SELECT": "Selecionar"
+    "SELECT": "Seleccionar",
+
+    "NO_RESULTS": "No se encontraron resultados."
   },
 
   "ERRORS": {
@@ -506,8 +494,9 @@
 
   "VESSEL_SCHEDULING": {
     "TITLE": "Programación de Embarcaciones",
-    "TITLE_SINGLE_CRANE": "Agendamento de Embarcações com 1 Grua",
-    "TITLE_MULTI_CRANE": "Agendamento de Embarcações com Múltiplas Gruas",
+    "TITLE_SINGLE_CRANE": "Programación de Embarcaciones (1 Grúa)",
+    "TITLE_MULTI_CRANE": "Programación de Embarcaciones (Grúas Múltiples)",
+    "TITLE_ADAPTIVE_SCHEDULE": "Programación de Embarcaciones Adaptativa",
     "HINT": "Elija una fecha para cargar las visitas y configurar la programación.",
     "SELECT_DATE": "Seleccionar fecha",
     "LIST_TITLE": "Lista de Visitas de Embarcaciones Programadas",
@@ -545,10 +534,10 @@
     "BRUTEFORCE_TAKE_LONGER": "La programación óptima puede tardar varios minutos. Por favor, sea paciente.",
     "TAKE_LONGER": "La programación rápida puede tardar un poco. Por favor, sea paciente.",
     "PLEASE_CONFIGURE": "Por favor, configure todas las visitas antes de ejecutar la programación.",
-    "CRANE_UTILIZATION": "Utilização da Grua",
-    "WORKED_HOURS": "Horas trabalhadas",
+    "CRANE_UTILIZATION": "Utilización de la Grúa",
+    "WORKED_HOURS": "Horas trabajadas",
     "TOTAL": "Total de horas",
-    "UTILIZATION": "Utilização (%)",
+    "UTILIZATION": "Utilización (%)",
     "PLEASE_PROVIDE_VESSEL_IMO": "Por favor, indique el IMO de la embarcación para la nueva programación.",
     "PLEASE_FILL_ALL_FIELDS_BEFORE_SAVING": "Por favor, complete todos los campos antes de guardar.",
     "SCHEDULE_ALREADY_EXISTS": "Ya existe una programación para '{vessel}'.",
@@ -557,6 +546,30 @@
     "SELECT_AT_LEAST_ONE_CRANE": "Seleccione al menos una grúa.",
     "SELECT_STAFF": "Seleccione el personal.",
     "SCHEDULING_TAKING_LONGER": "La programación está tardando más de lo esperado.",
-    "SELECT_DATE_FIRST": "Seleccione primero una fecha."
+    "SELECT_DATE_FIRST": "Seleccione primero una fecha.",
+
+    "POP_SIZE": "Tamaño de Población",
+    "MAX_GENERATIONS": "Máximo de Generaciones",
+    "TIME_LIMIT": "Límite de Tiempo (segundos)",
+    "RUN_GENETIC": "Ejecutar Algoritmo Adaptativo"
+  },
+
+  "SHARED": {
+    "TITLE": "Carpeta Compartida",
+    "REFRESH": "Actualizar",
+    "UPLOAD": "Cargar",
+    "READ_ONLY_HINT": "Puede descargar los archivos compartidos por los administradores.",
+    "COLUMN_NAME": "Nombre",
+    "COLUMN_SIZE": "Tamaño",
+    "COLUMN_CREATED": "Creado",
+    "COLUMN_UPDATED": "Actualizado",
+    "EMPTY": "Sin archivos.",
+    "ERROR_LOAD": "Error al cargar archivos.",
+    "ERROR_DOWNLOAD": "Error al descargar archivo.",
+    "ERROR_UPLOAD": "Error al cargar.",
+    "ERROR_DELETE": "Error al eliminar archivo.",
+    "SUCCESS_UPLOAD": "Archivo {file} cargado",
+    "SUCCESS_DELETE": "Archivo {file} eliminado",
+    "CONFIRM_DELETE": "¿Eliminar {file}?"
   }
 }

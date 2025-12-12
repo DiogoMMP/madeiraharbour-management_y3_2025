@@ -636,19 +636,44 @@ export class VesselSchedulingMultiCraneComponent implements OnInit {
       const ordered = Array.isArray(resp.orderedSchedule) ? resp.orderedSchedule : [];
 
       const table: any[] = [];
-      // Cache the union of selected staff IDs so the table always reflects the real IDs used in the payload
-      const selectedStaffUnion = this.getSelectedStaffUnion();
+      // Build a reverse lookup from craneId to selected staff IDs for that crane
+      const staffByCrane: { [craneId: string]: string[] } = {};
+      for (const craneId of Object.keys(this.filterStaffByCrane || {})) {
+        const ids = this.filterStaffByCrane[craneId] || [];
+        staffByCrane[craneId] = Array.isArray(ids) ? ids.map(x => String(x)) : [];
+      }
+
       for (const s of ordered) {
         const vesselImo = String(s.vesselImo ?? s.vesselIMO ?? s.vesselImo ?? '');
         const asg = this.findAssignmentForIMO(assignments, vesselImo) || null;
 
-        // Always display the staff IDs selected in the UI (the same ones sent in the payload)
-        const staffIds: string[] = Array.isArray(selectedStaffUnion)
-          ? selectedStaffUnion.map(x => String(x))
-          : [];
+        // Determine which crane(s) were effectively used for this vessel
+        const craneIdFromAssignment = asg && (asg.craneId || asg.crane) ? (asg.craneId ?? asg.crane) : null;
+        const craneIdsFromSchedule = Array.isArray(s.assignedCraneIds) ? s.assignedCraneIds : [];
+        const effectiveCraneIds: string[] = [];
+        if (craneIdFromAssignment) {
+          effectiveCraneIds.push(String(craneIdFromAssignment));
+        } else if (craneIdsFromSchedule.length > 0) {
+          effectiveCraneIds.push(...craneIdsFromSchedule.map((id: any) => String(id)));
+        } else if (Array.isArray(effectiveCranes) && effectiveCranes.length > 0) {
+          effectiveCraneIds.push(String(effectiveCranes[0]));
+        }
+
+        // Collect only the staff IDs assigned to the crane(s) used by this vessel
+        const staffIdsSet = new Set<string>();
+        for (const cid of effectiveCraneIds) {
+          const craneStaff = staffByCrane[cid] || [];
+          for (const sid of craneStaff) {
+            if (!sid) continue;
+            staffIdsSet.add(String(sid));
+          }
+        }
+        const staffIds: string[] = Array.from(staffIdsSet);
         const staffStr = staffIds.join(', ');
 
-        const craneStr = (asg && (asg.craneId || asg.crane)) ? (asg.craneId ?? asg.crane) : (Array.isArray(s.assignedCraneIds) && s.assignedCraneIds.length > 0 ? s.assignedCraneIds[0] : (Array.isArray(effectiveCranes) ? effectiveCranes[0] : null));
+        const craneStr = effectiveCraneIds.length > 0
+          ? effectiveCraneIds[0]
+          : (Array.isArray(effectiveCranes) && effectiveCranes.length > 0 ? effectiveCranes[0] : null);
         const delay = (typeof s.delayHours !== 'undefined' && s.delayHours !== null) ? Number(s.delayHours) : (asg && typeof asg.delayHours !== 'undefined' ? Number(asg.delayHours) : null);
 
         table.push({
