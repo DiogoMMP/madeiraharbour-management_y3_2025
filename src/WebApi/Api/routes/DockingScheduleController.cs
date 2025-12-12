@@ -110,5 +110,32 @@ public class DockingScheduleController : ControllerBase
         return Ok(res);
     }
     
+    /// <summary>
+    /// Automatically selects and runs the best scheduling algorithm based on problem scale.
+    /// - Small instances (&lt;= 5 vessels): Brute Force (optimal)
+    /// - Medium instances (6-10 vessels): Greedy heuristic
+    /// - Large instances (&gt; 10 vessels): Genetic Algorithm
+    /// Accepts GA parameters: popSize (population size), maxGen (maximum generations), and timeLimit (seconds).
+    /// GA parameters are only used when the genetic algorithm is selected. Default values: popSize=20, maxGen=100, timeLimit=5.
+    /// </summary>
+    [HttpPost("run/multicrane/auto")]
+    public async Task<ActionResult<MultiCraneScheduleResponseDto>> RunMultiCraneScheduleAuto(
+        [FromQuery] string dockId, 
+        [FromQuery] List<string>? staffIds, 
+        [FromQuery] List<string>? craneIds, 
+        [FromQuery] int popSize,
+        [FromQuery] int maxGen,
+        [FromQuery] double timeLimit,
+        [FromBody] MultiCraneScheduleRequestDto request)
+    {
+        // Use default values if not provided
+        int actualPopSize = popSize;
+        int actualMaxGen = maxGen;
+        double actualTimeLimit = timeLimit;
+        
+        var res = await _scheduleService.RunScheduleAutoAsync(dockId, staffIds, craneIds, actualPopSize, actualMaxGen, actualTimeLimit, request);
+        return Ok(res);
+    }
+    
     
 }
