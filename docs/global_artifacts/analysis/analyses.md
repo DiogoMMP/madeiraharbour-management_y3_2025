@@ -34,10 +34,6 @@
 
 ![Shipping Agent](./images/1.6_shipping_agent.svg)
 
-### Task
-
-![Task](./images/1.7_task.svg)
-
 ### Vessel
 
 ![Vessel](./images/1.8_vessel.svg)
@@ -50,15 +46,21 @@
 
 ![Cargo Manifest](./images/1.10_cargo_manifest.svg)
 
-### Docking Schedule
-
-![Docking Schedule](./images/1.11_docking_schedule.svg)
-
 ### Dock Distance
 
 ![Dock Distance](./images/1.12_dock_distance.svg)
 
+### Vessel Visit Execution
 
+![Vessel Visit Execution](./images/1.11_vessel_visit_execution.svg)
+
+### Complementary Task
+
+![Complementary Task](./images/1.12_complementary_task.svg)
+
+### Incident Type
+
+![Incident Type](./images/1.13_incident_type.svg)
 
 ## Functional Story – Sprint A
 

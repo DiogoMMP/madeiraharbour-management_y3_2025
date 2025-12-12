@@ -378,27 +378,6 @@ package "DockDistance " <<aggregate>> {
     DockDistance "1" --> "1" Distance: distance
 }
 
-package "DockingSchedule " <<aggregate>> {
-    
-    '==== Entities ====
-    
-    class DockingSchedule <<Entity>> <<root>>{
-
-    }
-    
-    
-    '==== Value Objects ====
-
-    class DockingScheduleId <<Value Object>> {
-
-    }
-
-    ' ==== Connections ====
-
-    'DockingSchedule -> x
-    DockingSchedule "1" --> "1" DockingScheduleId: dockingScheduleId
-}
-
 package "ShippingAgentRepresentative " <<aggregate>> {
     
     '==== Entities ====
@@ -830,7 +809,7 @@ package "Shared" <<aggregate>> {
 
 'VesselVisitNotification -> x
 VesselVisitNotification "1" --> "1" PortAuthorityOfficer: officer
-VesselVisitNotification "1..*" --> "1" ShippingAgentRepresentative: submited
+VesselVisitNotification "1..*" --> "1" ShippingAgentRepresentative: submitted
 VesselVisitNotification "*" --> "1" Vessel: refers to
 VesselVisitNotification "1" --> "1..*" OperationalPlan: requires
 VesselVisitNotification "1" --> "0..2" CargoManifest: cargoManifest
@@ -869,12 +848,6 @@ CargoManifest "1" --> "1..*" Container: containers
 'StorageArea -> x
 StorageArea "1" --> "0..*" Container: containers
 
-'DockingSchedule -> x
-DockingSchedule "1" --> "1" Dock: dock
-DockingSchedule "1" --> "1" VesselVisitNotification: vesselVisitNotification
-DockingSchedule "1" --> "1..*" Staff: staff
-DockingSchedule "1" --> "1..*" PhysicalResource: physicalResources
-
 'DockDistance -> x
 DockDistance "1" --> "1" Dock: dock
 DockDistance "1" --> "1" StorageArea: storageArea
@@ -885,14 +858,15 @@ VesselVisitExecution "1" --> "1" Vessel : vessel
 VesselVisitExecution "1" --> "1" LogisticOperator : created by
 VesselVisitExecution "1" --> "1" Dock : docked at
 VesselVisitExecution "1" --> "0..*" OperationalPlan : executed plans
+VesselVisitExecution "1" --> "1" ComplementaryTaskRecord : tasks
+VesselVisitExecution "1" --> "1..*" IncidentTypeRecord : incidents
+VesselVisitExecution "1" --> "1" IncidentType: mainIncident
 
 'IncidentTypes -> x
-IncidentType "1" --> "0..*" VesselVisitExecution : related to
 IncidentType "1" --> "0..*" OperationalPlan : related to
 
 'IncidentTypeRecord -> x
 IncidentTypeRecord "1" --> "1" IncidentType : incidentType
-IncidentTypeRecord "1" --> "1..*" VesselVisitExecution : related to
 IncidentTypeRecord "1" --> "1..*" OperationalPlan : related to
 IncidentTypeRecord "1" --> "1" LogisticOperator : created by
 
@@ -902,5 +876,4 @@ IncidentTypeRecord "1" --> "1" LogisticOperator : created by
 ComplementaryTaskRecord "1" --> "1" ComplementaryTaskCategory : taskCategory
 ComplementaryTaskRecord "1" --> "1" LogisticOperator : created by
 ComplementaryTaskRecord "1" --> "1..*" Staff : assigned to
-ComplementaryTaskRecord "1" --> "1" VesselVisitExecution : related to
 @enduml

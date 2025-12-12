@@ -1,0 +1,97 @@
+@startuml
+
+package "ComplementaryTaskCategory " <<aggregate>> {
+    
+    '==== Entities ====
+
+    class ComplementaryTaskCategory <<Entity>> <<root>>{
+
+    }
+    
+    '==== Value Objects ====
+    
+    class TaskCategoryID <<Value Object>> {
+    
+    }
+    
+    class TaskCategoryName <<Value Object>> {
+    
+    }
+    
+    class TaskCategoryDescription <<Value Object>> {
+    
+    }
+    
+    class TaskDuration <<Value Object>> {
+    
+    }
+    
+    ' ==== Connections ====
+    'Task -> x
+    ComplementaryTaskCategory "1" --> "1" TaskCategoryID: taskCategoryID
+    ComplementaryTaskCategory "1" --> "1" TaskCategoryName: taskCategoryName
+    ComplementaryTaskCategory "1" --> "1" TaskCategoryDescription: taskCategoryDescription
+    ComplementaryTaskCategory "1" --> "1" TaskDuration: taskDuration
+}
+
+package "ComplementaryTaskRecord " <<aggregate>> {
+    
+    '==== Entities ====
+
+    class ComplementaryTaskRecord <<Entity>> <<root>>{
+
+    }
+    
+    '==== Value Objects ====
+    
+    class TaskRecordID <<Value Object>> {
+    
+    }
+    
+    class TaskStartTime <<Value Object>> {
+    
+    }
+    
+    class TaskEndTime <<Value Object>> {
+    
+    }
+    class TaskStatus <<Value Object>> {
+    
+
+    }
+    
+
+    ' ==== Connections ====
+    'Task -> x
+    ComplementaryTaskRecord "1" --> "1" TaskRecordID: taskRecord
+    ComplementaryTaskRecord "1" --> "1" TaskStartTime: taskStartTime
+    ComplementaryTaskRecord "1" --> "0..1" TaskEndTime: taskEndTime
+    ComplementaryTaskRecord "1" --> "1" TaskStatus: taskStatus
+
+}
+
+package "LogisticOperator " <<aggregate>> {
+
+    '==== Entities ====
+
+    class LogisticOperator <<Entity>> <<root>>{
+
+    }
+}
+
+package "Staff " <<aggregate>> {
+
+    '==== Entities ====
+
+    class Staff <<Entity>> <<root>>{
+
+    }
+}
+
+' ==== Inter-Package Connections ====
+
+'ComplementaryTaskRecord -> x
+ComplementaryTaskRecord "1" --> "1" ComplementaryTaskCategory : taskCategory
+ComplementaryTaskRecord "1" --> "1" LogisticOperator : created by
+ComplementaryTaskRecord "1" --> "1..*" Staff : assigned to
+@enduml

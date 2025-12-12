@@ -1,0 +1,152 @@
+@startuml
+
+package "VesselVisitNotification " <<aggregate>> {
+
+    '==== Entities ====
+
+    class VesselVisitNotification <<Entity>> <<root>>{
+
+    }
+
+}
+
+package "Vessel " <<aggregate>> {
+
+    '==== Entities ====
+
+    class Vessel <<Entity>> <<root>>{
+
+    }
+}
+
+package "Dock " <<aggregate>> {
+
+    '==== Entities ====
+
+    class Dock <<Entity>> <<root>>{
+
+    }
+}
+
+package "VesselVisitExecution " <<aggregate>> {
+    
+    '==== Entities ====
+
+    class VesselVisitExecution <<Entity>> <<root>>{
+
+    }
+    
+    '==== Value Objects ====
+    
+    class ActualArrival <<Value Object>> {
+    
+    }
+    
+    class VesselVisitExecutionID <<Value Object>> {
+    
+    }
+    
+    class ExecutionStatus <<Value Object>> {
+    
+    }
+    
+    class VesselVisitExecutionLog <<Value Object>> {
+    
+    }
+    
+    ' ==== Connections ====
+    'VesselVisitExecution -> x
+    VesselVisitExecution "1" --> "1" ActualArrival: actualArrival
+    VesselVisitExecution "1" --> "1" VesselVisitExecutionID: vesselVisitExecution
+    VesselVisitExecution "1" --> "1" ExecutionStatus: executionStatus
+    VesselVisitExecution "1" --> "0..*" VesselVisitExecutionLog: executionLogs
+}
+
+package "OperationalPlan " <<aggregate>> {
+    '==== Entities ====
+
+    
+    class OperationalPlan <<Entity>> <<root>>{
+
+    }
+    
+    '==== Value Objects ====
+
+    class Operation <<Value Object>> {
+    
+    }
+    
+    class Algorithm <<Value Object>> {
+    
+    }
+    
+    class LoadingWindow <<Value Object>> {
+    
+    }
+    
+    class UnloadingWindow <<Value Object>> {
+    
+    }
+    
+    class OperationalPlanStatus <<Value Object>> {
+    
+    }
+    
+    '==== Connections ====
+    'OperationalPlan -> x
+    
+    OperationalPlan "1" --> "1..*" Operation: operations
+    OperationalPlan "1" --> "1" Algorithm: usedAlgorithm
+    OperationalPlan "1" --> "0..1" LoadingWindow: loadingWindow
+    OperationalPlan "1" --> "0..1" UnloadingWindow: unloadingWindow
+    OperationalPlan "1" --> "1" OperationalPlanStatus: status
+}
+
+package "IncidentType " <<aggregate>> {
+
+    '==== Entities ====
+
+    class IncidentType <<Entity>> <<root>>{
+
+    }
+}
+
+package "ComplementaryTaskRecord " <<aggregate>> {
+
+    '==== Entities ====
+
+    class ComplementaryTaskRecord <<Entity>> <<root>>{
+
+    }
+}
+
+package "IncidentTypeRecord " <<aggregate>> {
+
+    '==== Entities ====
+
+    class IncidentTypeRecord <<Entity>> <<root>>{
+
+    }
+}
+
+package "LogisticOperator " <<aggregate>> {
+
+    '==== Entities ====
+
+    class LogisticOperator <<Entity>> <<root>>{
+
+    }
+}
+
+' ==== Inter-Package Connections ====
+
+'VesselVisitExecution -> x
+VesselVisitExecution "1" --> "1" VesselVisitNotification: vesselVisitNotification
+VesselVisitExecution "1" --> "1" Vessel : vessel
+VesselVisitExecution "1" --> "1" LogisticOperator : created by
+VesselVisitExecution "1" --> "1" Dock : docked at
+VesselVisitExecution "1" --> "0..*" OperationalPlan : executed plans
+VesselVisitExecution "1" --> "1" ComplementaryTaskRecord : tasks
+VesselVisitExecution "1" --> "1..*" IncidentTypeRecord : incidents
+VesselVisitExecution "1" --> "1" IncidentType: mainIncident
+@enduml

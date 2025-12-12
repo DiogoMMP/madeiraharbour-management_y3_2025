@@ -19,24 +19,20 @@ package "VesselVisitNotification " <<aggregate>> {
 
     '==== Value Objects ====
 
-    class Date <<Value Object>> {
-    
-    }
-
     class Reason <<Value Object>> {
-    
+
     }
 
-    class Decisions <<Value Object>> {
-    
+    class Decision <<Value Object>> {
+
     }
 
     class VVNStatus <<Value Object>> {
-    
+
     }
 
     class VesselVisitNotificationId <<Value Object>> {
-    
+
     }
 
     class TotalCrewMembers <<Value Object>> {
@@ -49,11 +45,10 @@ package "VesselVisitNotification " <<aggregate>> {
     'CrewManifest -> x
     CrewManifest "1" --> "1..*" CrewMember: crewMembers
     CrewManifest "1" --> "1" TotalCrewMembers: total
-    
+
     'VesselVisitNotification -> x
     VesselVisitNotification "1" --> "1" CrewManifest: declares
-    VesselVisitNotification "1" --> "1" Date: date
-    VesselVisitNotification "1" --> "1" Decisions: decisions
+    VesselVisitNotification "1" --> "1" Decision: decisions
     VesselVisitNotification "1" --> "1" Reason: reason
     VesselVisitNotification "1" --> "1" VVNStatus: status
     VesselVisitNotification "1" --> "1" VesselVisitNotificationId: vesselVisitNotificationId
@@ -70,56 +65,84 @@ package "CargoManifest " <<aggregate>> {
 }
 
 package "PortAuthorityOfficer " <<aggregate>> {
-    
+
     '==== Entities ====
-    
+
     class PortAuthorityOfficer <<Entity>> <<root>>{
-
-    }
-    
-
-    '==== Value Objects ====
-
-    class PortAuthorityOfficerId <<Value Object>> {
-    
-    }
-
-
-    ' ==== Connections ====
-    
-    'PortAuthorityOfficer -> x
-    PortAuthorityOfficer "1" --> "1" PortAuthorityOfficerId: officerId
-}
-
-package "ShippingAgentRepresentative " <<aggregate>> {
-    
-    '==== Entities ====
-    
-    class ShippingAgentRepresentative <<Entity>> <<root>>{
-
-    }  
-}
-
-package "Task " <<aggregate>> {
-    '==== Entities ====
-
-    
-    class Task <<Entity>> <<root>>{
 
     }
 }
 
 package "Vessel " <<aggregate>> {
-    
+
     '==== Entities ====
-    
+
     class Vessel <<Entity>> <<root>>{
 
     }
 }
 
+package "PhysicalResource " <<aggregate>> {
+
+    '==== Entities ====
+
+    class PhysicalResource <<Entity>> <<root>>{
+
+    }
+}
+
+package "ShippingAgentRepresentative " <<aggregate>> {
+
+    '==== Entities ====
+
+    class ShippingAgentRepresentative <<Entity>> <<root>>{
+
+    }
+}
+
+package "OperationalPlan " <<aggregate>> {
+
+    '==== Entities ====
+
+
+    class OperationalPlan <<Entity>> <<root>>{
+
+    }
+
+    '==== Value Objects ====
+
+    class Operation <<Value Object>> {
+
+    }
+
+    class Algorithm <<Value Object>> {
+
+    }
+
+    class LoadingWindow <<Value Object>> {
+
+    }
+
+    class UnloadingWindow <<Value Object>> {
+
+    }
+
+    class OperationalPlanStatus <<Value Object>> {
+
+    }
+
+    '==== Connections ====
+    'OperationalPlan -> x
+
+    OperationalPlan "1" --> "1..*" Operation: operations
+    OperationalPlan "1" --> "1" Algorithm: usedAlgorithm
+    OperationalPlan "1" --> "0..1" LoadingWindow: loadingWindow
+    OperationalPlan "1" --> "0..1" UnloadingWindow: unloadingWindow
+    OperationalPlan "1" --> "1" OperationalPlanStatus: status
+}
+
 package "Shared" <<aggregate>> {
-    
+
     ' ==== Value Objects ====
 
     class Name <<Value Object>> {
@@ -127,41 +150,34 @@ package "Shared" <<aggregate>> {
     }
 
     class CitizenId <<Value Object>> {
-    
+
     }
 
     class Nationality <<Value Object>> {
-    
+
     }
 
-    class Email <<Value Object>> {
-    
+    class Date <<Value Object>> {
+
     }
 
-    class PhoneNumber <<Value Object>> {
-    
-    }
 
 
     ' ==== Connections ====
 
     'x -> Name
     CrewMember "1" ---> "1" Name: name
-    ShippingAgentRepresentative "1" --> "1" Name: name
 
     'x -> CitizenId
     CrewMember "1" --> "1" CitizenId: citizenId
-    ShippingAgentRepresentative "1" --> "1" CitizenId: citizenId
 
     'x -> Nationality
     CrewMember "1" --> "1" Nationality: nationality
-    ShippingAgentRepresentative "1" --> "1" Nationality: nationality
 
-    'x -> Email
-    ShippingAgentRepresentative "1" --> "1" Email: email 
-
-    'x -> PhoneNumber
-    ShippingAgentRepresentative "1" --> "1" PhoneNumber: phoneNumber
+    'x -> Date
+    OperationalPlan "1" --> "1" Date: date
+    OperationalPlan "1" --> "1" Date: creationDate
+    VesselVisitNotification "1" --> "1" Date: date
 }
 
 ' ==== Inter-Package Connections ====
@@ -170,8 +186,9 @@ package "Shared" <<aggregate>> {
 VesselVisitNotification "1" --> "1" PortAuthorityOfficer: officer
 VesselVisitNotification "1..*" --> "1" ShippingAgentRepresentative: submited
 VesselVisitNotification "*" --> "1" Vessel: refers to
-VesselVisitNotification "1" --> "1..*" Task: requires
+VesselVisitNotification "1" --> "1..*" OperationalPlan: requires
 VesselVisitNotification "1" --> "0..2" CargoManifest: cargoManifest
 
-
+'OperationalPlan -> X
+OperationalPlan "1" --> "1..*" PhysicalResource: assigned to
 @enduml

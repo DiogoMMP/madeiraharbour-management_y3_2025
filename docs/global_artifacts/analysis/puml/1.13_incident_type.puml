@@ -1,0 +1,159 @@
+@startuml
+
+package "IncidentType " <<aggregate>> {
+    
+    '==== Entities ====
+
+    class IncidentType <<Entity>> <<root>>{
+
+    }
+    
+    '==== Value Objects ====
+    
+    class IncidentTypeID <<Value Object>> {
+    
+    }
+    
+    class ParentIncidentTypeID <<Value Object>> {
+    
+    }
+    
+    class IncidentTypeDescription <<Value Object>> {
+    
+    }
+    
+    class SeverityLevel <<Value Object>> {
+    
+    }
+    
+    class IncidentName <<Value Object>> {
+    
+    }
+    
+    ' ==== Connections ====
+    'IncidentTypes -> x
+    IncidentType "1" --> "1" IncidentTypeID: incidentTypeID
+    IncidentType "1" --> "1" IncidentTypeDescription: incidentTypeDescription
+    IncidentType "1" --> "0..1" ParentIncidentTypeID: parentIncidentTypeID
+    IncidentType "1" --> "1" SeverityLevel: severityLevel
+    IncidentType "1" --> "1" IncidentName: incidentName
+}
+
+package "IncidentTypeRecord " <<aggregate>> {
+    
+    '==== Entities ====
+
+    class IncidentTypeRecord <<Entity>> <<root>>{
+
+    }
+    
+    '==== Value Objects ====
+    
+    class IncidentRecordID <<Value Object>> {
+    
+    }
+    
+    class IncidentSeverety <<Value  Object>>{
+    
+    }     
+    
+    class IncidentStatus <<Value Object>> {
+    
+    }
+    
+    class IncidentTypeStart <<Value Object>> {
+    
+    }
+    
+    class IncidentTypeEnd <<Value Object>> {
+    
+    }
+    
+    class IncidentDescription <<Value Object>> {
+    
+    }
+
+    ' ==== Connections ====
+    'IncidentTypeRecord -> x
+    IncidentTypeRecord "1" --> "1" IncidentRecordID: incidentRecordID
+    IncidentTypeRecord "1" --> "1" IncidentSeverety: incidentSeverety
+    IncidentTypeRecord "1" --> "1" IncidentStatus: incidentStatus
+    IncidentTypeRecord "1" --> "1" IncidentTypeStart: incidentTypeStart
+    IncidentTypeRecord "1" --> "0..1" IncidentTypeEnd: incidentType
+    IncidentTypeRecord "1" --> "1" IncidentDescription: incidentDescription
+    
+}
+
+package "OperationalPlan " <<aggregate>> {
+    '==== Entities ====
+
+    
+    class OperationalPlan <<Entity>> <<root>>{
+
+    }
+    
+    '==== Value Objects ====
+
+    class Operation <<Value Object>> {
+    
+    }
+    
+    class Algorithm <<Value Object>> {
+    
+    }
+    
+    class LoadingWindow <<Value Object>> {
+    
+    }
+    
+    class UnloadingWindow <<Value Object>> {
+    
+    }
+    
+    class OperationalPlanStatus <<Value Object>> {
+    
+    }
+    
+    '==== Connections ====
+    'OperationalPlan -> x
+    
+    OperationalPlan "1" --> "1..*" Operation: operations
+    OperationalPlan "1" --> "1" Algorithm: usedAlgorithm
+    OperationalPlan "1" --> "0..1" LoadingWindow: loadingWindow
+    OperationalPlan "1" --> "0..1" UnloadingWindow: unloadingWindow
+    OperationalPlan "1" --> "1" OperationalPlanStatus: status
+}
+
+package "LogisticOperator " <<aggregate>> {
+
+    '==== Entities ====
+
+    class LogisticOperator <<Entity>> <<root>>{
+
+    }
+}
+
+package "Shared" <<aggregate>> {
+    
+    ' ==== Value Objects ====
+    
+    class Date <<Value Object>> {
+        
+    }
+
+    ' ==== Connections ====
+    
+    'x -> Date
+    IncidentTypeRecord "1" --> "1" Date: date
+}
+
+' ==== Inter-Package Connections ====
+
+'IncidentTypes -> x
+IncidentType "1" --> "0..*" OperationalPlan : related to
+
+'IncidentTypeRecord -> x
+IncidentTypeRecord "1" --> "1" IncidentType : incidentType
+IncidentTypeRecord "1" --> "1..*" OperationalPlan : related to
+IncidentTypeRecord "1" --> "1" LogisticOperator : created by
+@enduml
