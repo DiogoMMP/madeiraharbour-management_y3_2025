@@ -827,3 +827,60 @@ start_analysis_genetic(Dock, StaffList, CraneList, PopSize, MaxGen, TimeLimit) :
     
     writeln('=================================================='), nl,
     !.
+
+% ==============================================================================
+% SELEÇÃO AUTOMÁTICA DE ALGORITMO
+% ==============================================================================
+
+% solve_with_best_algorithm(+Dock, +StaffList, +CraneList, +TimeLimit, +PopSize, +MaxGen)
+% Seleciona e executa automaticamente o algoritmo de escalonamento mais adequado
+% com base na dimensão do problema, permitindo configuração do AG.
+%
+% Argumentos:
+%   Dock: O identificador do cais.
+%   StaffList: Lista de identificadores da equipa.
+%   CraneList: Lista de identificadores das gruas.
+%   TimeLimit: Tempo máximo (segundos) para o cálculo (critério de paragem do AG).
+%   PopSize: Tamanho da população para o Algoritmo Genético (se for selecionado).
+%   MaxGen: Número máximo de gerações para o Algoritmo Genético (se for selecionado).
+%
+% Política de Seleção:
+%   - Instância Pequena (<= 5 navios): Força Bruta (PopSize e MaxGen são ignorados).
+%   - Instância Média (6 a 10 navios): Heurística Greedy (PopSize e MaxGen são ignorados).
+%   - Instância Grande (> 10 navios): Algoritmo Genético (usa PopSize e MaxGen fornecidos).
+
+solve_with_best_algorithm(Dock, StaffList, CraneList, TimeLimit, PopSize, MaxGen) :-
+    % 1. Avaliar a Escala do Problema
+    findall(V, vessel(V,_,_,_,_), VesselList),
+    length(VesselList, NumVessels),
+
+    % 2. Definir Limiares de Escala
+    SmallLimit = 5,   % 5! = 120 (Muito Rápido)
+    MediumLimit = 10, % 10! = 3.6M (Limite do aceitável para FB)
+
+    nl, write('=================================================='), nl,
+    write('    SISTEMA DE SELECAO AUTOMATICA DE ALGORITMO    '), nl,
+    write('=================================================='), nl,
+    format('Analise: Detetados ~w navios no registo diario.~n', [NumVessels]),
+
+    % 3. Aplicar Lógica de Seleção
+    (   NumVessels =< SmallLimit ->
+        % Caso: Instância Pequena -> Força Bruta
+        write('Decisao: A escala do problema e PEQUENA.'), nl,
+        write('Abordagem Selecionada: OTIMA (Algoritmo Forca Bruta).'), nl,
+        format('Nota: Parametros AG (Pop=~w, Gen=~w) ignorados.~n', [PopSize, MaxGen]),
+        start_analysis_bruteforce(Dock, StaffList, CraneList)
+
+    ;   NumVessels > MediumLimit ->
+        % Caso: Instância Grande -> Algoritmo Genético
+        write('Decisao: A escala do problema e GRANDE.'), nl,
+        write('Abordagem Selecionada: EVOLUTIVA (Algoritmo Genetico).'), nl,
+        format('Configuracao AG: Populacao=~w, MaxGeracoes=~w, TempoLimite=~w s.~n', [PopSize, MaxGen, TimeLimit]),
+        start_analysis_genetic(Dock, StaffList, CraneList, PopSize, MaxGen, TimeLimit)
+
+    ;   % Caso: Instância Média -> Greedy
+        write('Decisao: A escala do problema e MEDIA.'), nl,
+        write('Abordagem Selecionada: HEURISTICA (Algoritmo Greedy).'), nl,
+        format('Nota: Parametros AG (Pop=~w, Gen=~w) ignorados.~n', [PopSize, MaxGen]),
+        start_analysis_greedy(Dock, StaffList, CraneList)
+    ).
