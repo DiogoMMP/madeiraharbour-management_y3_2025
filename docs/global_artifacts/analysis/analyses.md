@@ -48,7 +48,7 @@
 
 ### Dock Distance
 
-![Dock Distance](./images/1.12_dock_distance.svg)
+![Dock Distance](images/1.13_dock_distance.svg)
 
 ### Vessel Visit Execution
 
@@ -60,7 +60,7 @@
 
 ### Incident Type
 
-![Incident Type](./images/1.13_incident_type.svg)
+![Incident Type](images/1.14_incident_type.svg)
 
 ## Functional Story – Sprint A
 
