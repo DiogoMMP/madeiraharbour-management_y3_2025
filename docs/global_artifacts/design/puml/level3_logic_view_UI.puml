@@ -14,6 +14,7 @@ skinparam interface {
 () "UI Shipping Agent Representative" as Representative
 () "UI Logistics Operator" as Operator
 () "UI Admin" as Admin
+() "Non User" as NonUser
 () "Backend API" as Backend
 
 component "UI" as System_logic <<component>> <<container (C4)>> {
@@ -52,11 +53,12 @@ component "UI" as System_logic <<component>> <<container (C4)>> {
              View_Models_Presenters .down. UI_App_Services
             UI_App_Services .up. DTOs
          
-      UI_App_Services -up-> Backend
+      UI_App_Services -up-( Backend
       Officer -- HTML_Pages
         Representative -- HTML_Pages
         Operator -- HTML_Pages
         Admin -- HTML_Pages
+        NonUser -- HTML_Pages
       
 }
 

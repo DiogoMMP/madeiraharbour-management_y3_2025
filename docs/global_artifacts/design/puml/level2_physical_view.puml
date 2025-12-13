@@ -35,17 +35,27 @@ node "System APRAM:WEB API (Frontend)" as system_apram_frontend {
     system_apram_frontend -down-> UI : "port 4200"
 }
 
-node "System APRAM:WEB API (Backend)" as system_apram_backend {
-    component "Backend" as Backend <<component>>
+node "System APRAM:WEB API (Backend_dotnet)" as system_apram_backend_dotnet {
+    component "Backend_dotnet" as Backend_dotnet <<component>>
     component "3D Visualization" as Visualization3D <<component>>
     component "Docking Schedule" as DockingSchedule <<component>>
     
-    Backend -down-> Visualization3D : "3D Visualization API"
-    Backend -down-> DockingSchedule : "Docking Schedule API"
+    Backend_dotnet -down-> Visualization3D : "3D Visualization API"
+    Backend_dotnet -down-> DockingSchedule : "Docking Schedule API"
 }
 
-node "Database Server" as database_server {
+node "System APRAM:WEB API (Backend_express)" as system_apram_backend_express {
+
+    component "Backend_express" as Backend_express <<component>>
+
+}
+
+node "Database Server SQL" as sql_database_server {
     database "PostgreSQL Database" as postgresql_db
+}
+
+node "Database Server NOSQL" as nosql_database_server {
+    database "Mongo Database" as mongo_db
 }
 
 node "OAUTH2 provider" as system_apram_http {
@@ -58,8 +68,11 @@ node "OAUTH2 provider" as system_apram_http {
 
 system_apram_frontend ---> system_apram_http : "autorization"
     localhost -down-> system_apram_frontend : "http/s ports 80,443"
-system_apram_frontend -down-> system_apram_backend : "ports 5137,7166"
-system_apram_backend -down-> system_apram_http : "autorization"
-system_apram_backend -down-> database_server : "port 5432"
+system_apram_frontend -down-> system_apram_backend_dotnet : "ports 5137,7166"
+system_apram_frontend -down-> system_apram_backend_express : "port 3000"
+system_apram_backend_express -down-> nosql_database_server : "port 27017"
+system_apram_backend_express -down--> system_apram_backend_dotnet : "ports 5137,7166"
+system_apram_backend_dotnet -down-> system_apram_http : "autorization"
+system_apram_backend_dotnet -down-> sql_database_server : "port 5432"
 
 @enduml
