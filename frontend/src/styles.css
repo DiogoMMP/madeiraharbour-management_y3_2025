@@ -750,7 +750,7 @@ form .secondary-btn:hover { background:#455A64; }
 @media (max-width: 1024px) {
   :root {
     --header-height: 80px;
-    --nav-height: 44px;
+    --nav-height: 80px;
     --footer-height: 44px;
   }
 
@@ -775,6 +775,37 @@ form .secondary-btn:hover { background:#455A64; }
 
   /* Auth / home adjustments */
   .auth-card { max-width: 560px; }
+}
+
+/* Avatar container: circular avatar with fallback gradient when no image is present */
+.avatar-wrapper {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* gradient background used as a fallback for initials */
+  background: linear-gradient(135deg, #2c7be5, #00b8d9);
+  color: #ffffff;
+  flex: 0 0 96px;
+}
+
+.avatar-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Styling used when initials are shown instead of an image */
+.avatar-fallback {
+  font-size: 2.2rem;
+  font-weight: 600;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 
 /* Responsive adjustments: mobile */
@@ -807,6 +838,9 @@ form .secondary-btn:hover { background:#455A64; }
   /* Auth card sizing for mobile */
   .auth-card { max-width: 96%; padding: 1rem; border-radius: 10px; }
   .auth { padding: 0.5rem; }
+
+  .avatar-wrapper { width: 80px; height: 80px; }
+  .avatar-fallback { font-size: 1.8rem; }
 }
 
 /* Page-specific tweaks: Admin Access Log */

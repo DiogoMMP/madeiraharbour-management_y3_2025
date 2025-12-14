@@ -121,6 +121,12 @@ export class MenuService {
           labelKey: 'MENU.SCHEDULING_MULTI_CRANE',
           route: '/vessel-scheduling/multi-crane',
           roles: ['Admin', 'LogisticsOperator']
+        },
+        {
+          id: 'vessel_scheduling.adaptive',
+          labelKey: 'MENU.ADAPTIVE_SCHEDULING',
+          route: '/vessel-scheduling/adaptive-schedule',
+          roles: ['Admin', 'LogisticsOperator']
         }
       ]
     },

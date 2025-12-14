@@ -29,16 +29,15 @@
     "CREATE_USER": "Criar Utilizador",
     "ADD_ROLES": "Atribuir Perfis",
     "LIST_USERS": "Listar Utilizadores",
+    "ACCESS_LOG": "Registo de Acessos",
 
     "VESSELS": "Embarcações",
     "VESSELS_LIST": "Lista de Embarcações",
     "ADD_VESSEL": "Adicionar Embarcação",
-    "UPDATE_VESSEL": "Atualizar Embarcação",
 
     "DOCKS": "Docas",
     "DOCKS_LIST": "Lista de Docas",
     "ADD_DOCK": "Adicionar Doca",
-    "UPDATE_DOCK": "Atualizar Doca",
 
     "STORAGE_AREAS": "Áreas de Armazenamento",
     "STORAGE_AREAS_LIST": "Lista de Áreas",
@@ -48,33 +47,23 @@
     "SHIPPING_AGENTS_LIST": "Lista de Agências",
     "ADD_SHIPPING_AGENT": "Adicionar Agência",
 
-    "SHIPPING_AGENT_REPRESENTATIVES": "Representantes das Agências Marítimas",
-    "SHIPPING_AGENT_REPRESENTATIVES_LIST": "Lista de Representantes",
-    "ADD_SHIPPING_AGENT_REPRESENTATIVE": "Adicionar Representante",
-    "UPDATE_SHIPPING_AGENT_REPRESENTATIVE": "Atualizar Representante",
-    "DEACTIVATE_SHIPPING_AGENT_REPRESENTATIVE": "Desativar Representante",
-
     "VESSEL_VISIT_NOTIFICATIONS": "Visitas de Embarcações",
     "VESSEL_VISIT_NOTIFICATIONS_LIST": "Lista de Visitas",
     "REVIEW_VESSEL_VISIT_NOTIFICATION": "Rever Visita",
     "SUBMIT_VESSEL_VISIT_NOTIFICATION": "Submeter Visita",
-    "UPDATE_VESSEL_VISIT_NOTIFICATION": "Atualizar Visita",
-
-    "PHYSICAL_RESOURCES": "Recursos Físicos",
-    "PHYSICAL_RESOURCES_LIST": "Lista de Recursos",
-    "ADD_PHYSICAL_RESOURCE": "Adicionar Recurso",
-    "UPDATE_PHYSICAL_RESOURCE": "Atualizar Recurso",
-    "DEACTIVATE_PHYSICAL_RESOURCE": "Desativar Recurso",
-
-    "PORT_VISUALIZATION": "Visualização do Porto",
-    "ACCESS_LOG": "Registo de Acessos",
 
     "VESSEL_SCHEDULING": "Agendamento de Embarcações",
     "SCHEDULING_SINGLE_CRANE": "Agendamento de Embarcações (1 Grua)",
     "SCHEDULING_MULTI_CRANE": "Agendamento de Embarcações (Múltiplas Gruas)",
+    "ADAPTIVE_SCHEDULING": "Agendamento de Embarcações Adaptativo",
+
+    "PHYSICAL_RESOURCES": "Recursos Físicos",
+    "PHYSICAL_RESOURCES_LIST": "Lista de Recursos",
+    "ADD_PHYSICAL_RESOURCE": "Adicionar Recurso",
+
     "SHARED_FOLDER": "Pasta Partilhada",
-    "SHARED_FOLDER_LIST": "Ficheiros",
-    "SHARED_FOLDER_UPLOAD": "Carregar"
+
+    "PORT_VISUALIZATION": "Visualização do Porto"
   },
 
   "HOME": {
@@ -112,7 +101,10 @@
     "REASON_PLACEHOLDER": "Introduza o motivo (opcional)",
     "SELECT": "Selecionar",
     "DOWNLOAD": "Descarregar",
-    "DELETE": "Eliminar"
+    "DELETE": "Eliminar",
+    "BACK": "Voltar",
+
+    "NO_RESULTS": "Nenhum resultado encontrado."
   },
 
   "ERRORS": {
@@ -504,6 +496,7 @@
   "VESSEL_SCHEDULING": {
     "TITLE_SINGLE_CRANE": "Agendamento de Embarcações com 1 Grua",
     "TITLE_MULTI_CRANE": "Agendamento de Embarcações com Múltiplas Gruas",
+    "TITLE_ADAPTIVE_SCHEDULE": "Agendamento Adaptativo de Embarcações",
     "HINT": "Escolha uma data para carregar as visitas e configurar o agendamento.",
     "SELECT_DATE": "Selecionar data",
     "LIST_TITLE": "Lista de Visitas de Embarcações Agendadas",
@@ -517,8 +510,7 @@
     "UNLOAD_HOURS": "Horas de descarga",
     "LOAD_HOURS": "Horas de carga",
     "RUN_BRUTEFORCE": "Executar Agendamento Ótimo",
-    "RUN_SCHEDULING": "Executar Agendamento Rápido",
-    "RUN_SCHEDULING_MULTI_CRANE": "Executar Agendamento com Múltiplas Gruas",
+    "RUN_GREEDY": "Executar Agendamento Rápido",
     "CLEAR_ALL": "Limpar Tudo",
     "RUNNING": "Agendamento em execução...",
     "NO_RESULTS": "Nenhum resultado de agendamento disponível.",
@@ -546,7 +538,21 @@
     "CRANE_UTILIZATION": "Utilização da Grua",
     "WORKED_HOURS": "Horas trabalhadas",
     "TOTAL": "Total de horas",
-    "UTILIZATION": "Utilização (%)"
+    "UTILIZATION": "Utilização (%)",
+    "PLEASE_PROVIDE_VESSEL_IMO": "Por favor, indique o IMO da embarcação para o novo agendamento.",
+    "PLEASE_FILL_ALL_FIELDS_BEFORE_SAVING": "Por favor, preencha todos os campos antes de guardar.",
+    "SCHEDULE_ALREADY_EXISTS": "Já existe um agendamento para '{vessel}'.",
+    "NO_VESSELS_CONFIGURED": "Nenhuma embarcação configurada.",
+    "SELECT_DOCK": "Selecione uma doca.",
+    "SELECT_AT_LEAST_ONE_CRANE": "Selecione pelo menos uma grua.",
+    "SELECT_STAFF": "Selecione o staff.",
+    "SCHEDULING_TAKING_LONGER": "O agendamento está a demorar mais do que o esperado.",
+    "SELECT_DATE_FIRST": "Selecione primeiro uma data.",
+
+    "POP_SIZE": "Tamanho da População",
+    "MAX_GENERATIONS": "Máximo de Gerações",
+    "TIME_LIMIT": "Limite de Tempo (segundos)",
+    "RUN_GENETIC": "Executar Algoritmo Adaptativo"
   },
 
   "SHARED": {
@@ -566,5 +572,56 @@
     "SUCCESS_UPLOAD": "Ficheiro {file} carregado",
     "SUCCESS_DELETE": "Ficheiro {file} eliminado",
     "CONFIRM_DELETE": "Eliminar {file}?"
+  },
+
+  "PROFILE": {
+    "NAME": "Nome",
+    "EMAIL": "Email",
+    "ROLE": "Papel",
+    "STATUS": "Estado",
+    "ROLES": {
+      "ADMIN": "Administrador",
+      "PORT_AUTHORITY": "Autoridade Portuária",
+      "SHIPPING_AGENT_REPRESENTATIVE": "Representante da Agência Marítima",
+      "LOGISTICS_OPERATOR": "Operador Logístico"
+    },
+
+    "IMAGE_LOAD_FAILED": "Falha ao carregar a imagem de perfil",
+
+    "DATA_RIGHTS_TITLE": "Os Seus Dados e Direitos",
+    "DATA_RIGHTS_DESCRIPTION": "Ao abrigo do RGPD, o utilizador tem o direito de solicitar o acesso, a retificação ou o apagamento dos seus dados pessoais. Tenha em atenção que a eliminação da conta é uma ação irreversível e implicará a perda imediata de acesso ao sistema.",
+
+    "PERSONAL_DATA": "Dados Pessoais",
+    "NO_PROFILE_TO_DOWNLOAD": "Nenhum perfil disponível para descarregar.",
+    "PROFILE_TITLE": "Os Seus Dados Pessoais",
+    "DOWNLOAD_FOOTER": "Este documento foi gerado automaticamente pelo MadeiraHarbour.",
+    "DOWNLOAD_PDF_SUCCESS": "Os seus dados pessoais foram descarregados com sucesso.",
+    "DOWNLOAD_PDF_FAIL": "Falha ao descarregar os seus dados pessoais.",
+
+    "UPDATE_TITLE": "Atualizar Perfil",
+    "UPDATE_HINT": "Atualize os campos abaixo para modificar o seu perfil.",
+    "LOAD_FAIL": "Falha ao carregar os dados do perfil.",
+    "NO_PROFILE_TO_UPDATE": "Não há perfil disponível para atualizar.",
+    "NAME_REQUIRED": "Nome é obrigatório.",
+    "UPDATE_NAME_SUCCESS": "Nome atualizado com sucesso.",
+    "UPDATE_NAME_FAIL": "Falha ao atualizar o nome.",
+
+    "DANGER_ZONE": "Zona de Perigo",
+    "NO_PROFILE_TO_DELETE": "Não há perfil disponível para eliminar.",
+
+    "DELETE_NAME": "Eliminar Nome",
+    "CONFIRM_DELETE_NAME": "Tem a certeza que pretende eliminar o seu nome da sua conta?",
+    "DELETE_NAME_SUCCESS": "Nome eliminado com sucesso.",
+    "DELETE_NAME_FAIL": "Falha ao eliminar o nome.",
+
+    "DELETE_PICTURE": "Eliminar Foto de Perfil",
+    "CONFIRM_DELETE_PICTURE": "Tem a certeza que pretende eliminar a sua foto de perfil?",
+    "DELETE_PICTURE_SUCCESS": "Foto de perfil eliminada com sucesso.",
+    "DELETE_PICTURE_FAIL": "Falha ao eliminar a foto de perfil.",
+
+    "DELETE_ACCOUNT": "Eliminar Conta",
+    "CONFIRM_DELETE_ACCOUNT": "Tem a certeza que pretende eliminar a sua conta? Esta ação é irreversível e resultará na perda imediata de acesso ao sistema.",
+    "DELETE_ACCOUNT_SUCCESS": "Conta eliminada com sucesso.",
+    "DELETE_ACCOUNT_FAIL": "Falha ao eliminar a conta."
   }
 }

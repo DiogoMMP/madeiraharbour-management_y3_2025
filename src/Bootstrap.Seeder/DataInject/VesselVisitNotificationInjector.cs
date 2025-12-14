@@ -435,6 +435,85 @@ public static class VesselVisitNotificationInjector
 
         // final save of all inserted VVNs
         ctx.SaveChanges();
+
+        // --- New block: create 10 more Approved VVNs all on the same day ---
+        var totalAfterPreviousBatch = set.Count();
+        var startIndexNew = totalAfterPreviousBatch + 1;
+
+        var singleDay = DateTime.Today.AddDays(20);
+
+        for (int i = 0; i < 10; i++)
+        {
+            var vvnIndex = startIndexNew + i;
+            var id = $"{year}-APRAM-{(vvnIndex + 16):D6}";
+            var model = (VesselVisitNotificationModel?)Activator.CreateInstance(typeof(VesselVisitNotificationModel), true);
+
+            // All 10 VVNs on the same single day
+            var arrival = (DateModel?)Activator.CreateInstance(typeof(DateModel), true);
+            arrival!.Day = singleDay.Day;
+            arrival.Month = singleDay.Month;
+            arrival.Year = singleDay.Year;
+
+            var departure = (DateModel?)Activator.CreateInstance(typeof(DateModel), true);
+            departure!.Day = singleDay.Day;
+            departure.Month = singleDay.Month;
+            departure.Year = singleDay.Year;
+
+            var decision = new Decision(new PortAuthorityOfficerId(pa.PortAuthorityOfficerId), DateTimeOffset.UtcNow, VVNStatus.Approved, new Reason("Batch single-day approval"));
+
+            // choose vessel (ensure index within range)
+            var vessel = vessels.Count > i ? vessels[i] : vessels[i % vessels.Count];
+
+            model!.VesselVisitNotificationId = id;
+            model.VVNStatus = VVNStatus.Approved.ToString();
+
+            // Create fresh crew manifest with one crew member
+            var crew = (CrewManifestModel?)Activator.CreateInstance(typeof(CrewManifestModel), true);
+            crew!.CrewMembers = new List<CrewMemberModel>();
+            var cm = (CrewMemberModel?)Activator.CreateInstance(typeof(CrewMemberModel), true);
+            cm!.CitizenId = $"91{i:D6}";
+            cm.NationalityCode = "PT";
+            cm.NationalityName = "Portugal";
+            var crewNames = new[] { "John Silva", "Maria Santos", "Pedro Costa", "Ana Oliveira", "Carlos Ferreira", "Sofia Gomes", "Miguel Alves", "Isabel Martins", "Luis Sousa", "Rita Rocha" };
+            cm.Name = crewNames[i % crewNames.Length];
+            crew.CrewMembers.Add(cm);
+
+            // Create fresh cargo manifest with a single ISO6346 container
+            var cargo = (CargoManifestModel?)Activator.CreateInstance(typeof(CargoManifestModel), true);
+            cargo!.Loading = true;
+            cargo.Unloading = false;
+            cargo.Containers = new List<ContainerModel>();
+            var cont = (ContainerModel?)Activator.CreateInstance(typeof(ContainerModel), true);
+            cont!.ContainerId = GenerateIso6346ContainerId("SDYU", startIndexNew + i);
+            cont.CargoTeu = 1m;
+            cont.CargoType = "General";
+            cont.Description = $"Single day container {i + 1}";
+            cont.Row = 1; cont.Bay = 1; cont.Tier = 1; cont.SizeTeu = 1;
+            cargo.Containers.Add(cont);
+
+            model.CrewManifest = crew;
+            model.DateArrival = arrival;
+            model.DateDeparture = departure;
+            model.Reason = "Single day batch approval";
+            model.Decisions = new List<string>() { decision.ToString() };
+            model.CargoManifest = cargo;
+            model.PortAuthorityOfficer = pa;
+            model.Vessel = vessel;
+            model.ShippingAgentRepresentative = rep;
+            model.AssignedDock = dockFirst;
+
+            // When assigning to dock, also update the vessel's current dock to match
+            if (dockFirst != null)
+            {
+                vessel.Dock = dockFirst;
+                vessel.DockId = dockFirst.Id;
+            }
+
+            set.Add(model);
+        }
+
+        // final save of all single-day VVNs
+        ctx.SaveChanges();
     }
 
     // Helper: generate ISO 6346 compliant container id (owner 3-letter + category U OR full 4-letter prefix + 6-digit serial + check digit)

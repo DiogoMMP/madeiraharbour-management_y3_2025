@@ -4,15 +4,15 @@
     "SUBTITLE": "Please sign in using your Google account.",
     "FOOTER": "By signing in you agree to our Terms of Service and Privacy Policy.",
     "BUTTON_LOAD_ERROR": "Couldn't load the Google login button. Please refresh the page.",
-    "GOOGLE_LOADING": "A carregar o botão de login do Google...",
+    "GOOGLE_LOADING": "Loading Google login button...",
     "GOOGLE_CREDENTIALS_MISSING": "Couldn't obtain Google credentials. Please try signing in again.",
     "LOGIN_SUCCESS": "Login successful. Welcome!",
     "USER_NOT_REGISTERED": "No local account is associated with this Google account. Contact an administrator to create your account.",
     "USER_NOT_REGISTERED_SHORT": "Account not registered — contact an administrator.",
     "AUTHENTICATION_ERROR": "An error occurred during authentication. Try again or contact support.",
-    "USER_INACTIVE_EMAIL_SENT": "A sua conta está inativa. Enviámos um email com um link para ativar a sua conta — verifique a sua caixa de entrada.",
-    "IP_RESTRICTED": "O acesso foi negado: o seu endereço IP ({ip}) não está autorizado. Ligue à VPN da DEI ou contacte o administrador.",
-    "IP_UNKNOWN": "O acesso foi negado: não foi possível determinar o seu IP. Verifique se está ligado à VPN da DEI ou contacte o administrador.",
+    "USER_INACTIVE_EMAIL_SENT": "Your account is inactive. We sent an email with a link to activate your account — check your inbox.",
+    "IP_RESTRICTED": "Access denied: your IP address ({ip}) is not authorized. Connect to the DEI VPN or contact the administrator.",
+    "IP_UNKNOWN": "Access denied: unable to determine your IP. Check if you are connected to the DEI VPN or contact the administrator.",
     "USER_INACTIVE": "Your account is inactive. Contact an administrator to activate it.",
     "INVALID_GOOGLE_CREDENTIAL": "Invalid Google credential. Please try signing in again."
   },
@@ -29,16 +29,15 @@
     "CREATE_USER": "Create User",
     "ADD_ROLES": "Assign Roles",
     "LIST_USERS": "List Users",
+    "ACCESS_LOG": "Access Log",
 
     "VESSELS": "Vessels",
     "VESSELS_LIST": "Vessel List",
     "ADD_VESSEL": "Add Vessel",
-    "UPDATE_VESSEL": "Update Vessel",
 
     "DOCKS": "Docks",
     "DOCKS_LIST": "Dock List",
     "ADD_DOCK": "Add Dock",
-    "UPDATE_DOCK": "Update Dock",
 
     "STORAGE_AREAS": "Storage Areas",
     "STORAGE_AREAS_LIST": "Storage Area List",
@@ -48,36 +47,23 @@
     "SHIPPING_AGENTS_LIST": "Agency List",
     "ADD_SHIPPING_AGENT": "Add Agency",
 
-    "SHIPPING_AGENT_REPRESENTATIVES": "Shipping Agent Representatives",
-    "SHIPPING_AGENT_REPRESENTATIVES_LIST": "Representative List",
-    "ADD_SHIPPING_AGENT_REPRESENTATIVE": "Add Representative",
-    "UPDATE_SHIPPING_AGENT_REPRESENTATIVE": "Update Representative",
-    "DEACTIVATE_SHIPPING_AGENT_REPRESENTATIVE": "Deactivate Representative",
-
     "VESSEL_VISIT_NOTIFICATIONS": "Vessel Visits",
     "VESSEL_VISIT_NOTIFICATIONS_LIST": "Visit List",
     "REVIEW_VESSEL_VISIT_NOTIFICATION": "Review Visit",
     "SUBMIT_VESSEL_VISIT_NOTIFICATION": "Submit Visit",
-    "UPDATE_VESSEL_VISIT_NOTIFICATION": "Update Visit",
+
+    "VESSEL_SCHEDULING": "Vessel Scheduling",
+    "SCHEDULING_SINGLE_CRANE": "Vessel Scheduling (1 Crane)",
+    "SCHEDULING_MULTI_CRANE": "Vessel Scheduling (Multiple Cranes)",
+    "ADAPTIVE_SCHEDULING": "Adaptive Vessel Scheduling",
 
     "PHYSICAL_RESOURCES": "Physical Resources",
     "PHYSICAL_RESOURCES_LIST": "Resource List",
     "ADD_PHYSICAL_RESOURCE": "Add Resource",
-    "UPDATE_PHYSICAL_RESOURCE": "Update Resource",
-    "DEACTIVATE_PHYSICAL_RESOURCE": "Deactivate Resource",
 
-    "3D_MODULES": "3D Modules",
-    "CUBE_MODULE": "Cube Module",
+    "SHARED_FOLDER": "Shared Folder",
 
-    "PORT_VISUALIZATION": "Port Visualization",
-    "VESSEL_SCHEDULING": "Vessel Scheduling",
-    "SCHEDULING_SINGLE_CRANE": "Agendamento de Embarcações (1 Grua)",
-    "SCHEDULING_MULTI_CRANE": "Agendamento de Embarcações (Múltiplas Gruas)",
-    "SHARED_FOLDER": "Pasta Partilhada",
-    "SHARED_FOLDER_LIST": "Ficheiros",
-    "SHARED_FOLDER_UPLOAD": "Carregar",
-
-    "ACCESS_LOG": "Access Log"
+    "PORT_VISUALIZATION": "Port Visualization"
   },
 
   "HOME": {
@@ -115,7 +101,10 @@
     "REJECT": "Reject",
     "REASON_OPTIONAL": "Reason (optional)",
     "REASON_PLACEHOLDER": "Enter reason (optional)",
-    "SELECT": "Selecionar"
+    "SELECT": "Select",
+    "BACK": "Back",
+
+    "NO_RESULTS": "No results found."
   },
 
   "ERRORS": {
@@ -453,8 +442,9 @@
     "USER_DETAILS": "User Details",
     "CURRENT_ROLE": "Current Role",
     "SELECT_NEW_ROLE": "Select New Role",
-    "EDIT_ROLE": "Edit Role",
-    "ASSIGN": "Assign Role"
+    "CHOOSE_ROLE": "-- Choose a role --",
+    "ASSIGN": "Assign Role",
+    "EDIT_ROLE": "Edit Role"
   },
 
   "ADMIN_CREATE_USER": {
@@ -504,8 +494,9 @@
 
   "VESSEL_SCHEDULING": {
     "TITLE": "Vessel Scheduling",
-    "TITLE_SINGLE_CRANE": "Agendamento de Embarcações com 1 Grua",
-    "TITLE_MULTI_CRANE": "Agendamento de Embarcações com Múltiplas Gruas",
+    "TITLE_SINGLE_CRANE": "Vessel Scheduling with 1 Crane",
+    "TITLE_MULTI_CRANE": "Vessel Scheduling with Multiple Cranes",
+    "TITLE_ADAPTIVE_SCHEDULE": "Adaptive Vessel Scheduling",
     "HINT": "Choose a date to load visits and configure scheduling.",
     "SELECT_DATE": "Select date",
     "LIST_TITLE": "Scheduled Vessel Visits List",
@@ -519,8 +510,7 @@
     "UNLOAD_HOURS": "Unload hours",
     "LOAD_HOURS": "Load hours",
     "RUN_BRUTEFORCE": "Run Optimal Scheduling",
-    "RUN_SCHEDULING": "Run Fast Scheduling",
-    "RUN_SCHEDULING_MULTI_CRANE": "Executar Agendamento com Múltiplas Gruas",
+    "RUN_GREEDY": "Run Fast Scheduling",
     "CLEAR_ALL": "Clear All",
     "RUNNING": "Scheduling in progress...",
     "NO_RESULTS": "No scheduling results available.",
@@ -544,28 +534,93 @@
     "BRUTEFORCE_TAKE_LONGER": "Optimal scheduling can take several minutes. Please be patient.",
     "TAKE_LONGER": "Fast scheduling may take some time. Please be patient.",
     "PLEASE_CONFIGURE": "Please configure all visits before running scheduling.",
-    "CRANE_UTILIZATION": "Utilização da Grua",
-    "WORKED_HOURS": "Horas trabalhadas",
-    "TOTAL": "Total de horas",
-    "UTILIZATION": "Utilização (%)"
+    "CRANE_UTILIZATION": "Crane Utilization",
+    "WORKED_HOURS": "Hours worked",
+    "TOTAL": "Total hours",
+    "UTILIZATION": "Utilization (%)",
+    "PLEASE_PROVIDE_VESSEL_IMO": "Please provide vessel IMO for the new schedule.",
+    "PLEASE_FILL_ALL_FIELDS_BEFORE_SAVING": "Please fill all fields before saving.",
+    "SCHEDULE_ALREADY_EXISTS": "Schedule for '{vessel}' already exists.",
+    "NO_VESSELS_CONFIGURED": "No vessels configured.",
+    "SELECT_DOCK": "Select a dock.",
+    "SELECT_AT_LEAST_ONE_CRANE": "Select at least one crane.",
+    "SELECT_STAFF": "Select staff.",
+    "SCHEDULING_TAKING_LONGER": "Scheduling is taking longer than expected.",
+    "SELECT_DATE_FIRST": "Select a date first.",
+
+    "POP_SIZE": "Population Size",
+    "MAX_GENERATIONS": "Max Generations",
+    "TIME_LIMIT": "Time Limit (seconds)",
+    "RUN_GENETIC": "Run Adaptive Scheduling"
   },
 
   "SHARED": {
-    "TITLE": "Pasta Partilhada",
-    "REFRESH": "Atualizar",
-    "UPLOAD": "Carregar",
-    "READ_ONLY_HINT": "Pode descarregar os ficheiros partilhados pelos administradores.",
-    "COLUMN_NAME": "Nome",
-    "COLUMN_SIZE": "Tamanho",
-    "COLUMN_CREATED": "Criado",
-    "COLUMN_UPDATED": "Atualizado",
-    "EMPTY": "Sem ficheiros.",
-    "ERROR_LOAD": "Falha ao carregar ficheiros.",
-    "ERROR_DOWNLOAD": "Falha ao descarregar ficheiro.",
-    "ERROR_UPLOAD": "Falha no upload.",
-    "ERROR_DELETE": "Falha ao apagar ficheiro.",
-    "SUCCESS_UPLOAD": "Ficheiro {file} carregado",
-    "SUCCESS_DELETE": "Ficheiro {file} eliminado",
-    "CONFIRM_DELETE": "Eliminar {file}?"
+    "TITLE": "Shared Folder",
+    "REFRESH": "Refresh",
+    "UPLOAD": "Upload",
+    "READ_ONLY_HINT": "You can download files shared by administrators.",
+    "COLUMN_NAME": "Name",
+    "COLUMN_SIZE": "Size",
+    "COLUMN_CREATED": "Created",
+    "COLUMN_UPDATED": "Updated",
+    "EMPTY": "No files.",
+    "ERROR_LOAD": "Failed to load files.",
+    "ERROR_DOWNLOAD": "Failed to download file.",
+    "ERROR_UPLOAD": "Upload failed.",
+    "ERROR_DELETE": "Failed to delete file.",
+    "SUCCESS_UPLOAD": "File {file} uploaded",
+    "SUCCESS_DELETE": "File {file} deleted",
+    "CONFIRM_DELETE": "Delete {file}?"
+  },
+
+  "PROFILE": {
+    "NAME": "Name",
+    "EMAIL": "Email",
+    "ROLE": "Role",
+    "STATUS": "Status",
+    "ROLES": {
+      "ADMIN": "Administrator",
+      "PORT_AUTHORITY": "Port Authority",
+      "SHIPPING_AGENT_REPRESENTATIVE": "Shipping Agent Representative",
+      "LOGISTICS_OPERATOR": "Logistics Operator"
+    },
+
+    "IMAGE_LOAD_FAILED": "Failed to load profile image",
+
+    "DATA_RIGHTS_TITLE": "Your Data and Rights",
+    "DATA_RIGHTS_DESCRIPTION": "Under the GDPR, you have the right to request access to, rectification of, or erasure of your personal data. Please note that account deletion is an irreversible action and will result in the immediate loss of access to the system.",
+
+    "PERSONAL_DATA": "Personal Data",
+    "NO_PROFILE_TO_DOWNLOAD": "No profile available to download.",
+    "PROFILE_TITLE": "Your Personal Data",
+    "DOWNLOAD_FOOTER": "This document was automatically generated by MadeiraHarbour.",
+    "DOWNLOAD_PDF_SUCCESS": "Your personal data was downloaded successfully.",
+    "DOWNLOAD_PDF_FAIL": "Failed to download your personal data.",
+
+    "UPDATE_TITLE": "Update Profile",
+    "UPDATE_HINT": "Update the fields below to modify your profile.",
+    "LOAD_FAIL": "Failed to load profile data.",
+    "NO_PROFILE_TO_UPDATE": "No profile available to update.",
+    "NAME_REQUIRED": "Name is required.",
+    "UPDATE_NAME_SUCCESS": "Name updated successfully.",
+    "UPDATE_NAME_FAIL": "Failed to update name.",
+
+    "DANGER_ZONE": "Danger Zone",
+    "NO_PROFILE_TO_DELETE": "No profile available to delete.",
+
+    "DELETE_NAME": "Delete Name",
+    "CONFIRM_DELETE_NAME": "Are you sure you want to delete your name from your account?",
+    "DELETE_NAME_SUCCESS": "Name deleted successfully.",
+    "DELETE_NAME_FAIL": "Failed to delete name.",
+
+    "DELETE_PICTURE": "Delete Profile Picture",
+    "CONFIRM_DELETE_PICTURE": "Are you sure you want to delete your profile picture?",
+    "DELETE_PICTURE_SUCCESS": "Profile picture deleted successfully.",
+    "DELETE_PICTURE_FAIL": "Failed to delete profile picture.",
+
+    "DELETE_ACCOUNT": "Delete Account",
+    "CONFIRM_DELETE_ACCOUNT": "Are you sure you want to delete your account? This action is irreversible and will result in the immediate loss of access to the system.",
+    "DELETE_ACCOUNT_SUCCESS": "Account deleted successfully.",
+    "DELETE_ACCOUNT_FAIL": "Failed to delete account."
   }
 }

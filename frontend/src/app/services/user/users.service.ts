@@ -1,7 +1,7 @@
 ﻿import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { CreateUserRequest, CreatedUserResponse, UserDTO } from './users.model';
+import { CreateUserRequest, CreatedUserResponse, UserDTO } from '../../features/admin/data/users.model';
 
 @Injectable({ providedIn: 'root' })
 export class UsersService {
@@ -25,5 +25,22 @@ export class UsersService {
       headers: { 'Content-Type': 'application/json' }
     });
   }
-}
 
+  updateName(userId: string, newName: string): Observable<UserDTO> {
+    return this.http.put<UserDTO>(`${this.baseUrl}/${encodeURIComponent(userId)}`, JSON.stringify(newName), {
+      headers: { 'Content-Type': 'application/json' }
+    });
+  }
+
+  deleteUser(userId: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${encodeURIComponent(userId)}`);
+  }
+
+  deleteUserProfilePicture(userId: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${encodeURIComponent(userId)}/picture`);
+  }
+
+  deleteUserName(userId: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${encodeURIComponent(userId)}/name`);
+  }
+}

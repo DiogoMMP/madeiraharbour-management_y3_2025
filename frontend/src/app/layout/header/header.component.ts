@@ -27,6 +27,9 @@ export class HeaderComponent {
 
   private router = inject(Router);
 
+  // Inject router to read current url for return navigation
+  private currentRouter = inject(Router);
+
   /**
    * Translation service instance.
    */
@@ -57,5 +60,12 @@ export class HeaderComponent {
     }
 
     this.router.navigate(['/']);
+  }
+
+  // Navigate to profile and include the current URL as returnUrl state so Profile can return
+  goToProfile(ev: Event) {
+    ev.preventDefault();
+    const returnUrl = this.currentRouter.url || '/';
+    this.router.navigate(['/profile'], { state: { returnUrl } });
   }
 }

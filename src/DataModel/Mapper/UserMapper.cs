@@ -38,7 +38,7 @@ namespace DataModel.Mapper
                 }
             }
 
-            return new User(model.UserId ?? string.Empty, model.Name ?? string.Empty, model.Email ?? string.Empty, roleEnum, statusEnum);
+            return new User(model.UserId ?? string.Empty, model.Name ?? string.Empty, model.Email ?? string.Empty, roleEnum, statusEnum, model.PictureUrl, model.PictureOptOut);
         }
 
         public UserModel ToModel(User domain)
@@ -49,6 +49,8 @@ namespace DataModel.Mapper
             m.Email = domain.GetEmail();
             m.Role = domain.GetRole().ToString();
             m.Status = domain.GetStatus().ToString();
+            m.PictureUrl = domain.GetPictureUrl();
+            m.PictureOptOut = domain.GetPictureOptOut();
             return m;
         }
     }

@@ -1,7 +1,7 @@
 ﻿import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { UsersService } from './users.service';
-import { UserDTO, CreateUserRequest } from './users.model';
+import { UserDTO, CreateUserRequest } from '../../features/admin/data/users.model';
 
 /**
  * Integration tests for UsersService using HttpTestingController
