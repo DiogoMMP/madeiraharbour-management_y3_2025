@@ -55,6 +55,8 @@ export class VesselSchedulingSingleCraneComponent implements OnInit {
     unloadHours: number | null;
     loadHours: number | null;
     configured?: boolean;
+    allowsLoad?: boolean;
+    allowsUnload?: boolean;
   }} = {};
 
   // editedSchedule type no longer has preferredDockId
@@ -65,6 +67,10 @@ export class VesselSchedulingSingleCraneComponent implements OnInit {
 
   // Modal validation state
   modalSubmitted = false;
+
+  // Modal permission flags used by the template
+  public modalAllowsLoad?: boolean;
+  public modalAllowsUnload?: boolean;
 
   // Keys aligned with vvnList to ensure uniqueness (use IMO if present, otherwise VVN id or index)
   vvnKeys: string[] = [];
@@ -454,14 +460,19 @@ export class VesselSchedulingSingleCraneComponent implements OnInit {
           const key = vvn.vesselIMO && vvn.vesselIMO.trim().length > 0 ? vvn.vesselIMO! : (vvn.vesselVisitNotificationId && vvn.vesselVisitNotificationId.trim().length > 0 ? vvn.vesselVisitNotificationId! : `vvn-${i}`);
           this.vvnKeys.push(key);
           if (!this.schedules[key]) {
+            // determine allowed operations from the VVN cargo manifest
+            const allowsLoad = !!(vvn.cargoManifest && (vvn.cargoManifest as any).loading);
+            const allowsUnload = !!(vvn.cargoManifest && (vvn.cargoManifest as any).unloading);
             this.schedules[key] = {
               vesselIMO: vvn.vesselIMO || key,
               requestedArrivalHour: null,
               latestDepartureHour: null,
               unloadHours: null,
               loadHours: null,
-              configured: false
-            };
+              configured: false,
+              allowsLoad: allowsLoad,
+              allowsUnload: allowsUnload
+            } as any;
           }
         }
         this.vvnLoaded = true;
@@ -1003,8 +1014,23 @@ export class VesselSchedulingSingleCraneComponent implements OnInit {
 
   // Open per-IMO configuration modal
   public openConfigModal(key: string) {
-    const existing = this.schedules[key] || { vesselIMO: key, requestedArrivalHour: null, latestDepartureHour: null, unloadHours: null, loadHours: null };
+    const existing = this.schedules[key] || { vesselIMO: key, requestedArrivalHour: null, latestDepartureHour: null, unloadHours: null, loadHours: null } as any;
     this.editedSchedule = { ...existing };
+    // determine modal-permitted fields: for new entries allow both, otherwise use the schedule's allows flags
+    if (key.startsWith('new-')) {
+      (this as any).modalAllowsLoad = true;
+      (this as any).modalAllowsUnload = true;
+    } else {
+      (this as any).modalAllowsLoad = !!existing.allowsLoad;
+      (this as any).modalAllowsUnload = !!existing.allowsUnload;
+    }
+    // If a field is not allowed, ensure it's set to 0 so the backend receives 0 and the input appears shaded/disabled
+    if (!(this as any).modalAllowsUnload) {
+      this.editedSchedule.unloadHours = 0;
+    }
+    if (!(this as any).modalAllowsLoad) {
+      this.editedSchedule.loadHours = 0;
+    }
     this.showConfigModalFor = key;
     this.modalSubmitted = false;
     try { this.cd.detectChanges(); } catch {}
@@ -1017,13 +1043,17 @@ export class VesselSchedulingSingleCraneComponent implements OnInit {
   }
 
   // Helper that checks if a schedule object is fully configured (no dock here)
-  public isScheduleComplete(s: { vesselIMO: string; requestedArrivalHour: number | null; latestDepartureHour: number | null; unloadHours: number | null; loadHours: number | null; configured?: boolean } | undefined): boolean {
+  public isScheduleComplete(s: { vesselIMO: string; requestedArrivalHour: number | null; latestDepartureHour: number | null; unloadHours: number | null; loadHours: number | null; configured?: boolean; allowsLoad?: boolean; allowsUnload?: boolean } | undefined): boolean {
     if (!s) return false;
+    // if configured flag is present and true, trust it
+    if (s.configured) return true;
+    const needsUnload = (typeof s.allowsUnload === 'undefined') ? true : !!s.allowsUnload;
+    const needsLoad = (typeof s.allowsLoad === 'undefined') ? true : !!s.allowsLoad;
     return (
       s.requestedArrivalHour != null &&
       s.latestDepartureHour != null &&
-      s.unloadHours != null &&
-      s.loadHours != null
+      (!needsUnload || s.unloadHours != null) &&
+      (!needsLoad || s.loadHours != null)
     );
   }
 
@@ -1041,11 +1071,15 @@ export class VesselSchedulingSingleCraneComponent implements OnInit {
       return;
     }
 
-    // simple validation: ensure all fields present (without dock)
+    // determine required fields depending on allowed operations
+    const needsUnload = !!((isNew) ? true : (this.schedules[tempKey]?.allowsUnload ?? true));
+    const needsLoad = !!((isNew) ? true : (this.schedules[tempKey]?.allowsLoad ?? true));
+
+    // simple validation: ensure all required fields present (without dock)
     const valid = (this.editedSchedule.requestedArrivalHour != null) &&
       (this.editedSchedule.latestDepartureHour != null) &&
-      (this.editedSchedule.unloadHours != null) &&
-      (this.editedSchedule.loadHours != null);
+      (!needsUnload || this.editedSchedule.unloadHours != null) &&
+      (!needsLoad || this.editedSchedule.loadHours != null);
 
     if (!valid) {
       this.lastResult = 'Please fill all fields before saving.';
@@ -1069,8 +1103,11 @@ export class VesselSchedulingSingleCraneComponent implements OnInit {
       latestDepartureHour: this.editedSchedule.latestDepartureHour ?? null,
       unloadHours: this.editedSchedule.unloadHours ?? null,
       loadHours: this.editedSchedule.loadHours ?? null,
-      configured: true
-    };
+      configured: true,
+      // preserve allows flags for existing entries; for new entries allow both
+      allowsLoad: isNew ? true : (this.schedules[tempKey]?.allowsLoad ?? true),
+      allowsUnload: isNew ? true : (this.schedules[tempKey]?.allowsUnload ?? true)
+    } as any;
 
     // if new, add to keys list
     if (isNew) {
@@ -1109,3 +1146,4 @@ export class VesselSchedulingSingleCraneComponent implements OnInit {
   }
 
 }
+

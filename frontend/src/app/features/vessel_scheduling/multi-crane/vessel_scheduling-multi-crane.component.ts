@@ -52,6 +52,8 @@ export class VesselSchedulingMultiCraneComponent implements OnInit {
       unloadHours: number | null;
       loadHours: number | null;
       configured?: boolean;
+      allowsLoad?: boolean;
+      allowsUnload?: boolean;
     }
   } = {};
 
@@ -69,6 +71,10 @@ export class VesselSchedulingMultiCraneComponent implements OnInit {
 
   // Indicates whether the configuration modal form was submitted at least once (for validation display)
   modalSubmitted = false;
+
+  // Modal permissions: whether the modal should allow editing load/unload fields (set when opening modal)
+  public modalAllowsLoad?: boolean;
+  public modalAllowsUnload?: boolean;
 
   // List of unique keys representing vessels to be scheduled (usually vessel IMO)
   vvnKeys: string[] = [];
@@ -435,8 +441,19 @@ export class VesselSchedulingMultiCraneComponent implements OnInit {
       latestDepartureHour: null,
       unloadHours: null,
       loadHours: null
-    };
+    } as any;
     this.editedSchedule = { ...existing };
+    // modal flags: for new allow both; otherwise follow existing allows flags
+    if (key.startsWith('new-')) {
+      (this as any).modalAllowsLoad = true;
+      (this as any).modalAllowsUnload = true;
+    } else {
+      (this as any).modalAllowsLoad = !!existing.allowsLoad;
+      (this as any).modalAllowsUnload = !!existing.allowsUnload;
+    }
+    // If modal disallows a field, prefill with 0 so backend receives 0 and the input will be shown disabled
+    if (!(this as any).modalAllowsUnload) this.editedSchedule.unloadHours = 0;
+    if (!(this as any).modalAllowsLoad) this.editedSchedule.loadHours = 0;
     this.showConfigModalFor = key;
     this.modalSubmitted = false;
     try { this.cd.detectChanges(); } catch {}
@@ -473,7 +490,6 @@ export class VesselSchedulingMultiCraneComponent implements OnInit {
     this.modalSubmitted = true;
     const tempKey = this.showConfigModalFor;
 
-    // When creating a new schedule ensure a vessel IMO is provided
     const isNew = tempKey.startsWith('new-');
     if (isNew && (!this.editedSchedule.vesselIMO || this.editedSchedule.vesselIMO.trim().length === 0)) {
       this.notificationService.info(this.t.translate('VESSEL_SCHEDULING.PLEASE_PROVIDE_VESSEL_IMO'));
@@ -481,11 +497,13 @@ export class VesselSchedulingMultiCraneComponent implements OnInit {
       return;
     }
 
-    // Validate that all required fields are present
+    const needsUnload = !!((isNew) ? true : (this.schedules[tempKey]?.allowsUnload ?? true));
+    const needsLoad = !!((isNew) ? true : (this.schedules[tempKey]?.allowsLoad ?? true));
+
     const valid = (this.editedSchedule.requestedArrivalHour != null) &&
       (this.editedSchedule.latestDepartureHour != null) &&
-      (this.editedSchedule.unloadHours != null) &&
-      (this.editedSchedule.loadHours != null);
+      (!needsUnload || this.editedSchedule.unloadHours != null) &&
+      (!needsLoad || this.editedSchedule.loadHours != null);
 
     if (!valid) {
       this.notificationService.info(this.t.translate('VESSEL_SCHEDULING.PLEASE_FILL_ALL_FIELDS_BEFORE_SAVING'));
@@ -495,7 +513,6 @@ export class VesselSchedulingMultiCraneComponent implements OnInit {
 
     const finalKey = isNew ? this.editedSchedule.vesselIMO!.trim() : tempKey;
 
-    // Prevent duplicate schedule keys
     if (isNew && this.vvnKeys.includes(finalKey)) {
       const msg = this.t.translate('VESSEL_SCHEDULING.SCHEDULE_ALREADY_EXISTS').replace('{vessel}', finalKey);
       this.notificationService.info(msg);
@@ -503,23 +520,20 @@ export class VesselSchedulingMultiCraneComponent implements OnInit {
       return;
     }
 
-    // Insert or update the schedule entry
     this.schedules[finalKey] = {
       vesselIMO: this.editedSchedule.vesselIMO || finalKey,
       requestedArrivalHour: this.editedSchedule.requestedArrivalHour ?? null,
       latestDepartureHour: this.editedSchedule.latestDepartureHour ?? null,
       unloadHours: this.editedSchedule.unloadHours ?? null,
       loadHours: this.editedSchedule.loadHours ?? null,
-      configured: true
-    };
+      configured: true,
+      // preserve allows flags from existing or default to true for new
+      allowsLoad: isNew ? true : (this.schedules[tempKey]?.allowsLoad ?? true),
+      allowsUnload: isNew ? true : (this.schedules[tempKey]?.allowsUnload ?? true)
+    } as any;
 
-    // If this was a newly created schedule add its key to the key list
-    if (isNew) {
-      this.vvnKeys.push(finalKey);
-    }
-
+    if (isNew) this.vvnKeys.push(finalKey);
     this.closeConfigModal();
-    this.saveFormState();
     try { this.cd.detectChanges(); } catch {}
   }
 
@@ -842,14 +856,20 @@ export class VesselSchedulingMultiCraneComponent implements OnInit {
           const key = vvn.vesselIMO && vvn.vesselIMO.trim().length > 0 ? vvn.vesselIMO! : (vvn.vesselVisitNotificationId && vvn.vesselVisitNotificationId.trim().length > 0 ? vvn.vesselVisitNotificationId! : `vvn-${i}`);
           this.vvnKeys.push(key);
           if (!this.schedules[key]) {
+            const allowsLoad = !!(vvn.cargoManifest && (vvn.cargoManifest as any).loading);
+            const allowsUnload = !!(vvn.cargoManifest && (vvn.cargoManifest as any).unloading);
             this.schedules[key] = {
               vesselIMO: vvn.vesselIMO || key,
               requestedArrivalHour: null,
               latestDepartureHour: null,
               unloadHours: null,
               loadHours: null,
-              configured: false
-            };
+              configured: false,
+              // @ts-ignore allow extending shape for runtime flags
+              allowsLoad: allowsLoad,
+              // @ts-ignore
+              allowsUnload: allowsUnload
+            } as any;
           }
         }
         this.vvnLoaded = true;
@@ -898,3 +918,5 @@ export class VesselSchedulingMultiCraneComponent implements OnInit {
     return Array.isArray(this.filterCranes) && this.filterCranes.indexOf(id) >= 0;
   }
 }
+
+

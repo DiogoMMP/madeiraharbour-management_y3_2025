@@ -53,9 +53,10 @@
     "SUBMIT_VESSEL_VISIT_NOTIFICATION": "Submit Visit",
 
     "VESSEL_SCHEDULING": "Vessel Scheduling",
-    "SCHEDULING_SINGLE_CRANE": "Vessel Scheduling (1 Crane)",
-    "SCHEDULING_MULTI_CRANE": "Vessel Scheduling (Multiple Cranes)",
+    "SCHEDULING_SINGLE_CRANE": "Vessel Scheduling with 1 Crane",
+    "SCHEDULING_MULTI_CRANE": "Vessel Scheduling with Multiple Cranes",
     "ADAPTIVE_SCHEDULING": "Adaptive Vessel Scheduling",
+    "AUTOMATIC_SCHEDULING": "Automatic Vessel Scheduling",
 
     "PHYSICAL_RESOURCES": "Physical Resources",
     "PHYSICAL_RESOURCES_LIST": "Resource List",

@@ -53,9 +53,10 @@
     "SUBMIT_VESSEL_VISIT_NOTIFICATION": "Enviar Visita",
 
     "VESSEL_SCHEDULING": "Programación de Embarcaciones",
-    "SCHEDULING_SINGLE_CRANE": "Programación de Embarcaciones (1 Grúa)",
-    "SCHEDULING_MULTI_CRANE": "Programación de Embarcaciones (Grúas Múltiples)",
+    "SCHEDULING_SINGLE_CRANE": "Programación de Embarcaciones con 1 Grúa",
+    "SCHEDULING_MULTI_CRANE": "Programación de Embarcaciones con Múltiples Grúas",
     "ADAPTIVE_SCHEDULING": "Programación de Embarcaciones Adaptativa",
+    "AUTOMATIC_SCHEDULING": "Programación Automática",
 
     "PHYSICAL_RESOURCES": "Recursos Físicos",
     "PHYSICAL_RESOURCES_LIST": "Lista de Recursos",
@@ -494,8 +495,8 @@
 
   "VESSEL_SCHEDULING": {
     "TITLE": "Programación de Embarcaciones",
-    "TITLE_SINGLE_CRANE": "Programación de Embarcaciones (1 Grúa)",
-    "TITLE_MULTI_CRANE": "Programación de Embarcaciones (Grúas Múltiples)",
+    "TITLE_SINGLE_CRANE": "Programación de Embarcaciones con 1 Grúa",
+    "TITLE_MULTI_CRANE": "Programación de Embarcaciones con Múltiples Grúas",
     "TITLE_ADAPTIVE_SCHEDULE": "Programación de Embarcaciones Adaptativa",
     "HINT": "Elija una fecha para cargar las visitas y configurar la programación.",
     "SELECT_DATE": "Seleccionar fecha",

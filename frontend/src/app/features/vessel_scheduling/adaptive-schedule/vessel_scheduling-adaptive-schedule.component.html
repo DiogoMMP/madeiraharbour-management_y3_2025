@@ -263,16 +263,20 @@
         </div>
         <div class="popup-field">
           <label>{{ t.translate('VESSEL_SCHEDULING.UNLOAD_HOURS') }}</label>
-          <input type="number" [(ngModel)]="editedSchedule.unloadHours" min="0"/>
-          <div class="error" *ngIf="modalSubmitted && (editedSchedule.unloadHours == null)">
-            <small>{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
+          <div [class.dimmed]="!(modalAllowsUnload === undefined ? true : modalAllowsUnload)">
+            <input type="number" [(ngModel)]="editedSchedule.unloadHours" min="0" [disabled]="!(modalAllowsUnload === undefined ? true : modalAllowsUnload)"/>
+            <div class="error" *ngIf="(modalAllowsUnload === undefined ? true : modalAllowsUnload) && modalSubmitted && (editedSchedule.unloadHours == null)">
+              <small>{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
+            </div>
           </div>
         </div>
         <div class="popup-field">
           <label>{{ t.translate('VESSEL_SCHEDULING.LOAD_HOURS') }}</label>
-          <input type="number" [(ngModel)]="editedSchedule.loadHours" min="0"/>
-          <div class="error" *ngIf="modalSubmitted && (editedSchedule.loadHours == null)">
-            <small>{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
+          <div [class.dimmed]="!(modalAllowsLoad === undefined ? true : modalAllowsLoad)">
+            <input type="number" [(ngModel)]="editedSchedule.loadHours" min="0" [disabled]="!(modalAllowsLoad === undefined ? true : modalAllowsLoad)"/>
+            <div class="error" *ngIf="(modalAllowsLoad === undefined ? true : modalAllowsLoad) && modalSubmitted && (editedSchedule.loadHours == null)">
+              <small>{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
+            </div>
           </div>
         </div>
       </div>

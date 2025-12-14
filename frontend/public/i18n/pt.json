@@ -53,9 +53,10 @@
     "SUBMIT_VESSEL_VISIT_NOTIFICATION": "Submeter Visita",
 
     "VESSEL_SCHEDULING": "Agendamento de Embarcações",
-    "SCHEDULING_SINGLE_CRANE": "Agendamento de Embarcações (1 Grua)",
-    "SCHEDULING_MULTI_CRANE": "Agendamento de Embarcações (Múltiplas Gruas)",
+    "SCHEDULING_SINGLE_CRANE": "Agendamento de Embarcações com 1 Grua",
+    "SCHEDULING_MULTI_CRANE": "Agendamento de Embarcações com Múltiplas Gruas",
     "ADAPTIVE_SCHEDULING": "Agendamento de Embarcações Adaptativo",
+    "AUTOMATIC_SCHEDULING": "Agendamento Automático",
 
     "PHYSICAL_RESOURCES": "Recursos Físicos",
     "PHYSICAL_RESOURCES_LIST": "Lista de Recursos",
