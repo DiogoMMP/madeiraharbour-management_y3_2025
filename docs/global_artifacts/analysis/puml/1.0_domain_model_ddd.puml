@@ -448,13 +448,9 @@ package "OperationalPlan " <<aggregate>> {
     class Algorithm <<Value Object>> {
     
     }
-    
-    class LoadingWindow <<Value Object>> {
-    
-    }
-    
-    class UnloadingWindow <<Value Object>> {
-    
+
+    class TimeWindow <<Value Object>> {
+
     }
     
     class OperationalPlanStatus <<Value Object>> {
@@ -466,8 +462,7 @@ package "OperationalPlan " <<aggregate>> {
     
     OperationalPlan "1" --> "1..*" Operation: operations
     OperationalPlan "1" --> "1" Algorithm: usedAlgorithm
-    OperationalPlan "1" --> "0..1" LoadingWindow: loadingWindow
-    OperationalPlan "1" --> "0..1" UnloadingWindow: unloadingWindow
+    OperationalPlan "1" --> "1" TimeWindow : timeWindow
     OperationalPlan "1" --> "1" OperationalPlanStatus: status
 }
 
@@ -841,6 +836,7 @@ Dock "1" --> "*" VesselType: berth
 
 'OperationalPlan -> X
 OperationalPlan "1" --> "1..*" PhysicalResource: assigned to
+OperationalPlan "1" --> "1..*" Staff: assigned to
 
 'CargoManifest -> x
 CargoManifest "1" --> "1..*" Container: containers

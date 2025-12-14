@@ -14,7 +14,7 @@ export type GuardArgumentCollection = IGuardArgument[];
 export class Guard {
   public static combine (guardResults: IGuardResult[]): IGuardResult {
     for (let result of guardResults) {
-      if (result.succeeded === false) return result;
+      if (!result.succeeded) return result;
     }
 
     return { succeeded: true };
