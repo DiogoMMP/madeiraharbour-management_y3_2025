@@ -42,6 +42,7 @@
     "@types/three": "^0.181.0",
     "express": "^5.2.1",
     "google-one-tap": "^1.0.6",
+    "jspdf": "^3.0.4",
     "lil-gui": "^0.21.0",
     "rxjs": "~7.8.0",
     "three": "^0.181.0",

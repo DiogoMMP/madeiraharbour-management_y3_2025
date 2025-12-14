@@ -7,6 +7,8 @@ public class UserResponseDto
     public string Role { get; set; } = "guest";
     public bool IsActive { get; set; } = false;
     public string? Locale { get; set; }
+    // Profile picture URL
+    public string? Picture { get; set; }
 
     public UserResponseDto(string id, string name, string role, string? locale)
     {

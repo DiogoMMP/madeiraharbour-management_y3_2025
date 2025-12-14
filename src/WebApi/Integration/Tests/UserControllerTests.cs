@@ -1,6 +1,4 @@
-﻿// filepath: src/Application.Tests/Controllers/UserControllerTests.cs
-
-using Api.routes;
+﻿using Api.routes;
 using Application.Services;
 using DataModel.DTO;
 using DataModel.Repository;
@@ -34,7 +32,9 @@ namespace IntegrationTests.Tests
             var users = new System.Collections.Generic.List<User> { new User("u1", "A", "a@ex.com", Role.Admin, Status.Active) };
             userRepoMock.Setup(r => r.GetAllAsync()).ReturnsAsync(users);
 
-            var userService = new UserService(userRepoMock.Object);
+            var portMock = new Mock<IPortAuthorityOfficerRepository>(MockBehavior.Loose);
+            var shipMock = new Mock<IShippingAgentRepresentativeRepository>(MockBehavior.Loose);
+            var userService = new UserService(userRepoMock.Object, portMock.Object, shipMock.Object);
             var controller = new UserController(userService);
 
             // Act
@@ -57,7 +57,9 @@ namespace IntegrationTests.Tests
             userRepoMock.Setup(r => r.GetByEmailAsync("new@example.com")).ReturnsAsync((User?)null);
             userRepoMock.Setup(r => r.AddAsync(It.IsAny<User>())).ReturnsAsync((User u) => u);
 
-            var userService = new UserService(userRepoMock.Object);
+            var portMock = new Mock<IPortAuthorityOfficerRepository>(MockBehavior.Loose);
+            var shipMock = new Mock<IShippingAgentRepresentativeRepository>(MockBehavior.Loose);
+            var userService = new UserService(userRepoMock.Object, portMock.Object, shipMock.Object);
             var controller = new UserController(userService);
 
             var result = await controller.CreateUser(req);
@@ -75,7 +77,9 @@ namespace IntegrationTests.Tests
             userRepoMock.Setup(r => r.GetByUserIdAsync(It.IsAny<string>())).ReturnsAsync((User?)null);
             userRepoMock.Setup(r => r.GetByEmailAsync("e@ex.com")).ReturnsAsync(new User("u-e", "E", "e@ex.com", Role.Guest, Status.Inactive));
 
-            var userService = new UserService(userRepoMock.Object);
+            var portMock = new Mock<IPortAuthorityOfficerRepository>(MockBehavior.Loose);
+            var shipMock = new Mock<IShippingAgentRepresentativeRepository>(MockBehavior.Loose);
+            var userService = new UserService(userRepoMock.Object, portMock.Object, shipMock.Object);
             var controller = new UserController(userService);
 
             var result = await controller.CreateUser(req);
@@ -88,7 +92,9 @@ namespace IntegrationTests.Tests
         {
             var userRepoMock = new Mock<IUserRepository>(MockBehavior.Strict);
             userRepoMock.Setup(r => r.GetByUserIdAsync("u-miss")).ReturnsAsync((User?)null);
-            var userService = new UserService(userRepoMock.Object);
+            var portMock = new Mock<IPortAuthorityOfficerRepository>(MockBehavior.Loose);
+            var shipMock = new Mock<IShippingAgentRepresentativeRepository>(MockBehavior.Loose);
+            var userService = new UserService(userRepoMock.Object, portMock.Object, shipMock.Object);
             var controller = new UserController(userService);
 
             var result = await controller.GetUserById("u-miss");
@@ -103,7 +109,9 @@ namespace IntegrationTests.Tests
             userRepoMock.Setup(r => r.GetByUserIdAsync("u1")).ReturnsAsync(new User("u1", "U", "u@ex.com", Role.Pending, Status.Inactive));
             userRepoMock.Setup(r => r.AddRoleAsync("u1", Role.Guest)).ReturnsAsync((User?)null);
 
-            var userService = new UserService(userRepoMock.Object);
+            var portMock = new Mock<IPortAuthorityOfficerRepository>(MockBehavior.Loose);
+            var shipMock = new Mock<IShippingAgentRepresentativeRepository>(MockBehavior.Loose);
+            var userService = new UserService(userRepoMock.Object, portMock.Object, shipMock.Object);
             var controller = new UserController(userService);
 
             var result = await controller.AddRoleToUser("u1", "Guest");
@@ -118,7 +126,9 @@ namespace IntegrationTests.Tests
             userRepoMock.Setup(r => r.GetByUserIdAsync("u-act")).ReturnsAsync(new User("u-act", "Act", "act@ex.com", Role.Guest, Status.Inactive));
             userRepoMock.Setup(r => r.UpdateStatusAsync("u-act", Status.Active)).ReturnsAsync(new User("u-act", "Act", "act@ex.com", Role.Guest, Status.Active));
 
-            var userService = new UserService(userRepoMock.Object);
+            var portMock = new Mock<IPortAuthorityOfficerRepository>(MockBehavior.Loose);
+            var shipMock = new Mock<IShippingAgentRepresentativeRepository>(MockBehavior.Loose);
+            var userService = new UserService(userRepoMock.Object, portMock.Object, shipMock.Object);
             var controller = new UserController(userService);
 
             var result = await controller.ActivateUser("u-act");
@@ -127,4 +137,3 @@ namespace IntegrationTests.Tests
         }
     }
 }
-

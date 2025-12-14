@@ -11,5 +11,9 @@ namespace Domain.Repository
         Task<User?> AddAsync(User user);
         Task<User?> AddRoleAsync(string userId, Role role);
         Task<User?> UpdateStatusAsync(string userId, Status status);
+        Task<User?> UpdatePictureAsync(string userId, string? pictureUrl);
+        Task<User?> UpdatePictureOptOutAsync(string userId, bool optOut);
+        Task<bool> DeleteAsync(string userId);
+        Task<bool> UpdateNameAsync(string userId, string newName);
     }
 }

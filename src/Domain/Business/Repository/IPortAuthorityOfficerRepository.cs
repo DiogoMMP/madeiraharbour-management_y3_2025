@@ -9,4 +9,8 @@ public interface IPortAuthorityOfficerRepository : IGenericRepository<PortAuthor
     Task<PortAuthorityOfficer?> GetOfficerByIdAsync(string officerId);
     
     Task<bool> OfficerExistsId(string id);
+
+    Task<bool> DeleteAsync(string userId);
+    
+    Task<bool> UpdateNameAsync(string officerId, string newName);
 }

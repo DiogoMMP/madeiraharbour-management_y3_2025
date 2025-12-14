@@ -102,6 +102,7 @@
     "REASON_OPTIONAL": "Motivo (opcional)",
     "REASON_PLACEHOLDER": "Ingrese motivo (opcional)",
     "SELECT": "Seleccionar",
+    "BACK": "Volver",
 
     "NO_RESULTS": "No se encontraron resultados."
   },
@@ -571,5 +572,56 @@
     "SUCCESS_UPLOAD": "Archivo {file} cargado",
     "SUCCESS_DELETE": "Archivo {file} eliminado",
     "CONFIRM_DELETE": "¿Eliminar {file}?"
+  },
+
+  "PROFILE": {
+    "NAME": "Nombre",
+    "EMAIL": "Email",
+    "ROLE": "Rol",
+    "STATUS": "Estado",
+    "ROLES": {
+      "ADMIN": "Administrador",
+      "PORT_AUTHORITY": "Autoridad Portuaria",
+      "SHIPPING_AGENT_REPRESENTATIVE": "Representante de la Agencia Marítima",
+      "LOGISTICS_OPERATOR": "Operador Logístico"
+    },
+
+    "IMAGE_LOAD_FAILED": "Error al cargar la imagen de perfil",
+
+    "DATA_RIGHTS_TITLE": "Sus Datos y Derechos",
+    "DATA_RIGHTS_DESCRIPTION": "Bajo el RGPD, el usuario tiene derecho a solicitar el acceso, la rectificación o la eliminación de sus datos personales. Tenga en cuenta que la eliminación de la cuenta es una acción irreversible e implicará la pérdida inmediata de acceso al sistema.",
+
+    "PERSONAL_DATA": "Datos Personales",
+    "NO_PROFILE_TO_DOWNLOAD": "No hay perfil disponible para descargar.",
+    "PROFILE_TITLE": "Sus Datos Personales",
+    "DOWNLOAD_FOOTER": "Este documento fue generado automáticamente por MadeiraHarbour.",
+    "DOWNLOAD_PDF_SUCCESS": "Sus datos personales se han descargado correctamente.",
+    "DOWNLOAD_PDF_FAIL": "Error al descargar sus datos personales.",
+
+    "UPDATE_TITLE": "Actualizar Perfil",
+    "UPDATE_HINT": "Actualice los campos a continuación para modificar su perfil.",
+    "LOAD_FAIL": "Error al cargar los datos del perfil.",
+    "NO_PROFILE_TO_UPDATE": "No hay perfil disponible para actualizar.",
+    "NAME_REQUIRED": "El nombre es obligatorio.",
+    "UPDATE_NAME_SUCCESS": "Nombre actualizado con éxito.",
+    "UPDATE_NAME_FAIL": "Error al actualizar el nombre.",
+
+    "DANGER_ZONE": "Zona de Peligro",
+    "NO_PROFILE_TO_DELETE": "No hay perfil disponible para eliminar.",
+
+    "DELETE_NAME": "Eliminar Nombre",
+    "CONFIRM_DELETE_NAME": "¿Está seguro de que desea eliminar su nombre de su cuenta?",
+    "DELETE_NAME_SUCCESS": "Nombre eliminado con éxito.",
+    "DELETE_NAME_FAIL": "Error al eliminar el nombre.",
+
+    "DELETE_PICTURE": "Eliminar Foto de Perfil",
+    "CONFIRM_DELETE_PICTURE": "¿Está seguro de que desea eliminar su foto de perfil?",
+    "DELETE_PICTURE_SUCCESS": "Foto de perfil eliminada con éxito.",
+    "DELETE_PICTURE_FAIL": "Error al eliminar la foto de perfil.",
+
+    "DELETE_ACCOUNT": "Eliminar Cuenta",
+    "CONFIRM_DELETE_ACCOUNT": "¿Está seguro de que desea eliminar su cuenta? Esta acción es irreversible y resultará en la pérdida inmediata de acceso al sistema.",
+    "DELETE_ACCOUNT_SUCCESS": "Cuenta eliminada con éxito.",
+    "DELETE_ACCOUNT_FAIL": "Error al eliminar la cuenta."
   }
 }
