@@ -549,6 +549,10 @@
     "SELECT_STAFF": "Selecione o staff.",
     "SCHEDULING_TAKING_LONGER": "O agendamento está a demorar mais do que o esperado.",
     "SELECT_DATE_FIRST": "Selecione primeiro uma data.",
+    "VVNS_LOADED": "Notificações de visita de embarcação carregadas.",
+    "RUN_SCHEDULING": "Executar agendamento",
+    "SCHEDULING_ERROR": "Erro ao executar o agendamento",
+    "BRUTEFORCE_BAD_REQUEST": "Pedido inválido ao executar o agendamento ótimo. Certifique-se de que todas as embarcações estão configuradas e que os recursos (doca, grua, staff) estão corretamente selecionados.",
 
     "POP_SIZE": "Tamanho da População",
     "MAX_GENERATIONS": "Máximo de Gerações",

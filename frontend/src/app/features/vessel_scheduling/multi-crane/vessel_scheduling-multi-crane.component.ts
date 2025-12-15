@@ -497,8 +497,8 @@ export class VesselSchedulingMultiCraneComponent implements OnInit {
       return;
     }
 
-    const needsUnload = !!((isNew) ? true : (this.schedules[tempKey]?.allowsUnload ?? true));
-    const needsLoad = !!((isNew) ? true : (this.schedules[tempKey]?.allowsLoad ?? true));
+    const needsUnload = ((isNew) ? true : (this.schedules[tempKey]?.allowsUnload ?? true));
+    const needsLoad = ((isNew) ? true : (this.schedules[tempKey]?.allowsLoad ?? true));
 
     const valid = (this.editedSchedule.requestedArrivalHour != null) &&
       (this.editedSchedule.latestDepartureHour != null) &&
@@ -626,8 +626,14 @@ export class VesselSchedulingMultiCraneComponent implements OnInit {
     };
 
     // Basic client-side validation before calling the API
-    if (!payload.craneCount || payload.craneCount <= 0) { this.notificationService.error('No cranes selected'); return; }
-    if (!payload.availableStaffCount || payload.availableStaffCount <= 0) { this.notificationService.error('No staff selected'); return; }
+    if (!payload.craneCount || payload.craneCount <= 0) {
+      this.notificationService.error(this.t.translate('VESSEL_SCHEDULING.SELECT_AT_LEAST_ONE_CRANE'));
+      return;
+    }
+    if (!payload.availableStaffCount || payload.availableStaffCount <= 0) {
+      this.notificationService.error(this.t.translate('VESSEL_SCHEDULING.SELECT_STAFF'));
+      return;
+    }
 
     this.inProgress = true;
     const longTimer = window.setTimeout(() => { this.notificationService.info(this.t.translate('VESSEL_SCHEDULING.SCHEDULING_TAKING_LONGER')); this.longRunningFlag = true; }, 3000);

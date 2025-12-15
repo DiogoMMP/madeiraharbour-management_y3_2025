@@ -436,7 +436,10 @@ export class VesselSchedulingSingleCraneComponent implements OnInit {
   // Fetch VVNs for the chosen date using the existing service
   fetchVvnsForDate() {
     if (!this.selectedDate) {
-      this.lastResult = 'Select a date first';
+      // Use translated notification instead of raw lastResult text
+      const msg = this.t.translate('VESSEL_SCHEDULING.SELECT_DATE_FIRST') || this.t.translate('VESSEL_SCHEDULING.SELECT_DATE');
+      this.lastResult = msg;
+      this.notificationService.info(msg);
       try { this.cd.detectChanges(); } catch {}
       return;
     }
@@ -476,13 +479,13 @@ export class VesselSchedulingSingleCraneComponent implements OnInit {
           }
         }
         this.vvnLoaded = true;
-        this.lastResult = `Loaded ${this.vvnList.length} VVN(s)`;
+        this.lastResult = this.t.translate('VESSEL_SCHEDULING.VVNS_LOADED') || `Loaded ${this.vvnList.length} VVN(s)`;
         try { this.cd.detectChanges(); } catch {}
         // Notify user if not all loaded VVNs are configured yet (friendly, not UI)
         if (Array.isArray(this.vvnKeys) && this.vvnKeys.length > 0) {
           const configured = this.configuredCount;
           if (configured < this.vvnKeys.length) {
-            this.notificationService.info(`${this.t.translate('VESSEL_SCHEDULING.PLEASE_CONFIGURE')}`);
+            this.notificationService.info(this.t.translate('VESSEL_SCHEDULING.PLEASE_CONFIGURE'));
           }
         }
          // fetch approved docks for this date
@@ -491,7 +494,9 @@ export class VesselSchedulingSingleCraneComponent implements OnInit {
       error: (err: any) => {
         console.error(err);
         this.vvnLoaded = true;
-        this.lastResult = 'Error loading VVNs';
+        const msg = this.t.translate('ERRORS.FAILED_LOAD') || 'Error loading VVNs';
+        this.lastResult = msg;
+        this.notificationService.error(msg);
         try { this.cd.detectChanges(); } catch {}
       }
     });
@@ -584,14 +589,16 @@ export class VesselSchedulingSingleCraneComponent implements OnInit {
   // Run scheduling (greedy)
   async runScheduling() {
     if (!this.selectedDate) {
-      this.lastResult = 'Select a date first';
+      const msg = this.t.translate('VESSEL_SCHEDULING.SELECT_DATE_FIRST') || this.t.translate('VESSEL_SCHEDULING.SELECT_DATE');
+      this.lastResult = msg;
+      this.notificationService.info(msg);
       return;
     }
 
     // Ensure all VVNs are configured before running
     if (Array.isArray(this.vvnKeys) && this.vvnKeys.length > 0) {
       if (this.configuredCount < this.vvnKeys.length) {
-        const msg = this.t.translate('VESSEL_SCHEDULING.PLEASE_CONFIGURE') || `${this.configuredCount} / ${this.vvnKeys.length} configured. Please configure remaining vessels.`;
+        const msg = this.t.translate('VESSEL_SCHEDULING.PLEASE_CONFIGURE');
         this.notificationService.info(msg);
         return; // abort run
       }
@@ -611,7 +618,7 @@ export class VesselSchedulingSingleCraneComponent implements OnInit {
      });
 
     if (items.length === 0) {
-      this.notificationService.info(this.t.translate('VESSEL_SCHEDULING.NO_VESSELS_TO_COMPUTE') || 'No vessels to send to compute');
+      this.notificationService.info(this.t.translate('VESSEL_SCHEDULING.NO_VESSELS_CONFIGURED'));
       return;
     }
 
@@ -647,7 +654,7 @@ export class VesselSchedulingSingleCraneComponent implements OnInit {
       const obs = this.dockingService.run(schedulesPayload, this.filterDock, this.filterStaff, this.filterCrane ? [this.filterCrane] : []).pipe(
         rxTimeout(120000),
         catchError((err: any) => {
-          const reason = err && err.message ? err.message : 'Run failed';
+          const reason = err && err.message ? err.message : null;
           return of({ error: true, reason });
         })
       );
@@ -657,7 +664,8 @@ export class VesselSchedulingSingleCraneComponent implements OnInit {
 
       if (runResp && runResp.error) {
         const reason = runResp.reason || '';
-        const msg = this.t.translate('VESSEL_SCHEDULING.SCHEDULING_FAILED') + (reason ? (': ' + reason) : '');
+        const base = this.t.translate('VESSEL_SCHEDULING.SCHEDULING_FAILED') || 'Failed to run fast scheduling.';
+        const msg = reason ? `${base}: ${reason}` : base;
         this.lastResult = msg;
         this.notificationService.error(msg);
         this.saveOutput(msg);
@@ -1047,8 +1055,8 @@ export class VesselSchedulingSingleCraneComponent implements OnInit {
     if (!s) return false;
     // if configured flag is present and true, trust it
     if (s.configured) return true;
-    const needsUnload = (typeof s.allowsUnload === 'undefined') ? true : !!s.allowsUnload;
-    const needsLoad = (typeof s.allowsLoad === 'undefined') ? true : !!s.allowsLoad;
+    const needsUnload = (typeof s.allowsUnload === 'undefined') ? true : s.allowsUnload;
+    const needsLoad = (typeof s.allowsLoad === 'undefined') ? true : s.allowsLoad;
     return (
       s.requestedArrivalHour != null &&
       s.latestDepartureHour != null &&
@@ -1072,8 +1080,8 @@ export class VesselSchedulingSingleCraneComponent implements OnInit {
     }
 
     // determine required fields depending on allowed operations
-    const needsUnload = !!((isNew) ? true : (this.schedules[tempKey]?.allowsUnload ?? true));
-    const needsLoad = !!((isNew) ? true : (this.schedules[tempKey]?.allowsLoad ?? true));
+    const needsUnload = ((isNew) ? true : (this.schedules[tempKey]?.allowsUnload ?? true));
+    const needsLoad = ((isNew) ? true : (this.schedules[tempKey]?.allowsLoad ?? true));
 
     // simple validation: ensure all required fields present (without dock)
     const valid = (this.editedSchedule.requestedArrivalHour != null) &&

@@ -549,6 +549,10 @@
     "SELECT_STAFF": "Select staff.",
     "SCHEDULING_TAKING_LONGER": "Scheduling is taking longer than expected.",
     "SELECT_DATE_FIRST": "Select a date first.",
+    "VVNS_LOADED": "Vessel visit notifications loaded.",
+    "RUN_SCHEDULING": "Run scheduling",
+    "SCHEDULING_ERROR": "Error while running scheduling",
+    "BRUTEFORCE_BAD_REQUEST": "Invalid request when running optimal scheduling. Please ensure all vessels are configured and resources (dock, crane, staff) are correctly selected.",
 
     "POP_SIZE": "Population Size",
     "MAX_GENERATIONS": "Max Generations",

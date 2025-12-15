@@ -688,8 +688,14 @@ export class VesselSchedulingAutomaticScheduleComponent implements OnInit {
       maxHorizonHours: null
     };
 
-    if (!payload.craneCount || payload.craneCount <= 0) { this.notificationService.error('No cranes selected'); return; }
-    if (!payload.availableStaffCount || payload.availableStaffCount <= 0) { this.notificationService.error('No staff selected'); return; }
+    if (!payload.craneCount || payload.craneCount <= 0) {
+      this.notificationService.error(this.t.translate('VESSEL_SCHEDULING.SELECT_AT_LEAST_ONE_CRANE'));
+      return;
+    }
+    if (!payload.availableStaffCount || payload.availableStaffCount <= 0) {
+      this.notificationService.error(this.t.translate('VESSEL_SCHEDULING.SELECT_STAFF'));
+      return;
+    }
 
     this.inProgress = true;
     const longTimer = window.setTimeout(() => { this.notificationService.info(this.t.translate('VESSEL_SCHEDULING.SCHEDULING_TAKING_LONGER')); this.longRunningFlag = true; }, 3000);
@@ -1019,3 +1025,5 @@ export class VesselSchedulingAutomaticScheduleComponent implements OnInit {
     return Array.isArray(this.filterCranes) && this.filterCranes.indexOf(id) >= 0;
   }
 }
+
+

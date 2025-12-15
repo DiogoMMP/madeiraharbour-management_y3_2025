@@ -550,6 +550,10 @@
     "SELECT_STAFF": "Seleccione el personal.",
     "SCHEDULING_TAKING_LONGER": "La programación está tardando más de lo esperado.",
     "SELECT_DATE_FIRST": "Seleccione primero una fecha.",
+    "VVNS_LOADED": "Notificaciones de visita de embarcación cargadas.",
+    "RUN_SCHEDULING": "Ejecutar programación",
+    "SCHEDULING_ERROR": "Error al ejecutar la programación",
+    "BRUTEFORCE_BAD_REQUEST": "Solicitud inválida al ejecutar la programación óptima. Asegúrese de que todas las embarcaciones están configuradas y que los recursos (muelle, grúa, personal) están correctamente seleccionados.",
 
     "POP_SIZE": "Tamaño de Población",
     "MAX_GENERATIONS": "Máximo de Generaciones",
