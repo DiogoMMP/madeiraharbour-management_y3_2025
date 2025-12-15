@@ -63,4 +63,25 @@ export class VesselSchedulingService {
       headers,
     });
   }
+
+  // Multi-crane automatic run
+  runMultiCraneAuto(
+    payload: any,
+    dockId?: string | null,
+    popSize?: number,
+    maxGen?: number,
+    timeLimit?: number
+  ): Observable<any> {
+    const params: any = {};
+    if (dockId) params.dockId = dockId;
+    if (typeof popSize === 'number') params.popSize = popSize;
+    if (typeof maxGen === 'number') params.maxGen = maxGen;
+    if (typeof timeLimit === 'number') params.timeLimit = timeLimit;
+    const headers = { 'Content-Type': 'application/json-patch+json' };
+    return this.http.post<any>(`${this.base}/run/multicrane/auto`, payload, {
+      params,
+      withCredentials: true,
+      headers,
+    });
+  }
 }

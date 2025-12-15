@@ -20,6 +20,11 @@ export const routes: Routes = [
   {
     path: 'adaptive-schedule',
     loadComponent: () => import('./adaptive-schedule/vessel_scheduling-adaptive-schedule.component').then(m => m.VesselSchedulingAdaptiveScheduleComponent)
+  },
+
+  {
+    path: 'automatic-schedule',
+    loadComponent: () => import('./automatic-schedule/vessel_scheduling-automatic-schedule.component').then(m => m.VesselSchedulingAutomaticScheduleComponent)
   }
 
 ];

@@ -496,6 +496,7 @@
     "TITLE_SINGLE_CRANE": "Agendamento de Embarcações com 1 Grua",
     "TITLE_MULTI_CRANE": "Agendamento de Embarcações com Múltiplas Gruas",
     "TITLE_ADAPTIVE_SCHEDULE": "Agendamento Adaptativo de Embarcações",
+    "TITLE_AUTOMATIC_SCHEDULE": "Agendamento Automático de Embarcações",
     "HINT": "Escolha uma data para carregar as visitas e configurar o agendamento.",
     "SELECT_DATE": "Selecionar data",
     "LIST_TITLE": "Lista de Visitas de Embarcações Agendadas",
@@ -525,6 +526,7 @@
     "CLEAR_OUTPUT": "Limpar output",
     "CONFIGURED_INDICATOR": "Configurado",
     "NO_SCHEDULE_DATA": "Não foi possível gerar o agendamento. Verifique se todas as visitas têm horas de carga/descarga válidas e se os recursos físicos necessários estão disponíveis.",
+    "SCHEDULING_JOB_RUNNING": "Um trabalho de agendamento já está em execução. Por favor, aguarde a sua conclusão antes de iniciar um novo.",
 
     "SCHEDULING_COMPLETED": "Agendamento rápido concluído.",
     "SCHEDULING_FAILED": "Falha ao executar o agendamento rápido.",
@@ -551,7 +553,14 @@
     "POP_SIZE": "Tamanho da População",
     "MAX_GENERATIONS": "Máximo de Gerações",
     "TIME_LIMIT": "Limite de Tempo (segundos)",
-    "RUN_GENETIC": "Executar Algoritmo Adaptativo"
+    "RUN_GENETIC": "Executar Algoritmo Adaptativo",
+
+    "AUTOMATIC_SELECTED_ALGORITHM_LABEL": "Algoritmo escolhido: {{algorithm}}",
+    "AUTOMATIC_RUN_SUMMARY": "Seleção automática de algoritmo concluída. Algoritmo: {{algorithm}}. Navios analisados: {{vesselCount}}. Agendados: {{scheduledVessels}} navio(s), Não agendados: {{unscheduledVessels}} navio(s).",
+    "AUTOMATIC_ALGO_OTIMA": "ÓTIMA (Algoritmo Força Bruta)",
+    "AUTOMATIC_ALGO_EVOLUTIVA": "EVOLUTIVA (Algoritmo Genético)",
+    "AUTOMATIC_ALGO_HEURISTICA": "HEURÍSTICA (Algoritmo Guloso)",
+    "RUN_AUTOMATIC": "Executar Seleção Automática"
   },
 
   "SHARED": {

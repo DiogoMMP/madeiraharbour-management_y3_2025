@@ -620,7 +620,7 @@ export class VesselSchedulingSingleCraneComponent implements OnInit {
     this.inProgress = true;
 
     const longTimer = window.setTimeout(() => {
-      this.notificationService.info(this.t.translate('VESSEL_SCHEDULING.TAKE_LONGER') || 'Scheduling is taking longer than expected. You will be notified when it finishes.');
+      this.notificationService.info(this.t.translate('VESSEL_SCHEDULING.TAKE_LONGER'));
     }, this.longRequestMs || 3000);
 
     try {

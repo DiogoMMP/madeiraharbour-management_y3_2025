@@ -497,6 +497,7 @@
     "TITLE_SINGLE_CRANE": "Vessel Scheduling with 1 Crane",
     "TITLE_MULTI_CRANE": "Vessel Scheduling with Multiple Cranes",
     "TITLE_ADAPTIVE_SCHEDULE": "Adaptive Vessel Scheduling",
+    "TITLE_AUTOMATIC_SCHEDULE": "Automatic Vessel Scheduling",
     "HINT": "Choose a date to load visits and configure scheduling.",
     "SELECT_DATE": "Select date",
     "LIST_TITLE": "Scheduled Vessel Visits List",
@@ -526,6 +527,7 @@
     "CLEAR_OUTPUT": "Clear output",
     "CONFIGURED_INDICATOR": "Configured",
     "NO_SCHEDULE_DATA": "Could not generate schedule. Check that all visits have valid load/unload hours and that required physical resources are available.",
+    "SCHEDULING_JOB_RUNNING": "A scheduling job is already running. Please wait for it to complete before starting a new one.",
 
     "SCHEDULING_COMPLETED": "Fast scheduling completed.",
     "SCHEDULING_FAILED": "Failed to run fast scheduling.",
@@ -551,7 +553,13 @@
     "POP_SIZE": "Population Size",
     "MAX_GENERATIONS": "Max Generations",
     "TIME_LIMIT": "Time Limit (seconds)",
-    "RUN_GENETIC": "Run Adaptive Scheduling"
+    "RUN_GENETIC": "Run Adaptive Scheduling",
+
+    "AUTOMATIC_SELECTED_ALGORITHM_LABEL": "Selected algorithm: {{algorithm}}",
+    "AUTOMATIC_RUN_SUMMARY": "Automatic algorithm selection completed. Algorithm: {{algorithm}}. Vessels analyzed: {{vesselCount}}. Scheduled: {{scheduledVessels}} vessel(s), Unscheduled: {{unscheduledVessels}} vessel(s).",
+    "AUTOMATIC_ALGO_OTIMA": "OTIMA (Brute Force Algorithm)",
+    "AUTOMATIC_ALGO_EVOLUTIVA": "EVOLUTIVA (Genetic Algorithm)",
+    "AUTOMATIC_ALGO_HEURISTICA": "HEURISTICA (Greedy Algorithm)"
   },
 
   "SHARED": {

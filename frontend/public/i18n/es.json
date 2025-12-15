@@ -498,6 +498,7 @@
     "TITLE_SINGLE_CRANE": "Programación de Embarcaciones con 1 Grúa",
     "TITLE_MULTI_CRANE": "Programación de Embarcaciones con Múltiples Grúas",
     "TITLE_ADAPTIVE_SCHEDULE": "Programación de Embarcaciones Adaptativa",
+    "TITLE_AUTOMATIC_SCHEDULE": "Programación Automática de Embarcaciones",
     "HINT": "Elija una fecha para cargar las visitas y configurar la programación.",
     "SELECT_DATE": "Seleccionar fecha",
     "LIST_TITLE": "Lista de Visitas de Embarcaciones Programadas",
@@ -527,6 +528,7 @@
     "CLEAR_OUTPUT": "Limpiar salida",
     "CONFIGURED_INDICATOR": "Configurado",
     "NO_SCHEDULE_DATA": "No se pudo generar la programación. Verifique que todas las visitas tengan horas de carga/descarga válidas y que los recursos físicos necesarios estén disponibles.",
+    "SCHEDULING_JOB_RUNNING": "Ya se está ejecutando una tarea de programación. Por favor, espere a que finalice antes de iniciar una nueva.",
 
     "SCHEDULING_COMPLETED": "Programación rápida completada.",
     "SCHEDULING_FAILED": "Error al ejecutar la programación rápida.",
@@ -552,7 +554,13 @@
     "POP_SIZE": "Tamaño de Población",
     "MAX_GENERATIONS": "Máximo de Generaciones",
     "TIME_LIMIT": "Límite de Tiempo (segundos)",
-    "RUN_GENETIC": "Ejecutar Algoritmo Adaptativo"
+    "RUN_GENETIC": "Ejecutar Algoritmo Adaptativo",
+
+    "AUTOMATIC_SELECTED_ALGORITHM_LABEL": "Algoritmo elegido: {{algorithm}}",
+    "AUTOMATIC_RUN_SUMMARY": "Selección automática de algoritmo completada. Algoritmo: {{algorithm}}. Buques analizados: {{vesselCount}}. Programados: {{scheduledVessels}} buque(s), No programados: {{unscheduledVessels}} buque(s).",
+    "AUTOMATIC_ALGO_OTIMA": "ÓPTIMA (Algoritmo Fuerza Bruta)",
+    "AUTOMATIC_ALGO_EVOLUTIVA": "EVOLUTIVA (Algoritmo Genético)",
+    "AUTOMATIC_ALGO_HEURISTICA": "HEURÍSTICA (Algoritmo Voraz)"
   },
 
   "SHARED": {
