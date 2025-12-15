@@ -65,6 +65,26 @@ export class OperationPlan extends AggregateRoot<OperationPlanProps> {
       return Result.fail<OperationPlan>("operations must be an array");
     }
 
+    // Business rule: Every operation plan must have at least one crane and one staff
+    const hasPhysicalResource = props.operations.some(
+      op => op.assignedResource.type === 'PhysicalResource'
+    );
+    const hasStaff = props.operations.some(
+      op => op.assignedResource.type === 'Staff'
+    );
+
+    if (!hasPhysicalResource) {
+      return Result.fail<OperationPlan>(
+        "Operation plan must include at least one operation with a PhysicalResource (crane)"
+      );
+    }
+
+    if (!hasStaff) {
+      return Result.fail<OperationPlan>(
+        "Operation plan must include at least one operation with Staff"
+      );
+    }
+
     const operationPlan = new OperationPlan({
       ...props,
     }, id);

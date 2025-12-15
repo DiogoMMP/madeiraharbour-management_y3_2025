@@ -9,56 +9,40 @@ import config from '../config/index.js';
 export default async ({ expressApp }: { expressApp: Application }) => {
   const mongoConnection = await mongooseLoader();
   Logger.info('✌️ DB loaded and connected!');
-/*
-  const userSchema = {
-    // compare with the approach followed in repos and services
-    name: 'userSchema',
-    schema: '../persistence/schemas/userSchema',
+
+  const operationPlanSchema = {
+    name: 'operationPlanSchema',
+    schema: '../persistence/schemas/operationPlanSchema.js',
   };
 
-  const roleSchema = {
-    // compare with the approach followed in repos and services
-    name: 'roleSchema',
-    schema: '../persistence/schemas/roleSchema',
+  const operationPlanController = {
+    name: config.controllers.operationPlan.name,
+    path: config.controllers.operationPlan.path
   };
 
-  const roleController = {
-    name: config.controllers.role.name,
-    path: config.controllers.role.path
-  }
+  const operationPlanRepo = {
+    name: config.repos.operationPlan.name,
+    path: config.repos.operationPlan.path
+  };
 
-  const roleRepo = {
-    name: config.repos.role.name,
-    path: config.repos.role.path
-  }
+  const operationPlanService = {
+    name: config.services.operationPlan.name,
+    path: config.services.operationPlan.path
+  };
 
-  const userRepo = {
-    name: config.repos.user.name,
-    path: config.repos.user.path
-  }
-
-  const roleService = {
-    name: config.services.role.name,
-    path: config.services.role.path
-  }
-*/
   await dependencyInjectorLoader({
     mongoConnection,
     schemas: [
-      // Persistance Schemas here
-
+      operationPlanSchema
     ],
     controllers: [
-      // Controllers here
-
+      operationPlanController
     ],
     repos: [
-      // Repositories here
-
+      operationPlanRepo
     ],
     services: [
-      // Services here
-
+      operationPlanService
     ]
   });
   Logger.info('✌️ Schemas, Controllers, Repositories, Services, etc. loaded');

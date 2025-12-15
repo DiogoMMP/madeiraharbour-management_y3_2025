@@ -38,8 +38,9 @@ export class DateVO extends ValueObject<DateProps> {
    * @param day value of day
    * @param month value of month
    * @param year value of year
+   * @param allowPastDates if true, allows dates before today (for createdAt timestamps)
    */
-  public static createFromParts(day: number, month: number, year: number): Result<DateVO> {
+  public static createFromParts(day: number, month: number, year: number, allowPastDates = false): Result<DateVO> {
     const guardDay = Guard.againstNullOrUndefined(day, 'day');
     const guardMonth = Guard.againstNullOrUndefined(month, 'month');
     const guardYear = Guard.againstNullOrUndefined(year, 'year');
@@ -48,8 +49,8 @@ export class DateVO extends ValueObject<DateProps> {
     if (!guardMonth.succeeded) return Result.fail<DateVO>(guardMonth.message);
     if (!guardYear.succeeded) return Result.fail<DateVO>(guardYear.message);
 
-    if (!DateVO.verifyDateLimitations(year, month, day)) {
-      return Result.fail<DateVO>('Invalid date or date is before today');
+    if (!DateVO.verifyDateLimitations(year, month, day, allowPastDates)) {
+      return Result.fail<DateVO>(allowPastDates ? 'Invalid date' : 'Invalid date or date is before today');
     }
 
     return Result.ok<DateVO>(new DateVO({ day, month, year }));
@@ -81,19 +82,20 @@ export class DateVO extends ValueObject<DateProps> {
     const month = Number(p1);
     const year = Number(p2);
 
-    if (!DateVO.verifyDateLimitations(year, month, day)) return null;
+    if (!DateVO.verifyDateLimitations(year, month, day, false)) return null;
 
     return new DateVO({ day, month, year });
   }
 
   /**
-   * Verifies if the provided date parts form a valid date and is not before today.
+   * Verifies if the provided date parts form a valid date and is not before today (unless allowed).
    * @param year the value of year
    * @param month the value of month
    * @param day the value of day
+   * @param allowPastDates if true, skip the "not before today" check
    * @private
    */
-  private static verifyDateLimitations(year: number, month: number, day: number): boolean {
+  private static verifyDateLimitations(year: number, month: number, day: number, allowPastDates = false): boolean {
     if (month < 1 || month > 12) return false;
     try {
       const maxDay = new Date(year, month, 0).getDate(); // day 0 => last day of previous month
@@ -109,6 +111,12 @@ export class DateVO extends ValueObject<DateProps> {
       return false;
     }
 
+    // If past dates are allowed (e.g., for createdAt), just validate the date is valid
+    if (allowPastDates) {
+      return true;
+    }
+
+    // Otherwise, enforce that the date is today or in the future
     const today = new globalThis.Date();
 
     const parsedDateOnly = new globalThis.Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());

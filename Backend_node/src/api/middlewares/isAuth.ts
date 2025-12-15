@@ -33,6 +33,13 @@ export interface AuthenticatedRequest extends Request {
  */
 const isAuth = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
+    // In development, if Swagger auto-auth already set currentUser, skip validation
+    if (process.env.NODE_ENV === 'development' && req.currentUser && req.currentUser.id) {
+      Logger.debug(`[DEV] Swagger auto-auth: User already authenticated as ${req.currentUser.id}`);
+      next();
+      return;
+    }
+
     const userId = req.cookies?.['user-id'];
 
     if (!userId) {
