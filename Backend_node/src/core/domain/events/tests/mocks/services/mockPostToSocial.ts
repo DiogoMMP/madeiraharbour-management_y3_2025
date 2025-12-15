@@ -23,11 +23,13 @@ export class MockPostToSocial implements IHandle<MockJobCreatedEvent>, IHandle<M
    * These are examples of how we define the handlers for domain events.
    */
 
-  handleJobCreatedEvent (event: MockJobCreatedEvent): void {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  handleJobCreatedEvent (_event: MockJobCreatedEvent): void {
     console.log('A job was created!!!')
   }
 
-  handleDeletedEvent (event: MockJobDeletedEvent): void {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  handleDeletedEvent (_event: MockJobDeletedEvent): void {
     console.log('A job was deleted!!!')
   }
 }

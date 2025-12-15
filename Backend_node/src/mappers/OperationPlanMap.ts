@@ -5,12 +5,13 @@ import { AuthorID } from "../domain/Shared/AuthorID.js";
 import { Algorithm } from "../domain/OperationPlan/ValueObjects/Algorithm.js";
 import { Operation } from "../domain/OperationPlan/ValueObjects/Operation.js";
 import { TimeWindow } from "../domain/OperationPlan/ValueObjects/TimeWindow.js";
-import { AssignedResource } from "../domain/OperationPlan/ValueObjects/AssignedResource.js";
-import type { ResourceType } from "../domain/OperationPlan/ValueObjects/AssignedResource.js";
+import { Resource } from "../domain/OperationPlan/ValueObjects/Resource.js";
+import { Staff } from "../domain/OperationPlan/ValueObjects/Staff.js";
+import { Dock } from "../domain/OperationPlan/ValueObjects/Dock.js";
 import { UniqueEntityID } from "../core/domain/UniqueEntityID.js";
-import type { IOperationPlanPersistence, IOperationPersistence } from "../dataschema/IOperationPlanPersistence.js";
+import type { IOperationPersistence, IResourcePersistence, IStaffPersistence, IDockPersistence } from "../dataschema/IOperationPlanPersistence.js";
 import type IOperationPlanDTO from "../dto/IOperationPlanDTO.js";
-import type { IOperationDTO } from "../dto/IOperationPlanDTO.js";
+import type { IOperationDTO, IResourceDTO, IStaffDTO, IDockDTO } from "../dto/IOperationPlanDTO.js";
 
 /**
  * Mapper for OperationPlan aggregate.
@@ -22,6 +23,7 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
    * @param raw - The persistence document from MongoDB.
    * @returns The OperationPlan domain object or null if conversion fails.
    */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   public static async toDomain(raw: any): Promise<OperationPlan | null> {
     // Create DateVO for day
     const dayResult = DateVO.createFromParts(raw.day.day, raw.day.month, raw.day.year);
@@ -32,7 +34,7 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
       raw.createdAt.day,
       raw.createdAt.month,
       raw.createdAt.year,
-      false
+      true // allowPastDates for createdAt
     );
     if (createdAtResult.isFailure) return null;
 
@@ -44,9 +46,33 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
     const algorithmResult = Algorithm.create(raw.algorithm);
     if (algorithmResult.isFailure) return null;
 
+    // Convert docks
+    const docks: Dock[] = [];
+    for (const dockRaw of raw.docks || []) {
+      const dock = OperationPlanMap.dockToDomain(dockRaw);
+      if (dock === null) return null;
+      docks.push(dock);
+    }
+
+    // Convert resources
+    const resources: Resource[] = [];
+    for (const resRaw of raw.resources || []) {
+      const resource = OperationPlanMap.resourceToDomain(resRaw);
+      if (resource === null) return null;
+      resources.push(resource);
+    }
+
+    // Convert staff
+    const staff: Staff[] = [];
+    for (const staffRaw of raw.staff || []) {
+      const staffMember = OperationPlanMap.staffToDomain(staffRaw);
+      if (staffMember === null) return null;
+      staff.push(staffMember);
+    }
+
     // Convert operations
     const operations: Operation[] = [];
-    for (const opRaw of raw.operations) {
+    for (const opRaw of raw.operations || []) {
       const operation = OperationPlanMap.operationToDomain(opRaw);
       if (operation === null) return null;
       operations.push(operation);
@@ -58,15 +84,55 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
         day: dayResult.getValue(),
         author: authorResult.getValue(),
         algorithm: algorithmResult.getValue(),
+        docks,
+        resources,
+        staff,
         operations,
         createdAt: createdAtResult.getValue()
       },
       new UniqueEntityID(raw.domainId)
     );
 
-    operationPlanResult.isFailure ? console.log(operationPlanResult.error) : '';
+    if (operationPlanResult.isFailure) {
+      console.log(operationPlanResult.error);
+    }
 
     return operationPlanResult.isSuccess ? operationPlanResult.getValue() : null;
+  }
+
+  /**
+   * Converts a raw dock persistence object to a Dock value object.
+   */
+  private static dockToDomain(raw: IDockPersistence): Dock | null {
+    const dockResult = Dock.create({ dockId: raw.dockId });
+    if (dockResult.isFailure) return null;
+    return dockResult.getValue();
+  }
+
+  /**
+   * Converts a raw resource persistence object to a Resource value object.
+   */
+  private static resourceToDomain(raw: IResourcePersistence): Resource | null {
+    const resourceResult = Resource.create({
+      resourceId: raw.resourceId,
+      dockId: raw.dockId,
+      assignedStaffId: raw.assignedStaffId
+    });
+    if (resourceResult.isFailure) return null;
+    return resourceResult.getValue();
+  }
+
+  /**
+   * Converts a raw staff persistence object to a Staff value object.
+   */
+  private static staffToDomain(raw: IStaffPersistence): Staff | null {
+    const staffResult = Staff.create({
+      staffId: raw.staffId,
+      dockId: raw.dockId,
+      assignedResourceId: raw.assignedResourceId
+    });
+    if (staffResult.isFailure) return null;
+    return staffResult.getValue();
   }
 
   /**
@@ -79,17 +145,12 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
     );
     if (timeWindowResult.isFailure) return null;
 
-    const assignedResourceResult = AssignedResource.create({
-      resourceId: raw.assignedResource.resourceId,
-      type: raw.assignedResource.type as ResourceType,
-      quantity: raw.assignedResource.quantity
-    });
-    if (assignedResourceResult.isFailure) return null;
-
     const operationResult = Operation.create({
       imo: raw.imo,
+      dockId: raw.dockId,
       timeWindow: timeWindowResult.getValue(),
-      assignedResource: assignedResourceResult.getValue()
+      assignedResourceId: raw.assignedResourceId,
+      assignedStaffId: raw.assignedStaffId
     });
     if (operationResult.isFailure) return null;
 
@@ -101,9 +162,9 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
    * @param operationPlan - The OperationPlan domain object.
    * @returns The persistence document for MongoDB.
    */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   public static toPersistence(operationPlan: OperationPlan): any {
     return {
-      // Don't include _id - let MongoDB generate it automatically
       domainId: operationPlan.id.toString(),
       day: {
         day: operationPlan.day.day,
@@ -112,17 +173,28 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
       },
       author: operationPlan.author.value,
       algorithm: operationPlan.algorithm.value,
+      docks: operationPlan.docks.map(dock => ({
+        dockId: dock.dockId
+      })),
+      resources: operationPlan.resources.map(res => ({
+        resourceId: res.resourceId,
+        dockId: res.dockId,
+        assignedStaffId: res.assignedStaffId
+      })),
+      staff: operationPlan.staff.map(s => ({
+        staffId: s.staffId,
+        dockId: s.dockId,
+        assignedResourceId: s.assignedResourceId
+      })),
       operations: operationPlan.operations.map(op => ({
         imo: op.imo,
+        dockId: op.dockId,
         timeWindow: {
           startHour: op.timeWindow.startHour,
           endHour: op.timeWindow.endHour
         },
-        assignedResource: {
-          resourceId: op.assignedResource.resourceId,
-          type: op.assignedResource.type,
-          quantity: op.assignedResource.quantity
-        }
+        assignedResourceId: op.assignedResourceId,
+        assignedStaffId: op.assignedStaffId
       })),
       createdAt: {
         day: operationPlan.createdAt.day,
@@ -147,17 +219,28 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
       },
       author: operationPlan.author.value,
       algorithm: operationPlan.algorithm.value,
+      docks: operationPlan.docks.map(dock => ({
+        dockId: dock.dockId
+      })),
+      resources: operationPlan.resources.map(res => ({
+        resourceId: res.resourceId,
+        dockId: res.dockId,
+        assignedStaffId: res.assignedStaffId
+      })),
+      staff: operationPlan.staff.map(s => ({
+        staffId: s.staffId,
+        dockId: s.dockId,
+        assignedResourceId: s.assignedResourceId
+      })),
       operations: operationPlan.operations.map(op => ({
         imo: op.imo,
+        dockId: op.dockId,
         timeWindow: {
           startHour: op.timeWindow.startHour,
           endHour: op.timeWindow.endHour
         },
-        assignedResource: {
-          resourceId: op.assignedResource.resourceId,
-          type: op.assignedResource.type,
-          quantity: op.assignedResource.quantity
-        }
+        assignedResourceId: op.assignedResourceId,
+        assignedStaffId: op.assignedStaffId
       })),
       createdAt: {
         day: operationPlan.createdAt.day,
@@ -207,6 +290,39 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
       return null;
     }
 
+    // Convert docks
+    const docks: Dock[] = [];
+    for (const dockDto of dto.docks || []) {
+      const dock = OperationPlanMap.dockDTOToDomain(dockDto);
+      if (dock === null) {
+        console.error('[OperationPlanMap] Failed to create Dock from DTO:', dockDto);
+        return null;
+      }
+      docks.push(dock);
+    }
+
+    // Convert resources
+    const resources: Resource[] = [];
+    for (const resDto of dto.resources || []) {
+      const resource = OperationPlanMap.resourceDTOToDomain(resDto);
+      if (resource === null) {
+        console.error('[OperationPlanMap] Failed to create Resource from DTO:', resDto);
+        return null;
+      }
+      resources.push(resource);
+    }
+
+    // Convert staff
+    const staff: Staff[] = [];
+    for (const staffDto of dto.staff || []) {
+      const staffMember = OperationPlanMap.staffDTOToDomain(staffDto);
+      if (staffMember === null) {
+        console.error('[OperationPlanMap] Failed to create Staff from DTO:', staffDto);
+        return null;
+      }
+      staff.push(staffMember);
+    }
+
     // Convert operations
     const operations: Operation[] = [];
     for (const opDto of dto.operations) {
@@ -224,6 +340,9 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
         day: dayResult.getValue(),
         author: authorResult.getValue(),
         algorithm: algorithmResult.getValue(),
+        docks,
+        resources,
+        staff,
         operations,
         createdAt: createdAtResult.getValue()
       },
@@ -238,6 +357,50 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
   }
 
   /**
+   * Converts a dock DTO to a Dock value object.
+   */
+  private static dockDTOToDomain(dto: IDockDTO): Dock | null {
+    const dockResult = Dock.create({ dockId: dto.dockId });
+    if (dockResult.isFailure) {
+      console.error('[OperationPlanMap] Failed to create Dock:', dockResult.error);
+      return null;
+    }
+    return dockResult.getValue();
+  }
+
+  /**
+   * Converts a resource DTO to a Resource value object.
+   */
+  private static resourceDTOToDomain(dto: IResourceDTO): Resource | null {
+    const resourceResult = Resource.create({
+      resourceId: dto.resourceId,
+      dockId: dto.dockId,
+      assignedStaffId: dto.assignedStaffId
+    });
+    if (resourceResult.isFailure) {
+      console.error('[OperationPlanMap] Failed to create Resource:', resourceResult.error);
+      return null;
+    }
+    return resourceResult.getValue();
+  }
+
+  /**
+   * Converts a staff DTO to a Staff value object.
+   */
+  private static staffDTOToDomain(dto: IStaffDTO): Staff | null {
+    const staffResult = Staff.create({
+      staffId: dto.staffId,
+      dockId: dto.dockId,
+      assignedResourceId: dto.assignedResourceId
+    });
+    if (staffResult.isFailure) {
+      console.error('[OperationPlanMap] Failed to create Staff:', staffResult.error);
+      return null;
+    }
+    return staffResult.getValue();
+  }
+
+  /**
    * Converts an operation DTO to an Operation value object.
    */
   private static operationDTOToDomain(dto: IOperationDTO): Operation | null {
@@ -247,20 +410,12 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
       return null;
     }
 
-    const assignedResourceResult = AssignedResource.create({
-      resourceId: dto.assignedResource.resourceId,
-      type: dto.assignedResource.type as ResourceType,
-      quantity: dto.assignedResource.quantity
-    });
-    if (assignedResourceResult.isFailure) {
-      console.error('[OperationPlanMap] Failed to create AssignedResource:', assignedResourceResult.error);
-      return null;
-    }
-
     const operationResult = Operation.create({
       imo: dto.imo,
+      dockId: dto.dockId,
       timeWindow: timeWindowResult.getValue(),
-      assignedResource: assignedResourceResult.getValue()
+      assignedResourceId: dto.assignedResourceId,
+      assignedStaffId: dto.assignedStaffId
     });
     if (operationResult.isFailure) {
       console.error('[OperationPlanMap] Failed to create Operation:', operationResult.error);

@@ -18,29 +18,24 @@ export default class OperationPlanService implements IOperationPlanService {
 
   /**
    * Creates and saves an OperationPlan.
+   * The ID is auto-generated incrementally (OP-1, OP-2, etc.).
    */
   public async createOperationPlan(operationPlanDTO: IOperationPlanDTO): Promise<Result<IOperationPlanDTO>> {
     try {
       this.logger.silly('Creating OperationPlan');
 
-      // Convert DTO to domain
+      // Convert DTO to domain (ID will be replaced by repo with incremental ID)
       const operationPlanOrNull = OperationPlanMap.toDomainFromDTO(operationPlanDTO);
       if (operationPlanOrNull === null) {
         return Result.fail<IOperationPlanDTO>('Failed to create OperationPlan from DTO');
       }
 
-      // Check if already exists
-      const exists = await this.operationPlanRepo.exists(operationPlanOrNull.id.toString());
-      if (exists) {
-        return Result.fail<IOperationPlanDTO>('OperationPlan already exists with id=' + operationPlanOrNull.id.toString());
-      }
-
-      // Save to repository
+      // Save to repository (repo will generate incremental ID like OP-1, OP-2, etc.)
       const savedOperationPlan = await this.operationPlanRepo.save(operationPlanOrNull);
 
       // Convert back to DTO
       const operationPlanDTOResult = OperationPlanMap.toDTO(savedOperationPlan);
-      this.logger.silly('OperationPlan created successfully');
+      this.logger.silly('OperationPlan created successfully with ID: %s', savedOperationPlan.id.toString());
 
       return Result.ok<IOperationPlanDTO>(operationPlanDTOResult);
     } catch (e) {
@@ -50,5 +45,42 @@ export default class OperationPlanService implements IOperationPlanService {
     }
   }
 
-}
+  /**
+   * Gets an OperationPlan by ID.
+   */
+  public async getOperationPlanById(id: string): Promise<Result<IOperationPlanDTO>> {
+    try {
+      this.logger.silly('Getting OperationPlan by ID: %s', id);
 
+      const operationPlan = await this.operationPlanRepo.findById(id);
+      if (operationPlan === null) {
+        return Result.fail<IOperationPlanDTO>(`OperationPlan not found with id=${id}`);
+      }
+
+      const dto = OperationPlanMap.toDTO(operationPlan);
+      return Result.ok<IOperationPlanDTO>(dto);
+    } catch (e) {
+      this.logger.error('Error getting OperationPlan: %o', e);
+      const errorMessage = e instanceof Error ? e.message : 'Error getting OperationPlan';
+      return Result.fail<IOperationPlanDTO>(errorMessage);
+    }
+  }
+
+  /**
+   * Gets all OperationPlans.
+   */
+  public async getAllOperationPlans(): Promise<Result<IOperationPlanDTO[]>> {
+    try {
+      this.logger.silly('Getting all OperationPlans');
+
+      const operationPlans = await this.operationPlanRepo.findAll();
+      const dtos = operationPlans.map(op => OperationPlanMap.toDTO(op));
+
+      return Result.ok<IOperationPlanDTO[]>(dtos);
+    } catch (e) {
+      this.logger.error('Error getting all OperationPlans: %o', e);
+      const errorMessage = e instanceof Error ? e.message : 'Error getting OperationPlans';
+      return Result.fail<IOperationPlanDTO[]>(errorMessage);
+    }
+  }
+}

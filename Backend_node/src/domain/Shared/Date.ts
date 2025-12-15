@@ -100,14 +100,16 @@ export class DateVO extends ValueObject<DateProps> {
     try {
       const maxDay = new Date(year, month, 0).getDate(); // day 0 => last day of previous month
       if (day < 1 || day > maxDay) return false;
-    } catch (e) {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    } catch (_e) {
       return false;
     }
 
     let parsed: globalThis.Date;
     try {
       parsed = new globalThis.Date(year, month - 1, day);
-    } catch (e) {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    } catch (_e) {
       return false;
     }
 

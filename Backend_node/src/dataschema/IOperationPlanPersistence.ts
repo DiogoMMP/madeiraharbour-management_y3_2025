@@ -1,19 +1,45 @@
 /**
- * Data schema interface representing how OperationPlan is persisted in MongoDB.
+ * Data schema interface for a dock in persistence.
+ */
+export interface IDockPersistence {
+  dockId: string;
+}
+
+/**
+ * Data schema interface for a resource in persistence.
+ */
+export interface IResourcePersistence {
+  resourceId: string;
+  dockId: string;
+  assignedStaffId: string | null;
+}
+
+/**
+ * Data schema interface for a staff member in persistence.
+ */
+export interface IStaffPersistence {
+  staffId: string;
+  dockId: string;
+  assignedResourceId: string | null;
+}
+
+/**
+ * Data schema interface for an operation in persistence.
  */
 export interface IOperationPersistence {
   imo: string;
+  dockId: string;
   timeWindow: {
     startHour: number;
     endHour: number;
   };
-  assignedResource: {
-    resourceId: string;
-    type: string;
-    quantity: number;
-  };
+  assignedResourceId: string;
+  assignedStaffId: string;
 }
 
+/**
+ * Data schema interface representing how OperationPlan is persisted in MongoDB.
+ */
 export interface IOperationPlanPersistence {
   _id: string;
   domainId: string;
@@ -24,6 +50,9 @@ export interface IOperationPlanPersistence {
   };
   author: string;
   algorithm: string;
+  docks: IDockPersistence[];
+  resources: IResourcePersistence[];
+  staff: IStaffPersistence[];
   operations: IOperationPersistence[];
   createdAt: {
     day: number;
@@ -31,4 +60,3 @@ export interface IOperationPlanPersistence {
     year: number;
   };
 }
-

@@ -7,10 +7,10 @@
  */
 
 import { describe, it, expect, beforeEach, jest } from '@jest/globals';
-import express from 'express';
+import * as express from 'express';
 import type { Application } from 'express';
-import request from 'supertest';
-import cookieParser from 'cookie-parser';
+import * as request from 'supertest';
+import * as cookieParser from 'cookie-parser';
 
 // Mock fetch for authentication
 const mockFetch = jest.fn<typeof fetch>();
@@ -45,11 +45,11 @@ describe('OEM Routes', () => {
   beforeEach(() => {
     jest.clearAllMocks();
 
-    app = express();
-    app.use(express.json());
-    app.use(cookieParser());
+    app = (express as any).default();
+    app.use((express as any).default.json());
+    app.use((cookieParser as any).default());
 
-    const router = express.Router();
+    const router = (express as any).default.Router();
     oemRoute(router);
     app.use('/api', router);
   });
@@ -69,7 +69,7 @@ describe('OEM Routes', () => {
 
   describe('GET /api/oem/health', () => {
     it('should return health status without authentication', async () => {
-      const response = await request(app)
+      const response = await (request as any).default(app)
         .get('/api/oem/health')
         .expect(200);
 
@@ -83,7 +83,7 @@ describe('OEM Routes', () => {
 
   describe('GET /api/oem/me', () => {
     it('should return 401 when not authenticated (no cookie)', async () => {
-      const response = await request(app)
+      const response = await (request as any).default(app)
         .get('/api/oem/me')
         .expect(401);
 
@@ -95,7 +95,7 @@ describe('OEM Routes', () => {
       const user = { id: 'user-123', name: 'Test User', role: 'Admin', locale: 'en' };
       mockAuthenticatedUser(user);
 
-      const response = await request(app)
+      const response = await (request as any).default(app)
         .get('/api/oem/me')
         .set('Cookie', 'user-id=user-123')
         .expect(200);
@@ -107,7 +107,7 @@ describe('OEM Routes', () => {
     it('should return 403 when user is not active', async () => {
       mockAuthenticatedUser({ id: 'inactive-123', name: 'Inactive User', role: 'Admin', isActive: false });
 
-      const response = await request(app)
+      const response = await (request as any).default(app)
         .get('/api/oem/me')
         .set('Cookie', 'user-id=inactive-123')
         .expect(403);
@@ -121,7 +121,7 @@ describe('OEM Routes', () => {
         status: 401
       } as globalThis.Response);
 
-      const response = await request(app)
+      const response = await (request as any).default(app)
         .get('/api/oem/me')
         .set('Cookie', 'user-id=invalid-session')
         .expect(401);

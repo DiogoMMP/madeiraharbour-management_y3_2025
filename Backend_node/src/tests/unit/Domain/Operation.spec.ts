@@ -1,52 +1,179 @@
-import { AssignedResource } from "../../../domain/OperationPlan/ValueObjects/AssignedResource.js";
-import { TimeWindow } from "../../../domain/OperationPlan/ValueObjects/TimeWindow.js";
-import { Operation } from "../../../domain/OperationPlan/ValueObjects/Operation.js";
+import { Operation } from '../../../domain/OperationPlan/ValueObjects/Operation.js';
+import { TimeWindow } from '../../../domain/OperationPlan/ValueObjects/TimeWindow.js';
 
-describe("Operation", () => {
-  const resource = AssignedResource.create({ resourceId: "crane-01", type: "PhysicalResource", quantity: 1 }).getValue();
-  const tw = TimeWindow.parse("08", "10").getValue();
+describe('Operation', () => {
+  let validTimeWindow: TimeWindow;
 
-  test("create valid operation (hour windows)", () => {
-    const res = Operation.create({ imo: "1234567", timeWindow: tw, assignedResource: resource });
-    expect(res.isSuccess).toBe(true);
-    const op = res.getValue();
-    expect(op.imo).toBe("1234567");
-    expect(op.timeWindow.toString()).toBe("08-10");
-    expect(op.assignedResource.resourceId).toBe("crane-01");
+  beforeEach(() => {
+    validTimeWindow = TimeWindow.create(8, 12).getValue();
   });
 
-  test("invalid IMO rejected (non-numeric)", () => {
-    const res = Operation.create({ imo: "ABC", timeWindow: tw, assignedResource: resource });
-    expect(res.isFailure).toBe(true);
+  it('should create valid operation with dock, resource and staff', () => {
+    const result = Operation.create({
+      imo: '1234567',
+      dockId: 'dock-1',
+      timeWindow: validTimeWindow,
+      assignedResourceId: 'crane-1',
+      assignedStaffId: 'staff-1'
+    });
+
+    expect(result.isSuccess).toBe(true);
+    const op = result.getValue();
+    expect(op.imo).toBe('1234567');
+    expect(op.dockId).toBe('dock-1');
+    expect(op.timeWindow).toBe(validTimeWindow);
+    expect(op.assignedResourceId).toBe('crane-1');
+    expect(op.assignedStaffId).toBe('staff-1');
   });
 
-  test("invalid IMO rejected (wrong length)", () => {
-    expect(Operation.create({ imo: "123", timeWindow: tw, assignedResource: resource }).isFailure).toBe(true);
-    expect(Operation.create({ imo: "12345678", timeWindow: tw, assignedResource: resource }).isFailure).toBe(true);
+  it('invalid IMO rejected (non-numeric)', () => {
+    const result = Operation.create({
+      imo: 'ABC1234',
+      dockId: 'dock-1',
+      timeWindow: validTimeWindow,
+      assignedResourceId: 'crane-1',
+      assignedStaffId: 'staff-1'
+    });
+
+    expect(result.isFailure).toBe(true);
+    expect(result.error).toContain('IMO');
   });
 
-  test("empty IMO rejected", () => {
-    expect(Operation.create({ imo: "", timeWindow: tw, assignedResource: resource }).isFailure).toBe(true);
-    expect(Operation.create({ imo: "   ", timeWindow: tw, assignedResource: resource }).isFailure).toBe(true);
+  it('invalid IMO rejected (wrong length)', () => {
+    const result = Operation.create({
+      imo: '12345',
+      dockId: 'dock-1',
+      timeWindow: validTimeWindow,
+      assignedResourceId: 'crane-1',
+      assignedStaffId: 'staff-1'
+    });
+
+    expect(result.isFailure).toBe(true);
+    expect(result.error).toContain('IMO');
   });
 
-  test("null/undefined props rejected", () => {
-    expect(Operation.create({ imo: null as any, timeWindow: tw, assignedResource: resource }).isFailure).toBe(true);
-    expect(Operation.create({ imo: "1234567", timeWindow: null as any, assignedResource: resource }).isFailure).toBe(true);
-    expect(Operation.create({ imo: "1234567", timeWindow: tw, assignedResource: null as any }).isFailure).toBe(true);
+  it('empty IMO rejected', () => {
+    const result = Operation.create({
+      imo: '',
+      dockId: 'dock-1',
+      timeWindow: validTimeWindow,
+      assignedResourceId: 'crane-1',
+      assignedStaffId: 'staff-1'
+    });
+
+    expect(result.isFailure).toBe(true);
   });
 
-  test("overlap uses time window (hours)", () => {
-    const a = Operation.create({ imo: "1234567", timeWindow: TimeWindow.parse("08", "10").getValue(), assignedResource: resource }).getValue();
-    const b = Operation.create({ imo: "1234567", timeWindow: TimeWindow.parse("09", "11").getValue(), assignedResource: resource }).getValue();
-    const c = Operation.create({ imo: "1234567", timeWindow: TimeWindow.parse("10", "11").getValue(), assignedResource: resource }).getValue();
-    expect(a.overlaps(b)).toBe(true);
-    expect(a.overlaps(c)).toBe(false);
+  it('empty dockId rejected', () => {
+    const result = Operation.create({
+      imo: '1234567',
+      dockId: '',
+      timeWindow: validTimeWindow,
+      assignedResourceId: 'crane-1',
+      assignedStaffId: 'staff-1'
+    });
+
+    expect(result.isFailure).toBe(true);
+    expect(result.error).toContain('Dock ID');
   });
 
-  test("operations with different vessels can overlap", () => {
-    const op1 = Operation.create({ imo: "1111111", timeWindow: TimeWindow.parse("08", "10").getValue(), assignedResource: resource }).getValue();
-    const op2 = Operation.create({ imo: "2222222", timeWindow: TimeWindow.parse("09", "11").getValue(), assignedResource: resource }).getValue();
+  it('empty assignedStaffId rejected', () => {
+    const result = Operation.create({
+      imo: '1234567',
+      dockId: 'dock-1',
+      timeWindow: validTimeWindow,
+      assignedResourceId: 'crane-1',
+      assignedStaffId: ''
+    });
+
+    expect(result.isFailure).toBe(true);
+    expect(result.error).toContain('staff');
+  });
+
+  it('null/undefined props rejected', () => {
+    expect(Operation.create({
+      imo: null as any,
+      dockId: 'dock-1',
+      timeWindow: validTimeWindow,
+      assignedResourceId: 'crane-1',
+      assignedStaffId: 'staff-1'
+    }).isFailure).toBe(true);
+
+    expect(Operation.create({
+      imo: '1234567',
+      dockId: null as any,
+      timeWindow: validTimeWindow,
+      assignedResourceId: 'crane-1',
+      assignedStaffId: 'staff-1'
+    }).isFailure).toBe(true);
+
+    expect(Operation.create({
+      imo: '1234567',
+      dockId: 'dock-1',
+      timeWindow: null as any,
+      assignedResourceId: 'crane-1',
+      assignedStaffId: 'staff-1'
+    }).isFailure).toBe(true);
+
+    expect(Operation.create({
+      imo: '1234567',
+      dockId: 'dock-1',
+      timeWindow: validTimeWindow,
+      assignedResourceId: null as any,
+      assignedStaffId: 'staff-1'
+    }).isFailure).toBe(true);
+  });
+
+  it('empty assignedResourceId rejected', () => {
+    const result = Operation.create({
+      imo: '1234567',
+      dockId: 'dock-1',
+      timeWindow: validTimeWindow,
+      assignedResourceId: '',
+      assignedStaffId: 'staff-1'
+    });
+
+    expect(result.isFailure).toBe(true);
+    expect(result.error).toContain('resource');
+  });
+
+  it('overlap uses time window', () => {
+    const op1 = Operation.create({
+      imo: '1234567',
+      dockId: 'dock-1',
+      timeWindow: TimeWindow.create(8, 12).getValue(),
+      assignedResourceId: 'crane-1',
+      assignedStaffId: 'staff-1'
+    }).getValue();
+
+    const op2 = Operation.create({
+      imo: '1234567',
+      dockId: 'dock-1',
+      timeWindow: TimeWindow.create(10, 14).getValue(),
+      assignedResourceId: 'crane-2',
+      assignedStaffId: 'staff-2'
+    }).getValue();
+
     expect(op1.overlaps(op2)).toBe(true);
+  });
+
+  it('operations with different time windows do not overlap', () => {
+    const op1 = Operation.create({
+      imo: '1234567',
+      dockId: 'dock-1',
+      timeWindow: TimeWindow.create(8, 12).getValue(),
+      assignedResourceId: 'crane-1',
+      assignedStaffId: 'staff-1'
+    }).getValue();
+
+    const op2 = Operation.create({
+      imo: '1234567',
+      dockId: 'dock-1',
+      timeWindow: TimeWindow.create(13, 17).getValue(),
+      assignedResourceId: 'crane-2',
+      assignedStaffId: 'staff-2'
+    }).getValue();
+
+    expect(op1.overlaps(op2)).toBe(false);
   });
 });

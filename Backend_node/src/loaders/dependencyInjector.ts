@@ -1,7 +1,8 @@
 import { Container } from 'typedi';
 import LoggerInstance from './logger.js';
 
-export default async ({ mongoConnection, schemas, controllers, repos, services}: {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export default async ({ mongoConnection: _mongoConnection, schemas, controllers, repos, services}: {
                     mongoConnection: any;
                     schemas: { name: string; schema: any }[],
                     controllers: {name: string; path: string }[],

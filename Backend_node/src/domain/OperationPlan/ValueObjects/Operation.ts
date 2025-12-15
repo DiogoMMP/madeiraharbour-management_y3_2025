@@ -1,7 +1,6 @@
 import { ValueObject } from "../../../core/domain/ValueObject.js";
 import { Result } from "../../../core/logic/Result.js";
 import { Guard } from "../../../core/logic/Guard.js";
-import { AssignedResource } from "./AssignedResource.js";
 import { TimeWindow } from "./TimeWindow.js";
 
 /**
@@ -10,10 +9,14 @@ import { TimeWindow } from "./TimeWindow.js";
 interface OperationProps {
   /** Vessel IMO number associated to the operation */
   imo: string;
+  /** The dock where this operation takes place */
+  dockId: string;
   /** Planned time window (start/end within a day) */
   timeWindow: TimeWindow;
-  /** Assigned resource for the operation */
-  assignedResource: AssignedResource;
+  /** ID of the assigned resource (must exist in OperationPlan.resources and have same dockId) */
+  assignedResourceId: string;
+  /** ID of the assigned staff (optional, must exist in OperationPlan.staff and have same dockId) */
+  assignedStaffId: string;
 }
 
 /**
@@ -22,8 +25,10 @@ interface OperationProps {
  */
 export class Operation extends ValueObject<OperationProps> {
   get imo(): string { return this.props.imo; }
+  get dockId(): string { return this.props.dockId; }
   get timeWindow(): TimeWindow { return this.props.timeWindow; }
-  get assignedResource(): AssignedResource { return this.props.assignedResource; }
+  get assignedResourceId(): string { return this.props.assignedResourceId; }
+  get assignedStaffId(): string { return this.props.assignedStaffId; }
 
   private constructor(props: OperationProps) { super(props); }
 
@@ -32,13 +37,16 @@ export class Operation extends ValueObject<OperationProps> {
    */
   public static create(props: {
     imo: string;
+    dockId: string;
     timeWindow: TimeWindow;
-    assignedResource: AssignedResource;
+    assignedResourceId: string;
+    assignedStaffId: string ;
   }): Result<Operation> {
     const guardBulk = Guard.againstNullOrUndefinedBulk([
       { argument: props.imo, argumentName: "imo" },
+      { argument: props.dockId, argumentName: "dockId" },
       { argument: props.timeWindow, argumentName: "timeWindow" },
-      { argument: props.assignedResource, argumentName: "assignedResource" },
+      { argument: props.assignedResourceId, argumentName: "assignedResourceId" },
     ]);
     if (!guardBulk.succeeded) return Result.fail<Operation>(guardBulk.message);
 
@@ -49,10 +57,27 @@ export class Operation extends ValueObject<OperationProps> {
       return Result.fail<Operation>("Invalid IMO format. Expected 7 digits.");
     }
 
+    const dockId = props.dockId.trim();
+    if (dockId.length === 0) {
+      return Result.fail<Operation>("Dock ID must be a non-empty string");
+    }
+
+    const assignedResourceId = props.assignedResourceId.trim();
+    if (assignedResourceId.length === 0) {
+      return Result.fail<Operation>("Assigned resource ID must be a non-empty string");
+    }
+
+    const assignedStaffId = props.assignedStaffId.trim();
+    if (assignedStaffId.length === 0) {
+      return Result.fail<Operation>("Assigned staff ID must be a non-empty string");
+    }
+
     return Result.ok<Operation>(new Operation({
       imo,
+      dockId,
       timeWindow: props.timeWindow,
-      assignedResource: props.assignedResource,
+      assignedResourceId,
+      assignedStaffId,
     }));
   }
 

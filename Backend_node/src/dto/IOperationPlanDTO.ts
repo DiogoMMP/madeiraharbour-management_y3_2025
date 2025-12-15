@@ -1,10 +1,26 @@
 /**
- * DTO for assigned resource within an operation.
+ * DTO for a dock within an operation plan.
  */
-export interface IAssignedResourceDTO {
+export interface IDockDTO {
+  dockId: string;
+}
+
+/**
+ * DTO for a physical resource within an operation plan.
+ */
+export interface IResourceDTO {
   resourceId: string;
-  type: string;
-  quantity: number;
+  dockId: string;
+  assignedStaffId: string | null;
+}
+
+/**
+ * DTO for a staff member within an operation plan.
+ */
+export interface IStaffDTO {
+  staffId: string;
+  dockId: string;
+  assignedResourceId: string | null;
 }
 
 /**
@@ -20,8 +36,10 @@ export interface ITimeWindowDTO {
  */
 export interface IOperationDTO {
   imo: string;
+  dockId: string;
   timeWindow: ITimeWindowDTO;
-  assignedResource: IAssignedResourceDTO;
+  assignedResourceId: string;
+  assignedStaffId: string;
 }
 
 /**
@@ -41,7 +59,9 @@ export default interface IOperationPlanDTO {
   day: IDateDTO;
   author: string;
   algorithm: string;
+  docks: IDockDTO[];
+  resources: IResourceDTO[];
+  staff: IStaffDTO[];
   operations: IOperationDTO[];
   createdAt: IDateDTO;
 }
-

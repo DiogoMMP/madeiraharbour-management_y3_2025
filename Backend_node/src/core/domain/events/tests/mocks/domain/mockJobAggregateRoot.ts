@@ -4,6 +4,7 @@ import { MockJobCreatedEvent } from '../events/mockJobCreatedEvent.js'
 import { UniqueEntityID } from "../../../../UniqueEntityID.js";
 import { MockJobDeletedEvent } from "../events/mockJobDeletedEvent.js";
 
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface IMockJobProps {
 
 }

@@ -209,7 +209,8 @@ ${isLocalDevelopment ? `
     return next(err);
   });
 
-  app.use((err: any, req: Request, res: Response, next: NextFunction) => {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  app.use((err: any, req: Request, res: Response, _next: NextFunction) => {
     res.status(err.status || 500);
     res.json({
       errors: {

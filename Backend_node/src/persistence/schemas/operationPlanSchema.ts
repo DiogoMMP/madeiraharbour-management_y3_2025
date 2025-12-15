@@ -2,12 +2,28 @@ import mongoose, { Schema, Document } from 'mongoose';
 import type { IOperationPlanPersistence } from '../../dataschema/IOperationPlanPersistence.js';
 
 /**
- * Mongoose sub-schema for assigned resource within an operation.
+ * Mongoose sub-schema for a dock.
  */
-const AssignedResourceSchema = new Schema({
+const DockSchema = new Schema({
+  dockId: { type: String, required: true }
+}, { _id: false });
+
+/**
+ * Mongoose sub-schema for a physical resource.
+ */
+const ResourceSchema = new Schema({
   resourceId: { type: String, required: true },
-  type: { type: String, required: true, enum: ['PhysicalResource', 'Staff'] },
-  quantity: { type: Number, required: true, min: 1 }
+  dockId: { type: String, required: true },
+  assignedStaffId: { type: String, default: null }
+}, { _id: false });
+
+/**
+ * Mongoose sub-schema for a staff member.
+ */
+const StaffSchema = new Schema({
+  staffId: { type: String, required: true },
+  dockId: { type: String, required: true },
+  assignedResourceId: { type: String, default: null }
 }, { _id: false });
 
 /**
@@ -23,8 +39,10 @@ const TimeWindowSchema = new Schema({
  */
 const OperationSchema = new Schema({
   imo: { type: String, required: true },
+  dockId: { type: String, required: true },
   timeWindow: { type: TimeWindowSchema, required: true },
-  assignedResource: { type: AssignedResourceSchema, required: true }
+  assignedResourceId: { type: String, required: true },
+  assignedStaffId: { type: String, default: null }
 }, { _id: false });
 
 /**
@@ -63,6 +81,21 @@ const OperationPlanSchema = new Schema(
       enum: ['Bruteforce', 'Heuristic', 'Genetic'],
       index: true
     },
+    docks: {
+      type: [DockSchema],
+      required: true,
+      default: []
+    },
+    resources: {
+      type: [ResourceSchema],
+      required: true,
+      default: []
+    },
+    staff: {
+      type: [StaffSchema],
+      required: true,
+      default: []
+    },
     operations: {
       type: [OperationSchema],
       required: true,
@@ -85,4 +118,3 @@ export default mongoose.model<IOperationPlanPersistence & Document>(
   'OperationPlan',
   OperationPlanSchema
 );
-
