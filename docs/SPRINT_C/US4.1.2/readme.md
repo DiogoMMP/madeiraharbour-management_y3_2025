@@ -13,9 +13,9 @@ This user story belongs to Sprint C and depends on the Planning & Scheduling, VV
 ### 1.1 List of issues
 
 Analysis: ✅ Done  
-Design: To Do  
-Implement: To Do  
-Test: To Do  
+Design: ✅ Done  
+Implement: In Progress  
+Test: In Progress  
 
 ---
 
@@ -33,6 +33,26 @@ Test: To Do
   - Each plan must include, among others, the assigned resources, planned time windows for loading/unloading.
   - The SPA must allow operators to initiate and view generated plans before saving them in the OEM module.
   - For auditability purposes, the system must record some metadata such as creation date, author, algorithm used.
+
+### Client Clarifications
+
+[Unique Codes and Generated IDs](https://moodle.isep.ipp.pt/mod/forum/discuss.php?d=2210)
+
+>Unique Codes: These are alphanumeric codes, manually entered by users, with a maximum of 10 characters.
+
+>Automatically Generated IDs: These must follow the structure: Prefix (configurable, e.g., "CT", "INC") + Separator + Year + Sequential Number (formatted with leading zeros).
+
+>Examples: CT-2025-00456 or INC-2026-00004.
+
+[Sequência de operações relacionadas a uma VVN](https://moodle.isep.ipp.pt/mod/forum/discuss.php?d=2246)
+
+>The logic of allocating resources and time windows presented in the student's example is correct and valid.
+
+>Terminological Correction: An Operation Plan consists of the operations planned for a single VVN, not for the whole day. On a given day, there are multiple Operation Plans (one for each VVN).
+
+[Geração do Operation plan](https://moodle.isep.ipp.pt/mod/forum/discuss.php?d=2248)
+
+> No. The operations originate from Cargo Manifests.
 
 ### Dependencies
 

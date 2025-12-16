@@ -17,6 +17,7 @@ import { Dock } from '../../domain/OperationPlan/ValueObjects/Dock.js';
 import { Resource } from '../../domain/OperationPlan/ValueObjects/Resource.js';
 import { Staff } from '../../domain/OperationPlan/ValueObjects/Staff.js';
 import { Operation } from '../../domain/OperationPlan/ValueObjects/Operation.js';
+import { OperationType } from '../../domain/OperationPlan/ValueObjects/OperationType.js';
 import { TimeWindow } from '../../domain/OperationPlan/ValueObjects/TimeWindow.js';
 import { UniqueEntityID } from '../../core/domain/UniqueEntityID.js';
 import type { Request, Response, NextFunction } from 'express';
@@ -32,6 +33,7 @@ describe('OperationPlan Application Tests', () => {
   let mockNext: NextFunction;
 
   const validOperationPlanDTO = {
+    imo: '1234567',
     day: { day: 20, month: 12, year: 2025 },
     author: 'user-123',
     algorithm: 'Heuristic',
@@ -40,6 +42,7 @@ describe('OperationPlan Application Tests', () => {
     staff: [{ staffId: 'staff-1', dockId: 'dock-1', assignedResourceId: 'crane-1' }],
     operations: [{
       imo: '1234567',
+      operationType: 'Loading',
       dockId: 'dock-1',
       timeWindow: { startHour: 8, endHour: 12 },
       assignedResourceId: 'crane-1',
@@ -49,7 +52,7 @@ describe('OperationPlan Application Tests', () => {
   };
 
   // Helper to create a valid domain OperationPlan
-  const createValidDomainPlan = (id: string = 'OP-1'): OperationPlan => {
+  const createValidDomainPlan = (id: string = 'OP-2025-00001'): OperationPlan => {
     const day = DateVO.createFromParts(20, 12, 2025).getValue();
     const createdAt = DateVO.createFromParts(15, 12, 2025, true).getValue();
     const author = AuthorID.create('user-123').getValue();
@@ -66,8 +69,10 @@ describe('OperationPlan Application Tests', () => {
       assignedResourceId: 'crane-1'
     }).getValue();
     const timeWindow = TimeWindow.create(8, 12).getValue();
+    const operationType = OperationType.create('Loading').getValue();
     const operation = Operation.create({
       imo: '1234567',
+      operationType,
       dockId: 'dock-1',
       timeWindow,
       assignedResourceId: 'crane-1',
@@ -75,6 +80,7 @@ describe('OperationPlan Application Tests', () => {
     }).getValue();
 
     return OperationPlan.create({
+      imo: '1234567',
       day,
       author,
       algorithm,
@@ -120,7 +126,7 @@ describe('OperationPlan Application Tests', () => {
 
   describe('Create OperationPlan Use Case', () => {
     it('should successfully create operation plan with valid data', async () => {
-      const savedPlan = createValidDomainPlan('OP-1');
+      const savedPlan = createValidDomainPlan('OP-2025-00001');
       mockRepo.save.mockResolvedValueOnce(savedPlan);
       mockRequest = { body: validOperationPlanDTO };
 
@@ -133,7 +139,7 @@ describe('OperationPlan Application Tests', () => {
       expect(mockResponse.status).toHaveBeenCalledWith(201);
       expect(mockResponse.json).toHaveBeenCalled();
       const response = getJsonResponse() as IOperationPlanDTO;
-      expect(response.id).toBe('OP-1');
+      expect(response.id).toBe('OP-2025-00001');
       expect(response.algorithm).toBe('Heuristic');
       expect(response.docks).toHaveLength(1);
       expect(response.resources).toHaveLength(1);
@@ -179,6 +185,7 @@ describe('OperationPlan Application Tests', () => {
           ],
           operations: [{
             imo: '1234567',
+            operationType: 'Loading',
             dockId: 'dock-2',
             timeWindow: { startHour: 8, endHour: 12 },
             assignedResourceId: 'crane-1', // crane-1 is at dock-1, but operation is at dock-2
@@ -267,9 +274,9 @@ describe('OperationPlan Application Tests', () => {
 
   describe('Get OperationPlan by ID Use Case', () => {
     it('should successfully retrieve operation plan by ID', async () => {
-      const plan = createValidDomainPlan('OP-1');
+      const plan = createValidDomainPlan('OP-2025-00001');
       mockRepo.findById.mockResolvedValueOnce(plan);
-      mockRequest = { params: { id: 'OP-1' } };
+      mockRequest = { params: { id: 'OP-2025-00001' } };
 
       await controller.getOperationPlanById(
         mockRequest as Request,
@@ -279,12 +286,12 @@ describe('OperationPlan Application Tests', () => {
 
       expect(mockResponse.status).toHaveBeenCalledWith(200);
       const response = getJsonResponse() as IOperationPlanDTO;
-      expect(response.id).toBe('OP-1');
+      expect(response.id).toBe('OP-2025-00001');
     });
 
     it('should return 404 when operation plan not found', async () => {
       mockRepo.findById.mockResolvedValueOnce(null);
-      mockRequest = { params: { id: 'OP-999' } };
+      mockRequest = { params: { id: 'OP-2025-99999' } };
 
       await controller.getOperationPlanById(
         mockRequest as Request,
@@ -299,8 +306,8 @@ describe('OperationPlan Application Tests', () => {
   describe('Get All OperationPlans Use Case', () => {
     it('should successfully retrieve all operation plans', async () => {
       const plans = [
-        createValidDomainPlan('OP-1'),
-        createValidDomainPlan('OP-2')
+        createValidDomainPlan('OP-2025-00001'),
+        createValidDomainPlan('OP-2025-00002')
       ];
       mockRepo.findAll.mockResolvedValueOnce(plans);
       mockRequest = {};
@@ -339,6 +346,7 @@ describe('OperationPlan Application Tests', () => {
         operations: [
           {
             imo: '1234567',
+            operationType: 'Loading',
             dockId: 'dock-1',
             timeWindow: { startHour: 8, endHour: 12 },
             assignedResourceId: 'crane-1',
@@ -346,6 +354,7 @@ describe('OperationPlan Application Tests', () => {
           },
           {
             imo: '7654321',
+            operationType: 'Unloading',
             dockId: 'dock-1',
             timeWindow: { startHour: 13, endHour: 17 },
             assignedResourceId: 'crane-1',
@@ -354,7 +363,7 @@ describe('OperationPlan Application Tests', () => {
         ]
       };
 
-      const savedPlan = createValidDomainPlan('OP-1');
+      const savedPlan = createValidDomainPlan('OP-2025-00001');
       mockRepo.save.mockResolvedValueOnce(savedPlan);
       mockRequest = { body: dto };
 
@@ -384,6 +393,7 @@ describe('OperationPlan Application Tests', () => {
         operations: [
           {
             imo: '1234567',
+            operationType: 'Loading',
             dockId: 'dock-1',
             timeWindow: { startHour: 8, endHour: 12 },
             assignedResourceId: 'crane-1',
@@ -391,6 +401,7 @@ describe('OperationPlan Application Tests', () => {
           },
           {
             imo: '7654321',
+            operationType: 'Unloading',
             dockId: 'dock-2',
             timeWindow: { startHour: 8, endHour: 12 },
             assignedResourceId: 'crane-2',
@@ -411,10 +422,11 @@ describe('OperationPlan Application Tests', () => {
       const staff1 = Staff.create({ staffId: 'staff-1', dockId: 'dock-1', assignedResourceId: 'crane-1' }).getValue();
       const staff2 = Staff.create({ staffId: 'staff-2', dockId: 'dock-2', assignedResourceId: 'crane-2' }).getValue();
       const timeWindow = TimeWindow.create(8, 12).getValue();
-      const operation1 = Operation.create({ imo: '1234567', dockId: 'dock-1', timeWindow, assignedResourceId: 'crane-1', assignedStaffId: 'staff-1' }).getValue();
-      const operation2 = Operation.create({ imo: '7654321', dockId: 'dock-2', timeWindow, assignedResourceId: 'crane-2', assignedStaffId: 'staff-2' }).getValue();
+      const operation1 = Operation.create({ imo: '1234567', operationType: OperationType.create('Loading').getValue(), dockId: 'dock-1', timeWindow, assignedResourceId: 'crane-1', assignedStaffId: 'staff-1' }).getValue();
+      const operation2 = Operation.create({ imo: '7654321', operationType: OperationType.create('Unloading').getValue(), dockId: 'dock-2', timeWindow, assignedResourceId: 'crane-2', assignedStaffId: 'staff-2' }).getValue();
 
       const savedPlan = OperationPlan.create({
+        imo: '1234567',
         day,
         author,
         algorithm,
@@ -423,7 +435,7 @@ describe('OperationPlan Application Tests', () => {
         staff: [staff1, staff2],
         operations: [operation1, operation2],
         createdAt
-      }, new UniqueEntityID('OP-1')).getValue();
+      }, new UniqueEntityID('OP-2025-00001')).getValue();
 
       mockRepo.save.mockResolvedValueOnce(savedPlan);
       mockRequest = { body: dto };

@@ -1,5 +1,6 @@
 import { Result } from "../../core/logic/Result.js";
 import type IOperationPlanDTO from "../../dto/IOperationPlanDTO.js";
+import type { ICargoManifestDTO } from "../../dto/IOperationPlanDTO.js";
 
 /**
  * Service interface for OperationPlan operations - US 4.1.2
@@ -13,6 +14,15 @@ export default interface IOperationPlanService {
    * @returns Result containing the created OperationPlan DTO with the assigned ID.
    */
   createOperationPlan(operationPlanDTO: IOperationPlanDTO): Promise<Result<IOperationPlanDTO>>;
+
+  /**
+   * Generates an OperationPlan from cargo manifest data.
+   * Creates operations in order: Preparing -> Unloading -> Loading
+   * Returns the generated DTO (does NOT save to database).
+   * @param cargoManifestDTO - The cargo manifest data.
+   * @returns Result containing the generated OperationPlan DTO.
+   */
+  generateFromCargoManifest(cargoManifestDTO: ICargoManifestDTO): Result<IOperationPlanDTO>;
 
   /**
    * Gets an OperationPlan by ID.

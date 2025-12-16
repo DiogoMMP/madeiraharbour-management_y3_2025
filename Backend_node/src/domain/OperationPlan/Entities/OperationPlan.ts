@@ -14,6 +14,8 @@ import { Dock } from "../ValueObjects/Dock.js";
  * Properties required to create an OperationPlan aggregate.
  */
 interface OperationPlanProps {
+  /** Vessel IMO number - the vessel this operation plan is for */
+  imo: string;
   /** Target day for which the plan is generated */
   day: DateVO;
   /** Author/creator of the plan */
@@ -37,6 +39,7 @@ interface OperationPlanProps {
  * for a given target day, including assigned resources and planned time windows.
  */
 export class OperationPlan extends AggregateRoot<OperationPlanProps> {
+  get imo(): string { return this.props.imo; }
   get day(): DateVO { return this.props.day; }
   get author(): AuthorID { return this.props.author; }
   get algorithm(): Algorithm { return this.props.algorithm; }
@@ -54,6 +57,7 @@ export class OperationPlan extends AggregateRoot<OperationPlanProps> {
    * Factory to create an OperationPlan aggregate
    */
   public static create(props: {
+    imo: string;
     day: DateVO;
     author: AuthorID;
     algorithm: Algorithm;
@@ -64,6 +68,7 @@ export class OperationPlan extends AggregateRoot<OperationPlanProps> {
     createdAt: DateVO;
   }, id?: UniqueEntityID): Result<OperationPlan> {
     const guardedProps = [
+      { argument: props.imo, argumentName: "imo" },
       { argument: props.day, argumentName: "day" },
       { argument: props.author, argumentName: "author" },
       { argument: props.algorithm, argumentName: "algorithm" },
@@ -77,6 +82,12 @@ export class OperationPlan extends AggregateRoot<OperationPlanProps> {
     const guardResult = Guard.againstNullOrUndefinedBulk(guardedProps);
     if (!guardResult.succeeded) {
       return Result.fail<OperationPlan>(guardResult.message);
+    }
+
+    // Validate IMO format: 7 digits
+    const imo = props.imo.trim();
+    if (!/^\d{7}$/.test(imo)) {
+      return Result.fail<OperationPlan>("Invalid IMO format. Expected 7 digits.");
     }
 
     if (!Array.isArray(props.docks)) {

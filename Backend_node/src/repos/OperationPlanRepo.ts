@@ -5,6 +5,8 @@ import { OperationPlan } from '../domain/OperationPlan/Entities/OperationPlan.js
 import type { IOperationPlanPersistence } from '../dataschema/IOperationPlanPersistence.js';
 import { OperationPlanMap } from '../mappers/OperationPlanMap.js';
 import { UniqueEntityID } from '../core/domain/UniqueEntityID.js';
+import config from '../config/index.js';
+import { createIdRegexString, generateFirstId, generateNextId, extractSequenceNumber } from '../utils/IdGenerator.js';
 
 /**
  * Repository implementation for OperationPlan aggregate.
@@ -19,40 +21,34 @@ export default class OperationPlanRepo implements IOperationPlanRepo {
   ) {}
 
   /**
-   * Generates the next incremental ID in format OP-1, OP-2, etc.
+   * Generates the next incremental ID in format PREFIX-YEAR-NNNNN.
+   * Example: OP-2025-00001, OP-2025-00002, etc.
+   * The sequence resets for each year.
    * @returns The next available ID.
    */
   private async getNextId(): Promise<string> {
-    // Find the document with the highest numeric ID
-    const lastDocument = await this.operationPlanSchema
-      .findOne({ domainId: { $regex: /^OP-\d+$/ } })
-      .sort({ domainId: -1 })
+    const prefix = config.idGeneration.operationPlan.prefix;
+    const currentYear = new Date().getFullYear();
+
+    // Find all documents matching the current year pattern
+    const documents = await this.operationPlanSchema
+      .find({ domainId: { $regex: createIdRegexString(prefix, currentYear) } })
       .exec();
 
-    if (!lastDocument) {
-      return 'OP-1';
+    if (documents.length === 0) {
+      return generateFirstId(prefix, currentYear);
     }
 
-    // Extract the number from the last ID (e.g., "OP-5" -> 5)
-    const lastId = lastDocument.domainId;
-    const match = lastId.match(/^OP-(\d+)$/);
-
-    if (!match || !match[1]) {
-      // If for some reason the format doesn't match, find max by scanning
-      const allDocs = await this.operationPlanSchema.find({ domainId: { $regex: /^OP-\d+$/ } }).exec();
-      let maxNum = 0;
-      for (const doc of allDocs) {
-        const m = doc.domainId.match(/^OP-(\d+)$/);
-        if (m && m[1]) {
-          const num = parseInt(m[1], 10);
-          if (num > maxNum) maxNum = num;
-        }
+    // Find the maximum sequence number for the current year
+    let maxNum = 0;
+    for (const doc of documents) {
+      const seqNum = extractSequenceNumber(doc.domainId, prefix, currentYear);
+      if (seqNum !== null && seqNum > maxNum) {
+        maxNum = seqNum;
       }
-      return `OP-${maxNum + 1}`;
     }
 
-    const nextNum = parseInt(match[1], 10) + 1;
-    return `OP-${nextNum}`;
+    return generateNextId(prefix, maxNum, currentYear);
   }
 
   /**
@@ -85,6 +81,7 @@ export default class OperationPlanRepo implements IOperationPlanRepo {
         // Create the OperationPlan with the new incremental ID
         const operationPlanWithNewId = OperationPlan.create(
           {
+            imo: operationPlan.imo,
             day: operationPlan.day,
             author: operationPlan.author,
             algorithm: operationPlan.algorithm,
@@ -130,7 +127,7 @@ export default class OperationPlanRepo implements IOperationPlanRepo {
 
   /**
    * Finds an OperationPlan by its domain ID.
-   * @param id - The OperationPlan domain ID (e.g., "OP-1").
+   * @param id - The OperationPlan domain ID (e.g., "OP-2025-00001").
    * @returns The OperationPlan or null if not found.
    */
   public async findById(id: string): Promise<OperationPlan | null> {

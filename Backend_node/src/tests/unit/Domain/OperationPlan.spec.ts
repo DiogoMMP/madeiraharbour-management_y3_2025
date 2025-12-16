@@ -3,6 +3,7 @@ import { DateVO } from '../../../domain/Shared/Date.js';
 import { AuthorID } from '../../../domain/Shared/AuthorID.js';
 import { Algorithm } from '../../../domain/OperationPlan/ValueObjects/Algorithm.js';
 import { Operation } from '../../../domain/OperationPlan/ValueObjects/Operation.js';
+import { OperationType } from '../../../domain/OperationPlan/ValueObjects/OperationType.js';
 import { TimeWindow } from '../../../domain/OperationPlan/ValueObjects/TimeWindow.js';
 import { Resource } from '../../../domain/OperationPlan/ValueObjects/Resource.js';
 import { Staff } from '../../../domain/OperationPlan/ValueObjects/Staff.js';
@@ -51,8 +52,10 @@ describe('OperationPlan Entity', () => {
 
     // Create operation at dock-1
     const timeWindow = TimeWindow.create(8, 12).getValue();
+    const operationType = OperationType.create('Loading').getValue();
     validOperation = Operation.create({
       imo: '1234567',
+      operationType: operationType,
       dockId: 'dock-1',
       timeWindow: timeWindow,
       assignedResourceId: 'crane-1',
@@ -63,6 +66,7 @@ describe('OperationPlan Entity', () => {
   describe('create - Valid Operation Plans', () => {
     it('should create valid operation plan with dock, resource and staff', () => {
       const result = OperationPlan.create({
+        imo: '1234567',
         day: validDay,
         author: validAuthor,
         algorithm: validAlgorithm,
@@ -103,6 +107,7 @@ describe('OperationPlan Entity', () => {
       const timeWindow = TimeWindow.create(13, 17).getValue();
       const operation2 = Operation.create({
         imo: '7654321',
+        operationType: OperationType.create('Unloading').getValue(),
         dockId: 'dock-2',
         timeWindow,
         assignedResourceId: 'crane-2',
@@ -110,6 +115,7 @@ describe('OperationPlan Entity', () => {
       }).getValue();
 
       const result = OperationPlan.create({
+        imo: '1234567',
         day: validDay,
         author: validAuthor,
         algorithm: validAlgorithm,
@@ -131,6 +137,7 @@ describe('OperationPlan Entity', () => {
   describe('create - Business Rules', () => {
     it('should fail when no docks are present', () => {
       const result = OperationPlan.create({
+        imo: '1234567',
         day: validDay,
         author: validAuthor,
         algorithm: validAlgorithm,
@@ -147,6 +154,7 @@ describe('OperationPlan Entity', () => {
 
     it('should fail when no resources are present', () => {
       const result = OperationPlan.create({
+        imo: '1234567',
         day: validDay,
         author: validAuthor,
         algorithm: validAlgorithm,
@@ -163,6 +171,7 @@ describe('OperationPlan Entity', () => {
 
     it('should fail when no staff is present', () => {
       const result = OperationPlan.create({
+        imo: '1234567',
         day: validDay,
         author: validAuthor,
         algorithm: validAlgorithm,
@@ -180,6 +189,7 @@ describe('OperationPlan Entity', () => {
     it('should fail when operation references unknown dock', () => {
       const operationWithUnknownDock = Operation.create({
         imo: '1234567',
+        operationType: OperationType.create('Loading').getValue(),
         dockId: 'unknown-dock',
         timeWindow: TimeWindow.create(8, 12).getValue(),
         assignedResourceId: 'crane-1',
@@ -187,6 +197,7 @@ describe('OperationPlan Entity', () => {
       }).getValue();
 
       const result = OperationPlan.create({
+        imo: '1234567',
         day: validDay,
         author: validAuthor,
         algorithm: validAlgorithm,
@@ -204,6 +215,7 @@ describe('OperationPlan Entity', () => {
     it('should fail when operation references unknown resource', () => {
       const operationWithUnknownResource = Operation.create({
         imo: '1234567',
+        operationType: OperationType.create('Loading').getValue(),
         dockId: 'dock-1',
         timeWindow: TimeWindow.create(8, 12).getValue(),
         assignedResourceId: 'unknown-resource',
@@ -211,6 +223,7 @@ describe('OperationPlan Entity', () => {
       }).getValue();
 
       const result = OperationPlan.create({
+        imo: '1234567',
         day: validDay,
         author: validAuthor,
         algorithm: validAlgorithm,
@@ -228,6 +241,7 @@ describe('OperationPlan Entity', () => {
     it('should fail when operation references unknown staff', () => {
       const operationWithUnknownStaff = Operation.create({
         imo: '1234567',
+        operationType: OperationType.create('Loading').getValue(),
         dockId: 'dock-1',
         timeWindow: TimeWindow.create(8, 12).getValue(),
         assignedResourceId: 'crane-1',
@@ -235,6 +249,7 @@ describe('OperationPlan Entity', () => {
       }).getValue();
 
       const result = OperationPlan.create({
+        imo: '1234567',
         day: validDay,
         author: validAuthor,
         algorithm: validAlgorithm,
@@ -262,6 +277,7 @@ describe('OperationPlan Entity', () => {
 
       const operationAtDock2 = Operation.create({
         imo: '1234567',
+        operationType: OperationType.create('Loading').getValue(),
         dockId: 'dock-2',
         timeWindow: TimeWindow.create(8, 12).getValue(),
         assignedResourceId: 'crane-1', // crane-1 is at dock-1
@@ -269,6 +285,7 @@ describe('OperationPlan Entity', () => {
       }).getValue();
 
       const result = OperationPlan.create({
+        imo: '1234567',
         day: validDay,
         author: validAuthor,
         algorithm: validAlgorithm,
@@ -295,6 +312,7 @@ describe('OperationPlan Entity', () => {
 
       const operationAtDock2WithStaffFromDock1 = Operation.create({
         imo: '1234567',
+        operationType: OperationType.create('Loading').getValue(),
         dockId: 'dock-2',
         timeWindow: TimeWindow.create(8, 12).getValue(),
         assignedResourceId: 'crane-2',
@@ -302,6 +320,7 @@ describe('OperationPlan Entity', () => {
       }).getValue();
 
       const result = OperationPlan.create({
+        imo: '1234567',
         day: validDay,
         author: validAuthor,
         algorithm: validAlgorithm,
@@ -324,6 +343,7 @@ describe('OperationPlan Entity', () => {
       }).getValue();
 
       const result = OperationPlan.create({
+        imo: '1234567',
         day: validDay,
         author: validAuthor,
         algorithm: validAlgorithm,
@@ -346,6 +366,7 @@ describe('OperationPlan Entity', () => {
       }).getValue();
 
       const result = OperationPlan.create({
+        imo: '1234567',
         day: validDay,
         author: validAuthor,
         algorithm: validAlgorithm,
@@ -364,6 +385,7 @@ describe('OperationPlan Entity', () => {
   describe('create - Validation failures', () => {
     it('should fail when day is null', () => {
       const result = OperationPlan.create({
+        imo: '1234567',
         day: null as any,
         author: validAuthor,
         algorithm: validAlgorithm,
@@ -380,6 +402,7 @@ describe('OperationPlan Entity', () => {
 
     it('should fail when author is null', () => {
       const result = OperationPlan.create({
+        imo: '1234567',
         day: validDay,
         author: null as any,
         algorithm: validAlgorithm,
@@ -396,6 +419,7 @@ describe('OperationPlan Entity', () => {
 
     it('should fail when algorithm is null', () => {
       const result = OperationPlan.create({
+        imo: '1234567',
         day: validDay,
         author: validAuthor,
         algorithm: null as any,
@@ -412,6 +436,7 @@ describe('OperationPlan Entity', () => {
 
     it('should fail when docks is not an array', () => {
       const result = OperationPlan.create({
+        imo: '1234567',
         day: validDay,
         author: validAuthor,
         algorithm: validAlgorithm,
@@ -428,6 +453,7 @@ describe('OperationPlan Entity', () => {
 
     it('should fail when resources is not an array', () => {
       const result = OperationPlan.create({
+        imo: '1234567',
         day: validDay,
         author: validAuthor,
         algorithm: validAlgorithm,
@@ -461,6 +487,7 @@ describe('OperationPlan Entity', () => {
 
       const operation2 = Operation.create({
         imo: '7654321',
+        operationType: OperationType.create('Loading').getValue(),
         dockId: 'dock-2',
         timeWindow,
         assignedResourceId: 'crane-2',
@@ -468,6 +495,7 @@ describe('OperationPlan Entity', () => {
       }).getValue();
 
       const result = OperationPlan.create({
+        imo: '1234567',
         day: validDay,
         author: validAuthor,
         algorithm: validAlgorithm,
@@ -486,6 +514,7 @@ describe('OperationPlan Entity', () => {
 
     it('should return empty array for non-existent IMO', () => {
       const result = OperationPlan.create({
+        imo: '1234567',
         day: validDay,
         author: validAuthor,
         algorithm: validAlgorithm,
@@ -505,6 +534,7 @@ describe('OperationPlan Entity', () => {
   describe('getDockById', () => {
     it('should return dock by ID', () => {
       const result = OperationPlan.create({
+        imo: '1234567',
         day: validDay,
         author: validAuthor,
         algorithm: validAlgorithm,
@@ -523,6 +553,7 @@ describe('OperationPlan Entity', () => {
 
     it('should return undefined for non-existent dock', () => {
       const result = OperationPlan.create({
+        imo: '1234567',
         day: validDay,
         author: validAuthor,
         algorithm: validAlgorithm,
@@ -542,6 +573,7 @@ describe('OperationPlan Entity', () => {
   describe('getResourceById', () => {
     it('should return resource by ID', () => {
       const result = OperationPlan.create({
+        imo: '1234567',
         day: validDay,
         author: validAuthor,
         algorithm: validAlgorithm,
@@ -560,6 +592,7 @@ describe('OperationPlan Entity', () => {
 
     it('should return undefined for non-existent resource', () => {
       const result = OperationPlan.create({
+        imo: '1234567',
         day: validDay,
         author: validAuthor,
         algorithm: validAlgorithm,
@@ -579,6 +612,7 @@ describe('OperationPlan Entity', () => {
   describe('getStaffById', () => {
     it('should return staff by ID', () => {
       const result = OperationPlan.create({
+        imo: '1234567',
         day: validDay,
         author: validAuthor,
         algorithm: validAlgorithm,
@@ -597,6 +631,7 @@ describe('OperationPlan Entity', () => {
 
     it('should return undefined for non-existent staff', () => {
       const result = OperationPlan.create({
+        imo: '1234567',
         day: validDay,
         author: validAuthor,
         algorithm: validAlgorithm,
@@ -616,6 +651,7 @@ describe('OperationPlan Entity', () => {
   describe('addOperation', () => {
     it('should add valid operation', () => {
       const result = OperationPlan.create({
+        imo: '1234567',
         day: validDay,
         author: validAuthor,
         algorithm: validAlgorithm,
@@ -629,6 +665,7 @@ describe('OperationPlan Entity', () => {
       const plan = result.getValue();
       const newOp = Operation.create({
         imo: '7654321',
+        operationType: OperationType.create('Loading').getValue(),
         dockId: 'dock-1',
         timeWindow: TimeWindow.create(13, 17).getValue(),
         assignedResourceId: 'crane-1',
@@ -642,6 +679,7 @@ describe('OperationPlan Entity', () => {
 
     it('should fail to add operation with unknown dock', () => {
       const result = OperationPlan.create({
+        imo: '1234567',
         day: validDay,
         author: validAuthor,
         algorithm: validAlgorithm,
@@ -655,6 +693,7 @@ describe('OperationPlan Entity', () => {
       const plan = result.getValue();
       const badOp = Operation.create({
         imo: '7654321',
+        operationType: OperationType.create('Loading').getValue(),
         dockId: 'unknown-dock',
         timeWindow: TimeWindow.create(13, 17).getValue(),
         assignedResourceId: 'crane-1',
@@ -667,6 +706,7 @@ describe('OperationPlan Entity', () => {
 
     it('should fail to add operation with unknown resource', () => {
       const result = OperationPlan.create({
+        imo: '1234567',
         day: validDay,
         author: validAuthor,
         algorithm: validAlgorithm,
@@ -680,6 +720,7 @@ describe('OperationPlan Entity', () => {
       const plan = result.getValue();
       const badOp = Operation.create({
         imo: '7654321',
+        operationType: OperationType.create('Loading').getValue(),
         dockId: 'dock-1',
         timeWindow: TimeWindow.create(13, 17).getValue(),
         assignedResourceId: 'unknown-resource',
@@ -700,6 +741,7 @@ describe('OperationPlan Entity', () => {
 
       // Add dock-2 but crane-1 is at dock-1
       const resultPlan = OperationPlan.create({
+        imo: '1234567',
         day: validDay,
         author: validAuthor,
         algorithm: validAlgorithm,
@@ -713,6 +755,7 @@ describe('OperationPlan Entity', () => {
       const plan = resultPlan.getValue();
       const badOp = Operation.create({
         imo: '7654321',
+        operationType: OperationType.create('Loading').getValue(),
         dockId: 'dock-2', // operation at dock-2
         timeWindow: TimeWindow.create(13, 17).getValue(),
         assignedResourceId: 'crane-1', // but crane-1 is at dock-1

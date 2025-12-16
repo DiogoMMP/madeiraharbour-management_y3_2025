@@ -351,6 +351,109 @@ export default (app: Router) => {
 
   /**
    * @openapi
+   * /operationplans/generate:
+   *   post:
+   *     tags:
+   *       - OperationPlans
+   *     summary: Generate an Operation Plan DTO from cargo manifest data
+   *     description: |
+   *       Generates an Operation Plan DTO from cargo manifest data.
+   *       Creates operations in order: Preparing -> Unloading -> Loading
+   *       Returns the generated DTO **without saving** to database.
+   *       Use POST /operationplans to save the returned DTO.
+   *     security:
+   *       - bearerAuth: []
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required:
+   *               - imo
+   *               - day
+   *               - author
+   *               - algorithm
+   *               - dockId
+   *               - resourceId
+   *               - staffId
+   *               - totalTimeHours
+   *               - unloadingTimeHours
+   *               - loadingTimeHours
+   *               - startHour
+   *             properties:
+   *               imo:
+   *                 type: string
+   *                 example: "1234567"
+   *                 description: Vessel IMO number (7 digits)
+   *               day:
+   *                 type: object
+   *                 properties:
+   *                   day:
+   *                     type: integer
+   *                     example: 20
+   *                   month:
+   *                     type: integer
+   *                     example: 12
+   *                   year:
+   *                     type: integer
+   *                     example: 2025
+   *               author:
+   *                 type: string
+   *                 example: user-123
+   *               algorithm:
+   *                 type: string
+   *                 enum: [Bruteforce, Heuristic, Genetic]
+   *                 example: Heuristic
+   *               dockId:
+   *                 type: string
+   *                 example: dock-1
+   *               resourceId:
+   *                 type: string
+   *                 example: crane-1
+   *               staffId:
+   *                 type: string
+   *                 example: staff-1
+   *               totalTimeHours:
+   *                 type: integer
+   *                 example: 6
+   *                 description: Total time VVN at port in hours
+   *               preparingTimeHours:
+   *                 type: integer
+   *                 example: 1
+   *                 description: Time for preparing operations in hours (optional, defaults to 0)
+   *               unloadingTimeHours:
+   *                 type: integer
+   *                 example: 2
+   *                 description: Time for unloading operations in hours
+   *               loadingTimeHours:
+   *                 type: integer
+   *                 example: 3
+   *                 description: Time for loading operations in hours
+   *               startHour:
+   *                 type: integer
+   *                 minimum: 1
+   *                 maximum: 24
+   *                 example: 8
+   *     responses:
+   *       200:
+   *         description: Generated Operation Plan DTO (not saved)
+   *       400:
+   *         description: Invalid input - validation failed
+   *       401:
+   *         description: Unauthorized - Authentication required
+   *       403:
+   *         description: Forbidden - Insufficient permissions
+   */
+  route.post(
+    '/generate',
+    isAuth,
+    authorize([Role.LogisticsOperator, Role.Admin]),
+    (req, res, next) => ctrl.generateFromCargoManifest(req as AuthenticatedRequest, res, next)
+  );
+
+  /**
+   * @openapi
    * /operationplans:
    *   get:
    *     tags:

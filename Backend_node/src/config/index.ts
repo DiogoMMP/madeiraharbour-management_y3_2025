@@ -23,6 +23,22 @@ export default {
   },
 
   /**
+   * ID generation configuration.
+   * IDs follow the format: PREFIX-YEAR-NNNNN (e.g., OP-2025-00001)
+   */
+  idGeneration: {
+    operationPlan: {
+      prefix: process.env.OPERATION_PLAN_ID_PREFIX || 'OP',
+    },
+    complementaryTask: {
+      prefix: process.env.COMPLEMENTARY_TASK_ID_PREFIX || 'CT',
+    },
+    incident: {
+      prefix: process.env.INCIDENT_ID_PREFIX || 'INC',
+    },
+  },
+
+  /**
    * Main API configuration for inter-module communication.
    * The OEM module communicates with the main C# backend via REST API calls
    * for authentication and authorization (IAM-based, RBAC/ABAC approach).

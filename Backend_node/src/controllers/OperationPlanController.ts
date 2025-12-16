@@ -2,6 +2,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { Service, Inject } from 'typedi';
 import type IOperationPlanService from '../services/IServices/IOperationPlanService.js';
 import type IOperationPlanDTO from '../dto/IOperationPlanDTO.js';
+import type { ICargoManifestDTO } from '../dto/IOperationPlanDTO.js';
 
 /**
  * Controller for OperationPlan endpoints - US 4.1.2
@@ -29,6 +30,27 @@ export default class OperationPlanController {
       }
 
       return res.status(201).json(result.getValue());
+    } catch (e) {
+      next(e);
+    }
+  }
+
+  /**
+   * POST /api/operationplans/generate
+   * Generates an OperationPlan DTO from cargo manifest data.
+   * Creates operations in order: Preparing -> Unloading -> Loading
+   * Returns the generated DTO without saving to database.
+   */
+  public async generateFromCargoManifest(req: Request, res: Response, next: NextFunction): Promise<Response | void> {
+    try {
+      const cargoManifestDTO = req.body as ICargoManifestDTO;
+      const result = this.operationPlanService.generateFromCargoManifest(cargoManifestDTO);
+
+      if (result.isFailure) {
+        return res.status(400).json({ error: result.error });
+      }
+
+      return res.status(200).json(result.getValue());
     } catch (e) {
       next(e);
     }

@@ -4,6 +4,7 @@ import { DateVO } from "../domain/Shared/Date.js";
 import { AuthorID } from "../domain/Shared/AuthorID.js";
 import { Algorithm } from "../domain/OperationPlan/ValueObjects/Algorithm.js";
 import { Operation } from "../domain/OperationPlan/ValueObjects/Operation.js";
+import { OperationType } from "../domain/OperationPlan/ValueObjects/OperationType.js";
 import { TimeWindow } from "../domain/OperationPlan/ValueObjects/TimeWindow.js";
 import { Resource } from "../domain/OperationPlan/ValueObjects/Resource.js";
 import { Staff } from "../domain/OperationPlan/ValueObjects/Staff.js";
@@ -81,6 +82,7 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
     // Create OperationPlan aggregate
     const operationPlanResult = OperationPlan.create(
       {
+        imo: raw.imo,
         day: dayResult.getValue(),
         author: authorResult.getValue(),
         algorithm: algorithmResult.getValue(),
@@ -139,6 +141,9 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
    * Converts a raw operation persistence object to an Operation value object.
    */
   private static operationToDomain(raw: IOperationPersistence): Operation | null {
+    const operationTypeResult = OperationType.create(raw.operationType);
+    if (operationTypeResult.isFailure) return null;
+
     const timeWindowResult = TimeWindow.create(
       raw.timeWindow.startHour,
       raw.timeWindow.endHour
@@ -147,6 +152,7 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
 
     const operationResult = Operation.create({
       imo: raw.imo,
+      operationType: operationTypeResult.getValue(),
       dockId: raw.dockId,
       timeWindow: timeWindowResult.getValue(),
       assignedResourceId: raw.assignedResourceId,
@@ -166,6 +172,7 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
   public static toPersistence(operationPlan: OperationPlan): any {
     return {
       domainId: operationPlan.id.toString(),
+      imo: operationPlan.imo,
       day: {
         day: operationPlan.day.day,
         month: operationPlan.day.month,
@@ -188,6 +195,7 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
       })),
       operations: operationPlan.operations.map(op => ({
         imo: op.imo,
+        operationType: op.operationType.value,
         dockId: op.dockId,
         timeWindow: {
           startHour: op.timeWindow.startHour,
@@ -212,6 +220,7 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
   public static toDTO(operationPlan: OperationPlan): IOperationPlanDTO {
     return {
       id: operationPlan.id.toString(),
+      imo: operationPlan.imo,
       day: {
         day: operationPlan.day.day,
         month: operationPlan.day.month,
@@ -234,6 +243,7 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
       })),
       operations: operationPlan.operations.map(op => ({
         imo: op.imo,
+        operationType: op.operationType.value,
         dockId: op.dockId,
         timeWindow: {
           startHour: op.timeWindow.startHour,
@@ -337,6 +347,7 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
     // Create OperationPlan aggregate
     const operationPlanResult = OperationPlan.create(
       {
+        imo: dto.imo,
         day: dayResult.getValue(),
         author: authorResult.getValue(),
         algorithm: algorithmResult.getValue(),
@@ -404,7 +415,16 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
    * Converts an operation DTO to an Operation value object.
    */
   private static operationDTOToDomain(dto: IOperationDTO): Operation | null {
-    const timeWindowResult = TimeWindow.create(dto.timeWindow.startHour, dto.timeWindow.endHour);
+    const operationTypeResult = OperationType.create(dto.operationType);
+    if (operationTypeResult.isFailure) {
+      console.error('[OperationPlanMap] Failed to create OperationType:', operationTypeResult.error);
+      return null;
+    }
+
+    const timeWindowResult = TimeWindow.create(
+      dto.timeWindow.startHour,
+      dto.timeWindow.endHour
+    );
     if (timeWindowResult.isFailure) {
       console.error('[OperationPlanMap] Failed to create TimeWindow:', timeWindowResult.error);
       return null;
@@ -412,6 +432,7 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
 
     const operationResult = Operation.create({
       imo: dto.imo,
+      operationType: operationTypeResult.getValue(),
       dockId: dto.dockId,
       timeWindow: timeWindowResult.getValue(),
       assignedResourceId: dto.assignedResourceId,

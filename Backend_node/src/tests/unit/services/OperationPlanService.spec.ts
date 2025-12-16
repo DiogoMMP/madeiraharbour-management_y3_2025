@@ -15,6 +15,7 @@ import { Dock } from '../../../domain/OperationPlan/ValueObjects/Dock.js';
 import { Resource } from '../../../domain/OperationPlan/ValueObjects/Resource.js';
 import { Staff } from '../../../domain/OperationPlan/ValueObjects/Staff.js';
 import { Operation } from '../../../domain/OperationPlan/ValueObjects/Operation.js';
+import { OperationType } from '../../../domain/OperationPlan/ValueObjects/OperationType.js';
 import { TimeWindow } from '../../../domain/OperationPlan/ValueObjects/TimeWindow.js';
 import { UniqueEntityID } from '../../../core/domain/UniqueEntityID.js';
 
@@ -24,6 +25,7 @@ describe('OperationPlanService Unit Tests', () => {
   let mockLogger: any;
 
   const validOperationPlanDTO = {
+    imo: '1234567',
     day: { day: 20, month: 12, year: 2025 },
     author: 'user-123',
     algorithm: 'Heuristic',
@@ -32,6 +34,7 @@ describe('OperationPlanService Unit Tests', () => {
     staff: [{ staffId: 'staff-1', dockId: 'dock-1', assignedResourceId: 'crane-1' }],
     operations: [{
       imo: '1234567',
+      operationType: 'Loading',
       dockId: 'dock-1',
       timeWindow: { startHour: 8, endHour: 12 },
       assignedResourceId: 'crane-1',
@@ -58,8 +61,10 @@ describe('OperationPlanService Unit Tests', () => {
       assignedResourceId: 'crane-1'
     }).getValue();
     const timeWindow = TimeWindow.create(8, 12).getValue();
+    const operationType = OperationType.create('Loading').getValue();
     const operation = Operation.create({
       imo: '1234567',
+      operationType,
       dockId: 'dock-1',
       timeWindow,
       assignedResourceId: 'crane-1',
@@ -67,6 +72,7 @@ describe('OperationPlanService Unit Tests', () => {
     }).getValue();
 
     return OperationPlan.create({
+      imo: '1234567',
       day,
       author,
       algorithm,
@@ -223,6 +229,291 @@ describe('OperationPlanService Unit Tests', () => {
       await service.getAllOperationPlans();
 
       expect(mockLogger.silly).toHaveBeenCalledWith('Getting all OperationPlans');
+    });
+  });
+
+  describe('generateFromCargoManifest', () => {
+    const validCargoManifestDTO = {
+      imo: '1234567',
+      day: { day: 20, month: 12, year: 2025 },
+      author: 'user-123',
+      algorithm: 'Heuristic',
+      dockId: 'dock-1',
+      resourceId: 'crane-1',
+      staffId: 'staff-1',
+      totalTimeHours: 6,
+      preparingTimeHours: 1,
+      unloadingTimeHours: 2,
+      loadingTimeHours: 3,
+      startHour: 8
+    };
+
+    it('should generate operation plan DTO with all three operation types', () => {
+      const result = service.generateFromCargoManifest(validCargoManifestDTO);
+
+      expect(result.isSuccess).toBe(true);
+      const dto = result.getValue();
+      expect(dto.operations).toHaveLength(3);
+      expect(dto.operations[0]!.operationType).toBe('Preparing');
+      expect(dto.operations[1]!.operationType).toBe('Unloading');
+      expect(dto.operations[2]!.operationType).toBe('Loading');
+    });
+
+    it('should generate correct time windows for operations', () => {
+      const result = service.generateFromCargoManifest(validCargoManifestDTO);
+
+      expect(result.isSuccess).toBe(true);
+      const dto = result.getValue();
+
+      // Preparing: 8-9
+      expect(dto.operations[0]!.timeWindow.startHour).toBe(8);
+      expect(dto.operations[0]!.timeWindow.endHour).toBe(9);
+
+      // Unloading: 9-11
+      expect(dto.operations[1]!.timeWindow.startHour).toBe(9);
+      expect(dto.operations[1]!.timeWindow.endHour).toBe(11);
+
+      // Loading: 11-14
+      expect(dto.operations[2]!.timeWindow.startHour).toBe(11);
+      expect(dto.operations[2]!.timeWindow.endHour).toBe(14);
+    });
+
+    it('should skip preparing operation when preparingTimeHours is 0', () => {
+      const dto = {
+        ...validCargoManifestDTO,
+        preparingTimeHours: 0,
+        totalTimeHours: 5 // 0 + 2 + 3 = 5
+      };
+
+      const result = service.generateFromCargoManifest(dto);
+
+      expect(result.isSuccess).toBe(true);
+      expect(result.getValue().operations).toHaveLength(2);
+      expect(result.getValue().operations[0]!.operationType).toBe('Unloading');
+      expect(result.getValue().operations[1]!.operationType).toBe('Loading');
+    });
+
+    it('should skip preparing operation when preparingTimeHours is undefined', () => {
+      const dto = {
+        ...validCargoManifestDTO,
+        preparingTimeHours: undefined,
+        totalTimeHours: 5 // 0 + 2 + 3 = 5
+      };
+
+      const result = service.generateFromCargoManifest(dto);
+
+      expect(result.isSuccess).toBe(true);
+      expect(result.getValue().operations).toHaveLength(2);
+      expect(result.getValue().operations[0]!.operationType).toBe('Unloading');
+      expect(result.getValue().operations[1]!.operationType).toBe('Loading');
+    });
+
+    it('should skip unloading operation when unloadingTimeHours is 0', () => {
+      const dto = {
+        ...validCargoManifestDTO,
+        unloadingTimeHours: 0,
+        totalTimeHours: 4 // 1 + 0 + 3 = 4
+      };
+
+      const result = service.generateFromCargoManifest(dto);
+
+      expect(result.isSuccess).toBe(true);
+      const operations = result.getValue().operations;
+      expect(operations).toHaveLength(2);
+      expect(operations[0]!.operationType).toBe('Preparing');
+      expect(operations[1]!.operationType).toBe('Loading');
+    });
+
+    it('should skip loading operation when loadingTimeHours is 0', () => {
+      const dto = {
+        ...validCargoManifestDTO,
+        loadingTimeHours: 0,
+        totalTimeHours: 3 // 1 + 2 + 0 = 3
+      };
+
+      const result = service.generateFromCargoManifest(dto);
+
+      expect(result.isSuccess).toBe(true);
+      const operations = result.getValue().operations;
+      expect(operations).toHaveLength(2);
+      expect(operations[0]!.operationType).toBe('Preparing');
+      expect(operations[1]!.operationType).toBe('Unloading');
+    });
+
+    it('should populate dock, resource, and staff correctly', () => {
+      const result = service.generateFromCargoManifest(validCargoManifestDTO);
+
+      expect(result.isSuccess).toBe(true);
+      const dto = result.getValue();
+
+      expect(dto.docks).toHaveLength(1);
+      expect(dto.docks[0]!.dockId).toBe('dock-1');
+
+      expect(dto.resources).toHaveLength(1);
+      expect(dto.resources[0]!.resourceId).toBe('crane-1');
+      expect(dto.resources[0]!.dockId).toBe('dock-1');
+      expect(dto.resources[0]!.assignedStaffId).toBe('staff-1');
+
+      expect(dto.staff).toHaveLength(1);
+      expect(dto.staff[0]!.staffId).toBe('staff-1');
+      expect(dto.staff[0]!.dockId).toBe('dock-1');
+      expect(dto.staff[0]!.assignedResourceId).toBe('crane-1');
+    });
+
+    it('should set IMO on all operations', () => {
+      const result = service.generateFromCargoManifest(validCargoManifestDTO);
+
+      expect(result.isSuccess).toBe(true);
+      const dto = result.getValue();
+      dto.operations.forEach(op => {
+        expect(op.imo).toBe('1234567');
+      });
+    });
+
+    it('should fail when IMO is invalid', () => {
+      const dto = {
+        ...validCargoManifestDTO,
+        imo: '12345' // Too short
+      };
+
+      const result = service.generateFromCargoManifest(dto);
+
+      expect(result.isFailure).toBe(true);
+      expect(result.error).toContain('Invalid IMO');
+    });
+
+    it('should fail when IMO contains non-numeric characters', () => {
+      const dto = {
+        ...validCargoManifestDTO,
+        imo: 'ABC1234'
+      };
+
+      const result = service.generateFromCargoManifest(dto);
+
+      expect(result.isFailure).toBe(true);
+      expect(result.error).toContain('Invalid IMO');
+    });
+
+    it('should fail when totalTimeHours is 0 or negative', () => {
+      const dto = {
+        ...validCargoManifestDTO,
+        totalTimeHours: 0
+      };
+
+      const result = service.generateFromCargoManifest(dto);
+
+      expect(result.isFailure).toBe(true);
+      expect(result.error).toContain('Total time must be greater than 0');
+    });
+
+    it('should fail when sum of operation times does not equal total time', () => {
+      const dto = {
+        ...validCargoManifestDTO,
+        totalTimeHours: 5, // Less than 1+2+3 = 6
+        preparingTimeHours: 1,
+        unloadingTimeHours: 2,
+        loadingTimeHours: 3
+      };
+
+      const result = service.generateFromCargoManifest(dto);
+
+      expect(result.isFailure).toBe(true);
+      expect(result.error).toContain('must equal total time');
+    });
+
+    it('should fail when all operation times are 0', () => {
+      const dto = {
+        ...validCargoManifestDTO,
+        totalTimeHours: 6,
+        preparingTimeHours: 0,
+        unloadingTimeHours: 0,
+        loadingTimeHours: 0
+      };
+
+      const result = service.generateFromCargoManifest(dto);
+
+      expect(result.isFailure).toBe(true);
+      expect(result.error).toContain('At least one operation must have time greater than 0');
+    });
+
+    it('should fail when startHour is out of range', () => {
+      const dto = {
+        ...validCargoManifestDTO,
+        startHour: 0 // Invalid - must be 1-24
+      };
+
+      const result = service.generateFromCargoManifest(dto);
+
+      expect(result.isFailure).toBe(true);
+      expect(result.error).toContain('Start hour must be between 1 and 24');
+    });
+
+    it('should fail when startHour is greater than 24', () => {
+      const dto = {
+        ...validCargoManifestDTO,
+        startHour: 25
+      };
+
+      const result = service.generateFromCargoManifest(dto);
+
+      expect(result.isFailure).toBe(true);
+      expect(result.error).toContain('Start hour must be between 1 and 24');
+    });
+
+    it('should fail when dockId is empty', () => {
+      const dto = {
+        ...validCargoManifestDTO,
+        dockId: ''
+      };
+
+      const result = service.generateFromCargoManifest(dto);
+
+      expect(result.isFailure).toBe(true);
+      expect(result.error).toContain('Dock ID is required');
+    });
+
+    it('should fail when resourceId is empty', () => {
+      const dto = {
+        ...validCargoManifestDTO,
+        resourceId: ''
+      };
+
+      const result = service.generateFromCargoManifest(dto);
+
+      expect(result.isFailure).toBe(true);
+      expect(result.error).toContain('Resource ID is required');
+    });
+
+    it('should fail when staffId is empty', () => {
+      const dto = {
+        ...validCargoManifestDTO,
+        staffId: ''
+      };
+
+      const result = service.generateFromCargoManifest(dto);
+
+      expect(result.isFailure).toBe(true);
+      expect(result.error).toContain('Staff ID is required');
+    });
+
+    it('should include createdAt date in generated DTO', () => {
+      const result = service.generateFromCargoManifest(validCargoManifestDTO);
+
+      expect(result.isSuccess).toBe(true);
+      const dto = result.getValue();
+      expect(dto.createdAt).toBeDefined();
+      expect(dto.createdAt.day).toBeDefined();
+      expect(dto.createdAt.month).toBeDefined();
+      expect(dto.createdAt.year).toBeDefined();
+    });
+
+    it('should log generation', () => {
+      service.generateFromCargoManifest(validCargoManifestDTO);
+
+      expect(mockLogger.silly).toHaveBeenCalledWith(
+        'Generating OperationPlan from cargo manifest for IMO: %s',
+        '1234567'
+      );
     });
   });
 });

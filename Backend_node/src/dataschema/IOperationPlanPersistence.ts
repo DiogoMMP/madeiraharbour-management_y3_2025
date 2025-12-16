@@ -25,9 +25,11 @@ export interface IStaffPersistence {
 
 /**
  * Data schema interface for an operation in persistence.
+ * Operations are ordered: Preparing -> Unloading -> Loading
  */
 export interface IOperationPersistence {
   imo: string;
+  operationType: string; // 'Preparing' | 'Unloading' | 'Loading'
   dockId: string;
   timeWindow: {
     startHour: number;
@@ -43,6 +45,7 @@ export interface IOperationPersistence {
 export interface IOperationPlanPersistence {
   _id: string;
   domainId: string;
+  imo: string;
   day: {
     day: number;
     month: number;

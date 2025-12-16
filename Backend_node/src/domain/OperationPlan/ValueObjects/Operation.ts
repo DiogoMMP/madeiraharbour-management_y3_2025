@@ -2,6 +2,7 @@ import { ValueObject } from "../../../core/domain/ValueObject.js";
 import { Result } from "../../../core/logic/Result.js";
 import { Guard } from "../../../core/logic/Guard.js";
 import { TimeWindow } from "./TimeWindow.js";
+import { OperationType } from "./OperationType.js";
 
 /**
  * Properties required to create an Operation value object.
@@ -9,6 +10,8 @@ import { TimeWindow } from "./TimeWindow.js";
 interface OperationProps {
   /** Vessel IMO number associated to the operation */
   imo: string;
+  /** Type of operation: Preparing, Unloading, or Loading */
+  operationType: OperationType;
   /** The dock where this operation takes place */
   dockId: string;
   /** Planned time window (start/end within a day) */
@@ -22,9 +25,11 @@ interface OperationProps {
 /**
  * Value Object representing a single cargo operation for a VVN.
  * Multiple operations can exist for the same plan and may overlap in time.
+ * Operations are ordered: Preparing -> Unloading -> Loading
  */
 export class Operation extends ValueObject<OperationProps> {
   get imo(): string { return this.props.imo; }
+  get operationType(): OperationType { return this.props.operationType; }
   get dockId(): string { return this.props.dockId; }
   get timeWindow(): TimeWindow { return this.props.timeWindow; }
   get assignedResourceId(): string { return this.props.assignedResourceId; }
@@ -37,13 +42,15 @@ export class Operation extends ValueObject<OperationProps> {
    */
   public static create(props: {
     imo: string;
+    operationType: OperationType;
     dockId: string;
     timeWindow: TimeWindow;
     assignedResourceId: string;
-    assignedStaffId: string ;
+    assignedStaffId: string;
   }): Result<Operation> {
     const guardBulk = Guard.againstNullOrUndefinedBulk([
       { argument: props.imo, argumentName: "imo" },
+      { argument: props.operationType, argumentName: "operationType" },
       { argument: props.dockId, argumentName: "dockId" },
       { argument: props.timeWindow, argumentName: "timeWindow" },
       { argument: props.assignedResourceId, argumentName: "assignedResourceId" },
@@ -74,6 +81,7 @@ export class Operation extends ValueObject<OperationProps> {
 
     return Result.ok<Operation>(new Operation({
       imo,
+      operationType: props.operationType,
       dockId,
       timeWindow: props.timeWindow,
       assignedResourceId,
@@ -83,5 +91,13 @@ export class Operation extends ValueObject<OperationProps> {
 
   public overlaps(other: Operation): boolean {
     return this.timeWindow.overlaps(other.timeWindow);
+  }
+
+  /**
+   * Compares two operations by their type order.
+   * Returns negative if this should come before other, positive if after, 0 if same type.
+   */
+  public compareByTypeOrder(other: Operation): number {
+    return this.operationType.compareTo(other.operationType);
   }
 }

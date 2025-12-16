@@ -38,6 +38,17 @@ jest.mock('../../config/index.js', () => ({
     },
     api: {
       prefix: '/api'
+    },
+    idGeneration: {
+      operationPlan: {
+        prefix: 'OP'
+      },
+      complementaryTask: {
+        prefix: 'CT'
+      },
+      incident: {
+        prefix: 'INC'
+      }
     }
   }
 }));
@@ -56,6 +67,7 @@ describe('OperationPlan Routes Integration', () => {
   let app: Application;
 
   const validOperationPlanDTO = {
+    imo: '1234567',
     day: { day: 20, month: 12, year: 2025 },
     author: 'user-123',
     algorithm: 'Heuristic',
@@ -64,6 +76,7 @@ describe('OperationPlan Routes Integration', () => {
     staff: [{ staffId: 'staff-1', dockId: 'dock-1', assignedResourceId: 'crane-1' }],
     operations: [{
       imo: '1234567',
+      operationType: 'Loading',
       dockId: 'dock-1',
       timeWindow: { startHour: 8, endHour: 12 },
       assignedResourceId: 'crane-1',
@@ -163,7 +176,7 @@ describe('OperationPlan Routes Integration', () => {
     it('should create operation plan when authenticated as Admin', async () => {
       mockAuthenticatedAdmin();
 
-      const createdPlan = { ...validOperationPlanDTO, id: 'OP-1' };
+      const createdPlan = { ...validOperationPlanDTO, id: 'OP-2025-00001' };
       mockOperationPlanService.createOperationPlan.mockResolvedValueOnce({
         isFailure: false,
         isSuccess: true,
@@ -176,14 +189,14 @@ describe('OperationPlan Routes Integration', () => {
         .send(validOperationPlanDTO)
         .expect(201);
 
-      expect(response.body.id).toBe('OP-1');
+      expect(response.body.id).toBe('OP-2025-00001');
       expect(mockOperationPlanService.createOperationPlan).toHaveBeenCalledWith(validOperationPlanDTO);
     });
 
     it('should create operation plan when authenticated as LogisticsOperator', async () => {
       mockAuthenticatedLogisticsOperator();
 
-      const createdPlan = { ...validOperationPlanDTO, id: 'OP-2' };
+      const createdPlan = { ...validOperationPlanDTO, id: 'OP-2025-00002' };
       mockOperationPlanService.createOperationPlan.mockResolvedValueOnce({
         isFailure: false,
         isSuccess: true,
@@ -196,7 +209,7 @@ describe('OperationPlan Routes Integration', () => {
         .send(validOperationPlanDTO)
         .expect(201);
 
-      expect(response.body.id).toBe('OP-2');
+      expect(response.body.id).toBe('OP-2025-00002');
     });
 
     it('should return 400 when service returns failure', async () => {
@@ -242,8 +255,8 @@ describe('OperationPlan Routes Integration', () => {
       mockAuthenticatedAdmin();
 
       const plans = [
-        { ...validOperationPlanDTO, id: 'OP-1' },
-        { ...validOperationPlanDTO, id: 'OP-2' }
+        { ...validOperationPlanDTO, id: 'OP-2025-00001' },
+        { ...validOperationPlanDTO, id: 'OP-2025-00002' }
       ];
       mockOperationPlanService.getAllOperationPlans.mockResolvedValueOnce({
         isFailure: false,
@@ -257,8 +270,8 @@ describe('OperationPlan Routes Integration', () => {
         .expect(200);
 
       expect(response.body).toHaveLength(2);
-      expect(response.body[0].id).toBe('OP-1');
-      expect(response.body[1].id).toBe('OP-2');
+      expect(response.body[0].id).toBe('OP-2025-00001');
+      expect(response.body[1].id).toBe('OP-2025-00002');
     });
 
     it('should return empty array when no plans exist', async () => {
@@ -282,7 +295,7 @@ describe('OperationPlan Routes Integration', () => {
   describe('GET /api/operationplans/:id', () => {
     it('should return 401 when not authenticated', async () => {
       const response = await (request as any).default(app)
-        .get('/api/operationplans/OP-1')
+        .get('/api/operationplans/OP-2025-00001')
         .expect(401);
 
       expect(response.body.error).toBe('Unauthorized');
@@ -292,7 +305,7 @@ describe('OperationPlan Routes Integration', () => {
       mockAuthenticatedGuest();
 
       const response = await (request as any).default(app)
-        .get('/api/operationplans/OP-1')
+        .get('/api/operationplans/OP-2025-00001')
         .set('Cookie', 'user-id=user-789')
         .expect(403);
 
@@ -302,7 +315,7 @@ describe('OperationPlan Routes Integration', () => {
     it('should return operation plan when found', async () => {
       mockAuthenticatedAdmin();
 
-      const plan = { ...validOperationPlanDTO, id: 'OP-1' };
+      const plan = { ...validOperationPlanDTO, id: 'OP-2025-00001' };
       mockOperationPlanService.getOperationPlanById.mockResolvedValueOnce({
         isFailure: false,
         isSuccess: true,
@@ -310,12 +323,12 @@ describe('OperationPlan Routes Integration', () => {
       });
 
       const response = await (request as any).default(app)
-        .get('/api/operationplans/OP-1')
+        .get('/api/operationplans/OP-2025-00001')
         .set('Cookie', 'user-id=user-123')
         .expect(200);
 
-      expect(response.body.id).toBe('OP-1');
-      expect(mockOperationPlanService.getOperationPlanById).toHaveBeenCalledWith('OP-1');
+      expect(response.body.id).toBe('OP-2025-00001');
+      expect(mockOperationPlanService.getOperationPlanById).toHaveBeenCalledWith('OP-2025-00001');
     });
 
     it('should return 404 when operation plan not found', async () => {
@@ -324,15 +337,15 @@ describe('OperationPlan Routes Integration', () => {
       mockOperationPlanService.getOperationPlanById.mockResolvedValueOnce({
         isFailure: true,
         isSuccess: false,
-        error: 'OperationPlan not found with id=OP-999'
+        error: 'OperationPlan not found with id=OP-2025-99999'
       });
 
       const response = await (request as any).default(app)
-        .get('/api/operationplans/OP-999')
+        .get('/api/operationplans/OP-2025-99999')
         .set('Cookie', 'user-id=user-123')
         .expect(404);
 
-      expect(response.body.error).toBe('OperationPlan not found with id=OP-999');
+      expect(response.body.error).toBe('OperationPlan not found with id=OP-2025-99999');
     });
   });
 });

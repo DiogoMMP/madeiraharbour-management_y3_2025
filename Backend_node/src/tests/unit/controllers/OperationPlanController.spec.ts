@@ -17,6 +17,7 @@ describe('OperationPlanController Unit Tests', () => {
   let mockNext: NextFunction;
 
   const validOperationPlanDTO = {
+    imo: '1234567',
     day: { day: 20, month: 12, year: 2025 },
     author: 'user-123',
     algorithm: 'Heuristic',
@@ -25,6 +26,7 @@ describe('OperationPlanController Unit Tests', () => {
     staff: [{ staffId: 'staff-1', dockId: 'dock-1', assignedResourceId: 'crane-1' }],
     operations: [{
       imo: '1234567',
+      operationType: 'Loading',
       dockId: 'dock-1',
       timeWindow: { startHour: 8, endHour: 12 },
       assignedResourceId: 'crane-1',
@@ -36,6 +38,7 @@ describe('OperationPlanController Unit Tests', () => {
   beforeEach(() => {
     mockService = {
       createOperationPlan: jest.fn(),
+      generateFromCargoManifest: jest.fn(),
       getOperationPlanById: jest.fn(),
       getAllOperationPlans: jest.fn(),
     } as unknown as jest.Mocked<IOperationPlanService>;
@@ -260,6 +263,84 @@ describe('OperationPlanController Unit Tests', () => {
       mockService.getAllOperationPlans.mockRejectedValueOnce(error);
 
       await controller.getAllOperationPlans(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockNext).toHaveBeenCalledWith(error);
+    });
+  });
+
+  describe('generateFromCargoManifest', () => {
+    const validCargoManifestDTO = {
+      imo: '1234567',
+      day: { day: 20, month: 12, year: 2025 },
+      author: 'user-123',
+      algorithm: 'Heuristic',
+      dockId: 'dock-1',
+      resourceId: 'crane-1',
+      staffId: 'staff-1',
+      totalTimeHours: 6,
+      preparingTimeHours: 1,
+      unloadingTimeHours: 2,
+      loadingTimeHours: 3,
+      startHour: 8
+    };
+
+    it('should return 200 with generated plan DTO on success', async () => {
+      const generatedDTO = { ...validOperationPlanDTO };
+      mockRequest = { body: validCargoManifestDTO };
+
+      mockService.generateFromCargoManifest.mockReturnValueOnce({
+        isFailure: false,
+        isSuccess: true,
+        getValue: () => generatedDTO,
+        error: ''
+      } as any);
+
+      await controller.generateFromCargoManifest(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockService.generateFromCargoManifest).toHaveBeenCalledWith(validCargoManifestDTO);
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      expect(mockResponse.json).toHaveBeenCalledWith(generatedDTO);
+    });
+
+    it('should return 400 when validation fails', async () => {
+      mockRequest = { body: { ...validCargoManifestDTO, imo: 'invalid' } };
+
+      mockService.generateFromCargoManifest.mockReturnValueOnce({
+        isFailure: true,
+        isSuccess: false,
+        error: 'Invalid IMO format. Expected 7 digits.',
+        getValue: () => { throw new Error('No value'); }
+      } as any);
+
+      await controller.generateFromCargoManifest(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        error: 'Invalid IMO format. Expected 7 digits.'
+      });
+    });
+
+    it('should call next on exception', async () => {
+      mockRequest = { body: validCargoManifestDTO };
+      const error = new Error('Unexpected error');
+
+      mockService.generateFromCargoManifest.mockImplementationOnce(() => {
+        throw error;
+      });
+
+      await controller.generateFromCargoManifest(
         mockRequest as Request,
         mockResponse as Response,
         mockNext
