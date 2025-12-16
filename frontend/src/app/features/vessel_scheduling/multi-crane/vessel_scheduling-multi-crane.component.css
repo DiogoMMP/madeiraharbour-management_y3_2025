@@ -1,4 +1,0 @@
-/* Helper to shade disabled inputs in modal */
-.dimmed { opacity: 0.55; }
-.dimmed input[disabled] { background-color:#f3f3f3; color:#666; }
-

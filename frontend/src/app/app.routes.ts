@@ -38,8 +38,8 @@ export const routes: Routes = [
 
       { path: 'port-3d', loadChildren: () => import('./features/3d_visualization/scene.routes').then(m => m.routes) },
 
-      // Vessel scheduling
-      { path: 'vessel-scheduling', loadChildren: () => import('./features/vessel_scheduling/vessel_scheduling.routes').then(m => m.routes), data: { allowedRoles: ['Admin','LogisticsOperator'] } },
+      // Operation plans
+      { path: 'operation-plans', loadChildren: () => import('./features/operation_plans/operation_plans.routes').then(m => m.routes), data: { allowedRoles: ['Admin','LogisticsOperator'] } },
 
       // Admin user creation (lazy-loaded feature)
       { path: 'admin', loadChildren: () => import('./features/admin/admin.routes').then(m => m.routes), data: { allowedRoles: ['Admin'] } },

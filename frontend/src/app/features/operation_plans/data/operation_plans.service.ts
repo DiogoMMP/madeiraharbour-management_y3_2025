@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
-export class VesselSchedulingService {
+export class OperationPlansService {
   private base = '/api/DockingSchedule';
   constructor(private http: HttpClient) {}
 

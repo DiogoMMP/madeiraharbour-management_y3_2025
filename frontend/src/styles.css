@@ -817,10 +817,16 @@ form .secondary-btn:hover { background:#455A64; }
 .page-admin-access-log .filters.pager { align-items: center; }
 .page-admin-access-log .filters.pager span { display: inline-flex; align-items: center; line-height: 1; }
 
-/* Vessel Scheduling table tweaks: avoid clipping while keeping global table visuals */
-.vessel_scheduling .schedule-table { overflow: auto; }
-.vessel_scheduling .schedule-table table {
+/* Operation Plans table tweaks: avoid clipping while keeping global table visuals */
+.operation_plans .schedule-table { overflow: auto; }
+.operation_plans .schedule-table table {
   margin-bottom: 1rem;
+}
+
+/* Basic dimmed style for fields that are disabled by design (load/unload not allowed) */
+.dimmed {
+  opacity: 0.5;
+  pointer-events: none;
 }
 
 /* End of responsive blocks */
