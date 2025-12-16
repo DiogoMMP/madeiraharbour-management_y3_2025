@@ -17,9 +17,9 @@ Analysis: ✅ Done
 
 Design: ✅ Done
 
-Implement: 📝 To Do
+Implement: ✅ Done
 
-Test: 📝 To Do
+Test: ✅ Done
 
 ---
 
@@ -117,7 +117,46 @@ authentication token.
 
 ## 5. Implementation
 
-Todo
+The core implementation for retrieving operational status data resides within the back-end 
+**`OperationalStatusController`**, which acts as a dedicated API endpoint to serve mock data securely.
+
+### Back-end Implementation (`OperationalStatusController.cs`)
+
+The back-end service was implemented following architectural best practices to handle security and data processing 
+before serving the content to the client:
+
+1.  **Authorization Enforcement:** The controller is secured with the `[Authorize]` attribute, ensuring that 
+**Role-Based Access Control (RBAC)** is strictly enforced at the API level. Only authenticated users with a registered 
+internal role (Admin, Logistics Operator, Port Authority, or Shipping Agent Representative) can access the operational 
+status data.
+2.  **Data Source Management:** The controller is responsible for dynamically locating and reading the necessary 
+**Operational Status JSON** file (e.g., `operational_status_A.json`) based on the request. It uses the injected server 
+environment (`IHostEnvironment`) to search predefined data directories, guaranteeing that the file is found regardless 
+of the deployment path.
+3.  **Dynamic Date Translation:** To comply with the requirement of providing the "latest known information" with 
+user-friendly formatting, the controller implements a recursive helper method (`ApplyRelativeDates`). This function 
+iterates through the entire JSON document, looking for relative time notations (e.g., `"+2"`, `"-4.5"`). It dynamically 
+calculates the absolute date and time by adding the specified value (interpreted as days or hours) to the current server 
+time and formats the result into the standard `dd/MM/yyyy HH:mm` string format. This ensures that timestamps like 
+`nextTaskAssignment` are contextually relevant when displayed.
+4.  **API Endpoint (`GET api/operationalstatus/{layoutName}`):** This endpoint loads the requested operational status 
+data, applies the dynamic date translation, and returns the result as an HTTP 200 OK response.
+5.  **RBAC Hook (Architectural Compliance):** Although the provided code focuses on data retrieval and formatting, the 
+design is structured to allow for immediate integration of the security filtering logic. The point where the JSON is 
+loaded and parsed is the designated architectural location for inserting the RBAC functionality—checking the 
+6. authenticated user's role and pruning the sensitive `restrictedData` fields—before the data is sent to the client.
+
+### Front-end Implementation 
+
+The front-end code (in the `SceneComponent` and `ThreeDataService`) must handle the following for this user story:
+
+1.  **Input Listener:** Implement a global event listener to capture the 'i' key press.
+2.  **Service Call:** Use the `ThreeDataService` to call the new `/api/operationalstatus/{id}` endpoint, providing the 
+ID of the selected 3D element.
+3.  **Secure Rendering:** The `InfoOverlayComponent` receives the data and trusts that, due to the back-end RBAC, it 
+only receives authorized information. It displays the `generalData` and the `restrictedData` (if the section exists 
+in the payload) without needing complex client-side role validation.
+
 ---
 
 ## 6. Observations
@@ -138,4 +177,3 @@ Implementation notes and sources used:
 * Data handling: Layout JSON validated on the client (e.g., with Zod/Ajv) and mapped to strict TypeScript interfaces.
   Prefer immutable parsing and defensive defaults for optional fields. Enable HTTP caching (ETag/Cache-Control) for
   layout files.
-

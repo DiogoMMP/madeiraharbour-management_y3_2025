@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createMobileCrane } from './mobile-crane.model';
-import { LayoutEntity } from '../../3d-data.service';
+import { LayoutEntity } from '../../services/3d-data.service';
 
 function makeLoaderSuccess(factory?: () => THREE.Object3D) {
   return {
