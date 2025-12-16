@@ -54,7 +54,7 @@ public class UserController : ControllerBase
     /// Get a user by its unique identifier.
     /// </summary>
     /// <param name="userId">The user's unique id.</param>
-    [Authorize(Roles = "Admin, PortAuthority, ShippingAgentRepresentative, LogisticOperator")]
+    [Authorize(Roles = "Admin, PortAuthority, ShippingAgentRepresentative, LogisticsOperator")]
     [HttpGet("{userId}")]
     public async Task<ActionResult<UserDto>> GetUserById(string userId)
     {
@@ -105,7 +105,7 @@ public class UserController : ControllerBase
         return Ok(new { Message = "User activated." });
     }
     
-    [Authorize(Roles = "Admin, PortAuthority, ShippingAgentRepresentative, LogisticOperator")]
+    [Authorize(Roles = "Admin, PortAuthority, ShippingAgentRepresentative, LogisticsOperator")]
     [HttpPut("{userId}")]
     public async Task<IActionResult> UpdateName(string userId, [FromBody] string newName)
     {
@@ -114,7 +114,7 @@ public class UserController : ControllerBase
         return Ok(new { Message = "User name updated." });
     }
 
-    [Authorize(Roles = "Admin, PortAuthority, ShippingAgentRepresentative, LogisticOperator")]
+    [Authorize(Roles = "Admin, PortAuthority, ShippingAgentRepresentative, LogisticsOperator")]
     [HttpDelete("{userId}")]
     public async Task<IActionResult> DeleteUser(string userId)
     {
@@ -123,7 +123,7 @@ public class UserController : ControllerBase
         return Ok(new { Message = "User deleted." });
     }
     
-    [Authorize(Roles = "Admin, PortAuthority, ShippingAgentRepresentative, LogisticOperator")]
+    [Authorize(Roles = "Admin, PortAuthority, ShippingAgentRepresentative, LogisticsOperator")]
     [HttpDelete("{userId}/picture")]
     public async Task<IActionResult> DeleteUserProfilePicture(string userId)
     {
@@ -132,7 +132,7 @@ public class UserController : ControllerBase
         return Ok(new { Message = "User profile picture deleted." });
     }
 
-    [Authorize(Roles = "Admin, PortAuthority, ShippingAgentRepresentative, LogisticOperator")]
+    [Authorize(Roles = "Admin, PortAuthority, ShippingAgentRepresentative, LogisticsOperator")]
     [HttpDelete("{userId}/name")]
     public async Task<IActionResult> DeleteUserName(string userId)
     {
