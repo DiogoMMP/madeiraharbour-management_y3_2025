@@ -470,6 +470,8 @@
     "TITLE": "Visualização do Porto",
     "HINT": "Visualize a disposição atual das embarcações, docas, recursos físicos e áreas de armazenamento no porto.",
     "CHOOSE_LAYOUT": "Escolha um Layout",
+    "CHOOSE_OPERATIONAL_STATUS": "Escolha o Estado Operacional",
+    "STATUS_LEGEND": "Legenda do Estado",
     "COMMANDS": "Comandos",
     "RESET_VIEW": "Redefinir Vista [R]",
     "RELOAD_LAYOUT": "Recarregar Layout [U]",
@@ -641,5 +643,113 @@
     "CONFIRM_DELETE_ACCOUNT": "Tem a certeza que pretende eliminar a sua conta? Esta ação é irreversível e resultará na perda imediata de acesso ao sistema.",
     "DELETE_ACCOUNT_SUCCESS": "Conta eliminada com sucesso.",
     "DELETE_ACCOUNT_FAIL": "Falha ao eliminar a conta."
+  },
+
+  "OPERATIONAL_STATUS": {
+
+    "DOCKS": {
+      "LOCATION": "Localização",
+      "LENGTH_M": "Comprimento (m)",
+      "DEPTH_M": "Profundidade (m)",
+      "MAX_DRAFT_M": "Calado Máximo (m)",
+      "VESSEL_TYPES":	"Tipos de Embarcação",
+      "STATUS": "Estado",
+      "VESSEL_ASSIGNED_IMO": "Embarcação Atribuída (IMO)",
+      "ONGOING_OPERATIONS": "Operações em Curso",
+
+      "AVAILABLE": "Disponível (Visita Pendente)",
+      "OCCUPIED": "Ocupado"
+    },
+
+    "VESSELS": {
+      "NAME": "Nome",
+      "SIZE": "Tamanho",
+      "TYPE": "Tipo",
+      "DOCK_ID": "ID da Doca",
+      "OPERATOR": "Operador",
+      "OPERATIONAL_STATUS": "Estado Operacional",
+      "CARGO_OPERATION_CONTAINERS": "Contentores em operação",
+      "ETA": "Hora estimada de chegada",
+      "ETD": "Hora estimada de partida",
+      "AUTHORITY_OFFICER": "Oficial da Autoridade",
+      "TOTAL_CREW": "Tripulação Total",
+      "CREW_MEMBERS": "Membros da Tripulação",
+      "CREW_MEMBER_NAME": "Nome do Membro",
+      "CREW_MEMBER_CITIZEN_ID": "ID do Cidadão",
+      "CREW_MEMBER_NATIONALITY": "Nacionalidade",
+      "TOTAL_CONTAINERS": "Total de Contentores",
+      "CONTAINERS": "Contentores",
+      "CONTAINER_ID": "ID do Contentor",
+      "CONTAINER_SIZE": "Tamanho (TEU)",
+      "CONTAINER_CARGO": "Carga",
+      "CONTAINER_TYPE": "Tipo do Contentor"
+    },
+
+    "CRANES": {
+      "ASSIGNED_DOCK": "Doca Atribuída",
+      "ASSIGNED_AREA": "Área Atribuída",
+      "SETUP_TIME_MIN": "Tempo de preparação (min)",
+      "CONTAINERS_PER_HOUR": "Contentores por hora",
+      "OPERATIONAL_WINDOW": "Janela Operacional",
+      "QUALIFICATIONS": "Qualificações",
+      "CURRENT_STATUS": "Estado Atual",
+      "STAFF_REQUIRED": "Necessidade de Pessoal",
+      "LAST_MAINTENANCE": "Última Manutenção",
+      "NEXT_TASK_ASSIGNMENT": "Próxima Atribuição de Tarefa",
+
+      "AVAILABLE": "Disponível (Standby)",
+      "ACTIVE": "Ativo (Transporte de Contentores)"
+    },
+
+    "TRUCKS": {
+      "ASSIGNED_AREA": "Área Atribuída",
+      "SETUP_TIME_MIN": "Tempo de preparação (min)",
+      "CONTAINERS_PER_TRIP": "Contentores por viagem",
+      "AVERAGE_SPEED_KMH": "Velocidade média (km/h)",
+      "OPERATIONAL_WINDOW": "Janela Operacional",
+      "QUALIFICATIONS": "Qualificações",
+      "CURRENT_STATUS": "Estado Atual",
+      "STAFF_REQUIRED": "Necessidade de Pessoal",
+      "NEXT_TASK_ASSIGNMENT": "Próxima Atribuição de Tarefa",
+
+      "AVAILABLE": "Disponível (Estacionado)"
+    },
+
+    "YARDS": {
+      "LOCATION": "Localização",
+      "CAPACITY_TEU": "Capacidade (TEU)",
+      "ROWS": "Filas",
+      "BAYS": "Baías",
+      "TIERS": "Níveis",
+      "DOCKS_SERVED": "Docas Servidas",
+      "OCCUPANCY_TEU": "Ocupação (TEU)",
+      "OCCUPANCY_RATE": "Taxa de Ocupação",
+      "DISTANCES_TO_DOCKS": "Distâncias às Docas"
+    },
+
+    "WAREHOUSES": {
+      "LOCATION": "Localização",
+      "CAPACITY_TEU": "Capacidade (TEU)",
+      "ROWS": "Filas",
+      "BAYS": "Baías",
+      "TIERS": "Níveis",
+      "DOCKS_SERVED": "Docas Servidas",
+      "OCCUPANCY_TEU": "Ocupação (TEU)",
+      "OCCUPANCY_RATE": "Taxa de Ocupação",
+      "DISTANCES_TO_DOCKS": "Distâncias às Docas"
+    },
+
+    "UNLOADING": "Descarga",
+    "LOADING": "Carga",
+    "MAINTENANCE": "Manutenção",
+
+    "STANDARD": "Padrão",
+    "HAZARDOUS": "Perigosa",
+    "REFRIGERATED": "Refrigerada",
+
+    "CONTINUOUS_OPERATION": "24/7 (Operação Contínua)",
+    "WEEKDAYS_ONLY_8_17": "Apenas Dias de Semana (8-17h)",
+
+    "YES": "Sim"
   }
 }
