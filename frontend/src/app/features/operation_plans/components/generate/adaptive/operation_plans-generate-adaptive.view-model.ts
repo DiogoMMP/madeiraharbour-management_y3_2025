@@ -129,6 +129,8 @@ export class OperationPlansGenerateAdaptiveViewModel extends OperationPlansGener
       };
 
       this.inProgress$.next(true);
+      // record algorithm so UI can show Save button (adaptive uses Genetic)
+      try { (this as any).lastRunAlgorithm$?.next('genetic'); } catch {}
       const longTimer = setTimeout(() => {
           this.notificationService.info(this.t.translate('OPERATION_PLANS.SCHEDULING_TAKING_LONGER'));
           this.longRunningFlag$.next(true);

@@ -42,7 +42,7 @@ export class OperationPlansGenerateMultiCraneViewModel extends OperationPlansGen
   readonly longRunningFlag$ = new BehaviorSubject<boolean>(false);
 
   /** Last algorithm used to run scheduling (used to conditionally show Save buttons in the UI). */
-  readonly lastRunAlgorithm$ = new BehaviorSubject<'bruteforce' | 'greedy' | null>(null);
+  readonly lastRunAlgorithm$ = new BehaviorSubject<'bruteforce' | 'greedy' | 'genetic' | null>(null);
 
   protected suppressSave = false;
 

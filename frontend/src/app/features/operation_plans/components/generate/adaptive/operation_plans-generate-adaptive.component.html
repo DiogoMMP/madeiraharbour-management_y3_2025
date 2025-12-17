@@ -36,7 +36,7 @@
       <label>{{ t.translate('OPERATION_PLANS.CRANE') }}</label>
       <div *ngIf="vm.dockCranesLoading$ | async">{{ t.translate('COMMON.LOADING') }}</div>
       <div *ngIf="vm.dockCranesError$ | async as dockErr" class="error">{{ dockErr }}
-        <button type="button" class="secondary-btn" (click)="vm.onApprovedDockSelected(vm.selectedApprovedDock$.value)">{{ t.translate('COMMON.REFRESH') }}
+        <button type="button" class="secondary-btn" (click)="refreshDockCranes()">{{ t.translate('COMMON.REFRESH') }}
         </button>
       </div>
       <div *ngIf="!(vm.dockCranesLoading$ | async) && !(vm.dockCranesError$ | async)">
@@ -117,6 +117,9 @@
 
   <div class="action-group">
     <button type="button" *ngIf="vm.isReadyToRun" class="primary-btn" (click)="vm.runAdaptive()" [disabled]="vm.inProgress$ | async">{{ t.translate('OPERATION_PLANS.RUN_GENETIC') }}</button>
+    <div class="save-actions">
+      <button type="button" *ngIf="vm.isReadyToRun && (vm.lastRunAlgorithm$ | async) === 'genetic'" class="save-btn" (click)="onGenerateAndSave('Genetic')" [disabled]="vm.inProgress$ | async">{{ t.translate('OPERATION_PLANS.SAVE_PLAN')}}</button>
+    </div>
   </div>
 
   <div class="result">
