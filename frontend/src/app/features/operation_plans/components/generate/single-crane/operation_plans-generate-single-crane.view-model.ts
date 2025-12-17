@@ -45,6 +45,9 @@ export class OperationPlansGenerateSingleCraneViewModel extends OperationPlansGe
   private suppressSave = false;
   private longRequestMs = 3000;
 
+  /** Last algorithm used to run scheduling (used to conditionally show Save buttons in the UI). */
+  readonly lastRunAlgorithm$ = new BehaviorSubject<'bruteforce' | 'greedy' | null>(null);
+
   initialize(): void {
     this.loadStoredOutput();
     this.loadFormState();
@@ -788,6 +791,9 @@ export class OperationPlansGenerateSingleCraneViewModel extends OperationPlansGe
     const payload = this.prepareRun();
     if (!payload) return;
 
+    // record which algorithm was triggered so the UI can show the corresponding Save buttons
+    this.lastRunAlgorithm$.next('greedy');
+
     this.runAttempted$.next(true);
     if (this.hasLocalStorage()) localStorage.setItem(this.jobKey, JSON.stringify({ startedAt: new Date().toISOString(), status: 'running' }));
     this.inProgress$.next(true);
@@ -821,6 +827,9 @@ export class OperationPlansGenerateSingleCraneViewModel extends OperationPlansGe
   async runSchedulingBruteforce(): Promise<void> {
     const payload = this.prepareRun();
     if (!payload) return;
+
+    // record which algorithm was triggered so the UI can show the corresponding Save buttons
+    this.lastRunAlgorithm$.next('bruteforce');
 
     this.runAttempted$.next(true);
     if (this.hasLocalStorage()) localStorage.setItem(this.jobKey, JSON.stringify({ startedAt: new Date().toISOString(), status: 'running' }));
