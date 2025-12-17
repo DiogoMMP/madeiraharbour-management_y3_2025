@@ -5,6 +5,7 @@
 export const environment = {
   production: false,
   apiBaseUrl: '/api',
+  oemApiBaseUrl: '/oem-api',
 
   // Google OAuth client ID for development. Replace with the real client ID when deploying.
   // If you prefer, move sensitive values to a safer secret store before production.

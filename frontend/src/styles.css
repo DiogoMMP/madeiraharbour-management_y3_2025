@@ -864,3 +864,43 @@ form .secondary-btn:hover { background:#455A64; }
 }
 
 /* End of responsive blocks */
+
+/* styles for Operation Plans Save buttons
+   NOTE: This block is appended only and does not modify existing rules. */
+.operation_plans .action-group {
+  position: relative; /* enable absolutely positioned children (save-actions) without altering centering of other items */
+}
+
+.operation_plans .action-group .save-actions {
+  /* remove from normal flow so the other buttons remain centered via existing .action-group centering */
+  margin-left: 0;
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.operation_plans .action-group .save-btn {
+  background-color: #2e7d32 !important; /* green */
+  color: #ffffff !important;
+  border-radius: 20px;
+  padding: 0.45em 0.9em;
+  border: none;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background-color .12s ease, transform .06s ease;
+}
+
+.operation_plans .action-group .save-btn:hover {
+  background-color: #276027 !important;
+}
+
+.operation_plans .action-group .save-btn[disabled] {
+  opacity: 0.65 !important;
+  cursor: not-allowed !important;
+  filter: grayscale(30%);
+}
+

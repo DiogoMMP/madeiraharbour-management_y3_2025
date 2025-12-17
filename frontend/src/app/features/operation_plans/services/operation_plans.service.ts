@@ -1,10 +1,12 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class OperationPlansService {
   private base = '/api/DockingSchedule';
+  private oemBase = `${environment.oemApiBaseUrl}/operationplans`;
   constructor(private http: HttpClient) {}
 
   // Greedy run
@@ -83,5 +85,22 @@ export class OperationPlansService {
       withCredentials: true,
       headers,
     });
+  }
+
+  // --- Methods that call the OEM Node API ---
+  /**
+   * POST /oem-api/operationplans
+   * Forwards the provided OperationPlan DTO to the Node backend to be stored.
+   */
+  createOperationPlan(operationPlan: any): Observable<any> {
+    return this.http.post<any>(`${this.oemBase}`, operationPlan, { withCredentials: true });
+  }
+
+  /**
+   * POST /oem-api/operationplans/generate
+   * Sends a cargo manifest DTO to the Node backend to generate an OperationPlan DTO (not persisted).
+   */
+  generateFromCargoManifest(cargoManifestDTO: any): Observable<any> {
+    return this.http.post<any>(`${this.oemBase}/generate`, cargoManifestDTO, { withCredentials: true });
   }
 }

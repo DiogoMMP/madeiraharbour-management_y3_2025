@@ -572,7 +572,19 @@
     "AUTOMATIC_ALGO_OTIMA": "ÓTIMA (Algoritmo Força Bruta)",
     "AUTOMATIC_ALGO_EVOLUTIVA": "EVOLUTIVA (Algoritmo Genético)",
     "AUTOMATIC_ALGO_HEURISTICA": "HEURÍSTICA (Algoritmo Guloso)",
-    "RUN_AUTOMATIC": "Executar Seleção Automática"
+    "RUN_AUTOMATIC": "Executar Seleção Automática",
+
+    "SAVE_PLAN": "Guardar Plano",
+    "GENERATE_SAVE_SUCCESS": "Guardado {success}/{total} com sucesso.",
+    "GENERATE_SAVE_PARTIAL": "Guardado {success}/{total}. {errors} erro(s) ocorridos.",
+    "GENERATE_SAVE_FAILED": "Falha ao gerar e guardar: {details}",
+    "GENERATE_SAVE_ITEM_SUCCESS": "Plano para {imo} guardado com sucesso.",
+    "GENERATE_SAVE_ITEM_FAILED": "Falha ao guardar plano para {imo}: {details}",
+    "NO_SCHEDULES_TO_PROCESS": "Nenhum agendamento para processar.",
+    "NO_VALID_PLANS_GENERATED": "Nenhum plano válido gerado.",
+    "FAILED_TO_GENERATE_OPERATIONS": "Falha ao gerar operações: {error}",
+    "INVALID_JSON_FROM_GENERATE": "Resposta inválida do endpoint de geração: {snippet}",
+    "UNEXPECTED_ERROR_DURING_SAVE": "Erro inesperado durante a persistência: {error}"
   },
 
   "SHARED": {

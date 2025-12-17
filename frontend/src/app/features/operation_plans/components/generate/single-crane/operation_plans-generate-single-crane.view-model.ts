@@ -4,10 +4,10 @@ import { VesselVisitNotificationsService } from '../../../../vessel_visit_notifi
 import { VesselVisitNotificationDTO } from '../../../../vessel_visit_notification/data/vessel_visit_notifications.model';
 import { TranslationService } from '../../../../../services/translation/translation.service';
 import { NotificationService } from '../../../../../services/notification/notification.service';
-import { OperationPlansService } from '../../../data/operation_plans.service';
+import { OperationPlansService } from '../../../services/operation_plans.service';
 import { DocksService } from '../../../../docks/data/docks.service';
 import { PhysicalResourcesService } from '../../../../physical_resources/data/physical_resources.service';
-import { StaffService } from '../../../data/staff.service';
+import { StaffService } from '../../../services/staff.service';
 import { OperationPlansGenerateViewModel } from '../operation_plans-generate.view-model';
 
 @Injectable({ providedIn: 'root' })

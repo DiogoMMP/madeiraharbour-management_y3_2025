@@ -569,7 +569,20 @@
     "AUTOMATIC_RUN_SUMMARY": "Automatic algorithm selection completed. Algorithm: {{algorithm}}. Vessels analysed: {{vesselCount}}. Planned: {{scheduledVessels}} vessel(s), Unplanned: {{unscheduledVessels}} vessel(s).",
     "AUTOMATIC_ALGO_OTIMA": "OPTIMAL (Brute Force Algorithm)",
     "AUTOMATIC_ALGO_EVOLUTIVA": "EVOLUTIONARY (Genetic Algorithm)",
-    "AUTOMATIC_ALGO_HEURISTICA": "HEURISTIC (Greedy Algorithm)"
+    "AUTOMATIC_ALGO_HEURISTICA": "HEURISTIC (Greedy Algorithm)",
+    "RUN_AUTOMATIC": "Run Automatic Selection",
+
+    "SAVE_PLAN": "Save Plan",
+    "GENERATE_SAVE_SUCCESS": "Saved {success}/{total} successfully.",
+    "GENERATE_SAVE_PARTIAL": "Saved {success}/{total}. {errors} error(s) occurred.",
+    "GENERATE_SAVE_FAILED": "Failed to generate and save: {details}",
+    "GENERATE_SAVE_ITEM_SUCCESS": "Plan for {imo} saved successfully.",
+    "GENERATE_SAVE_ITEM_FAILED": "Failed to save plan for {imo}: {details}",
+    "NO_SCHEDULES_TO_PROCESS": "No schedules to process.",
+    "NO_VALID_PLANS_GENERATED": "No valid plans generated.",
+    "FAILED_TO_GENERATE_OPERATIONS": "Failed to generate operations: {error}",
+    "INVALID_JSON_FROM_GENERATE": "Invalid response from generation endpoint: {snippet}",
+    "UNEXPECTED_ERROR_DURING_SAVE": "Unexpected error during persistence: {error}"
   },
 
   "SHARED": {

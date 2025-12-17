@@ -1,33 +1,37 @@
-import { Injectable } from '@angular/core';
-import { BehaviorSubject } from 'rxjs';
+import { Injectable, inject } from '@angular/core';
+import { BehaviorSubject, Observable, forkJoin, of } from 'rxjs';
+import { map, catchError } from 'rxjs/operators';
+
+// Services
+import { OperationPlansService } from '../../services/operation_plans.service';
+import { NotificationService } from '../../../../services/notification/notification.service';
+import { TranslationService } from '../../../../services/translation/translation.service';
+
+// Models & Mappers
 import { VesselVisitNotificationDTO } from '../../../vessel_visit_notification/data/vessel_visit_notifications.model';
+import { ScheduleRowModel } from '../../models/operation-plan.model';
+import { mapScheduleRowToCargoManifestDTO } from '../../mappers/operation_plan.mapper';
 
 /**
  * Base ViewModel for Operation Plans generate screens.
- * Extracted from common patterns in vessel_scheduling components
- * (single-crane, multi-crane, adaptive, automatic).
- *
- * Holds state and helpers that are shared across all generate views.
- * Feature-specific VMs (single-crane, multi-crane, etc.) should extend this
- * and add their own extra state (e.g. staff, genetic params, multi-crane sets).
+ * Holds state and helpers shared across single-crane, multi-crane, adaptive, and automatic views.
  */
 @Injectable({ providedIn: 'root' })
 export class OperationPlansGenerateViewModel {
-  // --- Common selection state ---
 
-  /** Currently selected date in the filter (ISO format: YYYY-MM-DD). */
+  // --- INJECTIONS ---
+  protected opService: OperationPlansService = inject(OperationPlansService);
+  protected notification: NotificationService = inject(NotificationService);
+  protected tService: TranslationService = inject(TranslationService);
+
+  constructor() {}
+
+  // --- STATE: Filters & Selection ---
   readonly selectedDate$ = new BehaviorSubject<string | null>(null);
-
-  /** List of VVNs loaded for the selected date. */
   readonly vvnList$ = new BehaviorSubject<VesselVisitNotificationDTO[]>([]);
-
-  /** Globally selected dock identifier used as filter and assignment target. */
   readonly filterDock$ = new BehaviorSubject<string | null>(null);
 
-  /**
-   * Scheduling configuration per vessel IMO (or other unique key).
-   * This is the core per-vessel schedule model shared by all views.
-   */
+  // --- STATE: Scheduling Configuration (Input) ---
   readonly schedules$ = new BehaviorSubject<{
     [imo: string]: {
       vesselIMO: string;
@@ -41,44 +45,24 @@ export class OperationPlansGenerateViewModel {
     };
   }>({});
 
-  /** Temporary model bound to the modal dialog when configuring a single schedule entry. */
-  readonly editedSchedule$ = new BehaviorSubject<{
-    vesselIMO?: string;
-    requestedArrivalHour?: number | null;
-    latestDepartureHour?: number | null;
-    unloadHours?: number | null;
-    loadHours?: number | null;
-  }>({});
-
-  /** Key of the schedule currently being edited in the modal; null when the modal is closed. */
+  readonly editedSchedule$ = new BehaviorSubject<any>({});
   readonly showConfigModalFor$ = new BehaviorSubject<string | null>(null);
-
-  /** Indicates whether the configuration modal form was submitted (for validation display). */
   readonly modalSubmitted$ = new BehaviorSubject<boolean>(false);
-
-  /** Modal permissions: whether to allow editing load/unload fields (set when opening modal). */
   readonly modalAllowsLoad$ = new BehaviorSubject<boolean | undefined>(undefined);
   readonly modalAllowsUnload$ = new BehaviorSubject<boolean | undefined>(undefined);
-
-  /** List of unique keys representing vessels to be scheduled (usually vessel IMO). */
   readonly vvnKeys$ = new BehaviorSubject<string[]>([]);
 
-  // --- Common dock & crane options ---
-
-  /** Docks approved for the selected date, exposed as options in the dock selector. */
+  // --- STATE: Docks & Cranes Options ---
   readonly approvedDocksLoading$ = new BehaviorSubject<boolean>(false);
   readonly approvedDocksError$ = new BehaviorSubject<string | null>(null);
   readonly approvedDocksOptions$ = new BehaviorSubject<{ id: string; name: string }[]>([]);
   readonly selectedApprovedDock$ = new BehaviorSubject<string | null>(null);
 
-  /** Crane options associated with the currently selected dock. */
   readonly dockCranesLoading$ = new BehaviorSubject<boolean>(false);
   readonly dockCranesError$ = new BehaviorSubject<string | null>(null);
   readonly dockCranesOptions$ = new BehaviorSubject<{ id: string; desc: string }[]>([]);
 
-  // --- Common scheduling result state ---
-
-  /** Rows displayed in the resulting schedule table. */
+  // --- STATE: Results (Output Table) ---
   readonly scheduleTable$ = new BehaviorSubject<{
     vesselIMO: string;
     requestedArrivalHour?: any;
@@ -94,33 +78,189 @@ export class OperationPlansGenerateViewModel {
     delay?: number | null;
     sequenceOrder?: number | null;
   }[]>([]);
-
-  /** Total delay over the schedule. */
   readonly totalDelay$ = new BehaviorSubject<number | null>(null);
-
-  /** Per-crane utilization summary and total worked hours (for multi-crane style screens). */
-  readonly craneSummary$ = new BehaviorSubject<{
-    craneId: string;
-    workedHours: number;
-    utilizationPercent?: number | null;
-  }[]>([]);
+  readonly craneSummary$ = new BehaviorSubject<{ craneId: string; workedHours: number; utilizationPercent?: number | null }[]>([]);
   readonly totalCraneHours$ = new BehaviorSubject<number | null>(null);
 
-  // --- Common flags ---
-
-  /** Flags used to drive conditional UI (e.g., spinners and messages). */
+  // --- STATE: UI Flags ---
   readonly vvnLoaded$ = new BehaviorSubject<boolean>(false);
   readonly runAttempted$ = new BehaviorSubject<boolean>(false);
   readonly inProgress$ = new BehaviorSubject<boolean>(false);
-
-  /** Last result message (success or error). */
   readonly lastResult$ = new BehaviorSubject<string | null>(null);
 
-  // --- Common helpers ---
+  // =================================================================================================
+  //  LOGIC: GENERATE (Algoritmo)
+  // =================================================================================================
 
   /**
-   * Format an hour value (0-23) as HH:00 or return '-' for null/undefined.
+   * 1. Builds the payload for the Algorithm (NodeJS generate endpoint).
    */
+  buildPayloadForRow(row: any, author: string, algorithm: string) {
+    const scheduleRow: ScheduleRowModel = {
+      vesselIMO: row.vesselIMO,
+      requestedArrivalHour: row.requestedArrivalHour,
+      latestDepartureHour: row.latestDepartureHour,
+      actualArrivalHour: row.actualArrivalHour,
+      estimatedDepartureHour: row.estimatedDepartureHour,
+      unloadHours: row.unloadHours,
+      loadHours: row.loadHours,
+      crane: row.crane ?? null,
+      dock: row.dock ?? null,
+      staff: row.staff ?? null,
+      staffIds: row.staffIds ?? undefined,
+    };
+    return mapScheduleRowToCargoManifestDTO(scheduleRow, author, this.selectedDate$.getValue() ?? undefined, algorithm);
+  }
+
+  /**
+   * 2. Calls the Algorithm to get a plan suggestion.
+   */
+  generateForRow(row: any, author: string, algorithm: string): Observable<any> {
+    const payload = this.buildPayloadForRow(row, author, algorithm);
+
+    return this.opService.generateFromCargoManifest(payload).pipe(
+      map((resp: any) => {
+        if (resp === null || typeof resp === 'undefined' || resp === '') {
+          throw new Error(this.tService.translate('OPERATION_PLANS.FAILED_TO_GENERATE_OPERATIONS'));
+        }
+        if (typeof resp === 'string') {
+          try {
+            return JSON.parse(resp);
+          } catch (e) {
+            const snippet = String(resp).slice(0, 600);
+            const trimmed = snippet.trim().toLowerCase();
+            throw new Error(this.tService.translate('OPERATION_PLANS.INVALID_JSON_FROM_GENERATE')?.replace('{snippet}', snippet));
+          }
+        }
+        return resp;
+      })
+    );
+  }
+
+  // =================================================================================================
+  //  LOGIC: SAVE (Persistência OEM)
+  // =================================================================================================
+
+  /**
+   * Step 1: Call generateFromCargoManifest for EACH vessel to get generated IOperationPlanDTO from the algorithm.
+   * Step 2: For EACH generated plan, persist it via createOperationPlan (one plan per IMO).
+   */
+  generateAndSaveAndNotifyAll(author: string, algorithm: string): void {
+    const rows = this.scheduleTable$.getValue();
+    if (!rows || rows.length === 0) {
+      this.notification.info(this.tService.translate('OPERATION_PLANS.NO_SCHEDULES_TO_PROCESS'));
+      return;
+    }
+
+    const planDate = this.selectedDate$.getValue();
+    if (!planDate) {
+      this.notification.error(this.tService.translate('OPERATION_PLANS.SELECT_DATE_FIRST'));
+      return;
+    }
+
+    this.inProgress$.next(true);
+
+    let successCount = 0;
+    let errorCount = 0;
+    const errors: string[] = [];
+
+    // Step 1: Call generateFromCargoManifest for each row
+    const generateCalls = rows.map((row) =>
+      this.generateForRow(row, author, algorithm).pipe(
+        map((generatedPlan) => {
+          // no console logs; success silently returned for further processing
+          return { row, generatedPlan, error: null };
+        }),
+        catchError((err) => {
+          // notify generation error per vessel
+          const imo = row.vesselIMO ?? 'unknown';
+          const msg = this.tService.translate('OPERATION_PLANS.GENERATE_SAVE_ITEM_FAILED')?.replace('{imo}', imo);
+          this.notification.error(msg);
+          return of({ row, generatedPlan: null, error: err });
+        })
+      )
+    );
+
+    // Use forkJoin to wait for all generate calls to complete
+    forkJoin(generateCalls).subscribe({
+      next: (results: any[]) => {
+
+        // Step 2: For each successfully generated plan, persist it individually
+        const saveCalls = results
+          .filter((r) => r.generatedPlan && !r.error)
+          .map((r) => {
+            const imo = r.row.vesselIMO || r.generatedPlan.imo;
+            return this.opService.createOperationPlan(r.generatedPlan).pipe(
+              map(() => {
+                // notify individual success
+                const successMsg = this.tService.translate('OPERATION_PLANS.GENERATE_SAVE_ITEM_SUCCESS')?.replace('{imo}', imo);
+                this.notification.success(successMsg);
+                return { imo, success: true, error: null };
+              }),
+              catchError((err) => {
+                // notify individual failure with translation
+                const detail = (err && err.error && err.error.Errors) ? (err.error.Errors.join('; ')) : (err.message || JSON.stringify(err));
+                const failedMsg = this.tService.translate('OPERATION_PLANS.GENERATE_SAVE_ITEM_FAILED')?.replace('{imo}', imo)?.replace('{details}', detail);
+                this.notification.error(failedMsg);
+                return of({ imo, success: false, error: err });
+              })
+            );
+          });
+
+        if (saveCalls.length === 0) {
+          this.inProgress$.next(false);
+          this.notification.error(this.tService.translate('OPERATION_PLANS.NO_VALID_PLANS_GENERATED'));
+          return;
+        }
+
+        forkJoin(saveCalls).subscribe({
+          next: (saveResults: any[]) => {
+            this.inProgress$.next(false);
+
+            successCount = saveResults.filter((r) => r.success).length;
+            errorCount = saveResults.filter((r) => !r.success).length;
+
+            saveResults.forEach((r) => {
+              if (!r.success) {
+                const errMsg = r.error?.error?.message || r.error?.message || JSON.stringify(r.error);
+                errors.push(`${r.imo}: ${errMsg}`);
+              }
+            });
+
+            // Final notification using translations
+            if (errorCount === 0) {
+              const msg = this.tService.translate('OPERATION_PLANS.GENERATE_SAVE_SUCCESS')?.replace('{success}', String(successCount))?.replace('{total}', String(rows.length));
+              this.notification.success(msg);
+            } else if (successCount > 0) {
+              const msg = this.tService.translate('OPERATION_PLANS.GENERATE_SAVE_PARTIAL')?.replace('{success}', String(successCount))?.replace('{total}', String(rows.length))?.replace('{errors}', String(errorCount));
+              this.notification.info(msg);
+            } else {
+              const msg = this.tService.translate('OPERATION_PLANS.GENERATE_SAVE_FAILED')?.replace('{details}', errors.join('; '));
+              this.notification.error(msg);
+            }
+          },
+          error: (err) => {
+            this.inProgress$.next(false);
+            const msg = this.tService.translate('OPERATION_PLANS.UNEXPECTED_ERROR_DURING_SAVE')?.replace('{error}', err.message || String(err));
+            this.notification.error(msg);
+          }
+        });
+      },
+      error: (err) => {
+        this.inProgress$.next(false);
+        const msg = this.tService.translate('OPERATION_PLANS.FAILED_TO_GENERATE_OPERATIONS')?.replace('{error}', err.message || String(err));
+        this.notification.error(msg);
+      }
+    });
+  }
+
+
+  // =================================================================================================
+  //  HELPERS: UI
+  // =================================================================================================
+
+
+  // --- UI Helpers ---
   formatHour(h: any): string {
     if (h === null || typeof h === 'undefined') return '-';
     const n = Number(h);
@@ -129,16 +269,7 @@ export class OperationPlansGenerateViewModel {
     return (hh < 10 ? '0' + hh : '' + hh) + ':00';
   }
 
-  /**
-   * Utility used in configuredCount and validators to check if a per-vessel schedule is complete.
-   * Children may override this logic if they need different required fields.
-   */
-  isScheduleComplete(s: {
-    requestedArrivalHour: number | null;
-    latestDepartureHour: number | null;
-    unloadHours: number | null;
-    loadHours: number | null;
-  } | undefined | null): boolean {
+  isScheduleComplete(s: any): boolean {
     if (!s) return false;
     return (
       s.requestedArrivalHour != null &&

@@ -570,7 +570,20 @@
     "AUTOMATIC_RUN_SUMMARY": "Selección automática completada. Algoritmo: {{algorithm}}. Buques analizados: {{vesselCount}}. Planificados: {{scheduledVessels}} buque(s), No planificados: {{unscheduledVessels}} buque(s).",
     "AUTOMATIC_ALGO_OTIMA": "ÓPTIMA (Algoritmo Fuerza Bruta)",
     "AUTOMATIC_ALGO_EVOLUTIVA": "EVOLUTIVA (Algoritmo Genético)",
-    "AUTOMATIC_ALGO_HEURISTICA": "HEURÍSTICA (Algoritmo Voraz)"
+    "AUTOMATIC_ALGO_HEURISTICA": "HEURÍSTICA (Algoritmo Voraz)",
+    "RUN_AUTOMATIC": "Ejecución Automática",
+
+    "SAVE_PLAN": "Guardar Plan",
+    "GENERATE_SAVE_SUCCESS": "Guardado {success}/{total} con éxito.",
+    "GENERATE_SAVE_PARTIAL": "Guardado {success}/{total}. {errors} error(es) ocurrido(s).",
+    "GENERATE_SAVE_FAILED": "Fallo al generar y guardar: {details}",
+    "GENERATE_SAVE_ITEM_SUCCESS": "Plan para {imo} guardado con éxito.",
+    "GENERATE_SAVE_ITEM_FAILED": "Fallo al guardar el plan para {imo}: {details}",
+    "NO_SCHEDULES_TO_PROCESS": "Ninguna programación para procesar.",
+    "NO_VALID_PLANS_GENERATED": "Ningún plan válido generado.",
+    "FAILED_TO_GENERATE_OPERATIONS": "Fallo al generar operaciones: {error}",
+    "INVALID_JSON_FROM_GENERATE": "Respuesta inválida del endpoint de generación: {snippet}",
+    "UNEXPECTED_ERROR_DURING_SAVE": "Error inesperado durante la persistencia: {error}"
   },
 
   "SHARED": {
