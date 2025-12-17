@@ -128,8 +128,6 @@ The Planning & Scheduling module (to be defined) will be responsible for:
 
 ![Level 4 Backend](../../SPRINT_C/US4.1.2/images/level4_process_view_Backend.svg)
 
-![level 4 Backend] 
-
 ---
 
 ## 5. Implementation
