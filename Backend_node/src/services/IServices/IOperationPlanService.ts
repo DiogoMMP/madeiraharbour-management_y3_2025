@@ -67,4 +67,10 @@ export default interface IOperationPlanService {
     algorithm: string,
     cargoManifests: ICargoManifestDTO[]
   ): Promise<Result<IOperationPlanDTO[]>>;
+
+  /**
+   * Updates an existing OperationPlan by ID using the provided DTO and change reason.
+   * Returns the updated OperationPlan DTO on success.
+   */
+  updateOperationPlan(id: string, dto: IOperationPlanDTO, changeReason: string): Promise<Result<IOperationPlanDTO>>;
 }

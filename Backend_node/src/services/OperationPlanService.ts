@@ -379,4 +379,95 @@ export default class OperationPlanService implements IOperationPlanService {
       return Result.fail<IOperationPlanDTO[]>(errorMessage);
     }
   }
+
+  /**
+   * Updates an existing OperationPlan.
+   * Fetches the current plan, validates DTO mapping, detects conflicts with other plans for the same day/resources/staff,
+   * appends a change log, saves via repo, and returns the updated DTO.
+   */
+  public async updateOperationPlan(id: string, dto: IOperationPlanDTO, changeReason: string): Promise<Result<IOperationPlanDTO>> {
+    try {
+      this.logger.silly('Updating OperationPlan ID: %s', id);
+
+      // Find existing plan
+      const existing = await this.operationPlanRepo.findById(id);
+      if (!existing) {
+        return Result.fail<IOperationPlanDTO>(`OperationPlan not found with id=${id}`);
+      }
+
+      // Map incoming DTO to domain (keep same id)
+      const updatedDomain = OperationPlanMap.toDomainFromDTO(dto, id);
+      if (updatedDomain === null) {
+        return Result.fail<IOperationPlanDTO>('Invalid data provided for OperationPlan update');
+      }
+
+      // Conflict detection: check other plans on same day for resource/staff/time overlaps
+      const conflicts = await this.detectConflicts(updatedDomain);
+      if (conflicts.length > 0) {
+        // Return warning-like failure with list of conflicts
+        return Result.fail<IOperationPlanDTO>(`Conflicts detected: ${conflicts.join('; ')}`);
+      }
+
+      // Append change log
+      const now = new Date();
+      const changeDate = { day: now.getDate(), month: now.getMonth() + 1, year: now.getFullYear() };
+      const authorId = dto.author || 'unknown';
+
+      // Use domain method to add change log (create AuthorID and DateVO in domain)
+      const authorResult = (await import('../domain/Shared/AuthorID.js')).AuthorID.create(authorId);
+      const dateVOResult = (await import('../domain/Shared/Date.js')).DateVO.createFromParts(changeDate.day, changeDate.month, changeDate.year, true);
+
+      if (authorResult.isFailure || dateVOResult.isFailure) {
+        this.logger.warn('Failed to create change log VO/Author');
+      } else {
+        // append change log to domain object
+        updatedDomain.addChangeLog(authorResult.getValue(), dateVOResult.getValue(), changeReason);
+      }
+
+      // Save updated plan (repo.save updates existing document preserving ID)
+      const saved = await this.operationPlanRepo.save(updatedDomain);
+      const dtoResult = OperationPlanMap.toDTO(saved);
+
+      return Result.ok<IOperationPlanDTO>(dtoResult);
+    } catch (e) {
+      this.logger.error('Error updating OperationPlan: %o', e);
+      const errorMessage = e instanceof Error ? e.message : 'Error updating OperationPlan';
+      return Result.fail<IOperationPlanDTO>(errorMessage);
+    }
+  }
+
+  /**
+   * Detects conflicts of resources or staff between the provided plan and other plans on the same day.
+   * Returns an array of human-readable conflict descriptions.
+   */
+  private async detectConflicts(planToCheck: import('../domain/OperationPlan/Entities/OperationPlan.js').OperationPlan): Promise<string[]> {
+    const conflicts: string[] = [];
+    // Find all plans for the same day
+    const allPlans = await this.operationPlanRepo.findAll();
+    const sameDayPlans = allPlans.filter(p =>
+      p.day.day === planToCheck.day.day && p.day.month === planToCheck.day.month && p.day.year === planToCheck.day.year && p.id.toString() !== planToCheck.id.toString()
+    );
+
+    // For each operation in planToCheck, verify no overlapping operation uses same resource or staff in other plans
+    for (const op of planToCheck.operations) {
+      for (const otherPlan of sameDayPlans) {
+        for (const otherOp of otherPlan.operations) {
+          // same dock and overlapping time window
+          if (otherOp.dockId === op.dockId) {
+            const overlap = !(op.timeWindow.endHour <= otherOp.timeWindow.startHour || op.timeWindow.startHour >= otherOp.timeWindow.endHour);
+            if (overlap) {
+              if (otherOp.assignedResourceId === op.assignedResourceId) {
+                conflicts.push(`Resource '${op.assignedResourceId}' double-booked between plan ${planToCheck.id.toString()} and ${otherPlan.id.toString()} for IMO ${op.imo}`);
+              }
+              if (otherOp.assignedStaffId === op.assignedStaffId) {
+                conflicts.push(`Staff '${op.assignedStaffId}' double-booked between plan ${planToCheck.id.toString()} and ${otherPlan.id.toString()} for IMO ${op.imo}`);
+              }
+            }
+          }
+        }
+      }
+    }
+
+    return conflicts;
+  }
 }

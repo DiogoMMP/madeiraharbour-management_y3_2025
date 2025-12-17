@@ -32,6 +32,8 @@ interface OperationPlanProps {
   operations: Operation[];
   /** Creation timestamp (date-only VO) */
   createdAt: DateVO;
+  /** Manual change logs for edit history */
+  changeLogs?: { date: DateVO; author: AuthorID; reason: string }[];
 }
 
 /**
@@ -48,6 +50,7 @@ export class OperationPlan extends AggregateRoot<OperationPlanProps> {
   get staff(): Staff[] { return this.props.staff; }
   get operations(): Operation[] { return this.props.operations; }
   get createdAt(): DateVO { return this.props.createdAt; }
+  get changeLogs(): { date: DateVO; author: AuthorID; reason: string }[] { return this.props.changeLogs ?? []; }
 
   private constructor(props: OperationPlanProps, id?: UniqueEntityID) {
     super(props, id);
@@ -66,6 +69,7 @@ export class OperationPlan extends AggregateRoot<OperationPlanProps> {
     staff: Staff[];
     operations: Operation[];
     createdAt: DateVO;
+    changeLogs?: { date: DateVO; author: AuthorID; reason: string }[];
   }, id?: UniqueEntityID): Result<OperationPlan> {
     const guardedProps = [
       { argument: props.imo, argumentName: "imo" },
@@ -195,6 +199,19 @@ export class OperationPlan extends AggregateRoot<OperationPlanProps> {
     }, id);
 
     return Result.ok<OperationPlan>(operationPlan);
+  }
+
+  /**
+   * Appends a change log entry to the operation plan.
+   */
+  public addChangeLog(author: AuthorID, date: DateVO, reason: string): Result<void> {
+    if (!reason || reason.trim().length === 0) {
+      return Result.fail<void>('Change reason is required');
+    }
+    const logs = this.props.changeLogs ?? [];
+    logs.push({ date, author, reason });
+    this.props.changeLogs = logs;
+    return Result.ok<void>();
   }
 
   /**

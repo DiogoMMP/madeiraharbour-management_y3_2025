@@ -71,6 +71,16 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
       staff.push(staffMember);
     }
 
+    // Convert changeLogs if present
+    const changeLogs: { date: DateVO; author: AuthorID; reason: string }[] = [];
+    for (const clRaw of raw.changeLogs || []) {
+      const dateResult = DateVO.createFromParts(clRaw.date.day, clRaw.date.month, clRaw.date.year, true);
+      if (dateResult.isFailure) return null;
+      const authorResult = AuthorID.create(clRaw.author);
+      if (authorResult.isFailure) return null;
+      changeLogs.push({ date: dateResult.getValue(), author: authorResult.getValue(), reason: clRaw.reason });
+    }
+
     // Convert operations
     const operations: Operation[] = [];
     for (const opRaw of raw.operations || []) {
@@ -99,7 +109,12 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
       console.log(operationPlanResult.error);
     }
 
-    return operationPlanResult.isSuccess ? operationPlanResult.getValue() : null;
+    const opPlan = operationPlanResult.isSuccess ? operationPlanResult.getValue() : null;
+    if (opPlan && changeLogs.length > 0) {
+      (opPlan as any).props.changeLogs = changeLogs;
+    }
+
+    return opPlan;
   }
 
   /**
@@ -208,7 +223,12 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
         day: operationPlan.createdAt.day,
         month: operationPlan.createdAt.month,
         year: operationPlan.createdAt.year
-      }
+      },
+      changeLogs: operationPlan.changeLogs.map(cl => ({
+        date: { day: cl.date.day, month: cl.date.month, year: cl.date.year },
+        author: cl.author.value,
+        reason: cl.reason
+      }))
     };
   }
 
@@ -256,7 +276,12 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
         day: operationPlan.createdAt.day,
         month: operationPlan.createdAt.month,
         year: operationPlan.createdAt.year
-      }
+      },
+      changeLogs: operationPlan.changeLogs.map(cl => ({
+        date: { day: cl.date.day, month: cl.date.month, year: cl.date.year },
+        author: cl.author.value,
+        reason: cl.reason
+      }))
     };
   }
 
@@ -344,6 +369,22 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
       operations.push(operation);
     }
 
+    // Convert changeLogs DTOs if present
+    const changeLogs: { date: DateVO; author: AuthorID; reason: string }[] = [];
+    for (const clDto of (dto.changeLogs || [])) {
+      const dateResult = DateVO.createFromParts(clDto.date.day, clDto.date.month, clDto.date.year, true);
+      if (dateResult.isFailure) {
+        console.error('[OperationPlanMap] Failed to create ChangeLog date VO:', dateResult.error);
+        return null;
+      }
+      const authorResult = AuthorID.create(clDto.author);
+      if (authorResult.isFailure) {
+        console.error('[OperationPlanMap] Failed to create ChangeLog author:', authorResult.error);
+        return null;
+      }
+      changeLogs.push({ date: dateResult.getValue(), author: authorResult.getValue(), reason: clDto.reason });
+    }
+
     // Create OperationPlan aggregate
     const operationPlanResult = OperationPlan.create(
       {
@@ -364,7 +405,13 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
       console.error('[OperationPlanMap] Failed to create OperationPlan:', operationPlanResult.error);
       return null;
     }
-    return operationPlanResult.getValue();
+    const operationPlan = operationPlanResult.getValue();
+    if (changeLogs.length > 0) {
+      // append the parsed change logs into the created operation plan
+      // the aggregate stores changeLogs in props directly
+      (operationPlan as any).props.changeLogs = changeLogs;
+    }
+    return operationPlan;
   }
 
   /**

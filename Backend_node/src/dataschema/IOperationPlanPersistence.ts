@@ -62,4 +62,14 @@ export interface IOperationPlanPersistence {
     month: number;
     year: number;
   };
+  changeLogs?: IChangeLogPersistence[];
+}
+
+/**
+ * Data schema interface for a change log in persistence.
+ */
+export interface IChangeLogPersistence {
+  date: { day: number; month: number; year: number };
+  author: string;
+  reason: string;
 }

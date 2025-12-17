@@ -7,10 +7,11 @@
 import { describe, it, expect, beforeEach, jest } from '@jest/globals';
 import type { Request, Response, NextFunction } from 'express';
 import OperationPlanController from '../../../controllers/OperationPlanController.js';
+import type IOperationPlanController from '../../../controllers/IControllers/IOperationPlanController.js';
 import type IOperationPlanService from '../../../services/IServices/IOperationPlanService.js';
 
 describe('OperationPlanController Unit Tests', () => {
-  let controller: OperationPlanController;
+  let controller: IOperationPlanController;
   let mockService: jest.Mocked<IOperationPlanService>;
   let mockRequest: Partial<Request>;
   let mockResponse: Partial<Response>;

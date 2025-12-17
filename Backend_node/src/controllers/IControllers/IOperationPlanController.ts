@@ -45,4 +45,11 @@ export default interface IOperationPlanController {
    * WARNING: Deletes all existing plans for that day
    */
   regeneratePlansForDay(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
+
+  /**
+   * Updates an existing OperationPlan by ID. (US 4.1.2)
+   * Body contains the updated OperationPlan DTO.
+   * PUT /api/operationplans/:id
+   */
+  updateOperationPlan(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
 }

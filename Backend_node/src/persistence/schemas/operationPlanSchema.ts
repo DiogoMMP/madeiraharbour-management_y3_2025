@@ -62,6 +62,15 @@ const DateVOSchema = new Schema({
 }, { _id: false });
 
 /**
+ * Mongoose sub-schema for a change log entry (audit trail).
+ */
+const ChangeLogSchema = new Schema({
+  date: { type: DateVOSchema, required: true },
+  author: { type: String, required: true },
+  reason: { type: String, required: true }
+}, { _id: false });
+
+/**
  * Mongoose schema for OperationPlan aggregate.
  */
 const OperationPlanSchema = new Schema(
@@ -117,6 +126,11 @@ const OperationPlanSchema = new Schema(
     createdAt: {
       type: DateVOSchema,
       required: true
+    },
+    changeLogs: {
+      type: [ChangeLogSchema],
+      required: false,
+      default: []
     }
   },
   {
@@ -127,7 +141,10 @@ const OperationPlanSchema = new Schema(
 // Compound index for querying plans by target day
 OperationPlanSchema.index({ 'day.year': 1, 'day.month': 1, 'day.day': 1 });
 
-export default mongoose.model<IOperationPlanPersistence & Document>(
+const OperationPlanModel = mongoose.model<IOperationPlanPersistence & Document>(
   'OperationPlan',
   OperationPlanSchema
 );
+
+export { OperationPlanModel };
+export default OperationPlanModel;

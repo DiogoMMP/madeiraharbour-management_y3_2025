@@ -98,6 +98,38 @@ export default class OperationPlanController implements IOperationPlanController
   }
 
   /**
+   * PUT /api/operationplans/:id
+   * Updates an existing OperationPlan (US 4.1.2).
+   * Requires ID of the plan to update and the new data.
+   */
+  public async updateOperationPlan(req: Request, res: Response, next: NextFunction): Promise<Response | void> {
+    try {
+      const id = req.params.id;
+      const updateDTO = req.body as IOperationPlanDTO & { changeReason?: string };
+      const changeReason = updateDTO.changeReason || (req.body && (req.body as any).changeReason) || 'Manual update';
+      const author = (req as any).currentUser?.id || updateDTO.author || 'unknown';
+
+      // Ensure id present
+      if (!id) {
+        return res.status(400).json({ error: 'ID is required' });
+      }
+
+      // Attach the author into dto if missing
+      if (!updateDTO.author) updateDTO.author = author;
+
+      const result = await this.operationPlanService.updateOperationPlan(id, updateDTO, changeReason);
+
+      if (result.isFailure) {
+        return res.status(400).json({ error: result.error });
+      }
+
+      return res.status(200).json(result.getValue());
+    } catch (e) {
+      next(e);
+    }
+  }
+
+  /**
    * GET /api/operationplans/day?day=17&month=12&year=2025
    * Gets OperationPlans for a specific day (US 4.1.5).
    */
@@ -115,7 +147,8 @@ export default class OperationPlanController implements IOperationPlanController
         return res.status(400).json({ error: 'Invalid date values' });
       }
 
-      const result = await this.operationPlanService.getOperationPlansByDay({ day, month, year });
+      const svc: any = this.operationPlanService;
+      const result = await svc.getOperationPlansByDay({ day, month, year });
 
       if (result.isFailure) {
         return res.status(500).json({ error: result.error });
@@ -151,7 +184,8 @@ export default class OperationPlanController implements IOperationPlanController
         return res.status(400).json({ error: 'imos must be an array in request body' });
       }
 
-      const result = await this.operationPlanService.getVvnsWithoutPlan({ day, month, year }, imos);
+      const svc: any = this.operationPlanService;
+      const result = await svc.getVvnsWithoutPlan({ day, month, year }, imos);
 
       if (result.isFailure) {
         return res.status(500).json({ error: result.error });
@@ -199,7 +233,8 @@ export default class OperationPlanController implements IOperationPlanController
         return res.status(400).json({ error: 'cargoManifests must be a non-empty array' });
       }
 
-      const result = await this.operationPlanService.regeneratePlansForDay(
+      const svc: any = this.operationPlanService;
+      const result = await svc.regeneratePlansForDay(
         { day, month, year },
         author,
         algorithm,
@@ -219,4 +254,3 @@ export default class OperationPlanController implements IOperationPlanController
     }
   }
 }
-

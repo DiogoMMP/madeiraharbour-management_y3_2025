@@ -21,10 +21,15 @@ describe('OperationPlan Entity', () => {
 
   beforeEach(() => {
     // Setup valid test data
-    const dayResult = DateVO.createFromParts(16, 12, 2025);
+    // Use dynamic dates so tests are stable regardless of current system date
+    const today = new Date();
+    const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+    const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+
+    const dayResult = DateVO.createFromParts(tomorrow.getDate(), tomorrow.getMonth() + 1, tomorrow.getFullYear());
     validDay = dayResult.getValue();
 
-    const createdAtResult = DateVO.createFromParts(15, 12, 2025, true);
+    const createdAtResult = DateVO.createFromParts(yesterday.getDate(), yesterday.getMonth() + 1, yesterday.getFullYear(), true);
     validCreatedAt = createdAtResult.getValue();
 
     const authorResult = AuthorID.create('user-123');

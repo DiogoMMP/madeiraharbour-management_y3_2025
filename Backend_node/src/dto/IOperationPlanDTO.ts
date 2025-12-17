@@ -68,6 +68,16 @@ export default interface IOperationPlanDTO {
   staff: IStaffDTO[];
   operations: IOperationDTO[];
   createdAt: IDateDTO;
+  changeLogs?: IChangeLogDTO[]; // Audit trail for manual updates
+}
+
+/**
+ * DTO for change log entries within an operation plan.
+ */
+export interface IChangeLogDTO {
+  date: IDateDTO;
+  author: string;
+  reason: string;
 }
 
 /**
@@ -101,4 +111,3 @@ export interface ICargoManifestDTO {
   /** Start hour for operations (1-24) */
   startHour: number;
 }
-

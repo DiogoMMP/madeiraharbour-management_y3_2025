@@ -510,7 +510,7 @@ export default (app: Router) => {
    *     tags:
    *       - OperationPlans
    *     summary: Get an Operation Plan by ID
-   *     description: Returns a specific operation plan by its ID (e.g., OP-1, OP-2).
+   *     description: Returns a specific operation plan by its ID (e.g., OP-2025-00001, OP-2025-00001)
    *     security:
    *       - bearerAuth: []
    *     parameters:
@@ -839,5 +839,52 @@ export default (app: Router) => {
     authorize([Role.LogisticsOperator, Role.Admin]),
     (req, res, next) => ctrl.regeneratePlansForDay(req as AuthenticatedRequest, res, next)
   );
-};
 
+  /**
+   * @openapi
+   * /operationplans/update/{id}:
+   *   put:
+   *     tags:
+   *       - OperationPlans
+   *     summary: Update an existing Operation Plan
+   *     description: Update key fields of an existing operation plan (e.g., crane assignment, start/end times, staff). Changes are validated and logged (date, author, reason). The system will check for conflicts (resource/staff/dock/time overlaps) and return a 400 with details when conflicts are detected.
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: path
+   *         name: id
+   *         required: true
+   *         schema:
+   *           type: string
+   *         description: The Operation Plan domain ID to update (e.g., "OP-2025-00001")
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             properties:
+   *               author:
+   *                 type: string
+   *                 description: Author performing the update (will be set from authenticated user when omitted)
+   *               changeReason:
+   *                 type: string
+   *                 description: Brief reason for the manual change (required for audit logs)
+   *             additionalProperties: true
+   *     responses:
+   *       200:
+   *         description: Updated Operation Plan
+   *       400:
+   *         description: Validation failed or conflicts detected
+   *       401:
+   *         description: Unauthorized
+   *       403:
+   *         description: Forbidden
+   */
+  route.put(
+    '/update/:id',
+    isAuth,
+    authorize([Role.LogisticsOperator, Role.Admin]),
+    (req, res, next) => ctrl.updateOperationPlan(req as AuthenticatedRequest, res, next)
+  );
+};
