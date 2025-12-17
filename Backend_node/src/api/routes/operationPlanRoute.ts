@@ -569,5 +569,275 @@ export default (app: Router) => {
     authorize([Role.LogisticsOperator, Role.Admin]),
     (req, res, next) => ctrl.getOperationPlanById(req as AuthenticatedRequest, res, next)
   );
+
+  /**
+   * @openapi
+   * /operationplans/day:
+   *   get:
+   *     tags:
+   *       - OperationPlans
+   *     summary: Get Operation Plans for a specific day (US 4.1.5)
+   *     description: Returns all operation plans scheduled for a specific day
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - name: day
+   *         in: query
+   *         required: true
+   *         schema:
+   *           type: integer
+   *           minimum: 1
+   *           maximum: 31
+   *         example: 17
+   *       - name: month
+   *         in: query
+   *         required: true
+   *         schema:
+   *           type: integer
+   *           minimum: 1
+   *           maximum: 12
+   *         example: 12
+   *       - name: year
+   *         in: query
+   *         required: true
+   *         schema:
+   *           type: integer
+   *           minimum: 2025
+   *         example: 2025
+   *     responses:
+   *       200:
+   *         description: Operation plans for the specified day
+   *       400:
+   *         description: Invalid date parameters
+   *       401:
+   *         description: Unauthorized
+   *       403:
+   *         description: Forbidden
+   */
+  route.get(
+    '/day',
+    isAuth,
+    authorize([Role.LogisticsOperator, Role.Admin]),
+    (req, res, next) => ctrl.getOperationPlansByDay(req as AuthenticatedRequest, res, next)
+  );
+
+  /**
+   * @openapi
+   * /operationplans/missing:
+   *   post:
+   *     tags:
+   *       - OperationPlans
+   *     summary: Identify VVNs without Operation Plans (US 4.1.5)
+   *     description: |
+   *       Returns a list of VVN IMO numbers that do not have an operation plan for the specified day.
+   *       This helps Logistics Operators identify missing plans that need to be generated.
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - name: day
+   *         in: query
+   *         required: true
+   *         schema:
+   *           type: integer
+   *           minimum: 1
+   *           maximum: 31
+   *         example: 17
+   *       - name: month
+   *         in: query
+   *         required: true
+   *         schema:
+   *           type: integer
+   *           minimum: 1
+   *           maximum: 12
+   *         example: 12
+   *       - name: year
+   *         in: query
+   *         required: true
+   *         schema:
+   *           type: integer
+   *           minimum: 2025
+   *         example: 2025
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required:
+   *               - imos
+   *             properties:
+   *               imos:
+   *                 type: array
+   *                 description: Array of all VVN IMO numbers scheduled for that day
+   *                 items:
+   *                   type: string
+   *                   pattern: '^[0-9]{7}$'
+   *                 example: ["1234567", "7654321", "9876543"]
+   *     responses:
+   *       200:
+   *         description: List of IMO numbers without operation plans
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 day:
+   *                   type: integer
+   *                 month:
+   *                   type: integer
+   *                 year:
+   *                   type: integer
+   *                 missingImos:
+   *                   type: array
+   *                   items:
+   *                     type: string
+   *       400:
+   *         description: Invalid request parameters
+   *       401:
+   *         description: Unauthorized
+   *       403:
+   *         description: Forbidden
+   */
+  route.post(
+    '/missing',
+    isAuth,
+    authorize([Role.LogisticsOperator, Role.Admin]),
+    (req, res, next) => ctrl.getVvnsWithoutPlan(req as AuthenticatedRequest, res, next)
+  );
+
+  /**
+   * @openapi
+   * /operationplans/regenerate:
+   *   post:
+   *     tags:
+   *       - OperationPlans
+   *     summary: Regenerate all Operation Plans for a specific day (US 4.1.5)
+   *     description: |
+   *       **WARNING:** This endpoint will DELETE all existing operation plans for the specified day
+   *       and create new ones based on the provided cargo manifests.
+   *
+   *       This is useful when:
+   *       - One or more VVNs are missing operation plans for a day
+   *       - Plans need to be recalculated with a different algorithm
+   *       - Plans need to be updated with new data
+   *
+   *       The operator MUST be warned before confirming this action.
+   *
+   *       **Metadata recorded:**
+   *       - Creation date (current timestamp)
+   *       - Author (user who triggered regeneration)
+   *       - Algorithm used
+   *     security:
+   *       - bearerAuth: []
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required:
+   *               - day
+   *               - month
+   *               - year
+   *               - author
+   *               - algorithm
+   *               - cargoManifests
+   *             properties:
+   *               day:
+   *                 type: integer
+   *                 minimum: 1
+   *                 maximum: 31
+   *                 example: 17
+   *               month:
+   *                 type: integer
+   *                 minimum: 1
+   *                 maximum: 12
+   *                 example: 12
+   *               year:
+   *                 type: integer
+   *                 minimum: 2025
+   *                 example: 2025
+   *               author:
+   *                 type: string
+   *                 description: ID of the user triggering regeneration
+   *                 example: user-123
+   *               algorithm:
+   *                 type: string
+   *                 description: Scheduling algorithm to use
+   *                 example: GreedyAlgorithm
+   *               cargoManifests:
+   *                 type: array
+   *                 description: Array of cargo manifest data for all VVNs on that day
+   *                 items:
+   *                   type: object
+   *                   required:
+   *                     - imo
+   *                     - dockId
+   *                     - resourceId
+   *                     - staffId
+   *                     - totalTimeHours
+   *                     - unloadingTimeHours
+   *                     - loadingTimeHours
+   *                     - startHour
+   *                   properties:
+   *                     imo:
+   *                       type: string
+   *                       pattern: '^[0-9]{7}$'
+   *                       example: "1234567"
+   *                     dockId:
+   *                       type: string
+   *                       example: "DockA"
+   *                     resourceId:
+   *                       type: string
+   *                       example: "Crane01"
+   *                     staffId:
+   *                       type: string
+   *                       example: "Staff001"
+   *                     totalTimeHours:
+   *                       type: number
+   *                       example: 8
+   *                     preparingTimeHours:
+   *                       type: number
+   *                       example: 1
+   *                     unloadingTimeHours:
+   *                       type: number
+   *                       example: 3
+   *                     loadingTimeHours:
+   *                       type: number
+   *                       example: 4
+   *                     startHour:
+   *                       type: integer
+   *                       minimum: 1
+   *                       maximum: 24
+   *                       example: 8
+   *     responses:
+   *       200:
+   *         description: Plans regenerated successfully
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 message:
+   *                   type: string
+   *                 regeneratedPlans:
+   *                   type: array
+   *                   items:
+   *                     type: object
+   *       400:
+   *         description: Invalid request data
+   *       401:
+   *         description: Unauthorized
+   *       403:
+   *         description: Forbidden
+   *       500:
+   *         description: Failed to regenerate plans
+   */
+  route.post(
+    '/regenerate',
+    isAuth,
+    authorize([Role.LogisticsOperator, Role.Admin]),
+    (req, res, next) => ctrl.regeneratePlansForDay(req as AuthenticatedRequest, res, next)
+  );
 };
 

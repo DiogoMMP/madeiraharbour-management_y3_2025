@@ -154,4 +154,52 @@ export default class OperationPlanRepo implements IOperationPlanRepo {
     }
     return results;
   }
+
+  /**
+   * Finds OperationPlans for a specific day (US 4.1.5).
+   * @param day - Day of month (1-31).
+   * @param month - Month (1-12).
+   * @param year - Year (e.g., 2025).
+   * @returns Array of OperationPlans for that day.
+   */
+  public async findByDay(day: number, month: number, year: number): Promise<OperationPlan[]> {
+    const query = {
+      'day.day': day,
+      'day.month': month,
+      'day.year': year
+    };
+    const documents = await this.operationPlanSchema.find(query).sort({ domainId: 1 }).exec();
+    const results: OperationPlan[] = [];
+    for (const doc of documents) {
+      const domain = await OperationPlanMap.toDomain(doc);
+      if (domain) {
+        results.push(domain);
+      }
+    }
+    return results;
+  }
+
+  /**
+   * Deletes all OperationPlans for a specific day (US 4.1.5).
+   * Used when regenerating plans for a day.
+   * @param day - Day of month (1-31).
+   * @param month - Month (1-12).
+   * @param year - Year (e.g., 2025).
+   * @returns Number of deleted plans.
+   */
+  public async deleteByDay(day: number, month: number, year: number): Promise<number> {
+    const query = {
+      'day.day': day,
+      'day.month': month,
+      'day.year': year
+    };
+    try {
+      const result = await this.operationPlanSchema.deleteMany(query).exec();
+      this.logger.info(`Deleted ${result.deletedCount} operation plans for date ${year}-${month}-${day}`);
+      return result.deletedCount || 0;
+    } catch (err) {
+      this.logger.error('Error deleting operation plans by day: %o', err);
+      return Promise.reject(err);
+    }
+  }
 }
