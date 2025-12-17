@@ -31,4 +31,23 @@ export default interface IOperationPlanRepo {
    * @returns Array of all OperationPlans.
    */
   findAll(): Promise<OperationPlan[]>;
+
+  /**
+   * Finds OperationPlans for a specific day (US 4.1.5).
+   * @param day - Day of month (1-31).
+   * @param month - Month (1-12).
+   * @param year - Year (e.g., 2025).
+   * @returns Array of OperationPlans for that day.
+   */
+  findByDay(day: number, month: number, year: number): Promise<OperationPlan[]>;
+
+  /**
+   * Deletes all OperationPlans for a specific day (US 4.1.5).
+   * Used when regenerating plans for a day.
+   * @param day - Day of month (1-31).
+   * @param month - Month (1-12).
+   * @param year - Year (e.g., 2025).
+   * @returns Number of deleted plans.
+   */
+  deleteByDay(day: number, month: number, year: number): Promise<number>;
 }

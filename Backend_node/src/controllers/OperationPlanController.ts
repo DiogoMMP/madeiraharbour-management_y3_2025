@@ -1,15 +1,16 @@
 import type { Request, Response, NextFunction } from 'express';
 import { Service, Inject } from 'typedi';
 import type IOperationPlanService from '../services/IServices/IOperationPlanService.js';
+import type IOperationPlanController from './IControllers/IOperationPlanController.js';
 import type IOperationPlanDTO from '../dto/IOperationPlanDTO.js';
 import type { ICargoManifestDTO } from '../dto/IOperationPlanDTO.js';
 
 /**
- * Controller for OperationPlan endpoints - US 4.1.2
+ * Controller for OperationPlan endpoints - US 4.1.2 & US 4.1.5
  * Handles storing operation plans in the OEM module
  */
 @Service()
-export default class OperationPlanController {
+export default class OperationPlanController implements IOperationPlanController {
   constructor(
     @Inject('OperationPlanService') private operationPlanService: IOperationPlanService
   ) {}
@@ -91,6 +92,128 @@ export default class OperationPlanController {
       }
 
       return res.status(200).json(result.getValue());
+    } catch (e) {
+      next(e);
+    }
+  }
+
+  /**
+   * GET /api/operationplans/day?day=17&month=12&year=2025
+   * Gets OperationPlans for a specific day (US 4.1.5).
+   */
+  public async getOperationPlansByDay(req: Request, res: Response, next: NextFunction): Promise<Response | void> {
+    try {
+      const day = parseInt(req.query.day as string);
+      const month = parseInt(req.query.month as string);
+      const year = parseInt(req.query.year as string);
+
+      if (isNaN(day) || isNaN(month) || isNaN(year)) {
+        return res.status(400).json({ error: 'day, month, and year query parameters are required and must be numbers' });
+      }
+
+      if (day < 1 || day > 31 || month < 1 || month > 12 || year < 1900) {
+        return res.status(400).json({ error: 'Invalid date values' });
+      }
+
+      const result = await this.operationPlanService.getOperationPlansByDay({ day, month, year });
+
+      if (result.isFailure) {
+        return res.status(500).json({ error: result.error });
+      }
+
+      return res.status(200).json(result.getValue());
+    } catch (e) {
+      next(e);
+    }
+  }
+
+  /**
+   * POST /api/operationplans/missing?day=17&month=12&year=2025
+   * Body: { imos: ["1234567", "7654321"] }
+   * Gets VVNs (IMO numbers) that do not have an Operation Plan for a given day (US 4.1.5).
+   */
+  public async getVvnsWithoutPlan(req: Request, res: Response, next: NextFunction): Promise<Response | void> {
+    try {
+      const day = parseInt(req.query.day as string);
+      const month = parseInt(req.query.month as string);
+      const year = parseInt(req.query.year as string);
+
+      if (isNaN(day) || isNaN(month) || isNaN(year)) {
+        return res.status(400).json({ error: 'day, month, and year query parameters are required and must be numbers' });
+      }
+
+      if (day < 1 || day > 31 || month < 1 || month > 12 || year < 1900) {
+        return res.status(400).json({ error: 'Invalid date values' });
+      }
+
+      const { imos } = req.body;
+      if (!Array.isArray(imos)) {
+        return res.status(400).json({ error: 'imos must be an array in request body' });
+      }
+
+      const result = await this.operationPlanService.getVvnsWithoutPlan({ day, month, year }, imos);
+
+      if (result.isFailure) {
+        return res.status(500).json({ error: result.error });
+      }
+
+      return res.status(200).json({
+        day,
+        month,
+        year,
+        missingImos: result.getValue()
+      });
+    } catch (e) {
+      next(e);
+    }
+  }
+
+  /**
+   * POST /api/operationplans/regenerate
+   * Body: { day: number, month: number, year: number, author: string, algorithm: string, cargoManifests: ICargoManifestDTO[] }
+   * Regenerates all Operation Plans for a specific day (US 4.1.5).
+   * WARNING: This will DELETE all existing plans for that day and create new ones.
+   */
+  public async regeneratePlansForDay(req: Request, res: Response, next: NextFunction): Promise<Response | void> {
+    try {
+      const { day, month, year, author, algorithm, cargoManifests } = req.body;
+
+      // Validation
+      if (typeof day !== 'number' || typeof month !== 'number' || typeof year !== 'number') {
+        return res.status(400).json({ error: 'day, month, and year must be numbers' });
+      }
+
+      if (day < 1 || day > 31 || month < 1 || month > 12 || year < 1900) {
+        return res.status(400).json({ error: 'Invalid date values' });
+      }
+
+      if (!author || typeof author !== 'string' || author.trim().length === 0) {
+        return res.status(400).json({ error: 'author is required and must be a non-empty string' });
+      }
+
+      if (!algorithm || typeof algorithm !== 'string' || algorithm.trim().length === 0) {
+        return res.status(400).json({ error: 'algorithm is required and must be a non-empty string' });
+      }
+
+      if (!Array.isArray(cargoManifests) || cargoManifests.length === 0) {
+        return res.status(400).json({ error: 'cargoManifests must be a non-empty array' });
+      }
+
+      const result = await this.operationPlanService.regeneratePlansForDay(
+        { day, month, year },
+        author,
+        algorithm,
+        cargoManifests
+      );
+
+      if (result.isFailure) {
+        return res.status(500).json({ error: result.error });
+      }
+
+      return res.status(200).json({
+        message: 'Plans regenerated successfully',
+        regeneratedPlans: result.getValue()
+      });
     } catch (e) {
       next(e);
     }
