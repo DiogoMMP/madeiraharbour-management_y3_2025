@@ -62,7 +62,16 @@ describe('OperationPlansGenerateAdaptiveViewModel', () => {
     vm.schedules$.next({ '5679038': { vesselIMO: '5679038', requestedArrivalHour: 8, latestDepartureHour: 16, unloadHours: 0, loadHours: 1, configured: true } });
 
     const fakeResp = {
-      sequenceTriplets: [{ vesselImo: '5679038' }],
+      orderedSchedule: [
+        {
+          vesselImo: '5679038',
+          expectedArrivalHour: 8,
+          expectedDepartureHour: 16,
+          unloadHours: 0,
+          loadHours: 1,
+          sequenceOrder: 1
+        }
+      ],
       totalDelay: 0,
       craneUsages: []
     };

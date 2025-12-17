@@ -242,6 +242,15 @@ export class OperationPlansGenerateAutomaticViewModel extends OperationPlansGene
               this.lastRunSummaryTranslated$.next(null);
           }
 
+          // Map automatic's algo key to base lastRunAlgorithm$ values used by templates/buttons
+          try {
+            let baseAlgo: 'bruteforce' | 'greedy' | 'genetic' | null = null;
+            if (algoKey === 'OTIMA') baseAlgo = 'bruteforce';
+            else if (algoKey === 'EVOLUTIVA') baseAlgo = 'genetic';
+            else if (algoKey === 'HEURISTICA') baseAlgo = 'greedy';
+            (this as any).lastRunAlgorithm$?.next(baseAlgo);
+          } catch (e) {}
+
           this.handleRunResponse(respAny, effectiveCranes, effectiveDock);
       } catch (err) {
           clearTimeout(longTimer);

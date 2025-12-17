@@ -118,11 +118,21 @@
 
   <div class="action-group">
     <button type="button" *ngIf="vm.isReadyToRun" class="primary-btn" (click)="vm.runAutomatic()" [disabled]="vm.inProgress$ | async">{{ t.translate('OPERATION_PLANS.RUN_AUTOMATIC') }}</button>
+
+    <!-- Save buttons: show the one matching the selected algorithm after a run (and when results exist) -->
+    <div class="save-actions">
+      <button type="button" *ngIf="(vm.lastRunAlgorithm$ | async) === 'bruteforce'" class="save-btn" (click)="onGenerateAndSave('Bruteforce')" [disabled]="vm.inProgress$ | async">{{ t.translate('OPERATION_PLANS.SAVE_PLAN')}} </button>
+      <button type="button" *ngIf="(vm.lastRunAlgorithm$ | async) === 'genetic'" class="save-btn" (click)="onGenerateAndSave('Genetic')" [disabled]="vm.inProgress$ | async">{{ t.translate('OPERATION_PLANS.SAVE_PLAN')}} </button>
+      <button type="button" *ngIf="(vm.lastRunAlgorithm$ | async) === 'greedy'" class="save-btn" (click)="onGenerateAndSave('Heuristic')" [disabled]="vm.inProgress$ | async">{{ t.translate('OPERATION_PLANS.SAVE_PLAN')}} </button>
+    </div>
   </div>
 
   <div class="result">
     <div style="margin-top:8px; display:flex; gap:8px; align-items:center;">
       <button type="button" class="secondary-btn" (click)="vm.clearAll()">{{ t.translate('OPERATION_PLANS.CLEAR_ALL') }}</button>
+      <div *ngIf="vm.lastRunSummaryTranslated$ | async as lastRunSummary" class="muted" style="margin-left:8px; font-style:italic;">
+        {{ lastRunSummary }}
+      </div>
     </div>
 
     <!-- If running and no results yet show in-progress message -->
