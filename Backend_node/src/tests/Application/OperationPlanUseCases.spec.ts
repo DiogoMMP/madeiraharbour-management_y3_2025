@@ -452,4 +452,284 @@ describe('OperationPlan Application Tests', () => {
       expect(response.operations).toHaveLength(2);
     });
   });
+
+  describe('Update OperationPlan Use Case (US 4.1.4)', () => {
+    it('should successfully update operation plan with valid data', async () => {
+      // First, set up an existing plan in the mock repo
+      const existingPlan = createValidDomainPlan('OP-2025-00001');
+      mockRepo.findById.mockResolvedValueOnce(existingPlan);
+      mockRepo.findAll.mockResolvedValueOnce([]); // No other plans for conflict check
+      mockRepo.save.mockResolvedValueOnce(existingPlan);
+
+      const updateDTO = {
+        ...validOperationPlanDTO,
+        day: { day: 22, month: 12, year: 2025 },
+        changeReason: 'Reschedule to later date'
+      };
+
+      mockRequest = {
+        params: { id: 'OP-2025-00001' },
+        body: updateDTO,
+        currentUser: { id: 'user-456' }
+      } as any;
+
+      await controller.updateOperationPlan(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+    });
+
+    it('should update crane assignment and log the change', async () => {
+      const existingPlan = createValidDomainPlan('OP-2025-00001');
+      mockRepo.findById.mockResolvedValueOnce(existingPlan);
+      mockRepo.findAll.mockResolvedValueOnce([]);
+      mockRepo.save.mockResolvedValueOnce(existingPlan);
+
+      const updateDTO = {
+        ...validOperationPlanDTO,
+        resources: [{ resourceId: 'crane-2', dockId: 'dock-1', assignedStaffId: 'staff-1' }],
+        operations: [{
+          imo: '1234567',
+          operationType: 'Loading',
+          dockId: 'dock-1',
+          timeWindow: { startHour: 8, endHour: 12 },
+          assignedResourceId: 'crane-2',
+          assignedStaffId: 'staff-1'
+        }],
+        changeReason: 'Crane-1 under maintenance, switched to Crane-2'
+      };
+
+      mockRequest = {
+        params: { id: 'OP-2025-00001' },
+        body: updateDTO,
+        currentUser: { id: 'maintenance-operator' }
+      } as any;
+
+      await controller.updateOperationPlan(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+    });
+
+    it('should update time window (start/end time) successfully', async () => {
+      const existingPlan = createValidDomainPlan('OP-2025-00001');
+      mockRepo.findById.mockResolvedValueOnce(existingPlan);
+      mockRepo.findAll.mockResolvedValueOnce([]);
+      mockRepo.save.mockResolvedValueOnce(existingPlan);
+
+      const updateDTO = {
+        ...validOperationPlanDTO,
+        operations: [{
+          imo: '1234567',
+          operationType: 'Loading',
+          dockId: 'dock-1',
+          timeWindow: { startHour: 14, endHour: 18 },
+          assignedResourceId: 'crane-1',
+          assignedStaffId: 'staff-1'
+        }],
+        changeReason: 'Rescheduled to afternoon due to weather conditions'
+      };
+
+      mockRequest = {
+        params: { id: 'OP-2025-00001' },
+        body: updateDTO,
+        currentUser: { id: 'user-456' }
+      } as any;
+
+      await controller.updateOperationPlan(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+    });
+
+    it('should update staff assignment successfully', async () => {
+      const existingPlan = createValidDomainPlan('OP-2025-00001');
+      mockRepo.findById.mockResolvedValueOnce(existingPlan);
+      mockRepo.findAll.mockResolvedValueOnce([]);
+      mockRepo.save.mockResolvedValueOnce(existingPlan);
+
+      const updateDTO = {
+        ...validOperationPlanDTO,
+        staff: [{ staffId: 'staff-2', dockId: 'dock-1', assignedResourceId: 'crane-1' }],
+        operations: [{
+          imo: '1234567',
+          operationType: 'Loading',
+          dockId: 'dock-1',
+          timeWindow: { startHour: 8, endHour: 12 },
+          assignedResourceId: 'crane-1',
+          assignedStaffId: 'staff-2'
+        }],
+        changeReason: 'Staff-1 on sick leave, replaced by Staff-2'
+      };
+
+      mockRequest = {
+        params: { id: 'OP-2025-00001' },
+        body: updateDTO,
+        currentUser: { id: 'hr-operator' }
+      } as any;
+
+      await controller.updateOperationPlan(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+    });
+
+    it('should return 400 when operation plan not found', async () => {
+      mockRepo.findById.mockResolvedValueOnce(null);
+
+      mockRequest = {
+        params: { id: 'OP-NONEXISTENT' },
+        body: { ...validOperationPlanDTO, changeReason: 'Test' },
+        currentUser: { id: 'user-456' }
+      } as any;
+
+      await controller.updateOperationPlan(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+    });
+
+    it('should return 400 when change reason is not provided', async () => {
+      mockRequest = {
+        params: { id: 'OP-2025-00001' },
+        body: validOperationPlanDTO, // No changeReason
+        currentUser: { id: 'user-456' }
+      } as any;
+
+      await controller.updateOperationPlan(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+    });
+
+    it('should detect resource conflict with other plans on same day', async () => {
+      const existingPlan = createValidDomainPlan('OP-2025-00001');
+      const conflictingPlan = createValidDomainPlan('OP-2025-00002');
+
+      mockRepo.findById.mockResolvedValueOnce(existingPlan);
+      // Return both plans for conflict detection
+      mockRepo.findAll.mockResolvedValueOnce([existingPlan, conflictingPlan]);
+
+      const updateDTO = {
+        ...validOperationPlanDTO,
+        operations: [{
+          imo: '1234567',
+          operationType: 'Loading',
+          dockId: 'dock-1',
+          timeWindow: { startHour: 8, endHour: 12 }, // Same time as conflicting plan
+          assignedResourceId: 'crane-1', // Same resource
+          assignedStaffId: 'staff-1'
+        }],
+        changeReason: 'Reschedule'
+      };
+
+      mockRequest = {
+        params: { id: 'OP-2025-00001' },
+        body: updateDTO,
+        currentUser: { id: 'user-456' }
+      } as any;
+
+      await controller.updateOperationPlan(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      // Should return 400 due to conflict
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+    });
+
+    it('should fail when updated docks array is empty', async () => {
+      const existingPlan = createValidDomainPlan('OP-2025-00001');
+      mockRepo.findById.mockResolvedValueOnce(existingPlan);
+
+      const updateDTO = {
+        ...validOperationPlanDTO,
+        docks: [], // Invalid: empty docks
+        changeReason: 'Remove all docks'
+      };
+
+      mockRequest = {
+        params: { id: 'OP-2025-00001' },
+        body: updateDTO,
+        currentUser: { id: 'user-456' }
+      } as any;
+
+      await controller.updateOperationPlan(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+    });
+
+    it('should fail when updated resources array is empty', async () => {
+      const existingPlan = createValidDomainPlan('OP-2025-00001');
+      mockRepo.findById.mockResolvedValueOnce(existingPlan);
+
+      const updateDTO = {
+        ...validOperationPlanDTO,
+        resources: [], // Invalid: empty resources
+        changeReason: 'Remove all resources'
+      };
+
+      mockRequest = {
+        params: { id: 'OP-2025-00001' },
+        body: updateDTO,
+        currentUser: { id: 'user-456' }
+      } as any;
+
+      await controller.updateOperationPlan(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+    });
+
+    it('should fail when updated staff array is empty', async () => {
+      const existingPlan = createValidDomainPlan('OP-2025-00001');
+      mockRepo.findById.mockResolvedValueOnce(existingPlan);
+
+      const updateDTO = {
+        ...validOperationPlanDTO,
+        staff: [], // Invalid: empty staff
+        changeReason: 'Remove all staff'
+      };
+
+      mockRequest = {
+        params: { id: 'OP-2025-00001' },
+        body: updateDTO,
+        currentUser: { id: 'user-456' }
+      } as any;
+
+      await controller.updateOperationPlan(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+    });
+  });
 });

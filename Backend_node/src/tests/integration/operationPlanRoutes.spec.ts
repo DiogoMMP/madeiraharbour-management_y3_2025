@@ -348,5 +348,270 @@ describe('OperationPlan Routes Integration', () => {
       expect(response.body.error).toBe('OperationPlan not found with id=OP-2025-99999');
     });
   });
+
+  describe('PUT /api/operationplans/update/:id (US 4.1.4)', () => {
+    const mockUpdateOperationPlan = () => {
+      (mockOperationPlanService as any).updateOperationPlan = jest.fn<any>();
+    };
+
+    beforeEach(() => {
+      mockUpdateOperationPlan();
+    });
+
+    it('should return 401 when not authenticated', async () => {
+      const response = await (request as any).default(app)
+        .put('/api/operationplans/update/OP-2025-00001')
+        .send({ ...validOperationPlanDTO, changeReason: 'Test update' })
+        .expect(401);
+
+      expect(response.body.error).toBe('Unauthorized');
+    });
+
+    it('should return 403 when user role is not authorized', async () => {
+      mockAuthenticatedGuest();
+
+      const response = await (request as any).default(app)
+        .put('/api/operationplans/update/OP-2025-00001')
+        .set('Cookie', 'user-id=user-789')
+        .send({ ...validOperationPlanDTO, changeReason: 'Test update' })
+        .expect(403);
+
+      expect(response.body.error).toBe('Forbidden');
+    });
+
+    it('should update operation plan when authenticated as Admin', async () => {
+      mockAuthenticatedAdmin();
+
+      const updatedPlan = {
+        ...validOperationPlanDTO,
+        id: 'OP-2025-00001',
+        operations: [{
+          imo: '1234567',
+          operationType: 'Loading',
+          dockId: 'dock-1',
+          timeWindow: { startHour: 10, endHour: 14 },
+          assignedResourceId: 'crane-2',
+          assignedStaffId: 'staff-1'
+        }],
+        changeLogs: [{
+          date: { day: 17, month: 12, year: 2025 },
+          author: 'user-123',
+          reason: 'Crane reassignment'
+        }]
+      };
+
+      (mockOperationPlanService as any).updateOperationPlan.mockResolvedValueOnce({
+        isFailure: false,
+        isSuccess: true,
+        getValue: () => updatedPlan
+      });
+
+      const response = await (request as any).default(app)
+        .put('/api/operationplans/update/OP-2025-00001')
+        .set('Cookie', 'user-id=user-123')
+        .send({
+          ...validOperationPlanDTO,
+          resources: [{ resourceId: 'crane-2', dockId: 'dock-1', assignedStaffId: 'staff-1' }],
+          changeReason: 'Crane reassignment'
+        })
+        .expect(200);
+
+      expect(response.body.id).toBe('OP-2025-00001');
+      expect(response.body.changeLogs).toBeDefined();
+      expect(response.body.changeLogs.length).toBeGreaterThan(0);
+    });
+
+    it('should update operation plan when authenticated as LogisticsOperator', async () => {
+      mockAuthenticatedLogisticsOperator();
+
+      const updatedPlan = {
+        ...validOperationPlanDTO,
+        id: 'OP-2025-00001',
+        changeLogs: [{
+          date: { day: 17, month: 12, year: 2025 },
+          author: 'user-456',
+          reason: 'Time window adjustment'
+        }]
+      };
+
+      (mockOperationPlanService as any).updateOperationPlan.mockResolvedValueOnce({
+        isFailure: false,
+        isSuccess: true,
+        getValue: () => updatedPlan
+      });
+
+      const response = await (request as any).default(app)
+        .put('/api/operationplans/update/OP-2025-00001')
+        .set('Cookie', 'user-id=user-456')
+        .send({ ...validOperationPlanDTO, changeReason: 'Time window adjustment' })
+        .expect(200);
+
+      expect(response.body.id).toBe('OP-2025-00001');
+    });
+
+    it('should return 400 when changeReason is missing', async () => {
+      mockAuthenticatedAdmin();
+
+      const response = await (request as any).default(app)
+        .put('/api/operationplans/update/OP-2025-00001')
+        .set('Cookie', 'user-id=user-123')
+        .send(validOperationPlanDTO) // No changeReason
+        .expect(400);
+
+      expect(response.body.error).toBe('Change reason is required for updates');
+    });
+
+    it('should return 400 when operation plan not found', async () => {
+      mockAuthenticatedAdmin();
+
+      (mockOperationPlanService as any).updateOperationPlan.mockResolvedValueOnce({
+        isFailure: true,
+        isSuccess: false,
+        error: 'OperationPlan not found with id=OP-2025-99999'
+      });
+
+      const response = await (request as any).default(app)
+        .put('/api/operationplans/update/OP-2025-99999')
+        .set('Cookie', 'user-id=user-123')
+        .send({ ...validOperationPlanDTO, changeReason: 'Test update' })
+        .expect(400);
+
+      expect(response.body.error).toBe('OperationPlan not found with id=OP-2025-99999');
+    });
+
+    it('should return 400 with conflict notification when resource is double-booked', async () => {
+      mockAuthenticatedAdmin();
+
+      (mockOperationPlanService as any).updateOperationPlan.mockResolvedValueOnce({
+        isFailure: true,
+        isSuccess: false,
+        error: "Conflicts detected: Resource 'crane-1' double-booked between plan OP-2025-00001 and OP-2025-00002 for IMO 1234567"
+      });
+
+      const response = await (request as any).default(app)
+        .put('/api/operationplans/update/OP-2025-00001')
+        .set('Cookie', 'user-id=user-123')
+        .send({ ...validOperationPlanDTO, changeReason: 'Reschedule' })
+        .expect(400);
+
+      expect(response.body.error).toContain('Conflicts detected');
+      expect(response.body.error).toContain('crane-1');
+      expect(response.body.error).toContain('double-booked');
+    });
+
+    it('should return 400 with conflict notification when staff is double-booked', async () => {
+      mockAuthenticatedAdmin();
+
+      (mockOperationPlanService as any).updateOperationPlan.mockResolvedValueOnce({
+        isFailure: true,
+        isSuccess: false,
+        error: "Conflicts detected: Staff 'staff-1' double-booked between plan OP-2025-00001 and OP-2025-00003 for IMO 7654321"
+      });
+
+      const response = await (request as any).default(app)
+        .put('/api/operationplans/update/OP-2025-00001')
+        .set('Cookie', 'user-id=user-123')
+        .send({ ...validOperationPlanDTO, changeReason: 'Staff reassignment' })
+        .expect(400);
+
+      expect(response.body.error).toContain('Conflicts detected');
+      expect(response.body.error).toContain('staff-1');
+      expect(response.body.error).toContain('double-booked');
+    });
+
+    it('should preserve original author, algorithm, and createdAt', async () => {
+      mockAuthenticatedAdmin();
+
+      const updatedPlan = {
+        ...validOperationPlanDTO,
+        id: 'OP-2025-00001',
+        author: 'original-author', // Preserved
+        algorithm: 'Heuristic', // Preserved
+        createdAt: { day: 10, month: 12, year: 2025 }, // Preserved
+        changeLogs: [{
+          date: { day: 17, month: 12, year: 2025 },
+          author: 'user-123',
+          reason: 'Time adjustment'
+        }]
+      };
+
+      (mockOperationPlanService as any).updateOperationPlan.mockResolvedValueOnce({
+        isFailure: false,
+        isSuccess: true,
+        getValue: () => updatedPlan
+      });
+
+      const response = await (request as any).default(app)
+        .put('/api/operationplans/update/OP-2025-00001')
+        .set('Cookie', 'user-id=user-123')
+        .send({
+          ...validOperationPlanDTO,
+          author: 'attempt-to-change',
+          algorithm: 'Genetic',
+          createdAt: { day: 1, month: 1, year: 2020 },
+          changeReason: 'Time adjustment'
+        })
+        .expect(200);
+
+      expect(response.body.author).toBe('original-author');
+      expect(response.body.algorithm).toBe('Heuristic');
+      expect(response.body.createdAt.day).toBe(10);
+    });
+
+    it('should include change logs in response for audit trail', async () => {
+      mockAuthenticatedAdmin();
+
+      const updatedPlan = {
+        ...validOperationPlanDTO,
+        id: 'OP-2025-00001',
+        changeLogs: [
+          {
+            date: { day: 15, month: 12, year: 2025 },
+            author: 'first-user',
+            reason: 'Initial adjustment'
+          },
+          {
+            date: { day: 17, month: 12, year: 2025 },
+            author: 'user-123',
+            reason: 'Second adjustment'
+          }
+        ]
+      };
+
+      (mockOperationPlanService as any).updateOperationPlan.mockResolvedValueOnce({
+        isFailure: false,
+        isSuccess: true,
+        getValue: () => updatedPlan
+      });
+
+      const response = await (request as any).default(app)
+        .put('/api/operationplans/update/OP-2025-00001')
+        .set('Cookie', 'user-id=user-123')
+        .send({ ...validOperationPlanDTO, changeReason: 'Second adjustment' })
+        .expect(200);
+
+      expect(response.body.changeLogs).toBeDefined();
+      expect(response.body.changeLogs.length).toBe(2);
+      expect(response.body.changeLogs[1].reason).toBe('Second adjustment');
+    });
+
+    it('should return 400 when validation fails (e.g., empty docks)', async () => {
+      mockAuthenticatedAdmin();
+
+      (mockOperationPlanService as any).updateOperationPlan.mockResolvedValueOnce({
+        isFailure: true,
+        isSuccess: false,
+        error: 'Operation plan must include at least one dock'
+      });
+
+      const response = await (request as any).default(app)
+        .put('/api/operationplans/update/OP-2025-00001')
+        .set('Cookie', 'user-id=user-123')
+        .send({ ...validOperationPlanDTO, docks: [], changeReason: 'Remove docks' })
+        .expect(400);
+
+      expect(response.body.error).toBe('Operation plan must include at least one dock');
+    });
+  });
 });
 

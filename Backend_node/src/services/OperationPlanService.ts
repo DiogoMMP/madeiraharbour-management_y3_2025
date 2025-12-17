@@ -384,6 +384,19 @@ export default class OperationPlanService implements IOperationPlanService {
    * Updates an existing OperationPlan.
    * Fetches the current plan, validates DTO mapping, detects conflicts with other plans for the same day/resources/staff,
    * appends a change log, saves via repo, and returns the updated DTO.
+   *
+   * Fields that CAN be updated:
+   * - day (operation date)
+   * - docks
+   * - resources
+   * - staff
+   * - operations
+   *
+   * Fields that CANNOT be updated (preserved from existing):
+   * - id (unique code)
+   * - createdAt (original creation date)
+   * - author (original creator)
+   * - algorithm (original algorithm used)
    */
   public async updateOperationPlan(id: string, dto: IOperationPlanDTO, changeReason: string): Promise<Result<IOperationPlanDTO>> {
     try {
@@ -395,8 +408,31 @@ export default class OperationPlanService implements IOperationPlanService {
         return Result.fail<IOperationPlanDTO>(`OperationPlan not found with id=${id}`);
       }
 
-      // Map incoming DTO to domain (keep same id)
-      const updatedDomain = OperationPlanMap.toDomainFromDTO(dto, id);
+      // Get existing DTO to preserve non-updatable fields
+      const existingDTO = OperationPlanMap.toDTO(existing);
+
+      // Create merged DTO: use updates for allowed fields, preserve original for non-updatable fields
+      const mergedDTO: IOperationPlanDTO = {
+        // Non-updatable fields (preserved from existing)
+        id: existingDTO.id,
+        imo: dto.imo || existingDTO.imo, // IMO can be updated (vessel change)
+        author: existingDTO.author, // Original author cannot be changed
+        algorithm: existingDTO.algorithm, // Original algorithm cannot be changed
+        createdAt: existingDTO.createdAt, // Original creation date cannot be changed
+
+        // Updatable fields (from incoming DTO)
+        day: dto.day,
+        docks: dto.docks,
+        resources: dto.resources,
+        staff: dto.staff,
+        operations: dto.operations,
+
+        // Preserve change logs
+        changeLogs: existingDTO.changeLogs || []
+      };
+
+      // Map merged DTO to domain
+      const updatedDomain = OperationPlanMap.toDomainFromDTO(mergedDTO, id);
       if (updatedDomain === null) {
         return Result.fail<IOperationPlanDTO>('Invalid data provided for OperationPlan update');
       }
@@ -408,13 +444,13 @@ export default class OperationPlanService implements IOperationPlanService {
         return Result.fail<IOperationPlanDTO>(`Conflicts detected: ${conflicts.join('; ')}`);
       }
 
-      // Append change log
+      // Append change log with the user who made the update (not the original author)
       const now = new Date();
       const changeDate = { day: now.getDate(), month: now.getMonth() + 1, year: now.getFullYear() };
-      const authorId = dto.author || 'unknown';
+      const updateAuthorId = dto.author || 'unknown'; // The person making the update
 
       // Use domain method to add change log (create AuthorID and DateVO in domain)
-      const authorResult = (await import('../domain/Shared/AuthorID.js')).AuthorID.create(authorId);
+      const authorResult = (await import('../domain/Shared/AuthorID.js')).AuthorID.create(updateAuthorId);
       const dateVOResult = (await import('../domain/Shared/Date.js')).DateVO.createFromParts(changeDate.day, changeDate.month, changeDate.year, true);
 
       if (authorResult.isFailure || dateVOResult.isFailure) {
@@ -428,6 +464,7 @@ export default class OperationPlanService implements IOperationPlanService {
       const saved = await this.operationPlanRepo.save(updatedDomain);
       const dtoResult = OperationPlanMap.toDTO(saved);
 
+      this.logger.silly('OperationPlan updated successfully: %s', id);
       return Result.ok<IOperationPlanDTO>(dtoResult);
     } catch (e) {
       this.logger.error('Error updating OperationPlan: %o', e);

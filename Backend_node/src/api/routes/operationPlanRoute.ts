@@ -846,8 +846,31 @@ export default (app: Router) => {
    *   put:
    *     tags:
    *       - OperationPlans
-   *     summary: Update an existing Operation Plan
-   *     description: Update key fields of an existing operation plan (e.g., crane assignment, start/end times, staff). Changes are validated and logged (date, author, reason). The system will check for conflicts (resource/staff/dock/time overlaps) and return a 400 with details when conflicts are detected.
+   *     summary: Update an existing Operation Plan (US 4.1.4)
+   *     description: |
+   *       Allows a Logistics Operator to manually update an Operation Plan for last-minute adjustments.
+   *
+   *       **Fields that CAN be updated:**
+   *       - day (operation date)
+   *       - docks (list of docks)
+   *       - resources (crane assignments, dock locations, staff assignments)
+   *       - staff (staff assignments, dock locations, resource assignments)
+   *       - operations (IMO, dock, time windows, resource/staff assignments)
+   *
+   *       **Fields that CANNOT be updated (automatically preserved):**
+   *       - id (unique code)
+   *       - createdAt (original creation date)
+   *       - author (original plan creator)
+   *       - algorithm (original algorithm used)
+   *
+   *       **Validation:**
+   *       - All business rules are validated (e.g., resources/staff at correct docks)
+   *       - System checks for conflicts with other plans (resource/staff double-booking)
+   *       - If conflicts detected, returns 400 with conflict details
+   *
+   *       **Change Logging:**
+   *       - All changes are logged with date, current user, and reason
+   *       - Change reason is REQUIRED for audit trail
    *     security:
    *       - bearerAuth: []
    *     parameters:
@@ -857,29 +880,206 @@ export default (app: Router) => {
    *         schema:
    *           type: string
    *         description: The Operation Plan domain ID to update (e.g., "OP-2025-00001")
+   *         example: "OP-2025-00001"
    *     requestBody:
    *       required: true
    *       content:
    *         application/json:
    *           schema:
    *             type: object
+   *             required:
+   *               - changeReason
+   *               - day
+   *               - docks
+   *               - resources
+   *               - staff
+   *               - operations
    *             properties:
-   *               author:
-   *                 type: string
-   *                 description: Author performing the update (will be set from authenticated user when omitted)
    *               changeReason:
    *                 type: string
-   *                 description: Brief reason for the manual change (required for audit logs)
-   *             additionalProperties: true
+   *                 description: REQUIRED - Brief reason for the manual change (for audit logs)
+   *                 example: "Crane-1 unavailable, reassigned to Crane-2"
+   *               day:
+   *                 type: object
+   *                 description: Updated operation date
+   *                 required:
+   *                   - day
+   *                   - month
+   *                   - year
+   *                 properties:
+   *                   day:
+   *                     type: integer
+   *                     minimum: 1
+   *                     maximum: 31
+   *                     example: 18
+   *                   month:
+   *                     type: integer
+   *                     minimum: 1
+   *                     maximum: 12
+   *                     example: 12
+   *                   year:
+   *                     type: integer
+   *                     minimum: 2025
+   *                     example: 2025
+   *               docks:
+   *                 type: array
+   *                 description: Updated list of docks
+   *                 items:
+   *                   type: object
+   *                   required:
+   *                     - dockId
+   *                   properties:
+   *                     dockId:
+   *                       type: string
+   *                       example: dock-1
+   *               resources:
+   *                 type: array
+   *                 description: Updated crane/resource assignments
+   *                 items:
+   *                   type: object
+   *                   required:
+   *                     - resourceId
+   *                     - dockId
+   *                   properties:
+   *                     resourceId:
+   *                       type: string
+   *                       example: crane-2
+   *                     dockId:
+   *                       type: string
+   *                       example: dock-1
+   *                     assignedStaffId:
+   *                       type: string
+   *                       nullable: true
+   *                       example: staff-1
+   *               staff:
+   *                 type: array
+   *                 description: Updated staff assignments
+   *                 items:
+   *                   type: object
+   *                   required:
+   *                     - staffId
+   *                     - dockId
+   *                   properties:
+   *                     staffId:
+   *                       type: string
+   *                       example: staff-1
+   *                     dockId:
+   *                       type: string
+   *                       example: dock-1
+   *                     assignedResourceId:
+   *                       type: string
+   *                       nullable: true
+   *                       example: crane-2
+   *               operations:
+   *                 type: array
+   *                 description: Updated operations with new time windows or assignments
+   *                 items:
+   *                   type: object
+   *                   required:
+   *                     - imo
+   *                     - operationType
+   *                     - dockId
+   *                     - timeWindow
+   *                     - assignedResourceId
+   *                     - assignedStaffId
+   *                   properties:
+   *                     imo:
+   *                       type: string
+   *                       example: "1234567"
+   *                     operationType:
+   *                       type: string
+   *                       enum: [Preparing, Unloading, Loading]
+   *                       example: Loading
+   *                     dockId:
+   *                       type: string
+   *                       example: dock-1
+   *                     timeWindow:
+   *                       type: object
+   *                       required:
+   *                         - startHour
+   *                         - endHour
+   *                       properties:
+   *                         startHour:
+   *                           type: integer
+   *                           minimum: 1
+   *                           maximum: 24
+   *                           example: 10
+   *                         endHour:
+   *                           type: integer
+   *                           minimum: 1
+   *                           maximum: 24
+   *                           example: 14
+   *                     assignedResourceId:
+   *                       type: string
+   *                       example: crane-2
+   *                     assignedStaffId:
+   *                       type: string
+   *                       example: staff-1
    *     responses:
    *       200:
-   *         description: Updated Operation Plan
+   *         description: Successfully updated Operation Plan (with preserved original author, algorithm, createdAt)
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 id:
+   *                   type: string
+   *                   example: "OP-2025-00001"
+   *                 author:
+   *                   type: string
+   *                   description: Original plan creator (preserved)
+   *                   example: user-123
+   *                 algorithm:
+   *                   type: string
+   *                   description: Original algorithm (preserved)
+   *                   example: Heuristic
+   *                 createdAt:
+   *                   type: object
+   *                   description: Original creation date (preserved)
+   *                 day:
+   *                   type: object
+   *                   description: Updated operation date
+   *                 docks:
+   *                   type: array
+   *                   description: Updated docks
+   *                 resources:
+   *                   type: array
+   *                   description: Updated resources
+   *                 staff:
+   *                   type: array
+   *                   description: Updated staff
+   *                 operations:
+   *                   type: array
+   *                   description: Updated operations
+   *                 changeLogs:
+   *                   type: array
+   *                   description: Audit trail of all changes
+   *                   items:
+   *                     type: object
+   *                     properties:
+   *                       author:
+   *                         type: string
+   *                       date:
+   *                         type: object
+   *                       reason:
+   *                         type: string
    *       400:
    *         description: Validation failed or conflicts detected
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 error:
+   *                   type: string
+   *                   example: "Conflicts detected: Resource 'crane-2' double-booked between plan OP-2025-00001 and OP-2025-00002 for IMO 1234567"
    *       401:
-   *         description: Unauthorized
+   *         description: Unauthorized - Authentication required
    *       403:
-   *         description: Forbidden
+   *         description: Forbidden - Insufficient permissions
+   *       404:
+   *         description: Operation Plan not found
    */
   route.put(
     '/update/:id',

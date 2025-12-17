@@ -98,24 +98,34 @@ export default class OperationPlanController implements IOperationPlanController
   }
 
   /**
-   * PUT /api/operationplans/:id
-   * Updates an existing OperationPlan (US 4.1.2).
-   * Requires ID of the plan to update and the new data.
+   * PUT /api/operationplans/update/:id
+   * Updates an existing OperationPlan (US 4.1.4).
+   * Allows updating: day, docks, resources, staff, operations
+   * Preserves: id, createdAt, original author, original algorithm
+   * Logs changes with current user and reason.
    */
   public async updateOperationPlan(req: Request, res: Response, next: NextFunction): Promise<Response | void> {
     try {
       const id = req.params.id;
       const updateDTO = req.body as IOperationPlanDTO & { changeReason?: string };
-      const changeReason = updateDTO.changeReason || (req.body && (req.body as any).changeReason) || 'Manual update';
-      const author = (req as any).currentUser?.id || updateDTO.author || 'unknown';
+      const changeReason = updateDTO.changeReason || (req.body && (req.body as any).changeReason);
+
+      // Get the current user making the update (for change log)
+      const currentUserId = (req as any).currentUser?.id || 'unknown';
 
       // Ensure id present
       if (!id) {
         return res.status(400).json({ error: 'ID is required' });
       }
 
-      // Attach the author into dto if missing
-      if (!updateDTO.author) updateDTO.author = author;
+      // Ensure changeReason is provided
+      if (!changeReason || changeReason.trim() === '') {
+        return res.status(400).json({ error: 'Change reason is required for updates' });
+      }
+
+      // Set the author field to current user (for change log tracking)
+      // The service will preserve the original plan's author
+      updateDTO.author = currentUserId;
 
       const result = await this.operationPlanService.updateOperationPlan(id, updateDTO, changeReason);
 

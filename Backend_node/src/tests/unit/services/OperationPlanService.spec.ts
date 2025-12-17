@@ -516,5 +516,313 @@ describe('OperationPlanService Unit Tests', () => {
       );
     });
   });
+
+  describe('updateOperationPlan', () => {
+    const validUpdateDTO = {
+      imo: '1234567',
+      day: { day: 21, month: 12, year: 2025 }, // Updated day
+      author: 'update-user',
+      algorithm: 'Heuristic',
+      docks: [{ dockId: 'dock-1' }],
+      resources: [{ resourceId: 'crane-1', dockId: 'dock-1', assignedStaffId: 'staff-1' }],
+      staff: [{ staffId: 'staff-1', dockId: 'dock-1', assignedResourceId: 'crane-1' }],
+      operations: [{
+        imo: '1234567',
+        operationType: 'Loading',
+        dockId: 'dock-1',
+        timeWindow: { startHour: 10, endHour: 14 },
+        assignedResourceId: 'crane-1',
+        assignedStaffId: 'staff-1'
+      }],
+      createdAt: { day: 15, month: 12, year: 2025 }
+    };
+
+    it('should update and return operation plan successfully', async () => {
+      const existingPlan = createValidDomainPlan('OP-1');
+      const savedPlan = createValidDomainPlan('OP-1');
+
+      mockRepo.findById.mockResolvedValueOnce(existingPlan);
+      mockRepo.findAll.mockResolvedValueOnce([]); // No conflicts
+      mockRepo.save.mockResolvedValueOnce(savedPlan);
+
+      const result = await service.updateOperationPlan('OP-1', validUpdateDTO, 'Test update reason');
+
+      expect(result.isSuccess).toBe(true);
+      expect(result.getValue().id).toBe('OP-1');
+      expect(mockRepo.findById).toHaveBeenCalledWith('OP-1');
+      expect(mockRepo.save).toHaveBeenCalled();
+    });
+
+    it('should fail when operation plan not found', async () => {
+      mockRepo.findById.mockResolvedValueOnce(null);
+
+      const result = await service.updateOperationPlan('OP-999', validUpdateDTO, 'Test update reason');
+
+      expect(result.isFailure).toBe(true);
+      expect(result.error).toBe('OperationPlan not found with id=OP-999');
+      expect(mockRepo.save).not.toHaveBeenCalled();
+    });
+
+    it('should fail when DTO mapping fails', async () => {
+      const existingPlan = createValidDomainPlan('OP-1');
+      mockRepo.findById.mockResolvedValueOnce(existingPlan);
+
+      const invalidDTO = {
+        ...validUpdateDTO,
+        algorithm: 'InvalidAlgorithm' // Will fail when mapping
+      };
+
+      const result = await service.updateOperationPlan('OP-1', invalidDTO, 'Test update reason');
+
+      expect(result.isFailure).toBe(true);
+      expect(mockRepo.save).not.toHaveBeenCalled();
+    });
+
+    it('should fail when repository throws error', async () => {
+      const existingPlan = createValidDomainPlan('OP-1');
+      mockRepo.findById.mockResolvedValueOnce(existingPlan);
+      mockRepo.findAll.mockResolvedValueOnce([]);
+      mockRepo.save.mockRejectedValueOnce(new Error('Database connection failed'));
+
+      const result = await service.updateOperationPlan('OP-1', validUpdateDTO, 'Test update reason');
+
+      expect(result.isFailure).toBe(true);
+      expect(result.error).toContain('Database connection failed');
+    });
+
+    it('should detect resource conflicts with other plans', async () => {
+      const existingPlan = createValidDomainPlan('OP-1');
+      const conflictingPlan = createValidDomainPlan('OP-2');
+
+      // Set up the conflicting plan to have the same day and overlapping resource
+      Object.defineProperty(conflictingPlan, 'day', {
+        get: () => ({
+          day: 21,
+          month: 12,
+          year: 2025
+        })
+      });
+
+      mockRepo.findById.mockResolvedValueOnce(existingPlan);
+      mockRepo.findAll.mockResolvedValueOnce([existingPlan, conflictingPlan]);
+
+      const result = await service.updateOperationPlan('OP-1', validUpdateDTO, 'Test conflict');
+
+      expect(result.isFailure).toBe(true);
+      expect(result.error).toContain('Conflicts detected');
+    });
+
+    it('should preserve original author in updated plan', async () => {
+      const existingPlan = createValidDomainPlan('OP-1');
+      const savedPlan = createValidDomainPlan('OP-1');
+
+      mockRepo.findById.mockResolvedValueOnce(existingPlan);
+      mockRepo.findAll.mockResolvedValueOnce([]);
+      mockRepo.save.mockResolvedValueOnce(savedPlan);
+
+      const updateDTOWithDifferentAuthor = {
+        ...validUpdateDTO,
+        author: 'different-user'
+      };
+
+      const result = await service.updateOperationPlan('OP-1', updateDTOWithDifferentAuthor, 'Test preserve author');
+
+      expect(result.isSuccess).toBe(true);
+      // The original author from existingPlan should be preserved (user-123)
+      expect(result.getValue().author).toBe('user-123');
+    });
+
+    it('should preserve original algorithm in updated plan', async () => {
+      const existingPlan = createValidDomainPlan('OP-1');
+      const savedPlan = createValidDomainPlan('OP-1');
+
+      mockRepo.findById.mockResolvedValueOnce(existingPlan);
+      mockRepo.findAll.mockResolvedValueOnce([]);
+      mockRepo.save.mockResolvedValueOnce(savedPlan);
+
+      const result = await service.updateOperationPlan('OP-1', validUpdateDTO, 'Test preserve algorithm');
+
+      expect(result.isSuccess).toBe(true);
+      // The original algorithm should be preserved (Heuristic)
+      expect(result.getValue().algorithm).toBe('Heuristic');
+    });
+
+    it('should preserve createdAt in updated plan', async () => {
+      const existingPlan = createValidDomainPlan('OP-1');
+      const savedPlan = createValidDomainPlan('OP-1');
+
+      mockRepo.findById.mockResolvedValueOnce(existingPlan);
+      mockRepo.findAll.mockResolvedValueOnce([]);
+      mockRepo.save.mockResolvedValueOnce(savedPlan);
+
+      const updateDTOWithDifferentCreatedAt = {
+        ...validUpdateDTO,
+        createdAt: { day: 1, month: 1, year: 2020 } // Different createdAt
+      };
+
+      const result = await service.updateOperationPlan('OP-1', updateDTOWithDifferentCreatedAt, 'Test preserve createdAt');
+
+      expect(result.isSuccess).toBe(true);
+      // The original createdAt should be preserved
+      expect(result.getValue().createdAt.day).toBe(15);
+      expect(result.getValue().createdAt.month).toBe(12);
+      expect(result.getValue().createdAt.year).toBe(2025);
+    });
+
+    it('should log update steps', async () => {
+      const existingPlan = createValidDomainPlan('OP-1');
+      const savedPlan = createValidDomainPlan('OP-1');
+
+      mockRepo.findById.mockResolvedValueOnce(existingPlan);
+      mockRepo.findAll.mockResolvedValueOnce([]);
+      mockRepo.save.mockResolvedValueOnce(savedPlan);
+
+      await service.updateOperationPlan('OP-1', validUpdateDTO, 'Test logging');
+
+      expect(mockLogger.silly).toHaveBeenCalledWith('Updating OperationPlan ID: %s', 'OP-1');
+      expect(mockLogger.silly).toHaveBeenCalledWith('OperationPlan updated successfully: %s', 'OP-1');
+    });
+
+    it('should log error when update fails', async () => {
+      mockRepo.findById.mockRejectedValueOnce(new Error('Database error'));
+
+      await service.updateOperationPlan('OP-1', validUpdateDTO, 'Test error logging');
+
+      expect(mockLogger.error).toHaveBeenCalled();
+    });
+
+    it('should allow updating day field', async () => {
+      const existingPlan = createValidDomainPlan('OP-1');
+      const savedPlan = createValidDomainPlan('OP-1');
+
+      mockRepo.findById.mockResolvedValueOnce(existingPlan);
+      mockRepo.findAll.mockResolvedValueOnce([]);
+      mockRepo.save.mockResolvedValueOnce(savedPlan);
+
+      const updateWithNewDay = {
+        ...validUpdateDTO,
+        day: { day: 25, month: 12, year: 2025 }
+      };
+
+      const result = await service.updateOperationPlan('OP-1', updateWithNewDay, 'Changing day');
+
+      expect(result.isSuccess).toBe(true);
+      expect(mockRepo.save).toHaveBeenCalled();
+    });
+
+    it('should allow updating operations', async () => {
+      const existingPlan = createValidDomainPlan('OP-1');
+      const savedPlan = createValidDomainPlan('OP-1');
+
+      mockRepo.findById.mockResolvedValueOnce(existingPlan);
+      mockRepo.findAll.mockResolvedValueOnce([]);
+      mockRepo.save.mockResolvedValueOnce(savedPlan);
+
+      const updateWithNewOperations = {
+        ...validUpdateDTO,
+        operations: [{
+          imo: '1234567',
+          operationType: 'Unloading',
+          dockId: 'dock-1',
+          timeWindow: { startHour: 14, endHour: 18 },
+          assignedResourceId: 'crane-1',
+          assignedStaffId: 'staff-1'
+        }]
+      };
+
+      const result = await service.updateOperationPlan('OP-1', updateWithNewOperations, 'Updating operations');
+
+      expect(result.isSuccess).toBe(true);
+      expect(mockRepo.save).toHaveBeenCalled();
+    });
+
+    it('should allow updating staff assignments', async () => {
+      const existingPlan = createValidDomainPlan('OP-1');
+      const savedPlan = createValidDomainPlan('OP-1');
+
+      mockRepo.findById.mockResolvedValueOnce(existingPlan);
+      mockRepo.findAll.mockResolvedValueOnce([]);
+      mockRepo.save.mockResolvedValueOnce(savedPlan);
+
+      // When updating staff, the operations must also reference the new staff
+      const updateWithNewStaff = {
+        ...validUpdateDTO,
+        staff: [{ staffId: 'staff-2', dockId: 'dock-1', assignedResourceId: 'crane-1' }],
+        resources: [{ resourceId: 'crane-1', dockId: 'dock-1', assignedStaffId: 'staff-2' }],
+        operations: [{
+          imo: '1234567',
+          operationType: 'Loading',
+          dockId: 'dock-1',
+          timeWindow: { startHour: 10, endHour: 14 },
+          assignedResourceId: 'crane-1',
+          assignedStaffId: 'staff-2'  // Updated to match new staff
+        }]
+      };
+
+      const result = await service.updateOperationPlan('OP-1', updateWithNewStaff, 'Changing staff');
+
+      expect(result.isSuccess).toBe(true);
+      expect(mockRepo.save).toHaveBeenCalled();
+    });
+
+    it('should allow updating resource assignments', async () => {
+      const existingPlan = createValidDomainPlan('OP-1');
+      const savedPlan = createValidDomainPlan('OP-1');
+
+      mockRepo.findById.mockResolvedValueOnce(existingPlan);
+      mockRepo.findAll.mockResolvedValueOnce([]);
+      mockRepo.save.mockResolvedValueOnce(savedPlan);
+
+      // When updating resources, the operations must also reference the new resource
+      const updateWithNewResources = {
+        ...validUpdateDTO,
+        resources: [{ resourceId: 'crane-2', dockId: 'dock-1', assignedStaffId: 'staff-1' }],
+        staff: [{ staffId: 'staff-1', dockId: 'dock-1', assignedResourceId: 'crane-2' }],
+        operations: [{
+          imo: '1234567',
+          operationType: 'Loading',
+          dockId: 'dock-1',
+          timeWindow: { startHour: 10, endHour: 14 },
+          assignedResourceId: 'crane-2',  // Updated to match new resource
+          assignedStaffId: 'staff-1'
+        }]
+      };
+
+      const result = await service.updateOperationPlan('OP-1', updateWithNewResources, 'Changing resources');
+
+      expect(result.isSuccess).toBe(true);
+      expect(mockRepo.save).toHaveBeenCalled();
+    });
+
+    it('should allow updating docks', async () => {
+      const existingPlan = createValidDomainPlan('OP-1');
+      const savedPlan = createValidDomainPlan('OP-1');
+
+      mockRepo.findById.mockResolvedValueOnce(existingPlan);
+      mockRepo.findAll.mockResolvedValueOnce([]);
+      mockRepo.save.mockResolvedValueOnce(savedPlan);
+
+      // When updating docks, everything else must also reference the new dock
+      const updateWithNewDocks = {
+        ...validUpdateDTO,
+        docks: [{ dockId: 'dock-2' }],
+        resources: [{ resourceId: 'crane-1', dockId: 'dock-2', assignedStaffId: 'staff-1' }],
+        staff: [{ staffId: 'staff-1', dockId: 'dock-2', assignedResourceId: 'crane-1' }],
+        operations: [{
+          imo: '1234567',
+          operationType: 'Loading',
+          dockId: 'dock-2',  // Updated to match new dock
+          timeWindow: { startHour: 10, endHour: 14 },
+          assignedResourceId: 'crane-1',
+          assignedStaffId: 'staff-1'
+        }]
+      };
+
+      const result = await service.updateOperationPlan('OP-1', updateWithNewDocks, 'Changing docks');
+
+      expect(result.isSuccess).toBe(true);
+      expect(mockRepo.save).toHaveBeenCalled();
+    });
+  });
 });
 
