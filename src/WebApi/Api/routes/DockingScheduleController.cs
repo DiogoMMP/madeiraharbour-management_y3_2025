@@ -137,5 +137,50 @@ public class DockingScheduleController : ControllerBase
         return Ok(res);
     }
     
+    /// <summary>
+    /// Run the Multi-Dock Rebalancing optimization (US 4.3.3).
+    /// Accepts a definition of multiple docks with specific resources and a list of vessels.
+    /// Returns the distribution of vessels per dock, local schedules, and global metrics.
+    /// </summary>
+    [HttpPost("run/multidock/rebalance")]
+    public async Task<ActionResult<MultiDockResponseDto>> RunMultiDockRebalance([FromBody] MultiDockRequestDto request)
+    {
+        // Basic validation
+        if (request == null || !request.Docks.Any())
+        {
+            return BadRequest(new { message = "Invalid request: At least one dock must be defined." });
+        }
+        
+        if (!request.Vessels.Any())
+        {
+            return BadRequest(new { message = "Invalid request: Vessel list cannot be empty." });
+        }
+
+        var res = await _scheduleService.RunMultiDockRebalanceAsync(request);
+        return Ok(res);
+    }
     
+    /// <summary>
+    /// Confirms and applies the rebalanced dock assignments.
+    /// Logs the changes with the Officer ID and timestamps as per US 4.3.3.
+    /// </summary>
+    /// <param name="request">The confirmation details containing the Officer ID and list of changes.</param>
+    /// <returns>Success status.</returns>
+    [HttpPost("run/multidock/confirm")]
+    public async Task<ActionResult> ConfirmRebalance([FromBody] ConfirmRebalanceRequestDto request)
+    {
+        if (request == null || string.IsNullOrWhiteSpace(request.OfficerId) || !request.Reassignments.Any())
+        {
+            return BadRequest("Invalid request: OfficerId and Reassignments are required.");
+        }
+
+        var success = await _scheduleService.ConfirmRebalanceAsync(request);
+        
+        if (!success)
+        {
+            return StatusCode(500, "One or more updates failed. Check server logs.");
+        }
+
+        return Ok(new { message = "Rebalancing confirmed and logged successfully." });
+    }
 }
