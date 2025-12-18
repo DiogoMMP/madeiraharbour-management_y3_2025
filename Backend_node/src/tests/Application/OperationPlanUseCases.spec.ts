@@ -104,6 +104,8 @@ describe('OperationPlan Application Tests', () => {
       exists: jest.fn(),
       findById: jest.fn(),
       findAll: jest.fn(),
+      findByDateRange: jest.fn(),
+      findByIMO: jest.fn(),
     } as unknown as jest.Mocked<IOperationPlanRepo>;
 
     mockLogger = {
@@ -730,6 +732,373 @@ describe('OperationPlan Application Tests', () => {
       );
 
       expect(mockResponse.status).toHaveBeenCalledWith(400);
+    });
+  });
+
+  describe('Get OperationPlans by Date Range Use Case', () => {
+    it('should successfully retrieve operation plans within date range', async () => {
+      const plan1 = createValidDomainPlan('OP-2025-00001');
+      const plan2 = createValidDomainPlan('OP-2025-00002');
+
+      // Mock findByDateRange to return plans
+      mockRepo.findByDateRange.mockResolvedValueOnce([plan1, plan2]);
+
+      mockRequest = {
+        query: {
+          startDate: '2025-12-17',
+          endDate: '2025-12-20'
+        }
+      };
+
+      await controller.getOperationPlansByDateRange(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      const response = getJsonResponse() as IOperationPlanDTO[];
+      expect(response).toHaveLength(2);
+      expect(mockRepo.findByDateRange).toHaveBeenCalledWith(
+        expect.any(Date),
+        expect.any(Date)
+      );
+    });
+
+    it('should retrieve operation plans for single day when endDate not provided', async () => {
+      const plan = createValidDomainPlan('OP-2025-00001');
+      mockRepo.findByDateRange.mockResolvedValueOnce([plan]);
+
+      mockRequest = {
+        query: {
+          startDate: '2025-12-17'
+        }
+      };
+
+      await controller.getOperationPlansByDateRange(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      const response = getJsonResponse() as IOperationPlanDTO[];
+      expect(response).toHaveLength(1);
+    });
+
+    it('should return 400 when startDate is missing', async () => {
+      mockRequest = {
+        query: {
+          endDate: '2025-12-20'
+        }
+      };
+
+      await controller.getOperationPlansByDateRange(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+    });
+
+    it('should return 400 when startDate format is invalid', async () => {
+      mockRequest = {
+        query: {
+          startDate: 'invalid-date',
+          endDate: '2025-12-20'
+        }
+      };
+
+      await controller.getOperationPlansByDateRange(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      // Controller should validate and return 400 for invalid date
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockResponse.json).toHaveBeenCalledWith(
+        expect.objectContaining({ error: expect.stringContaining('valid date') })
+      );
+    });
+
+    it('should return empty array when no plans exist in date range', async () => {
+      mockRepo.findByDateRange.mockResolvedValueOnce([]);
+
+      mockRequest = {
+        query: {
+          startDate: '2025-12-17',
+          endDate: '2025-12-20'
+        }
+      };
+
+      await controller.getOperationPlansByDateRange(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      const response = getJsonResponse() as IOperationPlanDTO[];
+      expect(response).toHaveLength(0);
+    });
+  });
+
+  describe('Get OperationPlans by VVN IMO Use Case', () => {
+    it('should successfully retrieve operation plans by IMO', async () => {
+      const plan1 = createValidDomainPlan('OP-2025-00001');
+      const plan2 = createValidDomainPlan('OP-2025-00002');
+
+      // Mock findByIMO to return plans
+      mockRepo.findByIMO.mockResolvedValueOnce([plan1, plan2]);
+
+      mockRequest = {
+        params: { imo: '1234567' }
+      };
+
+      await controller.getOperationPlansByVvnImo(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      const response = getJsonResponse() as IOperationPlanDTO[];
+      expect(response).toHaveLength(2);
+      expect(mockRepo.findByIMO).toHaveBeenCalledWith('1234567');
+    });
+
+    it('should return 400 when IMO is missing', async () => {
+      mockRequest = {
+        params: {}
+      };
+
+      await controller.getOperationPlansByVvnImo(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+    });
+
+    it('should return 400 when IMO format is invalid', async () => {
+      mockRequest = {
+        params: { imo: '123' } // IMO must be 7 digits
+      };
+
+      await controller.getOperationPlansByVvnImo(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      // Controller should validate IMO format and return 400
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockResponse.json).toHaveBeenCalledWith(
+        expect.objectContaining({ error: expect.any(String) })
+      );
+    });
+
+    it('should return empty array when no plans exist for IMO', async () => {
+      mockRepo.findByIMO.mockResolvedValueOnce([]);
+
+      mockRequest = {
+        params: { imo: '9999999' }
+      };
+
+      await controller.getOperationPlansByVvnImo(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      const response = getJsonResponse() as IOperationPlanDTO[];
+      expect(response).toHaveLength(0);
+    });
+  });
+
+  describe('Get OperationPlans by VVN IMO and Date Range Use Case', () => {
+    it('should successfully retrieve operation plans by IMO within date range', async () => {
+      const plan1 = createValidDomainPlan('OP-2025-00001');
+      const plan2 = createValidDomainPlan('OP-2025-00002');
+
+      // Mock both findByIMO and findByDateRange
+      mockRepo.findByIMO.mockResolvedValueOnce([plan1, plan2]);
+      mockRepo.findByDateRange.mockResolvedValueOnce([plan1, plan2]);
+
+      mockRequest = {
+        params: { imo: '1234567' },
+        query: {
+          startDate: '2025-12-17',
+          endDate: '2025-12-20'
+        }
+      };
+
+      await controller.getOperationPlansByDateAndVvnImo(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      const response = getJsonResponse() as IOperationPlanDTO[];
+      expect(response).toHaveLength(2);
+    });
+
+    it('should filter plans by both IMO and date range correctly', async () => {
+      // Create plans with different IMOs and dates
+      const planInRange = createValidDomainPlan('OP-2025-00001');
+      const planOutOfRange = createValidDomainPlan('OP-2025-00002');
+
+      mockRepo.findByIMO.mockResolvedValueOnce([planInRange]);
+      mockRepo.findByDateRange.mockResolvedValueOnce([planInRange, planOutOfRange]);
+
+      mockRequest = {
+        params: { imo: '1234567' },
+        query: {
+          startDate: '2025-12-17',
+          endDate: '2025-12-20'
+        }
+      };
+
+      await controller.getOperationPlansByDateAndVvnImo(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      const response = getJsonResponse() as IOperationPlanDTO[];
+      // Should only return plans that match BOTH IMO and date range
+      expect(response).toHaveLength(1);
+    });
+
+    it('should return 400 when IMO is missing', async () => {
+      mockRequest = {
+        params: {},
+        query: {
+          startDate: '2025-12-17',
+          endDate: '2025-12-20'
+        }
+      };
+
+      await controller.getOperationPlansByDateAndVvnImo(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+    });
+
+    it('should return 400 when startDate is missing', async () => {
+      mockRequest = {
+        params: { imo: '1234567' },
+        query: {
+          endDate: '2025-12-20'
+        }
+      };
+
+      await controller.getOperationPlansByDateAndVvnImo(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+    });
+
+    it('should return 400 when IMO format is invalid', async () => {
+      mockRequest = {
+        params: { imo: 'invalid' },
+        query: {
+          startDate: '2025-12-17',
+          endDate: '2025-12-20'
+        }
+      };
+
+      await controller.getOperationPlansByDateAndVvnImo(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      // Controller should validate IMO format and return 400
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockResponse.json).toHaveBeenCalledWith(
+        expect.objectContaining({ error: expect.any(String) })
+      );
+    });
+
+    it('should return 400 when date format is invalid', async () => {
+      mockRequest = {
+        params: { imo: '1234567' },
+        query: {
+          startDate: 'invalid-date',
+          endDate: '2025-12-20'
+        }
+      };
+
+      await controller.getOperationPlansByDateAndVvnImo(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      // Controller should validate date format and return 400
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockResponse.json).toHaveBeenCalledWith(
+        expect.objectContaining({ error: expect.stringContaining('valid date') })
+      );
+    });
+
+    it('should return empty array when no plans match both IMO and date range', async () => {
+      mockRepo.findByIMO.mockResolvedValueOnce([]);
+      mockRepo.findByDateRange.mockResolvedValueOnce([]);
+
+      mockRequest = {
+        params: { imo: '9999999' },
+        query: {
+          startDate: '2025-12-17',
+          endDate: '2025-12-20'
+        }
+      };
+
+      await controller.getOperationPlansByDateAndVvnImo(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      const response = getJsonResponse() as IOperationPlanDTO[];
+      expect(response).toHaveLength(0);
+    });
+
+    it('should work with single day when endDate not provided', async () => {
+      const plan = createValidDomainPlan('OP-2025-00001');
+      mockRepo.findByIMO.mockResolvedValueOnce([plan]);
+      mockRepo.findByDateRange.mockResolvedValueOnce([plan]);
+
+      mockRequest = {
+        params: { imo: '1234567' },
+        query: {
+          startDate: '2025-12-17'
+        }
+      };
+
+      await controller.getOperationPlansByDateAndVvnImo(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      const response = getJsonResponse() as IOperationPlanDTO[];
+      expect(response).toHaveLength(1);
     });
   });
 });

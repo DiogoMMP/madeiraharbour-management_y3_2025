@@ -98,6 +98,130 @@ export default class OperationPlanController implements IOperationPlanController
   }
 
   /**
+   * GET /api/operationplans/daterange?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD
+   * Gets OperationPlans within a specific date range.
+   * @param req - The request object containing query parameters.
+   * @param res - The response object to send data back to the client.
+   * @param next - The next middleware function in the Express.js pipeline.
+   * Gets OperationPlans within a specific date range.
+   */
+  public async getOperationPlansByDateRange(req: Request, res: Response, next: NextFunction): Promise<Response | void> {
+    try {
+      const startDateStr = req.query.startDate as string;
+      const endDateStr = req.query.endDate as string | undefined;
+
+      if (!startDateStr) {
+        return res.status(400).json({ error: 'startDate query parameter is required' });
+      }
+
+      const startDate = new Date(startDateStr);
+      if (isNaN(startDate.getTime())) {
+        return res.status(400).json({ error: 'startDate must be a valid date in ISO format (YYYY-MM-DD)' });
+      }
+
+      let endDate: Date | undefined = undefined;
+      if (endDateStr) {
+        endDate = new Date(endDateStr);
+        if (isNaN(endDate.getTime())) {
+          return res.status(400).json({ error: 'endDate must be a valid date in ISO format (YYYY-MM-DD)' });
+        }
+      }
+
+      const result = await this.operationPlanService.getOperationPlansByDateRange(startDate, endDate);
+
+      if (result.isFailure) {
+        return res.status(500).json({ error: result.error });
+      }
+
+      return res.status(200).json(result.getValue());
+    } catch (e) {
+      next(e);
+    }
+  }
+
+  /**
+   * GET /api/operationplans/vvn/:imo
+   * Gets OperationPlans for a specific VVN (IMO number).
+   * @param req - The request object containing route parameters.
+   * @param res - The response object to send data back to the client.
+   * @param next - The next middleware function in the Express.js pipeline.
+   */
+  public async getOperationPlansByVvnImo(req: Request, res: Response, next: NextFunction): Promise<Response | void> {
+    try {
+      const vvnImo = req.params.imo;
+      if (!vvnImo) {
+        return res.status(400).json({ error: 'VVN IMO number is required' });
+      }
+
+      // Validate IMO format: must be exactly 7 digits
+      if (!/^\d{7}$/.test(vvnImo)) {
+        return res.status(400).json({ error: 'IMO must be a 7-digit number' });
+      }
+
+      const result = await this.operationPlanService.getOperationPlansByVvnImo(vvnImo);
+
+      if (result.isFailure) {
+        return res.status(500).json({ error: result.error });
+      }
+
+      return res.status(200).json(result.getValue());
+    } catch (e) {
+      next(e);
+    }
+  }
+
+  /**
+   * GET /api/operationplans/vvn/:imo/daterange?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD
+   * Gets OperationPlans within a date range for a specific VVN (IMO number).
+   * @param req - The request object containing route parameters and query parameters.
+   * @param res - The response object to send data back to the client.
+   * @param next - The next middleware function in the Express.js pipeline.
+   */
+  public async getOperationPlansByDateAndVvnImo(req: Request, res: Response, next: NextFunction): Promise<Response | void> {
+    try {
+      const vvnImo = req.params.imo;
+      const startDateStr = req.query.startDate as string;
+      const endDateStr = req.query.endDate as string | undefined;
+
+      if (!vvnImo) {
+        return res.status(400).json({ error: 'VVN IMO number is required' });
+      }
+
+      // Validate IMO format: must be exactly 7 digits
+      if (!/^\d{7}$/.test(vvnImo)) {
+        return res.status(400).json({ error: 'IMO must be a 7-digit number' });
+      }
+
+      if (!startDateStr) {
+        return res.status(400).json({ error: 'startDate query parameter is required' });
+      }
+
+      const startDate = new Date(startDateStr);
+      if (isNaN(startDate.getTime())) {
+        return res.status(400).json({ error: 'startDate must be a valid date in ISO format (YYYY-MM-DD)' });
+      }
+
+      let endDate: Date | undefined = undefined;
+      if (endDateStr) {
+        endDate = new Date(endDateStr);
+        if (isNaN(endDate.getTime())) {
+          return res.status(400).json({ error: 'endDate must be a valid date in ISO format (YYYY-MM-DD)' });
+        }
+      }
+
+      const result = await this.operationPlanService.getOperationPlansByDateAndVvnImo(vvnImo, startDate, endDate);
+
+      if (result.isFailure) {
+        return res.status(500).json({ error: result.error });
+      }
+
+      return res.status(200).json(result.getValue());
+    } catch (e) {
+      next(e);
+    }
+  }
+
+  /**
    * PUT /api/operationplans/update/:id
    * Updates an existing OperationPlan (US 4.1.4).
    * Allows updating: day, docks, resources, staff, operations

@@ -613,5 +613,311 @@ describe('OperationPlan Routes Integration', () => {
       expect(response.body.error).toBe('Operation plan must include at least one dock');
     });
   });
-});
 
+  describe('GET /api/operationplans/date-range', () => {
+    const mockGetOperationPlansByDateRange = () => {
+      (mockOperationPlanService as any).getOperationPlansByDateRange = jest.fn<any>();
+    };
+
+    beforeEach(() => {
+      mockGetOperationPlansByDateRange();
+    });
+
+    it('should return 200 and operation plans within date range', async () => {
+      mockAuthenticatedAdmin();
+
+      const plan1 = { ...validOperationPlanDTO, id: 'OP-2025-00001', day: { day: 17, month: 12, year: 2025 } };
+      const plan2 = { ...validOperationPlanDTO, id: 'OP-2025-00002', day: { day: 18, month: 12, year: 2025 } };
+      const plan3 = { ...validOperationPlanDTO, id: 'OP-2025-00003', day: { day: 20, month: 12, year: 2025 } };
+
+      (mockOperationPlanService as any).getOperationPlansByDateRange.mockResolvedValueOnce({
+        isFailure: false,
+        isSuccess: true,
+        getValue: () => [plan1, plan2, plan3]
+      });
+
+      const response = await (request as any).default(app)
+        .get('/api/operationplans/date-range')
+        .query({ startDate: '2025-12-17', endDate: '2025-12-20' })
+        .set('Cookie', 'user-id=user-123')
+        .expect(200);
+
+      expect(Array.isArray(response.body)).toBe(true);
+      expect(response.body.length).toBe(3);
+    });
+
+    it('should return plans for single day when endDate not provided', async () => {
+      mockAuthenticatedAdmin();
+
+      const plan = { ...validOperationPlanDTO, id: 'OP-2025-00001', day: { day: 17, month: 12, year: 2025 } };
+
+      (mockOperationPlanService as any).getOperationPlansByDateRange.mockResolvedValueOnce({
+        isFailure: false,
+        isSuccess: true,
+        getValue: () => [plan]
+      });
+
+      const response = await (request as any).default(app)
+        .get('/api/operationplans/date-range')
+        .query({ startDate: '2025-12-17' })
+        .set('Cookie', 'user-id=user-123')
+        .expect(200);
+
+      expect(Array.isArray(response.body)).toBe(true);
+      expect(response.body.length).toBe(1);
+    });
+
+    it('should return 400 when startDate is missing', async () => {
+      mockAuthenticatedAdmin();
+
+      const response = await (request as any).default(app)
+        .get('/api/operationplans/date-range')
+        .query({ endDate: '2025-12-20' })
+        .set('Cookie', 'user-id=user-123')
+        .expect(400);
+
+      expect(response.body.error).toBeDefined();
+    });
+
+    it('should return 400 when startDate format is invalid', async () => {
+      mockAuthenticatedAdmin();
+
+      const response = await (request as any).default(app)
+        .get('/api/operationplans/date-range')
+        .query({ startDate: 'invalid-date', endDate: '2025-12-20' })
+        .set('Cookie', 'user-id=user-123')
+        .expect(400);
+
+      expect(response.body.error).toBeDefined();
+    });
+
+    it('should return empty array when no plans in date range', async () => {
+      mockAuthenticatedAdmin();
+
+      (mockOperationPlanService as any).getOperationPlansByDateRange.mockResolvedValueOnce({
+        isFailure: false,
+        isSuccess: true,
+        getValue: () => []
+      });
+
+      const response = await (request as any).default(app)
+        .get('/api/operationplans/date-range')
+        .query({ startDate: '2026-12-17', endDate: '2026-12-20' })
+        .set('Cookie', 'user-id=user-123')
+        .expect(200);
+
+      expect(Array.isArray(response.body)).toBe(true);
+      expect(response.body.length).toBe(0);
+    });
+
+    it('should return 401 when not authenticated', async () => {
+      await (request as any).default(app)
+        .get('/api/operationplans/date-range')
+        .query({ startDate: '2025-12-17', endDate: '2025-12-20' })
+        .expect(401);
+    });
+  });
+
+  describe('GET /api/operationplans/vvn/:imo', () => {
+    const mockGetOperationPlansByVvnImo = () => {
+      (mockOperationPlanService as any).getOperationPlansByVvnImo = jest.fn<any>();
+    };
+
+    beforeEach(() => {
+      mockGetOperationPlansByVvnImo();
+    });
+
+    it('should return 200 and operation plans for specific IMO', async () => {
+      mockAuthenticatedAdmin();
+
+      const imo1 = '1234567';
+      const plan1 = { ...validOperationPlanDTO, id: 'OP-2025-00001', imo: imo1 };
+      const plan2 = { ...validOperationPlanDTO, id: 'OP-2025-00002', imo: imo1 };
+
+      (mockOperationPlanService as any).getOperationPlansByVvnImo.mockResolvedValueOnce({
+        isFailure: false,
+        isSuccess: true,
+        getValue: () => [plan1, plan2]
+      });
+
+      const response = await (request as any).default(app)
+        .get(`/api/operationplans/vvn/${imo1}`)
+        .set('Cookie', 'user-id=user-123')
+        .expect(200);
+
+      expect(Array.isArray(response.body)).toBe(true);
+      expect(response.body.length).toBe(2);
+
+      response.body.forEach((plan: any) => {
+        expect(plan.imo).toBe(imo1);
+      });
+    });
+
+    it('should return 400 when IMO format is invalid (too short)', async () => {
+      mockAuthenticatedAdmin();
+
+      const response = await (request as any).default(app)
+        .get('/api/operationplans/vvn/123')
+        .set('Cookie', 'user-id=user-123')
+        .expect(400);
+
+      expect(response.body.error).toBeDefined();
+    });
+
+    it('should return 400 when IMO contains non-numeric characters', async () => {
+      mockAuthenticatedAdmin();
+
+      const response = await (request as any).default(app)
+        .get('/api/operationplans/vvn/12345AB')
+        .set('Cookie', 'user-id=user-123')
+        .expect(400);
+
+      expect(response.body.error).toBeDefined();
+    });
+
+    it('should return empty array when no plans exist for IMO', async () => {
+      mockAuthenticatedAdmin();
+
+      (mockOperationPlanService as any).getOperationPlansByVvnImo.mockResolvedValueOnce({
+        isFailure: false,
+        isSuccess: true,
+        getValue: () => []
+      });
+
+      const response = await (request as any).default(app)
+        .get('/api/operationplans/vvn/9999999')
+        .set('Cookie', 'user-id=user-123')
+        .expect(200);
+
+      expect(Array.isArray(response.body)).toBe(true);
+      expect(response.body.length).toBe(0);
+    });
+
+    it('should return 401 when not authenticated', async () => {
+      await (request as any).default(app)
+        .get('/api/operationplans/vvn/1234567')
+        .expect(401);
+    });
+  });
+
+  describe('GET /api/operationplans/vvn/:imo/date-range', () => {
+    const mockGetOperationPlansByDateAndVvnImo = () => {
+      (mockOperationPlanService as any).getOperationPlansByDateAndVvnImo = jest.fn<any>();
+    };
+
+    beforeEach(() => {
+      mockGetOperationPlansByDateAndVvnImo();
+    });
+
+    it('should return 200 and operation plans for IMO within date range', async () => {
+      mockAuthenticatedAdmin();
+
+      const imo1 = '1234567';
+      const plan1 = { ...validOperationPlanDTO, id: 'OP-2025-00001', imo: imo1, day: { day: 17, month: 12, year: 2025 } };
+      const plan2 = { ...validOperationPlanDTO, id: 'OP-2025-00002', imo: imo1, day: { day: 18, month: 12, year: 2025 } };
+
+      (mockOperationPlanService as any).getOperationPlansByDateAndVvnImo.mockResolvedValueOnce({
+        isFailure: false,
+        isSuccess: true,
+        getValue: () => [plan1, plan2]
+      });
+
+      const response = await (request as any).default(app)
+        .get(`/api/operationplans/vvn/${imo1}/date-range`)
+        .query({ startDate: '2025-12-17', endDate: '2025-12-20' })
+        .set('Cookie', 'user-id=user-123')
+        .expect(200);
+
+      expect(Array.isArray(response.body)).toBe(true);
+      expect(response.body.length).toBe(2);
+
+      response.body.forEach((plan: any) => {
+        expect(plan.imo).toBe(imo1);
+      });
+    });
+
+    it('should work with single day when endDate not provided', async () => {
+      mockAuthenticatedAdmin();
+
+      const imo = '1234567';
+      const plan1 = { ...validOperationPlanDTO, id: 'OP-2025-00001', imo, day: { day: 17, month: 12, year: 2025 } };
+
+      (mockOperationPlanService as any).getOperationPlansByDateAndVvnImo.mockResolvedValueOnce({
+        isFailure: false,
+        isSuccess: true,
+        getValue: () => [plan1]
+      });
+
+      const response = await (request as any).default(app)
+        .get(`/api/operationplans/vvn/${imo}/date-range`)
+        .query({ startDate: '2025-12-17' })
+        .set('Cookie', 'user-id=user-123')
+        .expect(200);
+
+      expect(Array.isArray(response.body)).toBe(true);
+      expect(response.body.length).toBe(1);
+    });
+
+    it('should return 400 when startDate is missing', async () => {
+      mockAuthenticatedAdmin();
+
+      const response = await (request as any).default(app)
+        .get('/api/operationplans/vvn/1234567/date-range')
+        .query({ endDate: '2025-12-20' })
+        .set('Cookie', 'user-id=user-123')
+        .expect(400);
+
+      expect(response.body.error).toBeDefined();
+    });
+
+    it('should return 400 when IMO format is invalid', async () => {
+      mockAuthenticatedAdmin();
+
+      const response = await (request as any).default(app)
+        .get('/api/operationplans/vvn/invalid/date-range')
+        .query({ startDate: '2025-12-17', endDate: '2025-12-20' })
+        .set('Cookie', 'user-id=user-123')
+        .expect(400);
+
+      expect(response.body.error).toBeDefined();
+    });
+
+    it('should return 400 when date format is invalid', async () => {
+      mockAuthenticatedAdmin();
+
+      const response = await (request as any).default(app)
+        .get('/api/operationplans/vvn/1234567/date-range')
+        .query({ startDate: 'invalid-date', endDate: '2025-12-20' })
+        .set('Cookie', 'user-id=user-123')
+        .expect(400);
+
+      expect(response.body.error).toBeDefined();
+    });
+
+    it('should return empty array when no plans match both IMO and date range', async () => {
+      mockAuthenticatedAdmin();
+
+      (mockOperationPlanService as any).getOperationPlansByDateAndVvnImo.mockResolvedValueOnce({
+        isFailure: false,
+        isSuccess: true,
+        getValue: () => []
+      });
+
+      const response = await (request as any).default(app)
+        .get('/api/operationplans/vvn/9999999/date-range')
+        .query({ startDate: '2025-12-17', endDate: '2025-12-20' })
+        .set('Cookie', 'user-id=user-123')
+        .expect(200);
+
+      expect(Array.isArray(response.body)).toBe(true);
+      expect(response.body.length).toBe(0);
+    });
+
+    it('should return 401 when not authenticated', async () => {
+      await (request as any).default(app)
+        .get('/api/operationplans/vvn/1234567/date-range')
+        .query({ startDate: '2025-12-17', endDate: '2025-12-20' })
+        .expect(401);
+    });
+  });
+});
