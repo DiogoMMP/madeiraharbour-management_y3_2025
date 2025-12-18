@@ -1,0 +1,43 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+actor "Logistics Operator" as Operator
+participant "<<system (C4)>>\nSystem APRAM" as System
+
+activate Operator
+Operator -> System : 1. Choose an algorithm to generate the Operation Plan.
+
+activate System
+System --> Operator : 2. Displays the Operation Plan generation form for the \nselected algorithm.
+deactivate System
+
+Operator -> System : 3. Requests the generation of an Operation Plan.
+
+activate System
+System --> Operator : 4. Display the Operation Plan.
+deactivate System
+
+opt If the Operator wants to save the Operation Plan
+
+    Operator --> System : 5. Save the Operation Plan
+
+    activate System
+    System --> Operator : 6. Confirms the Operation Plan has been saved.
+    deactivate System
+
+end
+
+deactivate Operator
+
+@enduml
+

@@ -431,11 +431,11 @@ package "ShippingAgent " <<aggregate>> {
 
 }
 
-package "OperationalPlan " <<aggregate>> {
+package "OperationPlan " <<aggregate>> {
     '==== Entities ====
 
     
-    class OperationalPlan <<Entity>> <<root>>{
+    class OperationPlan <<Entity>> <<root>>{
 
     }
     
@@ -453,17 +453,17 @@ package "OperationalPlan " <<aggregate>> {
 
     }
     
-    class OperationalPlanStatus <<Value Object>> {
+    class OperationPlanStatus <<Value Object>> {
     
     }
     
     '==== Connections ====
-    'OperationalPlan -> x
+    'OperationPlan -> x
     
-    OperationalPlan "1" --> "1..*" Operation: operations
-    OperationalPlan "1" --> "1" Algorithm: usedAlgorithm
-    OperationalPlan "1" --> "1" TimeWindow : timeWindow
-    OperationalPlan "1" --> "1" OperationalPlanStatus: status
+    OperationPlan "1" --> "1..*" Operation: operations
+    OperationPlan "1" --> "1" Algorithm: usedAlgorithm
+    OperationPlan "1" --> "1" TimeWindow : timeWindow
+    OperationPlan "1" --> "1" OperationPlanStatus: status
 }
 
 
@@ -795,8 +795,8 @@ package "Shared" <<aggregate>> {
     
     'x -> Date
     VesselVisitNotification "1" --> "1" Date: date
-    OperationalPlan "1" --> "1" Date: date
-    OperationalPlan "1" --> "1" Date: creationDate
+    OperationPlan "1" --> "1" Date: date
+    OperationPlan "1" --> "1" Date: creationDate
     IncidentTypeRecord "1" --> "1" Date: date
 }
 
@@ -806,7 +806,7 @@ package "Shared" <<aggregate>> {
 VesselVisitNotification "1" --> "1" PortAuthorityOfficer: officer
 VesselVisitNotification "1..*" --> "1" ShippingAgentRepresentative: submitted
 VesselVisitNotification "*" --> "1" Vessel: refers to
-VesselVisitNotification "1" --> "1..*" OperationalPlan: requires
+VesselVisitNotification "1" --> "1..*" OperationPlan: requires
 VesselVisitNotification "1" --> "0..2" CargoManifest: cargoManifest
 
 'Vessel -> x
@@ -825,7 +825,7 @@ Staff "1..*" --> "0..1" PhysicalResource: assigned
 'LogisticOperator -> x
 LogisticOperator "1" --> "1..*" Staff : manages
 LogisticOperator "1" --> "1..*" PhysicalResource : manages
-LogisticOperator "1" --> "1" OperationalPlan : define
+LogisticOperator "1" --> "1" OperationPlan : define
 
 'ShippingAgent -> x
 Vessel "1" --> "1" ShippingAgent: owned by
@@ -834,9 +834,9 @@ ShippingAgent "1" --> "*" ShippingAgentRepresentative: represented
 'Dock -> x
 Dock "1" --> "*" VesselType: berth
 
-'OperationalPlan -> X
-OperationalPlan "1" --> "1..*" PhysicalResource: assigned to
-OperationalPlan "1" --> "1..*" Staff: assigned to
+'OperationPlan -> X
+OperationPlan "1" --> "1..*" PhysicalResource: assigned to
+OperationPlan "1" --> "1..*" Staff: assigned to
 
 'CargoManifest -> x
 CargoManifest "1" --> "1..*" Container: containers
@@ -853,17 +853,17 @@ VesselVisitExecution "1" --> "1" VesselVisitNotification: vesselVisitNotificatio
 VesselVisitExecution "1" --> "1" Vessel : vessel
 VesselVisitExecution "1" --> "1" LogisticOperator : created by
 VesselVisitExecution "1" --> "1" Dock : docked at
-VesselVisitExecution "1" --> "0..*" OperationalPlan : executed plans
+VesselVisitExecution "1" --> "0..*" OperationPlan : executed plans
 VesselVisitExecution "1" --> "1" ComplementaryTaskRecord : tasks
 VesselVisitExecution "1" --> "1..*" IncidentTypeRecord : incidents
 VesselVisitExecution "1" --> "1" IncidentType: mainIncident
 
 'IncidentTypes -> x
-IncidentType "1" --> "0..*" OperationalPlan : related to
+IncidentType "1" --> "0..*" OperationPlan : related to
 
 'IncidentTypeRecord -> x
 IncidentTypeRecord "1" --> "1" IncidentType : incidentType
-IncidentTypeRecord "1" --> "1..*" OperationalPlan : related to
+IncidentTypeRecord "1" --> "1..*" OperationPlan : related to
 IncidentTypeRecord "1" --> "1" LogisticOperator : created by
 
 'ComplementaryTaskCategory -> x

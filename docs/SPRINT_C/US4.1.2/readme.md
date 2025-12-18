@@ -1,28 +1,39 @@
-# US 4.1.2 — Generate Operation Plans for Vessel Visit Notifications (VVNs)
+# US 4.1.2
 
 ## 1. Context
 
-As a Logistics Operator I need to automatically generate and store Operation Plans for all Vessel Visit Notifications (VVNs) scheduled for a given day using one of the available scheduling algorithms, so cargo operations are efficiently organized and can later be monitored or adjusted.
+As a Logistics Operator I need to automatically generate and store Operation Plans for all Vessel Visit Notifications 
+(VVNs) scheduled for a given day using one of the available scheduling algorithms, so cargo operations are efficiently 
+organized and can later be monitored or adjusted.
 
-Operation Plans are produced by the Planning & Scheduling module and aggregate the sequence of operations related to each VVN (e.g., berth handling, crane assignments, cargo loading/unloading operations, yard moves). Each Operation Plan must contain assigned resources, planned time windows, estimated durations and any algorithm-specific metadata required to reproduce or audit the decision.
+Operation Plans are produced by the Planning & Scheduling module and aggregate the sequence of operations related to 
+each VVN (e.g., berth handling, crane assignments, cargo loading/unloading operations, yard moves). Each Operation Plan 
+must contain assigned resources, planned time windows, estimated durations and any algorithm-specific metadata required 
+to reproduce or audit the decision.
 
-The Single Page Application (SPA) used by operators must allow initiating generation for a target day, previewing the generated plans, and adjusting them before the plans are persisted to the Operations Execution Manager (OEM) module.
+The Single Page Application (SPA) used by operators must allow initiating generation for a target day, previewing the 
+generated plans, and adjusting them before the plans are persisted to the Operations Execution Manager (OEM) module.
 
-This user story belongs to Sprint C and depends on the Planning & Scheduling, VVN data feed, and OEM persistence capabilities.
+This user story belongs to Sprint C and depends on the Planning & Scheduling, VVN data feed, and OEM persistence 
+capabilities.
 
 ### 1.1 List of issues
 
 Analysis: ✅ Done  
+
 Design: ✅ Done  
-Implement: In Progress  
-Test: In Progress  
+
+Implement: ✅ Done  
+
+Test: ✅ Done  
 
 ---
 
 ## 2. Requirements
 
 **As** a Logistics Operator,  
-**I want** automatically generate and store Operation Plans for all Vessel Visit Notifications (VVNs) scheduled for a given day using one of the available scheduling algorithms,
+**I want** automatically generate and store Operation Plans for all Vessel Visit Notifications (VVNs) scheduled for a 
+given day using one of the available scheduling algorithms,
 **So that** cargo operations are efficiently organized and can later be monitored or adjusted.
 
 ### Acceptance Criteria
@@ -39,16 +50,18 @@ Test: In Progress
 [Unique Codes and Generated IDs](https://moodle.isep.ipp.pt/mod/forum/discuss.php?d=2210)
 
 >Unique Codes: These are alphanumeric codes, manually entered by users, with a maximum of 10 characters.
-
->Automatically Generated IDs: These must follow the structure: Prefix (configurable, e.g., "CT", "INC") + Separator + Year + Sequential Number (formatted with leading zeros).
-
+>
+>Automatically Generated IDs: These must follow the structure: Prefix (configurable, e.g., "CT", "INC") + Separator + 
+Year + Sequential Number (formatted with leading zeros).
+>
 >Examples: CT-2025-00456 or INC-2026-00004.
 
 [Sequência de operações relacionadas a uma VVN](https://moodle.isep.ipp.pt/mod/forum/discuss.php?d=2246)
 
 >The logic of allocating resources and time windows presented in the student's example is correct and valid.
-
->Terminological Correction: An Operation Plan consists of the operations planned for a single VVN, not for the whole day. On a given day, there are multiple Operation Plans (one for each VVN).
+>
+>Terminological Correction: An Operation Plan consists of the operations planned for a single VVN, not for the whole day. 
+On a given day, there are multiple Operation Plans (one for each VVN).
 
 [Geração do Operation plan](https://moodle.isep.ipp.pt/mod/forum/discuss.php?d=2248)
 
@@ -58,91 +71,758 @@ Test: In Progress
 
 #### Sprint A (Foundation data)
 
-* **US 2.2.1 – Create and update vessel types** — VesselType aggregates needed to classify vessels and understand operational constraints
-* **US 2.2.2 – Create and update vessels** — Vessel records referenced in VVNs with vessel type and characteristics
-* **US 2.2.3 – Create and update docks** — Dock information; docks assigned to VVNs in approval and represent berth locations in plans
-* **US 2.2.4 – Create and update storage areas** — Storage/yard areas available for planning and cargo staging operations
-* **US 2.2.7 – Review and approve Vessel Visit Notifications** — produces approved VVNs with assigned docks as primary input to planning
-* **US 2.2.8 – Create Vessel Visit Notification** — VVN submission with cargo manifest and crew info; data structure for planning
-* **US 2.2.11 – Manage Staff Members** — staff availability, qualifications, operational windows; used in plan resource assignment and scheduling
-* **US 2.2.12 – Manage Physical Resources** — cranes, trucks, equipment; catalog for resource allocation in operation plans
-* **US 2.2.13 – Manage Qualifications** — staff and resource capability definitions; used to validate resource assignments in generated plans
+* **US 2.2.3 – Create and update docks** — Dock information; docks assigned to VVNs in approval and represent berth 
+locations in plans
+* **US 2.2.7 – Review and approve Vessel Visit Notifications** — produces approved VVNs with assigned docks as primary 
+input to planning
+* **US 2.2.8 – Create Vessel Visit Notification** — VVN submission with cargo manifest and crew info; data structure for 
+planning
+* **US 2.2.11 – Manage Staff Members** — staff availability, qualifications, operational windows; used in plan resource 
+assignment and scheduling
+* **US 2.2.12 – Manage Physical Resources** — cranes, trucks, equipment; catalog for resource allocation in operation 
+plans
 
 #### Sprint B (Authentication & Authorization)
 
-* **US 3.2.1 – Authenticate using IAM provider** — establishes user identity via external IAM (Google); foundation for capturing author in audit metadata
-* **US 3.2.2 – Load internal authorization role after authentication** — loads LogisticsOperator role for access control to planning endpoints
-* **US 3.2.3 – Maintain secure session** — HttpOnly cookie session for API calls; ensures operator identity persists for audit trail
-* **US 3.2.4 – Restrict access to actions/features based on role** — enforces role-based access control on plan generation and persistence endpoints
-* **US 3.2.5 – Assign/update internal roles** — administrators assign LogisticsOperator role to port planning operators
-* **IARTI USS 3.4.x** Scheduling Algorithm Integration — provides the core planning algorithms used to generate operation plans based on VVNs and resource constraints
+* **US 3.2.1 – Authenticate using IAM provider** — establishes user identity via external IAM (Google); foundation for 
+capturing author in audit metadata
+* **US 3.2.2 – Load internal authorization role after authentication** — loads LogisticsOperator role for access control 
+to planning endpoints
+* **US 3.2.3 – Maintain secure session** — HttpOnly cookie session for API calls; ensures operator identity persists 
+for audit trail
+* **US 3.2.4 – Restrict access to actions/features based on role** — enforces role-based access control on plan 
+generation and persistence endpoints
+* **US 3.2.5 – Assign/update internal roles** — administrators assign LogisticsOperator role to port planning 
+operators
+* **IARTI USS 3.4.x** Scheduling Algorithm Integration — provides the core planning algorithms used to generate 
+operation plans based on VVNs and resource constraints
 
 #### Sprint C (Core infrastructure for planning)
 
-* **US 4.1.1 – Operations & Execution Management (OEM) Module** — provides REST API endpoints and persistent database for storing generated Operation Plans; enforces authorization and validates role-based access
-
+* **US 4.1.1 – Operations & Execution Management (OEM) Module** — provides REST API endpoints and persistent database 
+for storing generated Operation Plans; enforces authorization and validates role-based access
+* **IARTI USS 4.3.1, 4.3.2 and 4.3.3** Scheduling Algorithm Integration — provides the core planning algorithms used to 
+generate operation plans based on VVNs and resource constraints
 
 ---
 
 ## 3. Analysis
 
-![Domain Model Task](../../global_artifacts/analysis/images/1.12_complementary_task.svg "Domain Model - Task")
+This User Story focuses on storing and managing the plans produced by the Planning & Scheduling module. The goal of this
+section is to describe, concisely and aligned with the PlantUML model, the structure of the `OperationPlan` aggregate and
+the value objects that compose it.
 
-![Domain Model Task](../../global_artifacts/analysis/images/1.11_vessel_visit_execution.svg "Domain Model - Task")
+The `OperationPlan` aggregate represents the execution plan associated with a single Vessel Visit Notification (VVN). It is
+a committed execution document that groups the sequence of operations, the assigned resources and the planned time window
+for the vessel visit period.
 
-![Domain Model Task](../../global_artifacts/analysis/images/1.14_incident_type.svg "Domain Model - Task")
+Primary elements of the `OperationPlan` aggregate:
 
+* **Operation**: a collection of operations (loading, unloading, etc.). Each `Operation`contains the necessary execution 
+  details (task description, estimated duration, references to cargo manifest entries and links to assigned resources).
+* **Algorithm**: a value object identifying the algorithm used to generate the plan (e.g., Bruteforce, Heuristic, Genetic).
+  This is important for auditing and reproducing planning decisions.
+* **TimeWindow**: the overall time window for the plan (start/end) that provides the temporal envelope where the
+  `Operation`s should take place.
+* **OperationPlanStatus**: a value object indicating the plan state (e.g., Draft, Approved, InExecution, Completed).
+  It allows managing plan validation workflow and state transitions.
+* **Date** (Shared value object): the model links `OperationPlan` to `Date` values for attributes such as `date` (the target
+  day for the plan) and `creationDate`.
 
-### 3.1 Key domain concepts involved in plan generation
+Relevant relationships (summary):
 
-* **VesselVisitNotification (VVN)** – represents a vessel's scheduled visit with cargo, crew, and timing constraints
-* **ApprovedVVN** – VVN that has been accepted by a Port Authority Officer (US 2.2.7) with a dock assignment
-* **OperationPlan** – aggregate root; groups all planned operations for a single VVN within a target date window
-* **PlannedOperation** – individual operation within a plan (e.g., crane allocation, load/unload window, cargo move)
-* **Resource** – cranes, staff, vehicles, yard blocks available for allocation to operations
-* **Qualification** – skill/certification required to operate a resource safely
-* **Staff** – personnel with qualifications, availability windows, and current status
-* **PhysicalResource** – equipment (cranes, trucks) with operational capacity, location, and status
-* **OperationPlanGenerationRun** – audit aggregate capturing metadata of each generation run (timestamp, operator id, algorithm, parameters, success/failure, VVNs processed)
+* An `OperationPlan` may allocate multiple resources: `PhysicalResource` and `Staff`, representing equipment and
+  personnel assigned to perform the operations.
+* The `OperationPlan` aggregate is associated with `VesselVisitExecution`, but this analysis focuses on the internal 
+  structure of `OperationPlan` itself.
 
-### 3.2 Planning algorithm responsibilities
+The diagram visually represents these relationships and should be used as the technical reference for implementation:
 
-The Planning & Scheduling module (to be defined) will be responsible for:
-
-1. Receiving approved VVN input data (visit window, cargo operations, resource constraints from cargo manifest)
-2. Querying the resource catalog at generation time (Staff availability, PhysicalResources capacity/status, qualifications, dock/yard layout from US 2.2.3–2.2.4)
-3. Running the selected algorithm to produce a feasible, optimized schedule
-4. Validating resource conflicts (no resource double-booked, qualifications matched, capacity not exceeded)
-5. Returning operation sequences with time windows and explicit resource assignments
-6. Providing algorithm metrics (fitness score, estimated completion time, constraint violations if any)
+![Domain Model - Vessel Visit Execution Aggregate](../../global_artifacts/analysis/images/1.11_vessel_visit_execution.svg)
 
 ---
 
 ## 4. Design
 
-![Level 3 Backend](../../SPRINT_C/US4.1.2/images/level3_process_view_Backend.svg)
+### Level 1 – Process View
 
-![Level 3 Frontend](../../SPRINT_C/US4.1.2/images/level3_process_view_frontend.svg)
+This functionality allows the Logistics Operator to orchestrate the transition from high-level scheduling to concrete 
+operational planning. The process is designed to be interactive, ensuring that the operator maintains control over the 
+final plan before it is committed to the system.
 
-![Level 4 Frontend](../../SPRINT_C/US4.1.2/images/level4_process_view_frontend.svg)
+The workflow begins when the Logistics Operator selects a specific scheduling algorithm (Bruteforce, Heuristic, or Genetic) 
+through the system interface. The system responds by presenting a generation form where the operator specifies the 
+target date for the planning operations.
 
-![Level 4 Backend](../../SPRINT_C/US4.1.2/images/level4_process_view_Backend.svg)
+Upon requesting the generation, the system processes the Vessel Visit Notifications (VVNs) scheduled for that day, 
+using the selected algorithm to calculate the sequence of operations, assigned resources (such as cranes and staff), 
+and time windows. The resulting Operation Plan is then displayed as a preview in the SPA.
+
+If the operator is satisfied with the generated sequence, they can choose to save the plan. The system then persists the 
+data into the Operations & Execution Management (OEM) module, recording essential audit metadata such as the creation 
+date, the author's identity, and the algorithm used. Finally, the system provides a confirmation to the operator that 
+the plan has been successfully stored.
+
+![Level 1 - Process View US4.1.2](images/level1_process_view_us4.1.2.svg)
+
+### Level 2 – Process View
+
+This detailed process view breaks down the interaction between the Logistics Operator, the system's Visualization (UI) 
+component, and the two primary backend modules involved in this workflow: Planning & Scheduling and Information 
+Management (OEM).
+
+The workflow is divided into two main phases: Generation and Persistence. In the first phase, the UI communicates with 
+the Planning & Scheduling module to compute an optimized sequence of operations based on the selected algorithm and 
+date. In the second phase, once the operator reviews the proposed results, the UI communicates with the Information 
+Management (OEM) module to permanently store the Operation Plans and their associated metadata.
+
+This separation of concerns ensures that computational logic remains decoupled from data persistence, allowing the 
+operator to validate results before committing resources.
+
+![Level 2 - Process View US4.1.2](images/level2_process_view_us4.1.2.svg)
+
+### Level 3 – Process View Frontend
+
+This process view details the interaction between the **Logistics Operator** and the **Single Page Application (SPA)** 
+to generate and persist operation plans for a specific day. The workflow is divided into two distinct phases: a 
+non-persisted preview and the final storage of the plans.
+
+#### Phase 1: Quick Schedule Preview
+
+* **Initialisation**: The **Logistics Operator** selects a target date and chooses one of the available scheduling 
+algorithms (e.g., Heuristic, Genetic, or Optimal) through the SPA interface.
+* **Data Request**: The **View** triggers a generation event in the **Component**, which invokes the `generate` method 
+within the **ViewModel**.
+* **Algorithm Execution**: The **OperationPlansService** sends a `POST` request to the **Planning & Scheduling** 
+module's API. This module computes the sequencing of tasks (loading/unloading) based on resource and staff availability.
+* **Preview Rendering**: The results are returned as a schedule table and updated in the **ViewModel's** state. The 
+UI reflects these changes, allowing the operator to review the proposed plan without it being persisted in the database.
+
+#### Phase 2: Plan Acceptance and Persistence
+
+* **User Decision**: Upon reviewing the preview, the operator clicks the **"Save Plan"** button to confirm the results.
+* **Data Transformation**: The **ViewModel** employs a **Mapper** to convert the schedule rows into an `ICargoManifestDTO`, 
+ensuring the data is correctly structured for the **Operations & Execution Management (OEM)** module.
+* **Plan Generation**: The **Service** first calls the OEM back-end to generate the formal **Operation Plan** aggregates.
+* **Final Creation**: A subsequent request is sent to the OEM module's API to store the plans permanently. Metadata 
+such as the creation date, author, and algorithm used are recorded for audit purposes.
+* **Feedback**: Once the back-end confirms success, the **ViewModel** updates the status state, and the **View** 
+displays a success notification to the operator.
+
+> **Note:** The concluding arrows refer to the `level3_process_view_us4.1.2_backend` diagram.
+
+### Level 3 – Process View Backend
+
+This level presents a precise, implementation-oriented view of how the Backend Node API handles the two-step
+Operation Plan flow exposed to the frontend. The backend implements two distinct responsibilities:
+
+1. Generate a fully-formed OperationPlan DTO from a cargo manifest payload (preview generation, not persisted).
+2. Persist an already-generated OperationPlan DTO to the OEM database (final creation).
+
+Both responsibilities are implemented in the same controller (`OperationPlanController`) via two POST endpoints:
+
+* `POST /api/operationplans/generate` — Accepts an `ICargoManifestDTO`, runs the planning logic and returns an
+  `IOperationPlanDTO`. This endpoint does NOT persist the result; it is intended to produce a reproducible DTO that the
+  frontend can display or further adjust.
+* `POST /api/operationplans` — Accepts a fully-formed `IOperationPlanDTO` and persists it to the OEM data store,
+  returning `201 Created` with the saved DTO (including the generated `id`).
+
+Detailed flow (mirrors `level3_process_view_us4.1.2_backend.puml`):
+
+Phase 1 — Generate OperationPlan DTO (preview, not persisted)
+
+1. Frontend (ViewModel) sends a cargo manifest payload to the Backend API: `POST /api/operationplans/generate`.
+2. The Backend API routes the request to `OperationPlanController.generateFromCargoManifest` (secured via `isAuth` and
+   `authorize` middlewares when required).
+3. The Controller delegates to `OperationPlanService.generateFromCargoManifest(ICargoManifestDTO)` which encapsulates the
+   generation logic (ordering operations: Preparing → Unloading → Loading and applying algorithm-specific rules).
+4. The Service returns the produced `IOperationPlanDTO` wrapped in a successful result. The Controller responds `200 OK`
+   and the DTO is returned to the frontend for preview and potential user acceptance.
+
+Phase 2 — Persist OperationPlan (final creation)
+
+1. After the operator accepts the preview, the frontend sends `POST /api/operationplans` with the `IOperationPlanDTO` to
+   persist.
+2. The Backend API forwards the request to `OperationPlanController.createOperationPlan`.
+3. The Controller invokes `OperationPlanService.createOperationPlan(IOperationPlanDTO)` which performs domain validation
+   and orchestration.
+4. The Service uses `OperationPlanMap.toDomainFromDTO()` to convert the DTO to a domain `OperationPlan` entity (business
+   rules, invariants and semantic checks are enforced at this stage).
+5. The Service calls `OperationPlanRepo.save(operationPlan)` to persist the entity. The repository is responsible for the
+   persistence model mapping and for generating a domain identifier when needed.
+
+Repository / ID generation details
+
+* The repository implements an incremental ID generation strategy (pattern `OP-YYYY-NNNNN`). To avoid collisions it
+  queries the database for the current maximum sequence for the given year and increments it atomically (the production
+  implementation must use a safe approach — distributed lock, database-level atomic increment, or an ordered counter
+  collection). The repo returns the persisted document including the new ID.
+* The repository maps the persistence document back to a domain entity (ensuring the entity contains the assigned ID).
+
+Return path
+
+1. After successful persistence, the Service calls `OperationPlanMap.toDTO(savedPlan)` to convert the domain entity to an
+   `IOperationPlanDTO` suitable for API response.
+2. The Controller returns `201 Created` with the persisted DTO.
+3. The frontend receives confirmation and displays success to the user.
+
+Validation & business rules (high level)
+
+* The `IOperationPlanDTO` must include at least one dock, at least one resource, at least one staff member, and one or
+  more operations.
+* Each referenced resource/staff must be associated with a valid dock; operation assignments must respect dock
+  consistency constraints.
+* The plan day must be today or in the future; `createdAt` can be historic for audit purposes.
+* The Controller and Service layers perform input validation and return well-formed 4xx responses on invalid data.
+
+Observability & audit
+
+* Persisted plans include audit metadata (`createdAt`, `author`, `algorithm`) so operators and auditors can trace how a
+  plan was produced.
+* The generate endpoint is deterministic: given the same `ICargoManifestDTO` and algorithm parameters it should produce a
+  reproducible `IOperationPlanDTO`.
+
+This description matches the attached backend level‑3 PlantUML diagram and the implemented controller/service routes in
+`Backend_node/src/controllers/OperationPlanController.ts` and `Backend_node/src/api/routes/operationPlanRoute.ts`.
+
+![Level 3 Backend](../../SPRINT_C/US4.1.2/images/level3_process_view_us4.1.2_backend.svg)
+
+### Level 4 – Process View Frontend
+
+This level provides a detailed, implementation-oriented view of the frontend flow for generating and persisting Operation 
+Plans. It shows how the Angular SPA orchestrates user interactions, data transformations, API calls and user feedback 
+through a layered architecture (Routes → Component → ViewModel → Service → Backend API).
+
+The frontend is structured around a feature-based architecture with clear separation of concerns:
+
+* **Routes** — Angular routing configuration that maps `/operation-plans/generate` to the generation component.
+* **RoleGuard** — Authorization guard that verifies the user has the `LogisticsOperator` role before granting access to 
+  the route.
+* **Component** — Angular component (e.g., `OperationPlansGenerateSingleCraneComponent` or variants for multi-crane, 
+  adaptive, automatic) that acts as a presentation controller, delegating business logic to the ViewModel.
+* **View (HTML)** — Template that binds to ViewModel observables and emits user interaction events.
+* **ViewModel** — State management and orchestration layer (`OperationPlansGenerateViewModel`) that encapsulates the 
+  generation/persistence workflow using RxJS observables.
+* **Mapper** — Pure transformation functions (`mapScheduleRowToCargoManifestDTO`) that convert UI models to backend DTOs.
+* **Service** — HTTP client wrapper (`OperationPlansService`) that abstracts backend API calls.
+* **DTOs** — TypeScript interfaces (`ICargoManifestDTO`, `IOperationPlanDTO`) that define the contract with the backend.
+* **NotificationService** — UI feedback service that displays success/error messages to the user.
+* **TranslationService** — Internationalization service that provides translated UI labels and messages.
+
+Detailed flow (mirrors `level4_process_view_us4.1.2_frontend.puml`):
+
+Initialization
+
+1. The **Logistics Operator** navigates to `/operation-plans/generate` in the browser.
+2. Angular **Routes** intercept the navigation and invoke **RoleGuard** to verify authorization.
+3. **RoleGuard** executes `roleGuardCheck()` which validates the user's session token and role. If the user has the 
+   `LogisticsOperator` role, access is granted; otherwise a `403 Forbidden` or redirect to login is triggered.
+4. Upon successful authorization, **Routes** instantiate the **OperationPlansGenerateComponent**.
+5. The **Component** constructor/`ngOnInit()` lifecycle hook triggers **ViewModel** initialization.
+6. **ViewModel** calls **TranslationService** to load UI labels (e.g., button text, column headers, validation messages) 
+   for the current locale.
+7. **ViewModel** initializes observables that will hold the UI state: `selectedDate$`, `schedules$`, `scheduleTable$`, 
+   `inProgress$`, etc.
+8. **View** renders the operation plan generation form: date selector, algorithm dropdown, VVN list, and a "Generate 
+   Preview" button.
+9. The form is displayed to the **User**, ready for interaction.
+
+Phase 1 — Quick Schedule Preview (DockingSchedule API)
+
+1. The **User** selects a target date, chooses an algorithm (e.g., Heuristic, Bruteforce, Genetic), and clicks "Generate 
+   Preview".
+2. **View** emits a click event to **Component**.
+3. **Component** calls `ViewModel.generate(date, algorithm)`.
+4. **ViewModel** builds a schedules payload by extracting relevant data from the currently loaded VVNs (vessel IMO, 
+   requested arrival/departure, unload/load hours).
+5. **ViewModel** calls `Service.run(schedules, dockId, staffIds, craneIds)` (or `runBruteforce`, `runMultiCrane...` 
+   depending on the selected algorithm variant).
+6. **Service** sends `POST /api/DockingSchedule/run` (or `/run/bruteforce`, `/run/multicrane/...`) to the **Backend API**.
+7. The **Backend API** (Planning & Scheduling module) computes the schedule and returns a table of rows representing the 
+   sequence of operations with assigned resources and time windows.
+8. **Service** returns an `Observable<scheduleTable>` to **ViewModel**.
+9. **ViewModel** updates the `scheduleTable$` observable, triggering Angular change detection.
+10. **ViewModel** calls **NotificationService** to display an informational message ("Preview generated successfully").
+11. **Component** and **View** react to the observable update and refresh the UI table binding.
+12. **User** sees the schedule preview table displayed in the UI. This data is **not persisted** yet.
+
+Phase 2 — User Accepts and Persists (OEM API)
+
+1. The **User** reviews the preview and, if satisfied, clicks "Save Operation Plans".
+2. **View** emits a click event to **Component**.
+3. **Component** calls `ViewModel.generateAndSaveAndNotifyAll(author, algorithm)`.
+4. **ViewModel** iterates over the rows in `scheduleTable$` (one row per vessel/VVN).
+5. For each row, **ViewModel** performs the following sub-steps:
+
+   a. Calls `buildPayloadForRow(row, author, algorithm)` to prepare the row data.
+   
+   b. Calls **Mapper.mapScheduleRowToCargoManifestDTO(row, author, date, algorithm)** which:
+      - Creates an `ICargoManifestDTO` instance with fields: `imo`, `day`, `author`, `algorithm`, `dockId`, 
+        `resourceId`, `staffId`, `totalTimeHours`, `preparingTimeHours`, `unloadingTimeHours`, `loadingTimeHours`, 
+        `startHour`.
+      - Returns the DTO to **ViewModel**.
+   
+   c. Calls `Service.generateFromCargoManifest(cargoManifestDTO)` which sends `POST /api/operationplans/generate` to the 
+      **Backend API**.
+   
+   d. The **Backend API** (OEM module) runs the generation logic (ordering operations: Preparing → Unloading → Loading) 
+      and returns an `IOperationPlanDTO` (200 OK, **not persisted**).
+   
+   e. **Service** returns `Observable<IOperationPlanDTO>` to **ViewModel**.
+   
+   f. **ViewModel** calls `Service.createOperationPlan(operationPlan)` which sends `POST /api/operationplans` to the 
+      **Backend API**.
+   
+   g. The **Backend API** persists the plan to the database and returns `201 Created` with the persisted DTO (including 
+      the generated ID: `OP-2025-00001`).
+   
+   h. **Service** returns `Observable<success>` to **ViewModel**.
+   
+   i. **ViewModel** calls **NotificationService** to display a per-vessel success message ("Plan for IMO {imo} saved").
+
+6. After all vessels have been processed, **ViewModel** updates `inProgress$ = false` to unlock the UI.
+7. **ViewModel** calls **TranslationService** to translate the final summary message template (e.g., "X plans saved 
+   successfully").
+8. **ViewModel** calls **NotificationService** to display the final summary notification.
+9. **ViewModel** notifies **Component** of completion.
+10. **Component** updates **View** to reflect the success state (e.g., disabling the "Save" button, showing a success 
+    badge).
+11. **User** sees the success confirmation in the UI.
+
+Error handling (high level)
+
+* If the preview generation fails (Phase 1), **ViewModel** catches the error observable, calls **NotificationService** 
+  to display an error message ("Failed to generate preview"), and keeps the UI unlocked for retry.
+* If the generate or persist calls fail (Phase 2), **ViewModel** uses `catchError` to handle individual vessel failures, 
+  displays per-vessel error notifications, and continues processing remaining vessels. The final summary indicates both 
+  successes and failures.
+* All error messages are translated via **TranslationService** to support multi-language deployments.
+
+State management & reactivity
+
+* The **ViewModel** uses RxJS `BehaviorSubject` observables to hold UI state. Angular templates bind to these observables 
+  using the `async` pipe, ensuring the UI is always in sync with the latest data.
+* The `scheduleTable$` observable is the single source of truth for the preview table; modifications to this observable 
+  automatically trigger UI updates without manual DOM manipulation.
+* The `inProgress$` observable controls loading spinners and button disabled states to prevent duplicate submissions.
+
+This description matches the attached frontend level‑4 PlantUML diagram and the implemented components in 
+`frontend/src/app/features/operation_plans/components/generate/` and the shared ViewModel in 
+`frontend/src/app/features/operation_plans/components/generate/operation_plans-generate.view-model.ts`.
+
+![Level 4 Frontend](../../SPRINT_C/US4.1.2/images/level4_process_view_us4.1.2_frontend.svg)
+
+### Level 4 – Process View Backend
+
+This level provides a detailed, implementation-oriented view of the backend persistence flow for Operation Plans. It 
+shows how data flows through the backend layers — from the API entry point through middleware, controller, service, 
+mapper, domain entities, repository, and finally to the database — with particular focus on the domain-driven design 
+patterns and the incremental ID generation strategy.
+
+The backend is structured around a layered architecture with clear separation of concerns:
+
+* **Backend API** — Express.js HTTP server that exposes REST endpoints and handles routing.
+* **Middleware (isAuth / authorize)** — Security layer that validates JWT tokens and verifies role-based access control 
+  (RBAC) before allowing access to protected endpoints.
+* **Controller** — Thin routing layer (`OperationPlanController`) that delegates business logic to services and handles 
+  HTTP request/response concerns.
+* **Service** — Business logic layer (`OperationPlanService`) that orchestrates domain operations and coordinates 
+  between mappers and repositories.
+* **Mapper** — Transformation layer (`OperationPlanMap`) that converts between DTOs, domain entities, and persistence 
+  models.
+* **Domain** — Core business entities (`OperationPlan`) that encapsulate business rules, invariants, and domain logic.
+* **Repository** — Persistence abstraction layer (`OperationPlanRepo`) that handles database operations and hides 
+  persistence details from the domain.
+* **Database** — MongoDB persistence layer that stores operation plans as documents.
+
+Detailed flow (mirrors `level4_process_view_us4.1.2_backend.puml`):
+
+Request & Authorization
+
+1. The **Frontend** (ViewModel via Service) sends `POST /api/operationplans` with an `IOperationPlanDTO` payload.
+2. The **Backend API** receives the request and routes it to the middleware chain.
+3. **Middleware (isAuth)** validates the JWT token from the request cookies/headers. If the token is invalid or expired, 
+   the request is rejected with `401 Unauthorized`.
+4. **Middleware (authorize)** checks if the authenticated user has the `LogisticsOperator` role. If the role check fails, 
+   the request is rejected with `403 Forbidden`.
+5. Upon successful authorization, the **Backend API** forwards the request to the **OperationPlanController**.
+
+Controller Layer
+
+6. **OperationPlanController** receives the request via `createOperationPlan(req, res, next)`.
+7. The Controller extracts the `IOperationPlanDTO` from `req.body` and calls 
+   `OperationPlanService.createOperationPlan(IOperationPlanDTO)`.
+
+Service Layer (DTO to Domain)
+
+8. **OperationPlanService** receives the DTO and calls `OperationPlanMap.toDomainFromDTO(IOperationPlanDTO)` to begin 
+   the transformation.
+9. **OperationPlanMap** invokes the **Domain** entity factory method: `OperationPlan.create(props, id)`.
+10. The **Domain** entity constructor validates business rules (e.g., day >= today, at least one dock/resource/staff, 
+    operation assignments respect dock consistency) and creates the entity instance.
+11. **OperationPlanMap** returns the validated `operationPlan` domain entity to **OperationPlanService**.
+
+Repository Layer (ID Generation & Persistence)
+
+12. **OperationPlanService** calls `OperationPlanRepo.save(operationPlan)` to persist the entity.
+13. **Repository** executes the ID generation and persistence logic:
+
+    a. **getNextId()**: The repository queries the database to find the current maximum sequence for the year pattern 
+       `OP-YYYY-*` (e.g., searching for `OP-2025-00001`, `OP-2025-00002`, etc.).
+    
+    b. **Database** returns the current max sequence number (e.g., 42 for `OP-2025-00042`).
+    
+    c. **Repository** increments the counter and formats the new ID: `OP-2025-00043` (pattern: `OP-YYYY-NNNNN` with 
+       zero-padding).
+    
+    d. The repository assigns this candidate ID to the domain entity.
+    
+    e. **Repository** calls `OperationPlanMap.toPersistence(operationPlanWithNewId)` to convert the domain entity to a 
+       persistence schema compatible with MongoDB.
+    
+    f. **OperationPlanMap** returns the `rawOperationPlan` persistence object.
+    
+    g. **Repository** executes `Database.findOneAndUpdate({ domainId: candidateId }, rawOperationPlan, { upsert: true })` 
+       to atomically insert or update the document. The `upsert` flag ensures the operation is idempotent and handles 
+       potential race conditions gracefully.
+    
+    h. **Database** persists the document and returns the `persistenceDocument` (including the MongoDB `_id`).
+
+14. **Repository** calls `OperationPlanMap.toDomain(persistenceDocument)` to convert the persisted document back to a 
+    domain entity, ensuring the entity includes the generated ID.
+15. **OperationPlanMap** returns the `savedPlanEntity` to **Repository**.
+16. **Repository** returns the `savedPlanEntity` to **OperationPlanService**.
+
+Return Path (Domain to DTO)
+
+17. **OperationPlanService** calls `OperationPlanMap.toDTO(savedPlanEntity)` to convert the domain entity to an 
+    `IOperationPlanDTO` suitable for API response.
+18. **OperationPlanMap** returns the `IOperationPlanDTO`.
+19. **OperationPlanService** wraps the DTO in a `Result.ok(IOperationPlanDTO)` and returns it to 
+    **OperationPlanController**.
+
+Final Response
+
+20. **OperationPlanController** extracts the DTO from the Result object and sends `201 Created` with the 
+    `IOperationPlanDTO` in the response body.
+21. **Backend API** returns the response to the **Frontend**.
+22. The **Frontend** receives the success confirmation and the persisted plan (including the generated ID: 
+    `OP-2025-00043`).
+
+Domain-Driven Design patterns
+
+* **Entity Factory Method** — The `OperationPlan.create(props, id)` factory method encapsulates entity creation logic 
+  and enforces invariants at construction time.
+* **Mapper Pattern** — The `OperationPlanMap` acts as an anti-corruption layer, isolating the domain from external 
+  concerns (DTOs, persistence schemas).
+* **Repository Pattern** — The `OperationPlanRepo` abstracts persistence details, allowing the domain to remain 
+  persistence-agnostic.
+* **Result Monad** — The service layer uses `Result.ok()` / `Result.fail()` to handle success/failure cases without 
+  throwing exceptions in the happy path.
+
+ID Generation Strategy (production considerations)
+
+* The current implementation queries for the max sequence and increments it. In high-concurrency environments this can 
+  cause race conditions.
+* **Production recommendations**:
+  - Use MongoDB's atomic `findOneAndUpdate` with `$inc` on a separate counter collection.
+  - Implement distributed locks (e.g., Redis Redlock) when generating IDs.
+  - Consider using a dedicated ID generation service (e.g., Snowflake IDs, UUIDs with prefixes).
+
+This description matches the attached backend level‑4 PlantUML diagram and the implemented layers in 
+`Backend_node/src/controllers/OperationPlanController.ts`, `Backend_node/src/services/OperationPlanService.ts`, 
+`Backend_node/src/mappers/OperationPlanMap.ts`, and `Backend_node/src/repos/OperationPlanRepo.ts`.
+
+![Level 4 Backend](../../SPRINT_C/US4.1.2/images/level4_process_view_us4.1.2_backend.svg)
 
 ---
 
 ## 5. Implementation
 
-*(To be completed with service layer, controller endpoints, and plan persistence logic)*
+The implementation of **US 4.1.2** follows the analysis and design from the previous sections and is organized according 
+to the project's layered architecture. The system is split into two main components: a **Backend Node API** (Express.js + 
+TypeScript + MongoDB) and an **Angular SPA** (frontend).
+
+### 5.1 Backend Implementation (Node.js API)
+
+The backend follows a domain-driven design (DDD) architecture with clear separation of concerns across multiple layers.
+
+#### Key Layers and Components
+
+**1. Presentation Layer (API / Controller)**
+
+- **File:** `Backend_node/src/controllers/OperationPlanController.ts`
+- **Responsibility:** Handles HTTP request/response concerns and delegates business logic to services.
+- **Key Methods:**
+  - `createOperationPlan(req, res, next)` — POST `/api/operationplans` — Persists an `IOperationPlanDTO` to the database.
+  - `generateFromCargoManifest(req, res, next)` — POST `/api/operationplans/generate` — Generates an `IOperationPlanDTO` 
+    from an `ICargoManifestDTO` without persisting (preview mode).
+  - `getOperationPlanById(req, res, next)` — GET `/api/operationplans/:id` — Retrieves a plan by ID.
+  - `getAllOperationPlans(req, res, next)` — GET `/api/operationplans` — Lists all plans with optional filtering.
+  - `getOperationPlansByDay(req, res, next)` — GET `/api/operationplans/day` — Retrieves plans for a specific date.
+
+**2. Application Layer (Service)**
+
+- **File:** `Backend_node/src/services/OperationPlanService.ts`
+- **Responsibility:** Encapsulates business logic, orchestrates domain operations and coordinates between mappers and 
+  repositories.
+- **Key Methods:**
+  - `createOperationPlan(operationPlanDTO: IOperationPlanDTO): Promise<Result<IOperationPlanDTO>>` — Validates the DTO, 
+    converts it to a domain entity, persists it via repository and returns the saved DTO.
+  - `generateFromCargoManifest(cargoManifestDTO: ICargoManifestDTO): Result<IOperationPlanDTO>` — Generates an operation 
+    plan DTO from cargo manifest data by creating operations in sequence (Preparing → Unloading → Loading) without 
+    persisting.
+  - Business rules enforced: day must be today or in the future, at least one dock/resource/staff required, operation 
+    assignments must respect dock consistency.
+
+**3. Domain Layer**
+
+- **File:** `Backend_node/src/domain/operationPlan.ts`
+- **Responsibility:** Core business entities that encapsulate business rules and invariants.
+- **Key Entity:** `OperationPlan`
+  - Factory method: `OperationPlan.create(props, id?)` validates invariants at construction time.
+  - Immutable ID once assigned.
+  - Contains operations, algorithm metadata, time windows and audit information.
+
+**4. Mapping Layer**
+
+- **File:** `Backend_node/src/mappers/OperationPlanMap.ts`
+- **Responsibility:** Anti-corruption layer that isolates the domain from external concerns (DTOs, persistence schemas).
+- **Key Methods:**
+  - `toDomainFromDTO(dto: IOperationPlanDTO): OperationPlan` — Converts DTO to domain entity.
+  - `toPersistence(operationPlan: OperationPlan): IOperationPlanPersistence` — Converts domain entity to MongoDB schema.
+  - `toDomain(raw: IOperationPlanPersistence): OperationPlan` — Converts persistence model back to domain entity.
+  - `toDTO(operationPlan: OperationPlan): IOperationPlanDTO` — Converts domain entity to DTO for API response.
+
+**5. Persistence Layer (Repository)**
+
+- **File:** `Backend_node/src/repos/OperationPlanRepo.ts`
+- **Responsibility:** Abstracts database operations and handles ID generation strategy.
+- **Key Methods:**
+  - `save(operationPlan: OperationPlan): Promise<OperationPlan>` — Persists the entity to MongoDB. If the entity has no 
+    ID, generates a new incremental ID using the pattern `OP-YYYY-NNNNN` (e.g., `OP-2025-00001`).
+  - `getNextId(): Promise<string>` — Queries the database for the current maximum sequence number for the year and 
+    increments it atomically.
+  - ID generation uses `findOneAndUpdate` with `upsert: true` to handle concurrent writes safely.
+
+**6. Data Transfer Objects (DTOs)**
+
+- **File:** `Backend_node/src/dto/IOperationPlanDTO.ts`
+- **DTOs Defined:**
+  - `IOperationPlanDTO` — Complete operation plan structure exchanged with frontend.
+  - `ICargoManifestDTO` — Input DTO for the `/generate` endpoint (contains vessel info, time windows, resource 
+    requirements).
+  - `IDateDTO` — Date representation (day, month, year).
+  - `IOperationDTO` — Individual operation within a plan.
+
+**7. Routing and Middleware**
+
+- **File:** `Backend_node/src/api/routes/operationPlanRoute.ts`
+- **Endpoints Registered:**
+  - POST `/api/operationplans` — Create and store an operation plan (secured with `isAuth` + `authorize` middleware, 
+    role: `LogisticsOperator`).
+  - POST `/api/operationplans/generate` — Generate an operation plan DTO from cargo manifest (secured, preview mode).
+  - GET `/api/operationplans/:id` — Retrieve a plan by ID (secured).
+  - GET `/api/operationplans` — List all plans (secured).
+  - GET `/api/operationplans/day` — Query plans by date (secured).
+- **Middleware:**
+  - `isAuth` — Validates JWT token from cookies/headers.
+  - `authorize([Role.LogisticsOperator, Role.Admin])` — Enforces role-based access control.
+
+**8. Dependency Injection**
+
+- **File:** `Backend_node/src/loaders/dependencyInjector.ts` (or similar DI setup)
+- Services, repositories and mappers are registered in the TypeDI container for automatic injection.
+
+### 5.2 Frontend Implementation (Angular SPA)
+
+The frontend is structured around a feature-based architecture with clear separation of UI, state management and HTTP 
+communication.
+
+#### Key Layers and Components
+
+**1. Routing and Guards**
+
+- **File:** `frontend/src/app/features/operation_plans/operation_plans.routes.ts`
+- **Routes Defined:**
+  - `` (default) → `OperationPlansGenerateSingleCraneComponent`
+  - `generate` → `OperationPlansGenerateMenuComponent` (menu to choose algorithm variant)
+  - `single-crane` → `OperationPlansGenerateSingleCraneComponent`
+  - `multi-crane` → `OperationPlansGenerateMultiCraneComponent`
+  - `adaptive-schedule` → `OperationPlansGenerateAdaptiveComponent`
+  - `automatic-schedule` → `OperationPlansGenerateAutomaticComponent`
+- **Guards:** Routes are protected by `RoleGuard` (implemented elsewhere in the app) which verifies the user has the 
+  `LogisticsOperator` role before granting access.
+
+**2. Presentation Layer (Components)**
+
+- **Files:**
+  - `frontend/src/app/features/operation_plans/components/generate/single-crane/operation_plans-generate-single-crane.component.ts`
+  - `frontend/src/app/features/operation_plans/components/generate/multi-crane/operation_plans-generate-multi-crane.component.ts`
+  - `frontend/src/app/features/operation_plans/components/generate/adaptive/operation_plans-generate-adaptive.component.ts`
+  - `frontend/src/app/features/operation_plans/components/generate/automatic/operation_plans-generate-automatic.component.ts`
+  - `frontend/src/app/features/operation_plans/components/generate/generate-menu/operation_plans-generate-menu.component.ts`
+- **Responsibility:** Thin presentation controllers that delegate business logic to the ViewModel. Handle user 
+  interactions (button clicks, form submissions) and bind to ViewModel observables for reactive UI updates.
+
+**3. State Management Layer (ViewModel)**
+
+- **File:** `frontend/src/app/features/operation_plans/components/generate/operation_plans-generate.view-model.ts`
+- **Responsibility:** Shared ViewModel that encapsulates state management and orchestration logic for all generation 
+  variants. Uses RxJS `BehaviorSubject` observables to hold UI state.
+- **Key Observables:**
+  - `selectedDate$` — The target date for plan generation.
+  - `scheduleTable$` — The schedule preview table (result from DockingSchedule API).
+  - `schedules$` — Input configuration for each vessel (arrival/departure times, load/unload hours).
+  - `inProgress$` — Loading state indicator.
+  - `vvnList$` — List of Vessel Visit Notifications for the selected date.
+- **Key Methods:**
+  - `generate(date, algorithm)` — Calls DockingSchedule API to generate a quick preview (Phase 1).
+  - `generateAndSaveAndNotifyAll(author, algorithm)` — Orchestrates Phase 2: for each vessel, calls 
+    `generateFromCargoManifest` to produce an `IOperationPlanDTO`, then calls `createOperationPlan` to persist it. 
+    Displays per-vessel notifications and a final summary.
+  - `buildPayloadForRow(row, author, algorithm)` — Prepares a row for generation by delegating to the Mapper.
+
+**4. Mapping Layer**
+
+- **File:** `frontend/src/app/features/operation_plans/mappers/operation-plan-persistence.mapper.ts`
+- **Key Function:**
+  - `mapScheduleRowToCargoManifestDTO(row: ScheduleRowModel, author: string, selectedDateISO?: string, algorithm = 
+    'Heuristic'): ICargoManifestDTO` — Converts a UI schedule row to the `ICargoManifestDTO` required by the backend 
+    `/generate` endpoint.
+
+**5. HTTP Communication Layer (Service)**
+
+- **File:** `frontend/src/app/features/operation_plans/services/operation_plans.service.ts`
+- **Responsibility:** Abstracts HTTP calls to backend APIs.
+- **Key Methods:**
+  - `run(schedules, dockId?, staffIds?, craneIds?)` — POST `/api/DockingSchedule/run` — Calls the DockingSchedule API 
+    (external scheduling service) for quick preview generation.
+  - `runBruteforce(...)` — POST `/api/DockingSchedule/run/bruteforce`
+  - `runMultiCraneGreedy(...)` — POST `/api/DockingSchedule/run/multicrane/greedy`
+  - `runMultiCraneGenetic(...)` — POST `/api/DockingSchedule/run/multicrane/genetic`
+  - `runMultiCraneAuto(...)` — POST `/api/DockingSchedule/run/multicrane/auto`
+  - `generateFromCargoManifest(cargoManifestDTO)` — POST `/api/operationplans/generate` — Calls the OEM backend to 
+    generate an `IOperationPlanDTO` from cargo manifest data (preview, not persisted).
+  - `createOperationPlan(operationPlan)` — POST `/api/operationplans` — Persists an operation plan to the OEM database.
+
+**6. Data Transfer Objects (DTOs)**
+
+- **File:** `frontend/src/app/features/operation_plans/dto/operation-plan.dto.ts`
+- **DTOs Defined:**
+  - `IOperationPlanDTO` — Complete operation plan structure matching the backend contract.
+  - `ICargoManifestDTO` — Input DTO for generation.
+  - `IDateDTO`, `IOperationDTO`, etc.
+
+**7. UI Feedback Services**
+
+- **NotificationService** — Displays toast notifications (success/error/info messages) to the user.
+- **TranslationService** — Provides internationalization (i18n) support for multi-language deployments. All user-facing 
+  messages are translated using translation keys.
+
+### 5.3 End-to-End Flow (Implementation Summary)
+
+**Phase 1: Quick Schedule Preview**
+
+1. User selects date and algorithm in the Angular SPA.
+2. Component calls `ViewModel.generate(date, algorithm)`.
+3. ViewModel calls `OperationPlansService.run(schedules, ...)` (or variant).
+4. Service sends `POST /api/DockingSchedule/run` to the DockingSchedule API (external scheduling service).
+5. DockingSchedule returns schedule preview (table rows with assigned resources and time windows).
+6. ViewModel updates `scheduleTable$` observable, triggering UI update.
+7. User reviews the preview table (not persisted).
+
+**Phase 2: Generate and Persist (per vessel)**
+
+1. User clicks "Save Operation Plans".
+2. Component calls `ViewModel.generateAndSaveAndNotifyAll(author, algorithm)`.
+3. ViewModel iterates over `scheduleTable$` rows (one row per vessel).
+4. For each row:
+   - ViewModel calls `mapScheduleRowToCargoManifestDTO()` to create `ICargoManifestDTO`.
+   - ViewModel calls `OperationPlansService.generateFromCargoManifest(cargoManifestDTO)`.
+   - Service sends `POST /api/operationplans/generate` to the OEM backend.
+   - Backend `OperationPlanController.generateFromCargoManifest()` receives request.
+   - Controller delegates to `OperationPlanService.generateFromCargoManifest()`.
+   - Service creates operations (Preparing → Unloading → Loading) and returns `IOperationPlanDTO` (200 OK, not 
+     persisted).
+   - Frontend receives generated DTO.
+   - ViewModel calls `OperationPlansService.createOperationPlan(operationPlan)`.
+   - Service sends `POST /api/operationplans` to the OEM backend.
+   - Backend `OperationPlanController.createOperationPlan()` receives request.
+   - Middleware validates JWT token and role (`LogisticsOperator`).
+   - Controller delegates to `OperationPlanService.createOperationPlan(operationPlanDTO)`.
+   - Service calls `OperationPlanMap.toDomainFromDTO()` → `OperationPlan.create()` (domain entity).
+   - Service calls `OperationPlanRepo.save(operationPlan)`.
+   - Repository generates ID via `getNextId()` (pattern: `OP-YYYY-NNNNN`).
+   - Repository calls `OperationPlanMap.toPersistence()` and persists to MongoDB via `findOneAndUpdate(upsert: true)`.
+   - Repository calls `OperationPlanMap.toDomain()` to reconstruct entity with assigned ID.
+   - Service calls `OperationPlanMap.toDTO()` and returns `Result.ok(IOperationPlanDTO)`.
+   - Controller returns `201 Created` with persisted DTO.
+   - Frontend receives success confirmation.
+   - ViewModel calls `NotificationService` to display per-vessel success message.
+5. After all vessels processed, ViewModel displays final summary notification.
+
+### 5.4 Key Implementation Patterns and Techniques
+
+**Backend:**
+- **Domain-Driven Design (DDD):** Clear separation between domain entities, application services, and infrastructure 
+  concerns (repositories, mappers).
+- **Result Monad:** Service methods return `Result<T>` instead of throwing exceptions, allowing explicit error handling 
+  in the happy path.
+- **Mapper Pattern:** `OperationPlanMap` acts as an anti-corruption layer, isolating domain logic from DTO and 
+  persistence schemas.
+- **Repository Pattern:** `OperationPlanRepo` abstracts MongoDB operations, allowing domain to remain 
+  persistence-agnostic.
+- **Incremental ID Generation:** Custom strategy (`OP-YYYY-NNNNN`) implemented in repository with atomic operations to 
+  prevent collisions.
+- **Middleware Pipeline:** `isAuth` + `authorize` ensure all endpoints are secured and enforce role-based access control.
+
+**Frontend:**
+- **Reactive State Management:** RxJS `BehaviorSubject` observables + Angular `async` pipe for reactive UI updates 
+  without manual DOM manipulation.
+- **Separation of Concerns:** Components (presentation) → ViewModel (orchestration) → Service (HTTP) → Backend API.
+- **Mapper Functions:** Pure transformation functions that convert UI models to backend DTOs.
+- **Lazy Loading:** Routes use Angular's `loadComponent` for code splitting and performance optimization.
+- **Error Handling:** `catchError` operators in RxJS streams to handle per-vessel failures gracefully and display 
+  user-friendly notifications.
+- **Internationalization (i18n):** All user-facing messages use `TranslationService` for multi-language support.
 
 ---
 
-## 6. Integration / Demonstration
+## 6. Observations
 
-*(To be completed with integration test scenarios and deployment notes)*
+### **Back-end Technology Stack**
 
----
+* **Architectures:**
+* The primary back-end follows **Onion Architecture** principles to ensure a decoupled and testable system.
+* The second back-end (**OEM module**) is implemented as an independent and modular service.
 
-## 7. Observations
+* **Frameworks & Libraries:**
+* **ASP.NET Core (Web API):** Used for developing the main **RESTful APIs**.
+* **Node.js & TypeScript:** Utilised for the **OEM back-end module** to ensure a scalable and type-safe environment.
+* **Entity Framework Core:** The **ORM** for the main module, supporting relational providers and **InMemory** databases.
+* **Mongoose:** Employed in the **OEM module** for object modelling and data persistence.
+* **Domain-Driven Design (DDD):** Implementation of lightweight **DDD patterns**, including **Entities**, 
+**Value Objects**, and **Repositories**.
 
-*(To be filled during implementation)*
+* **Databases:**
+* A relational database (e.g. SQL Server) for core business logic.
+* **MongoDB:** A NoSQL database used exclusively by the **OEM module** to store operational execution data and logs.
 
+### **Front-end Technology Stack**
+
+* **Architecture:** A **modular and feature-based structure** designed for scalability, following Angular best practices.
+* **Frameworks & Libraries:**
+* **Angular:** The primary framework for the **Single Page Application (SPA)**.
+* **Angular Router:** Manages navigation within the application.
+* **Angular HttpClient:** Handles communication with both back-end **REST APIs**.
+
+* **Design & UI:** **Angular Material** is used to provide a consistent and responsive interface based on **Material 
+Design** guidelines.
+* **Internationalisation (i18n):** **ngx-translate** provides multilingual support for **English**, **Portuguese**, 
+and **Spanish**.
+* **Development Setup:**
+* **Node.js & npm:** For dependency management and build automation.
+* **Angular CLI:** Used for project generation and development tasks.
+
+* **Coding Standards:** **TypeScript strict mode** and **ESLint** are adopted to ensure code quality and robustness.
