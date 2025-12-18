@@ -113,8 +113,9 @@ describe('Vessels - Update E2E', () => {
     cy.visit(`${basePath}/${imo}`);
     cy.wait(['@getMe','@getVessel', '@getVesselTypes']);
 
-    cy.contains('.radio-label', 'TypeX').parents('.radio-item').within(() => {
-      cy.get('input.vessel-type-radio').click({ force: true });
+    // The template renders vessel types as checkbox items with class 'checkbox-label' -> find the TypeX checkbox and click it
+    cy.contains('.checkbox-label', 'TypeX').parents('.checkbox-item').within(() => {
+      cy.get('input[type="checkbox"]').click({ force: true });
     });
     cy.wait('@getDock');
     let putCalled = 0;

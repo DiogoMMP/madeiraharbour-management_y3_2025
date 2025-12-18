@@ -104,6 +104,14 @@ export class OperationPlansGenerateAutomaticViewModel extends OperationPlansGene
       this.populationSize$.next(null);
       this.maxGenerations$.next(null);
       this.timeLimitSeconds$.next(null);
+
+      // Ensure UI save buttons are hidden after clearing everything
+      try { (this as any).lastRunAlgorithm$?.next(null); } catch (e) {}
+      try { this.lastRunAlgorithmKey$.next(null); } catch (e) {}
+      try { this.lastRunMessage$.next(null); } catch (e) {}
+      try { this.lastRunSummaryTranslated$.next(null); } catch (e) {}
+      try { this.lastRunAlgorithmLabelTranslated$.next(null); } catch (e) {}
+      try { this.lastRunStats$.next(null); } catch (e) {}
   }
 
   // --- Automatic specific helpers ---
