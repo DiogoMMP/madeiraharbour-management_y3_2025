@@ -80,23 +80,84 @@ public static class VesselInjector
                 OwnerId = agents[0].Id
             };
 
-            ctx.Vessels.AddRange(v1, v2, v3, v4);
+            var v5 = new VesselModel
+            {
+                IMO = GenerateUniqueImo(ctx, 567891, usedImos),
+                VesselName = "Epsilon Voyager",
+                Size = 5500,
+                VesselTypeId = vesselTypes.Count > 1 ? vesselTypes[1].Id : vesselTypes[0].Id,
+                DockId = null,
+                ShippingAgent = agents[Math.Min(1, agents.Count - 1)],
+                OwnerId = agents[Math.Min(1, agents.Count - 1)].Id
+            };
 
-            // Add additional vessels to ensure we have enough for seeding VVNs
+            var v6 = new VesselModel
+            {
+                IMO = GenerateUniqueImo(ctx, 678912, usedImos),
+                VesselName = "Zeta Explorer",
+                Size = 9200,
+                VesselTypeId = vesselTypes.Count > 2 ? vesselTypes[2].Id : vesselTypes[0].Id,
+                DockId = null,
+                ShippingAgent = agents[Math.Min(2, agents.Count - 1)],
+                OwnerId = agents[Math.Min(2, agents.Count - 1)].Id
+            };
+
+            var v7 = new VesselModel
+            {
+                IMO = GenerateUniqueImo(ctx, 789123, usedImos),
+                VesselName = "Eta Carrier",
+                Size = 12000,
+                VesselTypeId = vesselTypes.Count > 3 ? vesselTypes[3].Id : vesselTypes[0].Id,
+                DockId = null,
+                ShippingAgent = agents[0],
+                OwnerId = agents[0].Id
+            };
+
+            ctx.Vessels.AddRange(v1, v2, v3, v4, v5, v6, v7);
+
+            // Add additional vessels to ensure we have enough for seeding VVNs (15 more vessels)
+            var vesselNames = new[] { 
+                "Theta Navigator", "Iota Transporter", "Kappa Merchant", "Lambda Freighter", "Mu Cruiser",
+                "Nu Tanker", "Xi Bulker", "Omicron Carrier", "Pi Voyager", "Rho Express",
+                "Sigma Trader", "Tau Pioneer", "Upsilon Star", "Phi Ocean", "Chi Mariner"
+            };
+            var sizes = new[] { 2500, 4800, 7200, 11000, 6300, 8900, 13500, 3200, 5700, 9800, 14200, 4100, 6800, 10500, 7900 };
+            
             var extra = new List<VesselModel>();
             int baseSeed = 567890;
-            for (int i = 0; i < 8; i++)
+            for (int i = 0; i < 15; i++)
             {
-                var letter = (char)('A' + (i % 26));
                 var ev = new VesselModel
                 {
-                    IMO = GenerateUniqueImo(ctx, baseSeed + i * 13, usedImos),
-                    VesselName = $"Extra Seeder {letter}",
-                    Size = 1000 + i * 200,
-                    VesselTypeId = vesselTypes[Math.Min(i, vesselTypes.Count - 1)].Id,
+                    IMO = GenerateUniqueImo(ctx, baseSeed + i * 17, usedImos),
+                    VesselName = vesselNames[i],
+                    Size = sizes[i],
+                    VesselTypeId = vesselTypes[i % vesselTypes.Count].Id,
                     DockId = null,
-                    ShippingAgent = agents[0],
-                    OwnerId = agents[0].Id
+                    ShippingAgent = agents[i % agents.Count],
+                    OwnerId = agents[i % agents.Count].Id
+                };
+                extra.Add(ev);
+            }
+
+            // Add 8 more vessels to reach 30 total vessels
+            var moreNames = new[] {
+                "Psi Navigator", "Omega Trader", "Alpha II", "Beta II",
+                "Gamma II", "Delta II", "Epsilon II", "Zeta II"
+            };
+            var moreSizes = new[] { 8600, 7400, 2100, 2600, 8400, 11600, 5300, 9400 };
+            for (int j = 0; j < moreNames.Length; j++)
+            {
+                var idx = j + 15; // continue seeds after previous extra loop
+                var ev = new VesselModel
+                {
+                    IMO = GenerateUniqueImo(ctx, baseSeed + idx * 17, usedImos),
+                    VesselName = moreNames[j],
+                    Size = moreSizes[j],
+                    VesselTypeId = vesselTypes[(idx) % vesselTypes.Count].Id,
+                    DockId = null,
+                    ShippingAgent = agents[(idx) % agents.Count],
+                    OwnerId = agents[(idx) % agents.Count].Id
                 };
                 extra.Add(ev);
             }

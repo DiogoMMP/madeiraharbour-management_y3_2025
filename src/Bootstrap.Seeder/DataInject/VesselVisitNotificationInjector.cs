@@ -76,7 +76,7 @@ public static class VesselVisitNotificationInjector
         var containerA = (ContainerModel?)Activator.CreateInstance(typeof(ContainerModel), true);
         containerA!.ContainerId = GenerateIso6346ContainerId("MSKU", existingCount + 1);
         containerA.CargoTeu = 1m;
-        containerA.CargoType = "General";
+        containerA.CargoType = "Regular";
         containerA.Description = "Draft container";
         containerA.Row = 1; containerA.Bay = 1; containerA.Tier = 1; containerA.SizeTeu = 1;
         cargoManifestA.Containers.Add(containerA);
@@ -129,7 +129,7 @@ public static class VesselVisitNotificationInjector
         var containerB = (ContainerModel?)Activator.CreateInstance(typeof(ContainerModel), true);
         containerB!.ContainerId = GenerateIso6346ContainerId("CMAU", existingCount + 2);
         containerB.CargoTeu = 2m;
-        containerB.CargoType = "Reefer";
+        containerB.CargoType = "Refrigerated";
         containerB.Description = "Submitted container";
         containerB.Row = 2; containerB.Bay = 2; containerB.Tier = 1; containerB.SizeTeu = 2;
         cargoManifestB.Containers.Add(containerB);
@@ -194,7 +194,7 @@ public static class VesselVisitNotificationInjector
         var containerC = (ContainerModel?)Activator.CreateInstance(typeof(ContainerModel), true);
         containerC!.ContainerId = GenerateIso6346ContainerId("TGHU", existingCount + 3);
         containerC.CargoTeu = 1m;
-        containerC.CargoType = "General";
+        containerC.CargoType = "Regular";
         containerC.Description = "Approved with history container";
         containerC.Row = 1; containerC.Bay = 1; containerC.Tier = 1; containerC.SizeTeu = 1;
         cargoManifestC.Containers.Add(containerC);
@@ -255,7 +255,7 @@ public static class VesselVisitNotificationInjector
         var containerD = (ContainerModel?)Activator.CreateInstance(typeof(ContainerModel), true);
         containerD!.ContainerId = GenerateIso6346ContainerId("TRIU", existingCount + 4);
         containerD.CargoTeu = 1m;
-        containerD.CargoType = "General";
+        containerD.CargoType = "Regular";
         containerD.Description = "Refused container";
         containerD.Row = 1; containerD.Bay = 2; containerD.Tier = 1; containerD.SizeTeu = 1;
         cargoManifestD.Containers.Add(containerD);
@@ -307,7 +307,7 @@ public static class VesselVisitNotificationInjector
         var containerE = (ContainerModel?)Activator.CreateInstance(typeof(ContainerModel), true);
         containerE!.ContainerId = GenerateIso6346ContainerId("HLXU", existingCount + 5);
         containerE.CargoTeu = 2m;
-        containerE.CargoType = "General";
+        containerE.CargoType = "Regular";
         containerE.Description = "Approved no history container";
         containerE.Row = 2; containerE.Bay = 3; containerE.Tier = 1; containerE.SizeTeu = 2;
         cargoManifestE.Containers.Add(containerE);
@@ -346,27 +346,12 @@ public static class VesselVisitNotificationInjector
         var day1 = DateTime.Today.AddDays(15);
         var day2 = DateTime.Today.AddDays(16);
 
-        // base manifests reused for each VVN
-        var commonCrew = (CrewManifestModel?)Activator.CreateInstance(typeof(CrewManifestModel), true);
-        commonCrew!.CrewMembers = new List<CrewMemberModel>();
-        var commonCrewMember = (CrewMemberModel?)Activator.CreateInstance(typeof(CrewMemberModel), true);
-        commonCrewMember!.CitizenId = "90000001";
-        commonCrewMember.NationalityCode = "PT";
-        commonCrewMember.NationalityName = "Portugal";
-        commonCrewMember.Name = "Approved Crew";
-        commonCrew.CrewMembers.Add(commonCrewMember);
-
-        var commonCargo = (CargoManifestModel?)Activator.CreateInstance(typeof(CargoManifestModel), true);
-        commonCargo!.Loading = true;
-        commonCargo.Unloading = false;
-        commonCargo.Containers = new List<ContainerModel>();
-        var baseContainer = (ContainerModel?)Activator.CreateInstance(typeof(ContainerModel), true);
-        baseContainer!.ContainerId = GenerateIso6346ContainerId("APRU", existingCount + 10);
-        baseContainer.CargoTeu = 1m;
-        baseContainer.CargoType = "General";
-        baseContainer.Description = "Approved container";
-        baseContainer.Row = 1; baseContainer.Bay = 1; baseContainer.Tier = 1; baseContainer.SizeTeu = 1;
-        commonCargo.Containers.Add(baseContainer);
+        // Arrays for varied data
+        var crewNames1 = new[] { "Marco Silva", "Ana Rodrigues", "Carlos Mendes", "Sofia Pereira", "João Fernandes", "Lucia Santos", "Henk de Vries", "Emma Müller", "Pierre Dubois", "Hans Becker" };
+        var nationalities = new[] { ("PT", "Portugal"), ("ES", "Spain"), ("NL", "Netherlands"), ("DE", "Germany"), ("FR", "France"), ("IT", "Italy"), ("GB", "United Kingdom"), ("NO", "Norway"), ("SE", "Sweden"), ("DK", "Denmark") };
+        var cargoTypes = new[] { "Regular", "Dangerous", "Refrigerated", "Oversized" };
+        var containerPrefixes = new[] { "APRU", "MAEU", "HLCU", "OOCL", "CMAU", "MSCU", "EGLV", "YMLU", "COSU", "ONEY" };
+        var approvalReasons = new[] { "Auto-approved (batch seed)", "Compliance verified", "Safety checks passed", "Documentation complete", "Priority clearance" };
 
         for (int i = 0; i < 10; i++)
         {
@@ -378,9 +363,10 @@ public static class VesselVisitNotificationInjector
             var arrival = (DateModel?)Activator.CreateInstance(typeof(DateModel), true);
             arrival!.Day = date.Day; arrival.Month = date.Month; arrival.Year = date.Year;
             var departure = (DateModel?)Activator.CreateInstance(typeof(DateModel), true);
-            departure!.Day = date.Day; departure.Month = date.Month; departure.Year = date.Year;
+            var depDate = date.AddDays(1 + (i % 3));
+            departure!.Day = depDate.Day; departure.Month = depDate.Month; departure.Year = depDate.Year;
 
-            var decision = new Decision(new PortAuthorityOfficerId(pa.PortAuthorityOfficerId), DateTimeOffset.UtcNow, VVNStatus.Approved, new Reason("Auto-approved (batch seed)"));
+            var decision = new Decision(new PortAuthorityOfficerId(pa.PortAuthorityOfficerId), DateTimeOffset.UtcNow, VVNStatus.Approved, new Reason(approvalReasons[i % approvalReasons.Length]));
 
             // choose vessel (ensure index within range)
             var vessel = vessels.Count > i ? vessels[i] : vessels[i % vessels.Count];
@@ -388,33 +374,47 @@ public static class VesselVisitNotificationInjector
             model!.VesselVisitNotificationId = id;
             model.VVNStatus = VVNStatus.Approved.ToString();
 
-            // Create fresh crew manifest with one crew member (do not reuse the same CrewManifestModel instance)
+            // Create fresh crew manifest with varied crew members
             var crew = (CrewManifestModel?)Activator.CreateInstance(typeof(CrewManifestModel), true);
             crew!.CrewMembers = new System.Collections.Generic.List<CrewMemberModel>();
-            var cm = (CrewMemberModel?)Activator.CreateInstance(typeof(CrewMemberModel), true);
-            cm!.CitizenId = "90000001";
-            cm.NationalityCode = "PT";
-            cm.NationalityName = "Portugal";
-            cm.Name = "Approved Crew";
-            crew.CrewMembers.Add(cm);
+            var numCrewMembers = 1 + (i % 3); // 1 to 3 crew members
+            for (int c = 0; c < numCrewMembers; c++)
+            {
+                var cm = (CrewMemberModel?)Activator.CreateInstance(typeof(CrewMemberModel), true);
+                var nat = nationalities[(i + c) % nationalities.Length];
+                cm!.CitizenId = $"9{i:D3}{c:D4}";
+                cm.NationalityCode = nat.Item1;
+                cm.NationalityName = nat.Item2;
+                cm.Name = crewNames1[(i + c) % crewNames1.Length];
+                crew.CrewMembers.Add(cm);
+            }
 
-            // Create fresh cargo manifest with a single ISO6346 container
+            // Cargo manifest: vary between maintenance (no load/unload), loading only, unloading only, or both
             var cargo = (CargoManifestModel?)Activator.CreateInstance(typeof(CargoManifestModel), true);
-            cargo!.Loading = true;
-            cargo.Unloading = false;
-            cargo.Containers = new System.Collections.Generic.List<ContainerModel>();
-            var cont = (ContainerModel?)Activator.CreateInstance(typeof(ContainerModel), true);
-            cont!.ContainerId = GenerateIso6346ContainerId("APRU", startIndex + i);
-            cont.CargoTeu = 1m;
-            cont.CargoType = "General";
-            cont.Description = "Approved container";
-            cont.Row = 1; cont.Bay = 1; cont.Tier = 1; cont.SizeTeu = 1;
-            cargo.Containers.Add(cont);
+            cargo!.Containers = new System.Collections.Generic.List<ContainerModel>();
+            var cargoMode = i % 4; // 0: maintenance only, 1: loading only, 2: unloading only, 3: both
+            cargo.Loading = cargoMode == 1 || cargoMode == 3;
+            cargo.Unloading = cargoMode == 2 || cargoMode == 3;
+            
+            if (cargoMode != 0)
+            {
+                var numContainers = 1 + (i % 3); // 1 to 3 containers
+                for (int cn = 0; cn < numContainers; cn++)
+                {
+                    var cont = (ContainerModel?)Activator.CreateInstance(typeof(ContainerModel), true);
+                    cont!.ContainerId = GenerateIso6346ContainerId(containerPrefixes[(i + cn) % containerPrefixes.Length], startIndex + i * 10 + cn);
+                    cont.CargoTeu = 1m + (cn % 2);
+                    cont.CargoType = cargoTypes[(i + cn) % cargoTypes.Length];
+                    cont.Description = $"Container {cn + 1} - {cont.CargoType} cargo";
+                    cont.Row = 1 + cn; cont.Bay = 1 + (cn % 4); cont.Tier = 1 + (cn % 3); cont.SizeTeu = 1 + (cn % 2);
+                    cargo.Containers.Add(cont);
+                }
+            }
 
             model.CrewManifest = crew;
             model.DateArrival = arrival;
             model.DateDeparture = departure;
-            model.Reason = "Batch approved";
+            model.Reason = cargoMode == 0 ? "Passenger/crew transfer only" : $"Cargo operation - {(cargo.Loading && cargo.Unloading ? "Loading & Unloading" : cargo.Loading ? "Loading" : "Unloading")}";
             model.Decisions = new System.Collections.Generic.List<string>() { decision.ToString() };
             model.CargoManifest = cargo;
             model.PortAuthorityOfficer = pa;
@@ -441,6 +441,8 @@ public static class VesselVisitNotificationInjector
         var startIndexNew = totalAfterPreviousBatch + 1;
 
         var singleDay = DateTime.Today.AddDays(20);
+        var singleDayCrewNames = new[] { "John Silva", "Maria Santos", "Pedro Costa", "Ana Oliveira", "Carlos Ferreira", "Sofia Gomes", "Miguel Alves", "Isabel Martins", "Luis Sousa", "Rita Rocha" };
+        var singleDayReasons = new[] { "Batch single-day approval", "Scheduled maintenance visit", "Container exchange", "Crew rotation", "Fuel bunkering" };
 
         for (int i = 0; i < 10; i++)
         {
@@ -455,11 +457,12 @@ public static class VesselVisitNotificationInjector
             arrival.Year = singleDay.Year;
 
             var departure = (DateModel?)Activator.CreateInstance(typeof(DateModel), true);
-            departure!.Day = singleDay.Day;
-            departure.Month = singleDay.Month;
-            departure.Year = singleDay.Year;
+            var depSingle = singleDay.AddDays(i % 2 == 0 ? 1 : 2);
+            departure!.Day = depSingle.Day;
+            departure.Month = depSingle.Month;
+            departure.Year = depSingle.Year;
 
-            var decision = new Decision(new PortAuthorityOfficerId(pa.PortAuthorityOfficerId), DateTimeOffset.UtcNow, VVNStatus.Approved, new Reason("Batch single-day approval"));
+            var decision = new Decision(new PortAuthorityOfficerId(pa.PortAuthorityOfficerId), DateTimeOffset.UtcNow, VVNStatus.Approved, new Reason(singleDayReasons[i % singleDayReasons.Length]));
 
             // choose vessel (ensure index within range)
             var vessel = vessels.Count > i ? vessels[i] : vessels[i % vessels.Count];
@@ -467,52 +470,264 @@ public static class VesselVisitNotificationInjector
             model!.VesselVisitNotificationId = id;
             model.VVNStatus = VVNStatus.Approved.ToString();
 
-            // Create fresh crew manifest with one crew member
+            // Create fresh crew manifest with varied crew members
             var crew = (CrewManifestModel?)Activator.CreateInstance(typeof(CrewManifestModel), true);
             crew!.CrewMembers = new List<CrewMemberModel>();
-            var cm = (CrewMemberModel?)Activator.CreateInstance(typeof(CrewMemberModel), true);
-            cm!.CitizenId = $"91{i:D6}";
-            cm.NationalityCode = "PT";
-            cm.NationalityName = "Portugal";
-            var crewNames = new[] { "John Silva", "Maria Santos", "Pedro Costa", "Ana Oliveira", "Carlos Ferreira", "Sofia Gomes", "Miguel Alves", "Isabel Martins", "Luis Sousa", "Rita Rocha" };
-            cm.Name = crewNames[i % crewNames.Length];
-            crew.CrewMembers.Add(cm);
+            var numCrew = 1 + (i % 2);
+            for (int c = 0; c < numCrew; c++)
+            {
+                var cm = (CrewMemberModel?)Activator.CreateInstance(typeof(CrewMemberModel), true);
+                cm!.CitizenId = $"91{i:D3}{c:D3}";
+                var natIdx = (i + c) % nationalities.Length;
+                cm.NationalityCode = nationalities[natIdx].Item1;
+                cm.NationalityName = nationalities[natIdx].Item2;
+                cm.Name = singleDayCrewNames[(i + c) % singleDayCrewNames.Length];
+                crew.CrewMembers.Add(cm);
+            }
 
-            // Create fresh cargo manifest with a single ISO6346 container
+            // Varied cargo manifest: maintenance, loading, unloading, both, or loading with multiple containers
             var cargo = (CargoManifestModel?)Activator.CreateInstance(typeof(CargoManifestModel), true);
-            cargo!.Loading = true;
-            cargo.Unloading = false;
-            cargo.Containers = new List<ContainerModel>();
-            var cont = (ContainerModel?)Activator.CreateInstance(typeof(ContainerModel), true);
-            cont!.ContainerId = GenerateIso6346ContainerId("SDYU", startIndexNew + i);
-            cont.CargoTeu = 1m;
-            cont.CargoType = "General";
-            cont.Description = $"Single day container {i + 1}";
-            cont.Row = 1; cont.Bay = 1; cont.Tier = 1; cont.SizeTeu = 1;
-            cargo.Containers.Add(cont);
+            cargo!.Containers = new List<ContainerModel>();
+            var cargoMode = i % 5; // 0: maintenance, 1: loading, 2: unloading, 3: both, 4: loading with multiple containers
+            cargo.Loading = cargoMode == 1 || cargoMode == 3 || cargoMode == 4;
+            cargo.Unloading = cargoMode == 2 || cargoMode == 3;
+            
+            if (cargoMode != 0)
+            {
+                var numConts = cargoMode == 4 ? 3 : 1;
+                for (int cn = 0; cn < numConts; cn++)
+                {
+                    var cont = (ContainerModel?)Activator.CreateInstance(typeof(ContainerModel), true);
+                    cont!.ContainerId = GenerateIso6346ContainerId(containerPrefixes[(i + cn) % containerPrefixes.Length], startIndexNew + i * 10 + cn);
+                    cont.CargoTeu = 1m;
+                    cont.CargoType = cargoTypes[(i + cn) % cargoTypes.Length];
+                    cont.Description = $"Single day container {i + 1}-{cn + 1}";
+                    cont.Row = 1 + cn; cont.Bay = 1; cont.Tier = 1; cont.SizeTeu = 1;
+                    cargo.Containers.Add(cont);
+                }
+            }
 
             model.CrewManifest = crew;
             model.DateArrival = arrival;
             model.DateDeparture = departure;
-            model.Reason = "Single day batch approval";
+            model.Reason = singleDayReasons[i % singleDayReasons.Length];
             model.Decisions = new List<string>() { decision.ToString() };
             model.CargoManifest = cargo;
             model.PortAuthorityOfficer = pa;
             model.Vessel = vessel;
             model.ShippingAgentRepresentative = rep;
-            model.AssignedDock = dockFirst;
+            model.AssignedDock = i % 2 == 0 ? dockFirst : dockSecond;
 
             // When assigning to dock, also update the vessel's current dock to match
-            if (dockFirst != null)
+            if (model.AssignedDock != null)
             {
-                vessel.Dock = dockFirst;
-                vessel.DockId = dockFirst.Id;
+                vessel.Dock = model.AssignedDock;
+                vessel.DockId = model.AssignedDock.Id;
             }
 
             set.Add(model);
         }
 
         // final save of all single-day VVNs
+        ctx.SaveChanges();
+
+        // --- New block: create 15 more Approved VVNs for a new day (day3) ---
+        var totalAfterSecondBatch = set.Count();
+        var startIndexThird = totalAfterSecondBatch + 1;
+        var day3 = DateTime.Today.AddDays(25);
+
+        var day3CrewNames = new[] { "Thomas Anderson", "Sarah Connor", "James Wilson", "Emily Brown", "David Martinez", "Olivia Taylor", "Robert Garcia", "Linda Johnson", "Michael Lee", "Jennifer White", "William Davis", "Elizabeth Moore", "Christopher Hall", "Amanda Clark", "Daniel Lewis" };
+        var day3Reasons = new[] { "Express clearance", "Transshipment operation", "Bulk cargo transfer", "Emergency docking", "Scheduled stop", "Fuel and supplies", "Crew medical", "Cargo inspection", "Weather shelter" };
+
+        for (int i = 0; i < 15; i++)
+        {
+            var vvnIndex = startIndexThird + i;
+            var id = $"{year}-APRAM-{(vvnIndex + 26):D6}";
+            var model = (VesselVisitNotificationModel?)Activator.CreateInstance(typeof(VesselVisitNotificationModel), true);
+
+            var arrival = (DateModel?)Activator.CreateInstance(typeof(DateModel), true);
+            arrival!.Day = day3.Day;
+            arrival.Month = day3.Month;
+            arrival.Year = day3.Year;
+
+            var departure = (DateModel?)Activator.CreateInstance(typeof(DateModel), true);
+            var depDay3 = day3.AddDays(1 + (i % 4));
+            departure!.Day = depDay3.Day;
+            departure.Month = depDay3.Month;
+            departure.Year = depDay3.Year;
+
+            var decision = new Decision(new PortAuthorityOfficerId(pa.PortAuthorityOfficerId), DateTimeOffset.UtcNow, VVNStatus.Approved, new Reason(day3Reasons[i % day3Reasons.Length]));
+
+            var vessel = vessels.Count > i ? vessels[i] : vessels[i % vessels.Count];
+
+            model!.VesselVisitNotificationId = id;
+            model.VVNStatus = VVNStatus.Approved.ToString();
+
+            // Varied crew: 1-4 members with different nationalities
+            var crew = (CrewManifestModel?)Activator.CreateInstance(typeof(CrewManifestModel), true);
+            crew!.CrewMembers = new List<CrewMemberModel>();
+            var numCrew = 1 + (i % 4);
+            for (int c = 0; c < numCrew; c++)
+            {
+                var cm = (CrewMemberModel?)Activator.CreateInstance(typeof(CrewMemberModel), true);
+                cm!.CitizenId = $"92{i:D3}{c:D3}";
+                var natIdx = (i + c) % nationalities.Length;
+                cm.NationalityCode = nationalities[natIdx].Item1;
+                cm.NationalityName = nationalities[natIdx].Item2;
+                cm.Name = day3CrewNames[(i + c) % day3CrewNames.Length];
+                crew.CrewMembers.Add(cm);
+            }
+
+            // Cargo manifest: more varied - maintenance, loading, unloading, both, multiple containers
+            var cargo = (CargoManifestModel?)Activator.CreateInstance(typeof(CargoManifestModel), true);
+            cargo!.Containers = new List<ContainerModel>();
+            var cargoMode = i % 6; // 0: maintenance, 1: loading only, 2: unloading only, 3: both, 4: loading multi, 5: unloading multi
+            cargo.Loading = cargoMode == 1 || cargoMode == 3 || cargoMode == 4;
+            cargo.Unloading = cargoMode == 2 || cargoMode == 3 || cargoMode == 5;
+            
+            if (cargoMode != 0)
+            {
+                var numConts = (cargoMode == 4 || cargoMode == 5) ? 2 + (i % 3) : 1;
+                for (int cn = 0; cn < numConts; cn++)
+                {
+                    var cont = (ContainerModel?)Activator.CreateInstance(typeof(ContainerModel), true);
+                    cont!.ContainerId = GenerateIso6346ContainerId(containerPrefixes[(i + cn) % containerPrefixes.Length], startIndexThird + i * 10 + cn);
+                    cont.CargoTeu = 1m + (cn % 2);
+                    cont.CargoType = cargoTypes[(i + cn) % cargoTypes.Length];
+                    cont.Description = $"Day3 container {i + 1}-{cn + 1} ({cont.CargoType})";
+                    cont.Row = 1 + cn; cont.Bay = 1 + (cn % 4); cont.Tier = 1 + (cn % 3); cont.SizeTeu = 1 + (cn % 2);
+                    cargo.Containers.Add(cont);
+                }
+            }
+
+            model.CrewManifest = crew;
+            model.DateArrival = arrival;
+            model.DateDeparture = departure;
+            model.Reason = day3Reasons[i % day3Reasons.Length];
+            model.Decisions = new List<string>() { decision.ToString() };
+            model.CargoManifest = cargo;
+            model.PortAuthorityOfficer = pa;
+            model.Vessel = vessel;
+            model.ShippingAgentRepresentative = rep;
+            // Alternate between docks
+            model.AssignedDock = i % 3 == 0 ? dockSecond : dockFirst;
+
+            if (model.AssignedDock != null)
+            {
+                vessel.Dock = model.AssignedDock;
+                vessel.DockId = model.AssignedDock.Id;
+            }
+
+            set.Add(model);
+        }
+
+        // final save of all day3 VVNs
+        ctx.SaveChanges();
+
+        // --- New block: create 30 Approved VVNs for a new day (day4) ---
+        var totalAfterThirdBatch = set.Count();
+        var startIndexFourth = totalAfterThirdBatch + 1;
+        var day4 = DateTime.Today.AddDays(30);
+
+        var day4CrewNames = new[] { 
+            "Alexander Wright", "Victoria Stone", "Benjamin Hayes", "Charlotte King", "Sebastian Cole",
+            "Isabella Reed", "Theodore Grant", "Sophia Wells", "Maxwell Burke", "Amelia Foster",
+            "Harrison Blake", "Penelope Cruz", "Nathaniel Brooks", "Scarlett Morgan", "Lucas Palmer",
+            "Aurora West", "Dominic Shaw", "Violet Hunt", "Gabriel Price", "Stella Moon",
+            "Julian Cross", "Ruby Sage", "Adrian Steel", "Ivy Rhodes", "Felix Storm",
+            "Luna Night", "Oscar Marsh", "Hazel Woods", "Jasper Lake", "Cora Dawn"
+        };
+        var day4Reasons = new[] { 
+            "International cargo exchange", "Scheduled container pickup", "Bulk transfer operation", 
+            "Priority shipment delivery", "Routine maintenance stop", "Crew changeover", 
+            "Fuel and water resupply", "Customs inspection required", "Weather contingency arrival",
+            "Express freight service", "Hazmat cargo handling", "Refrigerated goods transfer"
+        };
+
+        for (int i = 0; i < 30; i++)
+        {
+            var vvnIndex = startIndexFourth + i;
+            var id = $"{year}-APRAM-{(vvnIndex + 41):D6}";
+            var model = (VesselVisitNotificationModel?)Activator.CreateInstance(typeof(VesselVisitNotificationModel), true);
+
+            var arrival = (DateModel?)Activator.CreateInstance(typeof(DateModel), true);
+            arrival!.Day = day4.Day;
+            arrival.Month = day4.Month;
+            arrival.Year = day4.Year;
+
+            var departure = (DateModel?)Activator.CreateInstance(typeof(DateModel), true);
+            var depDay4 = day4.AddDays(1 + (i % 5));
+            departure!.Day = depDay4.Day;
+            departure.Month = depDay4.Month;
+            departure.Year = depDay4.Year;
+
+            var decision = new Decision(new PortAuthorityOfficerId(pa.PortAuthorityOfficerId), DateTimeOffset.UtcNow, VVNStatus.Approved, new Reason(day4Reasons[i % day4Reasons.Length]));
+
+            // Use all available vessels - each VVN gets a different vessel
+            var vessel = vessels[i % vessels.Count];
+
+            model!.VesselVisitNotificationId = id;
+            model.VVNStatus = VVNStatus.Approved.ToString();
+
+            // Varied crew: 1-5 members with different nationalities
+            var crew = (CrewManifestModel?)Activator.CreateInstance(typeof(CrewManifestModel), true);
+            crew!.CrewMembers = new List<CrewMemberModel>();
+            var numCrew = 1 + (i % 5);
+            for (int c = 0; c < numCrew; c++)
+            {
+                var cm = (CrewMemberModel?)Activator.CreateInstance(typeof(CrewMemberModel), true);
+                cm!.CitizenId = $"93{i:D3}{c:D3}";
+                var natIdx = (i + c) % nationalities.Length;
+                cm.NationalityCode = nationalities[natIdx].Item1;
+                cm.NationalityName = nationalities[natIdx].Item2;
+                cm.Name = day4CrewNames[(i + c) % day4CrewNames.Length];
+                crew.CrewMembers.Add(cm);
+            }
+
+            // Cargo manifest: highly varied - maintenance, loading, unloading, both, multiple containers
+            var cargo = (CargoManifestModel?)Activator.CreateInstance(typeof(CargoManifestModel), true);
+            cargo!.Containers = new List<ContainerModel>();
+            var cargoMode = i % 7; // 0: maintenance, 1: loading, 2: unloading, 3: both, 4: loading multi, 5: unloading multi, 6: both multi
+            cargo.Loading = cargoMode == 1 || cargoMode == 3 || cargoMode == 4 || cargoMode == 6;
+            cargo.Unloading = cargoMode == 2 || cargoMode == 3 || cargoMode == 5 || cargoMode == 6;
+            
+            if (cargoMode != 0)
+            {
+                var numConts = (cargoMode >= 4) ? 2 + (i % 4) : 1;
+                for (int cn = 0; cn < numConts; cn++)
+                {
+                    var cont = (ContainerModel?)Activator.CreateInstance(typeof(ContainerModel), true);
+                    cont!.ContainerId = GenerateIso6346ContainerId(containerPrefixes[(i + cn) % containerPrefixes.Length], startIndexFourth + i * 10 + cn);
+                    cont.CargoTeu = 1m + (cn % 2);
+                    cont.CargoType = cargoTypes[(i + cn) % cargoTypes.Length];
+                    cont.Description = $"Day4 container {i + 1}-{cn + 1} ({cont.CargoType})";
+                    cont.Row = 1 + (cn % 5); cont.Bay = 1 + (cn % 6); cont.Tier = 1 + (cn % 4); cont.SizeTeu = 1 + (cn % 2);
+                    cargo.Containers.Add(cont);
+                }
+            }
+
+            model.CrewManifest = crew;
+            model.DateArrival = arrival;
+            model.DateDeparture = departure;
+            model.Reason = day4Reasons[i % day4Reasons.Length];
+            model.Decisions = new List<string>() { decision.ToString() };
+            model.CargoManifest = cargo;
+            model.PortAuthorityOfficer = pa;
+            model.Vessel = vessel;
+            model.ShippingAgentRepresentative = reps[i % reps.Count];
+            // Distribute across docks: alternate between dock1, dock2, and no dock assignment
+            model.AssignedDock = i % 3 == 0 ? dockFirst : (i % 3 == 1 ? dockSecond : dockFirst);
+
+            if (model.AssignedDock != null)
+            {
+                vessel.Dock = model.AssignedDock;
+                vessel.DockId = model.AssignedDock.Id;
+            }
+
+            set.Add(model);
+        }
+
+        // final save of all day4 VVNs
         ctx.SaveChanges();
     }
 
