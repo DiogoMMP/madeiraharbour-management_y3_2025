@@ -4,10 +4,10 @@ import { VesselVisitNotificationsService } from '../../../../vessel_visit_notifi
 import { VesselVisitNotificationDTO } from '../../../../vessel_visit_notification/data/vessel_visit_notifications.model';
 import { TranslationService } from '../../../../../services/translation/translation.service';
 import { NotificationService } from '../../../../../services/notification/notification.service';
-import { OperationPlansService } from '../../../data/operation_plans.service';
+import { OperationPlansService } from '../../../services/operation_plans.service';
 import { DocksService } from '../../../../docks/data/docks.service';
 import { PhysicalResourcesService } from '../../../../physical_resources/data/physical_resources.service';
-import { StaffService } from '../../../data/staff.service';
+import { StaffService } from '../../../services/staff.service';
 import { OperationPlansGenerateViewModel } from '../operation_plans-generate.view-model';
 
 @Injectable({ providedIn: 'root' })
@@ -44,6 +44,9 @@ export class OperationPlansGenerateSingleCraneViewModel extends OperationPlansGe
 
   private suppressSave = false;
   private longRequestMs = 3000;
+
+  /** Last algorithm used to run scheduling (used to conditionally show Save buttons in the UI). */
+  readonly lastRunAlgorithm$ = new BehaviorSubject<'bruteforce' | 'greedy' | null>(null);
 
   initialize(): void {
     this.loadStoredOutput();
@@ -788,6 +791,9 @@ export class OperationPlansGenerateSingleCraneViewModel extends OperationPlansGe
     const payload = this.prepareRun();
     if (!payload) return;
 
+    // record which algorithm was triggered so the UI can show the corresponding Save buttons
+    this.lastRunAlgorithm$.next('greedy');
+
     this.runAttempted$.next(true);
     if (this.hasLocalStorage()) localStorage.setItem(this.jobKey, JSON.stringify({ startedAt: new Date().toISOString(), status: 'running' }));
     this.inProgress$.next(true);
@@ -821,6 +827,9 @@ export class OperationPlansGenerateSingleCraneViewModel extends OperationPlansGe
   async runSchedulingBruteforce(): Promise<void> {
     const payload = this.prepareRun();
     if (!payload) return;
+
+    // record which algorithm was triggered so the UI can show the corresponding Save buttons
+    this.lastRunAlgorithm$.next('bruteforce');
 
     this.runAttempted$.next(true);
     if (this.hasLocalStorage()) localStorage.setItem(this.jobKey, JSON.stringify({ startedAt: new Date().toISOString(), status: 'running' }));

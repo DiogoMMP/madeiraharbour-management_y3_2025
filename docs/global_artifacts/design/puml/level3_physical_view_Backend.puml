@@ -28,13 +28,10 @@ node "System APRAM:WEB API" as system_apram {
     component "Application Layer\n(Use Cases / Services)" as app
     component "Domain Layer\n(Aggregates, Entities, Value Objects)" as domain
     component "Infrastructure Layer\n(Persistence, Repositories, EF Context)" as infra
-    database "SQL Database\n(PostgreSQL)" as db
 
     webapi -down-> app
     app -down-> domain
     app -down-> infra
-    infra -down-> db
-
 
 }
 

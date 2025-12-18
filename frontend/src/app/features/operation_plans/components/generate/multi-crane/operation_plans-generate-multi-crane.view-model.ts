@@ -3,10 +3,10 @@ import { BehaviorSubject, firstValueFrom } from 'rxjs';
 import { OperationPlansGenerateViewModel } from '../operation_plans-generate.view-model';
 import { VesselVisitNotificationsService } from '../../../../vessel_visit_notification/data/vessel_visit_notifications.service';
 import { NotificationService } from '../../../../../services/notification/notification.service';
-import { OperationPlansService } from '../../../data/operation_plans.service';
+import { OperationPlansService } from '../../../services/operation_plans.service';
 import { DocksService } from '../../../../docks/data/docks.service';
 import { PhysicalResourcesService } from '../../../../physical_resources/data/physical_resources.service';
-import { StaffService } from '../../../data/staff.service';
+import { StaffService } from '../../../services/staff.service';
 import { TranslationService } from '../../../../../services/translation/translation.service';
 import { VesselVisitNotificationDTO } from '../../../../vessel_visit_notification/data/vessel_visit_notifications.model';
 
@@ -40,6 +40,9 @@ export class OperationPlansGenerateMultiCraneViewModel extends OperationPlansGen
 
   /** Long running flag. */
   readonly longRunningFlag$ = new BehaviorSubject<boolean>(false);
+
+  /** Last algorithm used to run scheduling (used to conditionally show Save buttons in the UI). */
+  readonly lastRunAlgorithm$ = new BehaviorSubject<'bruteforce' | 'greedy' | 'genetic' | null>(null);
 
   protected suppressSave = false;
 
@@ -615,6 +618,8 @@ export class OperationPlansGenerateMultiCraneViewModel extends OperationPlansGen
 
     try {
       const algo = algorithm === 'greedy' ? 'greedy' : 'bruteforce';
+      // record which algorithm was triggered so the UI can show the corresponding Save buttons
+      this.lastRunAlgorithm$.next(algo);
       let obs;
       if (algo === 'greedy') {
         obs = this.dockingService.runMultiCraneGreedy(payload, effectiveDock);

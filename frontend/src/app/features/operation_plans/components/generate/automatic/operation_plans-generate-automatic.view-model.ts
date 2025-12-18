@@ -104,6 +104,14 @@ export class OperationPlansGenerateAutomaticViewModel extends OperationPlansGene
       this.populationSize$.next(null);
       this.maxGenerations$.next(null);
       this.timeLimitSeconds$.next(null);
+
+      // Ensure UI save buttons are hidden after clearing everything
+      try { (this as any).lastRunAlgorithm$?.next(null); } catch (e) {}
+      try { this.lastRunAlgorithmKey$.next(null); } catch (e) {}
+      try { this.lastRunMessage$.next(null); } catch (e) {}
+      try { this.lastRunSummaryTranslated$.next(null); } catch (e) {}
+      try { this.lastRunAlgorithmLabelTranslated$.next(null); } catch (e) {}
+      try { this.lastRunStats$.next(null); } catch (e) {}
   }
 
   // --- Automatic specific helpers ---
@@ -241,6 +249,15 @@ export class OperationPlansGenerateAutomaticViewModel extends OperationPlansGene
               this.lastRunAlgorithmLabelTranslated$.next(null);
               this.lastRunSummaryTranslated$.next(null);
           }
+
+          // Map automatic's algo key to base lastRunAlgorithm$ values used by templates/buttons
+          try {
+            let baseAlgo: 'bruteforce' | 'greedy' | 'genetic' | null = null;
+            if (algoKey === 'OTIMA') baseAlgo = 'bruteforce';
+            else if (algoKey === 'EVOLUTIVA') baseAlgo = 'genetic';
+            else if (algoKey === 'HEURISTICA') baseAlgo = 'greedy';
+            (this as any).lastRunAlgorithm$?.next(baseAlgo);
+          } catch (e) {}
 
           this.handleRunResponse(respAny, effectiveCranes, effectiveDock);
       } catch (err) {

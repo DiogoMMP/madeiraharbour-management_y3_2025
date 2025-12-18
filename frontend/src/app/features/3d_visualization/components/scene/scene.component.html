@@ -13,11 +13,61 @@
       <option [ngValue]="null" disabled> {{t.translate('PORT_VISUALIZATION.CHOOSE_LAYOUT')}} </option>
       <option *ngFor="let l of availableLayouts" [ngValue]="l">{{ l.displayName }}</option>
     </select>
+
+    <!-- Only show operational status selector when a layout was chosen -->
+    <select *ngIf="selectedLayout" [(ngModel)]="selectedOperationalStatus" (ngModelChange)="onOperationalStatusChange($event)">
+      <option [ngValue]="null" disabled> {{t.translate('PORT_VISUALIZATION.CHOOSE_OPERATIONAL_STATUS')}} </option>
+      <option *ngFor="let op of availableOperationalStatus" [ngValue]="op">{{ op.displayName }}</option>
+    </select>
+  </div>
+
+  <!-- Status legend: visual key for vessel operational statuses (visible only for privileged roles) -->
+  <div *ngIf="showStatusLegend" class="status-legend" aria-label="Operational status legend">
+    <span class="legend-title">{{ t.translate('PORT_VISUALIZATION.STATUS_LEGEND')}}</span>
+    <ul class="legend-list" role="list">
+      <li class="legend-item" role="listitem">
+        <span class="swatch swatch-unloading" aria-hidden="true"></span>
+        <span class="legend-label">{{ t.translate('OPERATIONAL_STATUS.UNLOADING') }}</span>
+      </li>
+      <li class="legend-item" role="listitem">
+        <span class="swatch swatch-loading" aria-hidden="true"></span>
+        <span class="legend-label">{{ t.translate('OPERATIONAL_STATUS.LOADING') }}</span>
+      </li>
+      <li class="legend-item" role="listitem">
+        <span class="swatch swatch-maintenance" aria-hidden="true"></span>
+        <span class="legend-label">{{ t.translate('OPERATIONAL_STATUS.MAINTENANCE') }}</span>
+      </li>
+    </ul>
   </div>
 
   <div class="canvas-container">
     <canvas #canvas></canvas>
     <!-- GUI overlay container: lil-gui will be mounted here so the menu stays inside the canvas area -->
     <div #guiContainer class="gui-overlay" [class.gui-hidden]="!guiReady"></div>
+
+    <!-- Info popup: appears when infoPopupVisible is true -->
+    <div *ngIf="infoPopupVisible" class="modal-overlay">
+      <div class="modal-window" role="dialog" aria-modal="true">
+        <div class="modal-header">
+          <h2>{{ infoTitle }}</h2>
+          <button (click)="infoPopupVisible = false" class="close-btn">{{ t.translate('COMMON.CLOSE') }}</button>
+        </div>
+        <div class="modal-body">
+          <table class="detail-table">
+            <tbody>
+              <tr *ngFor="let e of infoEntries">
+                <th>{{ e.keyLabel }}</th>
+                <td [innerHTML]="e.valueLabel"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hover tooltip for vessel operational status (Admin/LogisticsOperator) -->
+    <div *ngIf="hoverTooltipVisible" class="hover-tooltip" [style.left.px]="hoverTooltipX" [style.top.px]="hoverTooltipY">
+      {{ hoverTooltipText }}
+    </div>
   </div>
 </div>

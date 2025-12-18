@@ -574,7 +574,7 @@ public class DatabaseContext : DbContext
             b.Property(e => e.Id).ValueGeneratedOnAdd();
             b.ToTable("AccessLog");
             b.Property(e => e.UserName).HasMaxLength(100);
-            b.Property(e => e.Role).HasMaxLength(50);
+            b.Property(e => e.Role).HasMaxLength(256);
             b.Property(e => e.Method).HasMaxLength(10);
             b.Property(e => e.Path).HasMaxLength(512);
             b.Property(e => e.RemoteIp).HasMaxLength(50);

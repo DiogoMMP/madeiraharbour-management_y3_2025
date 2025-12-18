@@ -10,4 +10,6 @@ public class AuthUserDto
     public string Role { get; set; } = "guest";
     public bool IsActive { get; set; }
     public string? Locale { get; set; }
+    // Profile picture URL (optional)
+    public string? Picture { get; set; }
 }

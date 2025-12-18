@@ -14,7 +14,7 @@ interface "UI Port Authority Officer" as Officer
 interface "UI Shipping Agent Representative" as Representative
 interface "UI Logistics Operator" as Operator
 interface "UI Admin" as Admin
-
+interface "Non User" as NonUser
 component "System APRAM" as System <<component>> <<system (C4)>> {
     port " " as p1
 }
@@ -24,6 +24,7 @@ Officer -- p1
 Representative -- p1
 Operator -- p1
 Admin -- p1
+NonUser -- p1
 
 
 @enduml

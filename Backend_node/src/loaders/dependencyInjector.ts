@@ -1,7 +1,8 @@
 import { Container } from 'typedi';
 import LoggerInstance from './logger.js';
 
-export default ({ mongoConnection, schemas, controllers, repos, services}: {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export default async ({ mongoConnection: _mongoConnection, schemas, controllers, repos, services}: {
                     mongoConnection: any;
                     schemas: { name: string; schema: any }[],
                     controllers: {name: string; path: string }[],
@@ -15,32 +16,32 @@ export default ({ mongoConnection, schemas, controllers, repos, services}: {
      * This is controversial but it will provide a lot of flexibility
      * at the time of writing unit tests.
      */
-    schemas.forEach(m => {
-      // Notice the require syntax and the '.default'
-      let schema = require(m.schema).default;
+    for (const m of schemas) {
+      // Use dynamic import instead of require for ES modules
+      const schema = (await import(m.schema)).default;
       Container.set(m.name, schema);
-    });
+    }
 
-    repos.forEach(m => {
-      let repoClass = require(m.path).default;
-      let repoInstance = Container.get(repoClass);
+    for (const m of repos) {
+      const repoClass = (await import(m.path)).default;
+      const repoInstance = Container.get(repoClass);
       Container.set(m.name, repoInstance);
-    });
+    }
 
-    services.forEach(m => {
-      let serviceClass = require(m.path).default;
-      let serviceInstance = Container.get(serviceClass)
+    for (const m of services) {
+      const serviceClass = (await import(m.path)).default;
+      const serviceInstance = Container.get(serviceClass);
       Container.set(m.name, serviceInstance);
-      });
+    }
 
-    controllers.forEach(m => {
+    for (const m of controllers) {
       // load the @Service() class by its path
-      let controllerClass = require(m.path).default;
+      const controllerClass = (await import(m.path)).default;
       // create/get the instance of the @Service() class
-      let controllerInstance = Container.get(controllerClass);
+      const controllerInstance = Container.get(controllerClass);
       // rename the instance inside the container
       Container.set(m.name, controllerInstance);
-    });
+    }
 
     return;
   } catch (e) {

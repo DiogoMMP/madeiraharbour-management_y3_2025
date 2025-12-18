@@ -11,7 +11,8 @@
     <app-language-switcher></app-language-switcher>
 
     <div *ngIf="user() as u; else showLogin" class="user-info">
-      <div class="user">{{ t.translate('HEADER.HELLO') }}, {{ u.name }}</div>
+      <!-- Navigate programmatically to profile and pass the current URL as returnUrl state -->
+      <a href="#" class="login-link user" role="link" (click)="goToProfile($event)">{{ t.translate('HEADER.HELLO') }}, {{ u.name }}</a>
 
       <a href="" class="login-link logout-link" role="button" (click)="logout(); $event.preventDefault()">{{ t.translate('HEADER.LOGOUT') }}</a>
     </div>

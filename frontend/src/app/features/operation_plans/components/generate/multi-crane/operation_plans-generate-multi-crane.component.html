@@ -82,6 +82,12 @@
   <div class="action-group">
     <button type="button" *ngIf="vm.isReadyToRun" class="primary-btn" (click)="vm.run('bruteforce')" [disabled]="vm.inProgress$ | async">{{ t.translate('OPERATION_PLANS.RUN_BRUTEFORCE') }}</button>
     <button type="button" *ngIf="vm.isReadyToRun" style="margin-left:8px;" class="primary-btn" (click)="vm.run('greedy')" [disabled]="vm.inProgress$ | async">{{ t.translate('OPERATION_PLANS.RUN_GREEDY') }}</button>
+
+    <!-- Save actions are right-aligned and only appear after a corresponding Run finished -->
+    <div class="save-actions">
+      <button type="button" *ngIf="vm.isReadyToRun && (vm.lastRunAlgorithm$ | async) === 'bruteforce'" class="save-btn" (click)="onGenerateAndSave('Bruteforce')" [disabled]="vm.inProgress$ | async">{{ t.translate('OPERATION_PLANS.SAVE_PLAN')}}</button>
+      <button type="button" *ngIf="vm.isReadyToRun && (vm.lastRunAlgorithm$ | async) === 'greedy'" class="save-btn" (click)="onGenerateAndSave('Heuristic')" [disabled]="vm.inProgress$ | async">{{ t.translate('OPERATION_PLANS.SAVE_PLAN')}}</button>
+    </div>
   </div>
 
   <div class="result">

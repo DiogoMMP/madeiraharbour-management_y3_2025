@@ -35,7 +35,7 @@ node "System APRAM:WEB API (UI)" as system_apram_UI_PUI {
     ui_components_PUI -down-> ui_services_PUI
     ui_services_PUI -up-> ui_dtos_PUI
     ui_models_dtos_PUI -left-> ui_components_PUI 
-    ui_services_PUI -up-> system_apram_UI_PUI
+    ui_services_PUI -up-> system_apram_UI_PUI : "port 4200"
     }
 
 

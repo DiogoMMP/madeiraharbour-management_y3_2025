@@ -1,5 +1,4 @@
-﻿// filepath: src/Application.Tests/Services/UserServiceTests.cs
-using System.Linq;
+﻿using System.Linq;
 using System.Threading.Tasks;
 using Xunit;
 using Moq;
@@ -21,7 +20,9 @@ namespace Application.Tests.Services
         public UserServiceTests()
         {
             _userRepoMock = new Mock<IUserRepository>(MockBehavior.Strict);
-            _service = new UserService(_userRepoMock.Object);
+            var portMock = new Mock<IPortAuthorityOfficerRepository>(MockBehavior.Loose);
+            var shipMock = new Mock<IShippingAgentRepresentativeRepository>(MockBehavior.Loose);
+            _service = new UserService(_userRepoMock.Object, portMock.Object, shipMock.Object);
         }
 
         private static User Active(string id, string name, string email, Role role) => new User(id, name, email, role, Status.Active);

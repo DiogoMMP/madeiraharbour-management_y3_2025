@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import type { Response } from 'express';
-import { isAuth, authorize, Role } from '../middlewares/index.js';
+import { isAuth } from '../middlewares/index.js';
 import type { AuthenticatedRequest } from '../middlewares/index.js';
 
 const route = Router();

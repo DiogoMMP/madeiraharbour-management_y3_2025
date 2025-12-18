@@ -33,10 +33,20 @@ namespace Domain.Model.User.Entities
         /// </summary>
         public ValueObjects.Status Status { get; private set; } = ValueObjects.Status.Inactive;
 
+        /// <summary>
+        /// Profile picture URL (optional)
+        /// </summary>
+        public string? PictureUrl { get; private set; }
+
+        /// <summary>
+        /// If true, the user has opted out of automatic external picture fetching (e.g., from Google).
+        /// </summary>
+        public bool PictureOptOut { get; private set; } = false;
+
         // Empty ctor for EF
         private User() { }
 
-        public User(string userId, string name, string email, ValueObjects.Role role = ValueObjects.Role.Guest, ValueObjects.Status status = ValueObjects.Status.Inactive)
+        public User(string userId, string name, string email, ValueObjects.Role role = ValueObjects.Role.Guest, ValueObjects.Status status = ValueObjects.Status.Inactive, string? pictureUrl = null, bool pictureOptOut = false)
         {
             if (string.IsNullOrWhiteSpace(userId)) throw new System.ArgumentNullException(nameof(userId));
             UserId = userId;
@@ -44,6 +54,8 @@ namespace Domain.Model.User.Entities
             Email = email ?? string.Empty;
             Role = role;
             Status = status;
+            PictureUrl = pictureUrl;
+            PictureOptOut = pictureOptOut;
         }
 
         public string GetUserId() => UserId;
@@ -51,5 +63,7 @@ namespace Domain.Model.User.Entities
         public string GetEmail() => Email;
         public ValueObjects.Role GetRole() => Role;
         public ValueObjects.Status GetStatus() => Status;
+        public string? GetPictureUrl() => PictureUrl;
+        public bool GetPictureOptOut() => PictureOptOut;
     }
 }

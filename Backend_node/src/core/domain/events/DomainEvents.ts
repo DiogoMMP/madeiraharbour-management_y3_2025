@@ -34,7 +34,7 @@ export class DomainEvents {
 
   private static findMarkedAggregateByID (id: UniqueEntityID): AggregateRoot<any> | null {
     let found: AggregateRoot<any> | null = null;
-    for (let aggregate of this.markedAggregates) {
+    for (const aggregate of this.markedAggregates) {
       if (aggregate.id.equals(id)) {
         found = aggregate;
       }
@@ -73,7 +73,7 @@ export class DomainEvents {
 
     if (Object.prototype.hasOwnProperty.call(this.handlersMap, eventClassName)) {
       const handlers = this.handlersMap[eventClassName] ?? [];
-      for (let handler of handlers) {
+      for (const handler of handlers) {
         handler(event);
       }
     }

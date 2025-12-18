@@ -14,6 +14,7 @@ interface "UI Port Authority Officer" as Officer
 interface "UI Shipping Agent Representative" as Representative
 interface "UI Logistics Operator" as Operator
 interface "UI Admin" as Admin
+interface "UI Non-User" as NonUser
 
 component "System APRAM" as System <<component>> <<system (C4)>> {
     port " " as p1
@@ -24,13 +25,19 @@ component "System APRAM" as System <<component>> <<system (C4)>> {
         port " " as pUI3
         port " " as pUI4
         port " " as pUI5
+        port " " as pUI6
     }
 
-    component "Backend" as Backend <<component>> <<container (C4)>> {
+    component "Backend_Dotnet" as Backend1 <<component>> <<container (C4)>> {
         port " " as pB1
         port " " as pB2
         port " " as pB3
         port " " as pB4
+    }
+
+    component "Backend_Express" as Backend2 <<component>> <<container (C4)>> {
+        port " " as pBE1
+        port " " as pBE2
     }
     
     
@@ -44,10 +51,11 @@ component "System APRAM" as System <<component>> <<system (C4)>> {
     component "3D Visualization" as Visualization3D <<component>> <<container (C4)>>{
         port " " as p3D1
     }
-    interface "Backend API" as API 
+    interface "Backend_Dotnet API" as API
     interface "OAuth2 Provider" as OAuth2API
     interface "Docking Schedule API" as DockingScheduleAPI
     interface "3D Visualization API" as Visualization3DAPI
+    interface "Backend_Express API" as ExpressAPI
 
     pUI2 --( API
     pB1 -- API
@@ -61,7 +69,9 @@ component "System APRAM" as System <<component>> <<system (C4)>> {
     pB4 --( Visualization3DAPI
     p3D1 --- Visualization3DAPI
     pUI5 ---( Visualization3DAPI
-    
+    pBE1 -- ExpressAPI
+    pUI6 --( ExpressAPI
+    pBE2 --( API
 }
 
 
@@ -69,7 +79,7 @@ Officer -- p1
 Representative -- p1
 Operator -- p1
 Admin -- p1
-
+NonUser -- p1
 
 
 @enduml

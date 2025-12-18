@@ -104,6 +104,7 @@
     "REASON_OPTIONAL": "Motivo (opcional)",
     "REASON_PLACEHOLDER": "Ingrese motivo (opcional)",
     "SELECT": "Seleccionar",
+    "BACK": "Volver",
 
     "NO_RESULTS": "No se encontraron resultados."
   },
@@ -469,6 +470,8 @@
     "TITLE": "Visualización del Puerto",
     "HINT": "Visualice la disposición actual de los buques, muelles, recursos físicos y áreas de almacenamiento en el puerto.",
     "CHOOSE_LAYOUT": "Elegir Layout",
+    "CHOOSE_OPERATIONAL_STATUS": "Elegir Estado Operacional",
+    "STATUS_LEGEND": "Leyenda de Estado",
     "COMMANDS": "Comandos",
     "RESET_VIEW": "Restablecer Vista [R]",
     "RELOAD_LAYOUT": "Recargar Layout [U]",
@@ -567,7 +570,20 @@
     "AUTOMATIC_RUN_SUMMARY": "Selección automática completada. Algoritmo: {{algorithm}}. Buques analizados: {{vesselCount}}. Planificados: {{scheduledVessels}} buque(s), No planificados: {{unscheduledVessels}} buque(s).",
     "AUTOMATIC_ALGO_OTIMA": "ÓPTIMA (Algoritmo Fuerza Bruta)",
     "AUTOMATIC_ALGO_EVOLUTIVA": "EVOLUTIVA (Algoritmo Genético)",
-    "AUTOMATIC_ALGO_HEURISTICA": "HEURÍSTICA (Algoritmo Voraz)"
+    "AUTOMATIC_ALGO_HEURISTICA": "HEURÍSTICA (Algoritmo Voraz)",
+    "RUN_AUTOMATIC": "Ejecución Automática",
+
+    "SAVE_PLAN": "Guardar Plan",
+    "GENERATE_SAVE_SUCCESS": "Guardado {success}/{total} con éxito.",
+    "GENERATE_SAVE_PARTIAL": "Guardado {success}/{total}. {errors} error(es) ocurrido(s).",
+    "GENERATE_SAVE_FAILED": "Fallo al generar y guardar: {details}",
+    "GENERATE_SAVE_ITEM_SUCCESS": "Plan para {imo} guardado con éxito.",
+    "GENERATE_SAVE_ITEM_FAILED": "Fallo al guardar el plan para {imo}: {details}",
+    "NO_SCHEDULES_TO_PROCESS": "Ninguna programación para procesar.",
+    "NO_VALID_PLANS_GENERATED": "Ningún plan válido generado.",
+    "FAILED_TO_GENERATE_OPERATIONS": "Fallo al generar operaciones: {error}",
+    "INVALID_JSON_FROM_GENERATE": "Respuesta inválida del endpoint de generación: {snippet}",
+    "UNEXPECTED_ERROR_DURING_SAVE": "Error inesperado durante la persistencia: {error}"
   },
 
   "SHARED": {
@@ -587,5 +603,164 @@
     "SUCCESS_UPLOAD": "Archivo {file} cargado",
     "SUCCESS_DELETE": "Archivo {file} eliminado",
     "CONFIRM_DELETE": "¿Eliminar {file}?"
+  },
+
+  "PROFILE": {
+    "NAME": "Nombre",
+    "EMAIL": "Email",
+    "ROLE": "Rol",
+    "STATUS": "Estado",
+    "ROLES": {
+      "ADMIN": "Administrador",
+      "PORT_AUTHORITY": "Autoridad Portuaria",
+      "SHIPPING_AGENT_REPRESENTATIVE": "Representante de la Agencia Marítima",
+      "LOGISTICS_OPERATOR": "Operador Logístico"
+    },
+
+    "IMAGE_LOAD_FAILED": "Error al cargar la imagen de perfil",
+
+    "DATA_RIGHTS_TITLE": "Sus Datos y Derechos",
+    "DATA_RIGHTS_DESCRIPTION": "Bajo el RGPD, el usuario tiene derecho a solicitar el acceso, la rectificación o la eliminación de sus datos personales. Tenga en cuenta que la eliminación de la cuenta es una acción irreversible e implicará la pérdida inmediata de acceso al sistema.",
+
+    "PERSONAL_DATA": "Datos Personales",
+    "NO_PROFILE_TO_DOWNLOAD": "No hay perfil disponible para descargar.",
+    "PROFILE_TITLE": "Sus Datos Personales",
+    "DOWNLOAD_FOOTER": "Este documento fue generado automáticamente por MadeiraHarbour.",
+    "DOWNLOAD_PDF_SUCCESS": "Sus datos personales se han descargado correctamente.",
+    "DOWNLOAD_PDF_FAIL": "Error al descargar sus datos personales.",
+
+    "UPDATE_TITLE": "Actualizar Perfil",
+    "UPDATE_HINT": "Actualice los campos a continuación para modificar su perfil.",
+    "LOAD_FAIL": "Error al cargar los datos del perfil.",
+    "NO_PROFILE_TO_UPDATE": "No hay perfil disponible para actualizar.",
+    "NAME_REQUIRED": "El nombre es obligatorio.",
+    "UPDATE_NAME_SUCCESS": "Nombre actualizado con éxito.",
+    "UPDATE_NAME_FAIL": "Error al actualizar el nombre.",
+
+    "DANGER_ZONE": "Zona de Peligro",
+    "NO_PROFILE_TO_DELETE": "No hay perfil disponible para eliminar.",
+
+    "DELETE_NAME": "Eliminar Nombre",
+    "CONFIRM_DELETE_NAME": "¿Está seguro de que desea eliminar su nombre de su cuenta?",
+    "DELETE_NAME_SUCCESS": "Nombre eliminado con éxito.",
+    "DELETE_NAME_FAIL": "Error al eliminar el nombre.",
+
+    "DELETE_PICTURE": "Eliminar Foto de Perfil",
+    "CONFIRM_DELETE_PICTURE": "¿Está seguro de que desea eliminar su foto de perfil?",
+    "DELETE_PICTURE_SUCCESS": "Foto de perfil eliminada con éxito.",
+    "DELETE_PICTURE_FAIL": "Error al eliminar la foto de perfil.",
+
+    "DELETE_ACCOUNT": "Eliminar Cuenta",
+    "CONFIRM_DELETE_ACCOUNT": "¿Está seguro de que desea eliminar su cuenta? Esta acción es irreversible y resultará en la pérdida inmediata de acceso al sistema.",
+    "DELETE_ACCOUNT_SUCCESS": "Cuenta eliminada con éxito.",
+    "DELETE_ACCOUNT_FAIL": "Error al eliminar la cuenta."
+  },
+
+  "OPERATIONAL_STATUS": {
+
+    "DOCKS": {
+      "LOCATION": "Ubicación",
+      "LENGTH_M": "Longitud (m)",
+      "DEPTH_M": "Profundidad (m)",
+      "MAX_DRAFT_M": "Calado Máximo (m)",
+      "VESSEL_TYPES": "Tipos de Embarcación",
+      "STATUS": "Estado",
+      "VESSEL_ASSIGNED_IMO": "Embarcación Asignada (IMO)",
+      "ONGOING_OPERATIONS": "Operaciones en Curso",
+
+      "AVAILABLE": "Disponible (Visita Pendiente)",
+      "OCCUPIED": "Ocupado"
+    },
+
+    "VESSELS": {
+      "NAME": "Nombre",
+      "SIZE": "Tamaño",
+      "TYPE": "Tipo",
+      "DOCK_ID": "ID del Muelle",
+      "OPERATOR": "Operador",
+      "OPERATIONAL_STATUS": "Estado Operacional",
+      "CARGO_OPERATION_CONTAINERS": "Contenedores en Operación",
+      "ETA": "Hora estimada de llegada",
+      "ETD": "Hora estimada de salida",
+      "AUTHORITY_OFFICER": "Oficial de la Autoridad",
+      "TOTAL_CREW": "Tripulación Total",
+      "CREW_MEMBERS": "Miembros de la Tripulación",
+      "CREW_MEMBER_NAME": "Nombre del Miembro",
+      "CREW_MEMBER_CITIZEN_ID": "ID del Ciudadano",
+      "CREW_MEMBER_NATIONALITY": "Nacionalidad",
+      "TOTAL_CONTAINERS": "Total de Contenedores",
+      "CONTAINERS": "Contenedores",
+      "CONTAINER_ID": "ID del Contenedor",
+      "CONTAINER_SIZE": "Tamaño (TEU)",
+      "CONTAINER_CARGO": "Carga",
+      "CONTAINER_TYPE": "Tipo de Contenedor"
+    },
+
+    "CRANES": {
+      "ASSIGNED_DOCK": "Muelle Asignado",
+      "ASSIGNED_AREA": "Área Asignada",
+      "SETUP_TIME_MIN": "Tiempo de Preparación (min)",
+      "CONTAINERS_PER_HOUR": "Contenedores por hora",
+      "OPERATIONAL_WINDOW": "Ventana Operacional",
+      "QUALIFICATIONS": "Cualificaciones",
+      "CURRENT_STATUS": "Estado Actual",
+      "STAFF_REQUIRED": "Necesidad de Personal",
+      "LAST_MAINTENANCE": "Último Mantenimiento",
+      "NEXT_TASK_ASSIGNMENT": "Próxima Asignación de Tarea",
+
+      "AVAILABLE": "Disponible (En Espera)",
+      "ACTIVE": "Activo (Transporte de Contenedores)"
+    },
+
+    "TRUCKS": {
+      "ASSIGNED_AREA": "Área Asignada",
+      "SETUP_TIME_MIN": "Tiempo de Preparación (min)",
+      "CONTAINERS_PER_TRIP": "Contenedores por Viaje",
+      "AVERAGE_SPEED_KMH": "Velocidad Promedio (km/h)",
+      "OPERATIONAL_WINDOW": "Ventana Operacional",
+      "QUALIFICATIONS": "Cualificaciones",
+      "CURRENT_STATUS": "Estado Actual",
+      "STAFF_REQUIRED": "Necesidad de Personal",
+      "NEXT_TASK_ASSIGNMENT": "Próxima Asignación de Tarea",
+
+      "AVAILABLE": "Disponible (Aparcado)"
+    },
+
+    "YARDS": {
+      "LOCATION": "Ubicación",
+      "CAPACITY_TEU": "Capacidad (TEU)",
+      "ROWS": "Filas",
+      "BAYS": "Bahías",
+      "TIERS": "Niveles",
+      "DOCKS_SERVED": "Muelles Atendidos",
+      "OCCUPANCY_TEU": "Ocupación (TEU)",
+      "OCCUPANCY_RATE": "Tasa de Ocupación",
+      "DISTANCES_TO_DOCKS": "Distancias a los Muelles"
+    },
+
+    "WAREHOUSES": {
+      "LOCATION": "Ubicación",
+      "CAPACITY_TEU": "Capacidad (TEU)",
+      "ROWS": "Filas",
+      "BAYS": "Bahías",
+      "TIERS": "Niveles",
+      "DOCKS_SERVED": "Muelles Atendidos",
+      "OCCUPANCY_TEU": "Ocupación (TEU)",
+      "OCCUPANCY_RATE": "Tasa de Ocupación",
+      "DISTANCES_TO_DOCKS": "Distancias a los Muelles"
+    },
+
+    "UNLOADING": "Descarga",
+    "LOADING": "Carga",
+    "MAINTENANCE": "Mantenimiento",
+
+    "STANDARD": "Estándar",
+    "HAZARDOUS": "Peligroso",
+    "REFRIGERATED": "Refrigerado",
+
+    "CONTINUOUS_OPERATION": "24/7 (Operación Continua)",
+    "WEEKDAYS_ONLY_8_17": "Solo Días Laborables (8-17h)",
+
+    "YES": "Sí"
   }
 }

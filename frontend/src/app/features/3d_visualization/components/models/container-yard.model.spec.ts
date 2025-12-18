@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createContainerYard } from './container-yard.model';
-import { LayoutEntity } from '../../3d-data.service';
+import { LayoutEntity } from '../../services/3d-data.service';
 import { ModelLoaderService } from './model-loader.service';
 
 class TestModelLoader extends ModelLoaderService {

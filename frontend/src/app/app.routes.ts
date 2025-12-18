@@ -29,6 +29,8 @@ export const routes: Routes = [
       { path: '', redirectTo: 'home', pathMatch: 'full' },
       { path: 'home', loadChildren: () => import('./features/home/home.component').then(m => m.routes), data: { allowedRoles: ['Admin','Guest','PortAuthority','LogisticsOperator','ShippingAgentRepresentative'] } },
 
+      { path: 'profile', loadChildren: () => import('./features/profile/profile.routes').then(m => m.routes), data: { allowedRoles: ['Admin','PortAuthority','LogisticsOperator','ShippingAgentRepresentative'] } },
+
       // Additional feature routes can be added here
       { path: 'docks', loadChildren: () => import('./features/docks/docks.routes').then(m => m.routes), data: { allowedRoles: ['Admin','PortAuthority'] } },
       { path: 'vessels', loadChildren: () => import('./features/vessels/vessels.routes').then(m => m.routes), data: { allowedRoles: ['Admin','PortAuthority'] } },

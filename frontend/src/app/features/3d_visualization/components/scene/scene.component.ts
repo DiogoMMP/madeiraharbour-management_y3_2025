@@ -2,7 +2,7 @@ import {   Component,   ElementRef,   NgZone,   OnDestroy,   OnInit,   AfterView
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { ThreeDataService, PortLayout, PortLayoutMeta } from '../../3d-data.service';
+import { ThreeDataService, PortLayout, PortLayoutMeta } from '../../services/3d-data.service';
 import { FormsModule } from '@angular/forms';
 import { ModelLoaderService } from '../models/model-loader.service';
 import { createDock } from '../models/dock.model';
@@ -23,6 +23,10 @@ import { createWater } from '../models/factories/water.factory';
 import {createCarPark} from '../models/car-park.model';
 import GUI from 'lil-gui';
 import {ObjectPickerService} from '../object-picker/object-picker.service';
+import {OperationalStatusMeta} from '../operational-status/operational-status.interfaces';
+import { OperationalStatusService } from '../../services/operational-status.service';
+import { fetchAllowedIdsCache, shouldIncludeEntity as osShouldIncludeEntity, fetchInfoEntries } from '../operational-status/operational-status';
+import { ColorVesselStatus } from '../color-vessel-status/color-vessel-status';
 
 /**
  * Component that sets up a Three.js scene to visualize port layouts in 3D.
@@ -42,6 +46,13 @@ import {ObjectPickerService} from '../object-picker/object-picker.service';
  * It handles initialization, layout loading, rendering, and user interactions.
  */
 export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
+  // ColorVesselStatus helper that polls backend and colours vessels
+  private colorVesselStatus?: ColorVesselStatus;
+  // DOM hover tooltip state for vessel operational status
+  hoverTooltipVisible = false;
+  hoverTooltipText = '';
+  hoverTooltipX = 0;
+  hoverTooltipY = 0;
 
   /**
    * Reference to the canvas element where Three.js will render the scene.
@@ -109,6 +120,7 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
    * elsewhere hides it.
    */
   private visibleLabel: THREE.Sprite | null = null;
+
   /** Currently focused top-level object (when a label is visible) */
   private focusedObject: THREE.Object3D | null = null;
 
@@ -118,13 +130,15 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
    */
   private controls: OrbitControls | null = null;
 
-  // GUI (lil-gui) instance for showing command menu
+  /**
+   * GUI instance for command controls.
+   * @private
+   */
   private gui: GUI | null = null;
-  // UI state for toggles
-  private labelsVisible = true;
-  private helpersVisible = true;
 
-  // Whether the GUI container is present in the DOM and ready to be initialized
+  /**
+   * Flag indicating if the GUI is ready.
+   */
   guiReady = false;
 
   /**
@@ -145,9 +159,109 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
   availableLayouts: PortLayoutMeta[] = [];
 
   /**
+   * List of available operational status metadata for selection.
+   */
+  availableOperationalStatus: OperationalStatusMeta[] = [];
+
+  /**
    * Currently selected port layout metadata.
    */
   selectedLayout: PortLayoutMeta | null = null;
+
+  /**
+   * Currently selected operational status metadata.
+   */
+  selectedOperationalStatus: OperationalStatusMeta | null = null;
+
+  /**
+   * Info GUI controller reference for showing/hiding the Info button.
+   * @private
+   */
+  private infoGuiController: any = null;
+  infoPopupVisible = false;
+  infoTitle = '';
+  infoEntries: { keyLabel: string; valueLabel: string }[] = [];
+
+  /**
+   * Sets the visibility of the Info button in the GUI.
+   * @param visible - Whether the Info button should be visible.
+   * @private
+   */
+  private setInfoButtonVisible(visible: boolean) {
+    try {
+      if (!this.infoGuiController) return;
+      const el = (this.infoGuiController.domElement as HTMLElement) || null;
+      if (!el) return;
+      el.style.display = visible ? '' : 'none';
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  /**
+   * Cache of allowed IDs per section for filtering entities based on operational status.
+   * @private
+   */
+  private allowedIdsCache: { [section: string]: Set<string> } | null = null;
+
+  /**
+   * Determines if an entity of a given kind and ID should be included based on the allowed IDs cache.
+   * @param kind - The kind of entity (e.g., 'dock', 'vessel').
+   * @param id - The ID of the entity.
+   * @private
+   */
+  private shouldIncludeEntity(kind: string, id?: string | null): boolean {
+    try { return osShouldIncludeEntity(this.allowedIdsCache, kind, id); } catch { return false; }
+  }
+
+  /**
+   * Handler for when the Info button is clicked in the GUI.
+   * @private
+   */
+  private onInfoButtonClicked() {
+    try {
+      const obj = this.focusedObject;
+      if (!obj) return;
+      // Disallow info for carparks and solarparks
+      try {
+        const kindRaw = (obj as any).userData?.kind || '';
+        const kind = String(kindRaw || '').toLowerCase();
+        if (kind.includes('carpark') || kind.includes('solarpark')) return;
+      } catch {}
+      const ud = (obj as any).userData || {};
+      const id = ud.id || ud.name || ud.entityId || (obj as any).name;
+      if (!id) return;
+
+      const role = this.auth.role;
+      const privileged = role === 'PortAuthority' || role === 'LogisticsOperator' || role === 'Admin';
+      const file = this.selectedOperationalStatus?.fileName || (this.selectedOperationalStatus as any)?.fileName || (this.selectedOperationalStatus as any) || null;
+      // Use helper that returns translated entries
+      (async () => {
+        try {
+          const info = await fetchInfoEntries(this.operationalStatusService, this.tService, file, String(id), privileged);
+          if (info && info.entries && info.entries.length > 0) {
+            this.infoTitle = String(ud.name || ud.id || id || info.title || 'Info');
+            this.infoEntries = info.entries;
+            this.infoPopupVisible = true;
+            try { this.cdr.markForCheck(); } catch {}
+            return;
+          }
+        } catch (e) {
+          // ignore and fallback to userData below
+        }
+
+        // fallback: use userData fields if remote fetch failed or returned empty
+        const entriesFallback: { keyLabel: string; valueLabel: string }[] = [];
+        Object.keys(ud || {}).forEach(k => entriesFallback.push({ keyLabel: this.t.translate(k) || k, valueLabel: this.t.translate(String(ud[k])) || String(ud[k]) }));
+        this.infoTitle = String(ud.name || ud.id || id || 'Info');
+        this.infoEntries = entriesFallback;
+        this.infoPopupVisible = true;
+        try { this.cdr.markForCheck(); } catch {}
+      })();
+    } catch (e) {
+      console.warn('[3D] onInfoButtonClicked error', e);
+    }
+  }
 
   /**
    * Constructor that injects necessary services and initializes the component.
@@ -158,6 +272,7 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
    * @param models - ModelLoaderService for loading 3D models.
    * @param lighting - LightingService for adding lights to the scene.
    * @param cameraControl - CameraControlService for managing camera behavior.
+   * @param operationalStatusService - OperationalStatusService for fetching operational status data.
    */
   constructor(
     private zone: NgZone,
@@ -166,7 +281,8 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     private cdr: ChangeDetectorRef,
     private models: ModelLoaderService,
     private lighting: LightingService,
-    private cameraControl: CameraControlService
+    private cameraControl: CameraControlService,
+    private operationalStatusService: OperationalStatusService
   ) {
     this.isBrowser = isPlatformBrowser(platformId);
   }
@@ -192,6 +308,19 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
    */
   private tService = inject(TranslationService);
   t = this.tService;
+
+  /**
+   * Whether the operational status legend should be shown in the scene overlay.
+   * Centralises role-based logic here so the template stays simple.
+   */
+  get showStatusLegend(): boolean {
+    try {
+      const role = (this.auth as any)?.role;
+      return role === 'Admin' || role === 'LogisticsOperator';
+    } catch {
+      return false;
+    }
+  }
 
   /**
    * Initialize renderer, scene, camera and subscribe to layout metadata.
@@ -249,11 +378,17 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
       }
     });
 
+    // availableOperationalStatus will be populated when the user selects a layout
+
     this.startLoop();
     window.addEventListener('resize', this.handleResize);
 
     canvas.addEventListener('mousemove', this.onMouseMove);
+    // Fallback: track pointer globally so tooltip works even if GUI overlay intercepts canvas events
+    window.addEventListener('pointermove', this.onPointerMove);
     canvas.addEventListener('click', this.onCanvasClick);
+    // Hide tooltip when cursor leaves the canvas
+    canvas.addEventListener('mouseleave', this.onCanvasMouseLeave);
     // Also listen for pointerdown (left button) to improve reliability with OrbitControls
     // Use capture so we receive pointerdown before OrbitControls handlers
     canvas.addEventListener('pointerdown', this.onCanvasPointerDown, {capture: true});
@@ -267,7 +402,9 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     (document as any).addEventListener && (document as any).addEventListener('webkitfullscreenchange', this.onFullscreenChange);
   }
 
-  // After view init: ensure ViewChild references are resolved
+  /**
+   * AfterViewInit lifecycle hook to ensure ViewChild references are resolved.
+   */
   ngAfterViewInit(): void {
     try {
       // Access the native element defensively so Angular resolves ViewChild
@@ -285,7 +422,9 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
 
     window.removeEventListener('resize', this.handleResize);
     this.canvasRef?.nativeElement?.removeEventListener('mousemove', this.onMouseMove);
+    window.removeEventListener('pointermove', this.onPointerMove);
     this.canvasRef?.nativeElement?.removeEventListener('click', this.onCanvasClick);
+    this.canvasRef?.nativeElement?.removeEventListener('mouseleave', this.onCanvasMouseLeave);
     this.canvasRef?.nativeElement?.removeEventListener('pointerdown', this.onCanvasPointerDown);
     window.removeEventListener('keydown', this.onKeyDown);
     document.removeEventListener('fullscreenchange', this.onFullscreenChange);
@@ -304,11 +443,20 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
       this.gui?.destroy();
     } catch {
     }
+
+    // Stop vessel status polling if running
+    try { this.colorVesselStatus?.stop(); } catch {}
   }
 
   // ===================================================================
   // GUI AND COMMAND HELPERS
   // ===================================================================
+
+  /**
+   * Create GUI commands using lil-gui library.
+   * @param container - Optional HTML container element for the GUI.
+   * @private
+   */
   private createGuiCommands(container?: HTMLElement) {
     // Guard: only in browser
     if (!this.isBrowser) return;
@@ -345,43 +493,56 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
       } catch {
       }
 
+      // Info button (I) - hidden until an object is selected
+      const infoCtrl = this.gui.add({info: () => this.onInfoButtonClicked()}, 'info').name(this.t.translate('PORT_VISUALIZATION.TOGGLE_INFO_PANEL'));
+      try {
+        try { (infoCtrl.domElement as HTMLElement).style.display = 'none'; } catch {}
+        this.infoGuiController = infoCtrl;
+      } catch (e) { }
+
     } catch (e) {
       console.warn('[3D] createGuiCommands failed', e);
     }
   }
 
-  // Toggle fullscreen for the canvas container (uses Fullscreen API)
+  /**
+   * Toggle fullscreen mode for the canvas and GUI container.
+   * @private
+   */
   private async toggleFullscreen() {
     if (!this.isBrowser) return;
     try {
       // Use a common container that wraps both canvas and GUI overlay so GUI remains visible in fullscreen
       const container = this.getFullscreenContainer();
-       if (!container) return;
+      if (!container) return;
 
-       if (!document.fullscreenElement) {
-         if (typeof container.requestFullscreen === 'function') {
-           await container.requestFullscreen();
-         } else if ((container as any).webkitRequestFullScreen) {
-           // Safari
-           (container as any).webkitRequestFullScreen();
-         }
-         // After entering fullscreen, ensure renderer/camera are resized and a frame is rendered
-         try { this.onFullscreenChange(); } catch {}
-       } else {
-         if (typeof document.exitFullscreen === 'function') {
-           await document.exitFullscreen();
-         } else if ((document as any).webkitExitFullscreen) {
-           (document as any).webkitExitFullscreen();
-         }
-         // After exiting fullscreen, ensure renderer/camera are resized back and a frame is rendered
-         try { this.onFullscreenChange(); } catch {}
-       }
-     } catch (e) {
-       console.warn('[3D] toggleFullscreen failed', e);
-     }
-   }
+      if (!document.fullscreenElement) {
+        if (typeof container.requestFullscreen === 'function') {
+          await container.requestFullscreen();
+        } else if ((container as any).webkitRequestFullScreen) {
+          // Safari
+          (container as any).webkitRequestFullScreen();
+        }
+        // After entering fullscreen, ensure renderer/camera are resized and a frame is rendered
+        try { this.onFullscreenChange(); } catch {}
+      } else {
+        if (typeof document.exitFullscreen === 'function') {
+          await document.exitFullscreen();
+        } else if ((document as any).webkitExitFullscreen) {
+          (document as any).webkitExitFullscreen();
+        }
+        // After exiting fullscreen, ensure renderer/camera are resized back and a frame is rendered
+        try { this.onFullscreenChange(); } catch {}
+      }
+    } catch (e) {
+      console.warn('[3D] toggleFullscreen failed', e);
+    }
+  }
 
-  // Find the closest common ancestor element of canvas and GUI container; fallback to canvas parent
+  /**
+   * Get the common container element that wraps both canvas and GUI for fullscreen toggling.
+   * @private
+   */
   private getFullscreenContainer(): HTMLElement | undefined {
     try {
       const canvasEl = this.canvasRef?.nativeElement as HTMLElement | undefined;
@@ -416,6 +577,10 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
+  /**
+   * Capture a screenshot of the current canvas view and trigger a download.
+   * @private
+   */
   private takeScreenshot() {
     try {
       if (!this.renderer) return;
@@ -438,7 +603,11 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  // Keydown handler: press Ctrl+R to reload layout (avoid when user is typing in inputs)
+  /**
+   * Keyboard event handler for global shortcuts.
+   * @param ev - KeyboardEvent object.
+   * @private
+   */
   private onKeyDown = (ev: KeyboardEvent) => {
     try {
       // ignore if focus is in an input/textarea/contentEditable element
@@ -454,13 +623,11 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
       }
 
       // 2) R -> reset to global view
-      /*
       if (key === 'r') {
         ev.preventDefault?.();
         this.resetToGlobalView();
         return;
       }
-      */
 
       // 3) S -> screenshot
       if (key === 's') {
@@ -490,8 +657,12 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
         return;
       }
 
-
       // 7) I -> toggle info panel
+      if (key === 'i') {
+        ev.preventDefault?.();
+        try { this.tryOpenInfoOnCurrentTarget(); } catch {}
+        return;
+      }
 
     } catch (e) { /* ignore */ }
   };
@@ -501,7 +672,55 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
    */
   onLayoutChange(meta: PortLayoutMeta | null) {
     this.selectedLayout = meta;
-    if (meta) this.loadSelectedLayout();
+    // Clear previous operational status selection and cached data when layout changes
+    this.availableOperationalStatus = [];
+    // do not auto-select operational status: user must pick one before loading layout
+    this.selectedOperationalStatus = null;
+    // clear any previous allowed-ids filter and scene so nothing is shown until status is selected
+    try { this.allowedIdsCache = null; } catch {}
+    try { this.rootGroup.clear(); } catch {}
+    this.cdr.markForCheck();
+
+    if (meta) {
+      // Request operational status file list scoped to selected layout. Do NOT load the layout yet.
+      try {
+        const layoutName = (meta.displayName && meta.displayName.trim()) ? meta.displayName.trim() : (meta.fileName || '');
+        this.operationalStatusService.listOperationalStatus(layoutName).subscribe({
+          next: (metas: OperationalStatusMeta[]) => {
+            this.availableOperationalStatus = metas || [];
+            this.cdr.markForCheck();
+          },
+          error: (err: any) => {
+            console.warn('[3D] failed to list operational status files for layout', meta.fileName, err);
+            this.availableOperationalStatus = [];
+            this.cdr.markForCheck();
+          }
+        });
+      } catch (e) {
+        console.warn('[3D] listOperationalStatus failed', e);
+      }
+    }
+  }
+
+  /**
+   this.selectedOperationalStatus = meta;
+   * @param meta Selected operational status metadata
+   */
+  onOperationalStatusChange(meta: OperationalStatusMeta | null) {
+    // Keep the full meta object and trigger layout load only when a layout is selected as well.
+    this.selectedOperationalStatus = meta;
+    this.cdr.markForCheck();
+    try {
+      if (this.selectedLayout && this.selectedOperationalStatus) {
+        // Now we have both the layout and the status file selected -> load the layout and apply filtering
+        this.loadSelectedLayout();
+      } else {
+        // nothing to load yet; ensure scene is empty
+        try { this.rootGroup.clear(); } catch {}
+      }
+    } catch (e) {
+      console.warn('[3D] onOperationalStatusChange error', e);
+    }
   }
 
   /**
@@ -701,8 +920,26 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
         console.warn('[3D] Role not authorized to fetch resources:', role);
       }
 
+      // Fetch ids filter from operational status file (if selected) and populate allowedIdsCache
+      try {
+        this.allowedIdsCache = null;
+        const file = this.selectedOperationalStatus?.fileName || (this.selectedOperationalStatus as any) || null;
+        if (file) {
+          try {
+            this.allowedIdsCache = await fetchAllowedIdsCache(this.operationalStatusService, file);
+            console.debug('[3D] allowedIdsCache populated for file', file, Object.keys(this.allowedIdsCache || {}));
+          } catch (e) {
+            console.warn('[3D] failed to fetch operational status ids for file', file, e);
+            this.allowedIdsCache = null;
+          }
+        }
+      } catch (e) {
+        console.warn('[3D] allowed ids fetch failed', e);
+        this.allowedIdsCache = null;
+      }
+
       // Render using the (possibly merged) layout object
-      this.renderLayout(layout);
+      await this.renderLayout(layout);
     });
   }
 
@@ -770,6 +1007,8 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     if (layout.docks && layout.docks.length > 0) {
       for (const d of layout.docks) {
         try {
+          const id = (d as any).id || (d as any).name || null;
+          if (!this.shouldIncludeEntity('docks', id)) continue;
           const dockObj = await createDock(d as any, this.models);
           this.rootGroup.add(dockObj);
           all.push(dockObj);
@@ -787,6 +1026,8 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     console.log('[3D] Starting to load cranes, count:', layout.cranes?.length || 0);
     for (const c of layout.cranes || []) {
       try {
+        const id = (c as any).id || (c as any).name || null;
+        if (!this.shouldIncludeEntity('cranes', id)) continue;
         console.log('[3D] Loading crane:', c.id, 'at', c.x, c.y, c.z);
         // If a specific model is provided and matches Mobile Crane, use that factory
         let obj: THREE.Object3D;
@@ -809,6 +1050,8 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     console.log('[3D] Starting to load trucks, count:', layout.trucks?.length || 0);
     for (const t of layout.trucks || []) {
       try {
+        const id = (t as any).id || (t as any).name || null;
+        if (!this.shouldIncludeEntity('trucks', id)) continue;
         console.log('[3D] Loading truck:', t.id, 'at', t.x, t.y, t.z);
         const obj = await createTruck(t, this.models);
         this.rootGroup.add(obj);
@@ -823,6 +1066,8 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     // Add vessels defined in the layout
     for (const v of layout.vessels || []) {
       try {
+        const id = (v as any).id || (v as any).name || null;
+        if (!this.shouldIncludeEntity('vessels', id)) continue;
         const obj = await createVessel(v, this.models);
         this.rootGroup.add(obj);
         all.push(obj);
@@ -832,6 +1077,10 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     for (const y of layout.yards || []) {
+      try {
+        const id = (y as any).id || (y as any).name || null;
+        if (!this.shouldIncludeEntity('yards', id)) continue;
+      } catch {}
       const obj = await createContainerYard(y, this.models);
       (obj as any).userData.kind = 'containerYard';
       (obj as any).userData.name = y.id;
@@ -840,6 +1089,10 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     for (const w of layout.warehouses || []) {
+      try {
+        const id = (w as any).id || (w as any).name || null;
+        if (!this.shouldIncludeEntity('warehouses', id)) continue;
+      } catch {}
       const obj = await createWarehouse(w, this.models);
       (obj as any).userData.kind = 'warehouse';
       (obj as any).userData.name = w.id;
@@ -851,7 +1104,9 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     // Add solar parks defined in the layout
     for (const sp of layout.solarParks || []) {
       try {
-        const obj = await createSolarPark(sp, this.models);
+        const id = (sp as any).id || (sp as any).name || null;
+        if (!this.shouldIncludeEntity('solarparks', id)) continue;
+        const obj = createSolarPark(sp, this.models);
         this.rootGroup.add(obj);
         all.push(obj);
       } catch (e) {
@@ -861,6 +1116,8 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
 
     for (const sp of layout.carParks || []) {
       try {
+        const id = (sp as any).id || (sp as any).name || null;
+        if (!this.shouldIncludeEntity('carparks', id)) continue;
         const obj = await createCarPark(sp, this.models);
         this.rootGroup.add(obj);
         all.push(obj);
@@ -912,6 +1169,22 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
             try { this.cdr.markForCheck(); } catch { }
           });
         } catch (e) { console.warn('[3D] gui init after renderLayout failed', e); }
+      }
+    } catch (e) { /* ignore */ }
+
+    // Start or restart the vessel status polling if the current user is privileged and an operational status file is selected.
+    try {
+      try { this.colorVesselStatus?.stop(); } catch {}
+      const role = this.auth.role;
+      const privileged = role === 'Admin' || role === 'LogisticsOperator';
+      const file = this.selectedOperationalStatus?.fileName || null;
+      if (privileged && file) {
+        try {
+          this.colorVesselStatus = new ColorVesselStatus(this.rootGroup as any, this.operationalStatusService, file, 45000);
+          this.colorVesselStatus.start();
+        } catch (e) {
+          console.warn('[3D] failed to start ColorVesselStatus', e);
+        }
       }
     } catch (e) { /* ignore */ }
   }
@@ -1009,97 +1282,114 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
    * Pauses during camera control dragging to avoid conflicts.
    */
   private onMouseMove = (event: MouseEvent) => {
-    // ignore mouse moves that come from the GUI overlay so hover logic doesn't fight GUI interactions
-    try { if (this.isEventInsideGui(event)) return; } catch { }
-    if (this.controlsDragging) return;
-
     const rect = this.renderer.domElement.getBoundingClientRect();
     this.mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     this.mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
 
     this.raycaster.setFromCamera(this.mouse, this.camera);
 
-    // Handle label hover scaling
+    // Label hover scaling remains unchanged
     const labels: THREE.Object3D[] = [];
-    this.rootGroup.traverse(o => {
-      if ((o as any).userData?.isLabel) labels.push(o);
-    });
-
-    const intersects = this.raycaster.intersectObjects(labels, false);
-    const hit = (intersects[0]?.object as THREE.Sprite) || null;
-
-    if (this.hoveredLabel && this.hoveredLabel !== hit) {
+    this.rootGroup.traverse(o => { if ((o as any).userData?.isLabel) labels.push(o); });
+    const intersectsLabels = this.raycaster.intersectObjects(labels, false);
+    const hitLabel = (intersectsLabels[0]?.object as THREE.Sprite) || null;
+    if (this.hoveredLabel && this.hoveredLabel !== hitLabel) {
       const base = (this.hoveredLabel as any).userData?.baseScale || {x: 360, y: 120};
       this.hoveredLabel.scale.set(base.x, base.y, 1);
       this.hoveredLabel = null;
     }
-
-    if (hit) {
-      this.hoveredLabel = hit;
+    if (hitLabel) {
+      this.hoveredLabel = hitLabel;
       const base = (this.hoveredLabel as any).userData?.baseScale || {x: 360, y: 120};
       this.hoveredLabel.scale.set(base.x * 1.25, base.y * 1.25, 1);
     }
 
-    // Handle object hover highlighting (visual feedback before clicking)
-    // DISABLED if an object is currently focused (has visible label)
+    // Tooltip: independent of selection/focus. Raycast against all descendants, find nearest vessel ancestor.
+    try {
+      const role = this.auth.role;
+      const privileged = role === 'Admin' || role === 'LogisticsOperator';
+      if (privileged) {
+        // Build list of all objects to test
+        const allObjects: THREE.Object3D[] = [];
+        this.rootGroup.traverse(o => allObjects.push(o));
+        const hits = this.raycaster.intersectObjects(allObjects, true);
+        if (hits && hits.length > 0) {
+          // Climb to vessel ancestor
+          let node: THREE.Object3D | null = hits[0].object as THREE.Object3D;
+          while (node && node.parent) {
+            const kindRaw = (node as any).userData?.kind || '';
+            const kind = String(kindRaw || '').toLowerCase();
+            if (kind === 'vessel') break;
+            node = node.parent;
+          }
+          const vessel = node;
+          if (vessel && String((vessel as any).userData?.kind || '').toLowerCase() === 'vessel') {
+            // Support multiple shapes that may come from different services/controllers
+            let statusToken: string | undefined = undefined;
+            try {
+              const ud = (vessel as any).userData || {};
+              // common simple case: string token directly
+              if (typeof ud.operationalStatus === 'string') statusToken = ud.operationalStatus;
+              // controller might store an object { operationalStatus: 'TOKEN' }
+              else if (ud.operationalStatus && typeof ud.operationalStatus === 'object' && typeof ud.operationalStatus.operationalStatus === 'string') statusToken = ud.operationalStatus.operationalStatus;
+              // fallback names
+              else if (typeof ud.status === 'string') statusToken = ud.status;
+              else if (typeof ud.operational === 'string') statusToken = ud.operational;
+              else if (typeof ud.operational_status === 'string') statusToken = ud.operational_status;
+            } catch (e) { statusToken = undefined; }
+            console.debug('[3D] hover detected vessel', (vessel as any).name || (vessel as any).userData?.id || '(unnamed)', 'statusToken=', statusToken);
+            if (statusToken) {
+              const translated = this.t.translate(statusToken) || statusToken;
+              const rect2 = this.renderer.domElement.getBoundingClientRect();
+              this.zone.run(() => {
+                this.hoverTooltipText = translated;
+                this.hoverTooltipX = event.clientX - rect2.left + 12;
+                this.hoverTooltipY = event.clientY - rect2.top - 12;
+                this.hoverTooltipVisible = true;
+                try { this.cdr.detectChanges(); } catch {}
+              });
+            } else {
+              this.zone.run(() => { this.hoverTooltipVisible = false; });
+              try { this.cdr.detectChanges(); } catch {}
+            }
+          } else {
+            this.zone.run(() => { this.hoverTooltipVisible = false; });
+          }
+        } else {
+          this.zone.run(() => { this.hoverTooltipVisible = false; });
+        }
+      } else {
+        this.zone.run(() => { this.hoverTooltipVisible = false; });
+      }
+    } catch {
+      this.zone.run(() => { this.hoverTooltipVisible = false; });
+    }
+
+    // Object hover highlighting only when no object is focused
     if (!this.isAnyLabelVisible()) {
       const allowedKinds = new Set(['containerYard', 'yard', 'dock', 'warehouse', 'crane', 'truck', 'vessel', 'solarPark', 'carPark']);
       const clickableObjects: THREE.Object3D[] = [];
-
       for (const child of this.rootGroup.children) {
         const ud = (child as any).userData || {};
         const kind = ud.kind as string | undefined;
         let containsLabel = false;
-        try {
-          child.traverse(o => {
-            if ((o as any).userData?.isLabel) containsLabel = true;
-          });
-        } catch (e) { /* ignore */ }
-
-        if (ud.selectable === true || containsLabel || (kind && allowedKinds.has(kind))) {
-          clickableObjects.push(child);
-        }
+        try { child.traverse(o => { if ((o as any).userData?.isLabel) containsLabel = true; }); } catch {}
+        if (ud.selectable === true || containsLabel || (kind && allowedKinds.has(kind))) clickableObjects.push(child);
       }
-
       const objectIntersects = this.raycaster.intersectObjects(clickableObjects, true);
-
       if (objectIntersects.length > 0) {
-        // Find the top-level selectable object
         let hoveredObject: THREE.Object3D | null = objectIntersects[0].object as THREE.Object3D;
-        while (hoveredObject && !clickableObjects.includes(hoveredObject) && hoveredObject.parent) {
-          hoveredObject = hoveredObject.parent;
-        }
-
+        while (hoveredObject && !clickableObjects.includes(hoveredObject) && hoveredObject.parent) hoveredObject = hoveredObject.parent;
         if (hoveredObject && clickableObjects.includes(hoveredObject)) {
-          // Apply hover highlighting only if no object is selected
-          try {
-            this.objectPicker.hoverObject(hoveredObject);
-          } catch (e) {
-            // ignore hover errors
-          }
+          try { this.objectPicker.hoverObject(hoveredObject); } catch {}
         } else {
-          // No valid hover target, clear hover
-          try {
-            this.objectPicker.clearHover();
-          } catch (e) {
-            // ignore
-          }
+          try { this.objectPicker.clearHover(); } catch {}
         }
       } else {
-        // No intersections, clear hover
-        try {
-          this.objectPicker.clearHover();
-        } catch (e) {
-          // ignore
-        }
+        try { this.objectPicker.clearHover(); } catch {}
       }
     } else {
-      // Object is focused, ALWAYS clear hover to prevent blue from staying
-      try {
-        this.objectPicker.clearHover();
-      } catch (e) {
-        // ignore
-      }
+      try { this.objectPicker.clearHover(); } catch {}
     }
   };
 
@@ -1109,6 +1399,8 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
   private onCanvasClick = (event: MouseEvent) => {
     // If the click happened inside the GUI container, don't run the scene selection logic
     try { if (this.isEventInsideGui(event)) return; } catch { }
+    // Clicking should not keep hover tooltip visible; hide it immediately
+    try { this.zone.run(() => { this.hoverTooltipVisible = false; }); } catch {}
 
     // If an object is already focused (label visible), ignore clicks to prevent deselection
     // User must reset view first to deselect
@@ -1123,9 +1415,6 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     this.mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
 
     this.raycaster.setFromCamera(this.mouse, this.camera);
-
-    // Label picking is DISABLED - only pick 3D objects directly by clicking on them
-    // Labels are shown after selecting the 3D object, not by clicking the label itself
 
     // Raycast against selectable top-level objects
     const clickableObjects: THREE.Object3D[] = [];
@@ -1254,6 +1543,11 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   };
 
+  /**
+   * Set the currently visible label sprite, hiding any previously visible label.
+   * @param sprite The sprite to set as visible label.
+   * @private
+   */
   private setVisibleLabel(sprite: THREE.Sprite | null) {
     // set visibleLabel while ensuring others are hidden
     if (this.visibleLabel && this.visibleLabel !== sprite) {
@@ -1276,6 +1570,10 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
+  /**
+   * Clear the currently visible label sprite, if any.
+   * @private
+   */
   private clearVisibleLabel() {
     if (this.visibleLabel) {
       try {
@@ -1293,8 +1591,16 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     } catch (e) {
       // ignore
     }
+
+    // hide info GUI when nothing selected
+    try { this.setInfoButtonVisible(false); } catch {}
   }
 
+  /**
+   * Show the label for the specified object, if it has one.
+   * @param obj The object to show the label for.
+   * @private
+   */
   private showLabelForObject(obj: THREE.Object3D) {
     // Search descendants for a label sprite and show the first found.
     let found: THREE.Sprite | null = null;
@@ -1305,6 +1611,9 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     });
     if (found) {
       // Hide previous label and clear previous highlighting
+      // Hide hover tooltip when focusing an object so it doesn't stick behind the label
+      try { this.zone.run(() => { this.hoverTooltipVisible = false; }); } catch {}
+      try { this.cdr.detectChanges(); } catch {}
       if (this.visibleLabel && this.visibleLabel !== found) {
         try {
           this.visibleLabel.visible = false;
@@ -1317,6 +1626,18 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
       // Show new label
       (found as THREE.Sprite).visible = true;
       this.setVisibleLabel(found as THREE.Sprite);
+
+      // show info GUI when an object is focused
+      try {
+        // only show the Info button for allowed types (not carparks/solarparks)
+        const kindRaw = (obj as any).userData?.kind || '';
+        const kind = String(kindRaw || '').toLowerCase();
+        if (kind.includes('carpark') || kind.includes('solarpark')) {
+          this.setInfoButtonVisible(false);
+        } else {
+          this.setInfoButtonVisible(true);
+        }
+      } catch {}
 
       // Clear hover immediately when focusing
       try {
@@ -1336,35 +1657,6 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
       this.clearVisibleLabel();
     }
   }
-
-  private createRenderer(canvas: HTMLCanvasElement): THREE.WebGLRenderer {
-    return new THREE.WebGLRenderer({canvas, antialias: true});
-  }
-
-  // Fullscreen change handler: resize renderer and update camera aspect when entering/exiting fullscreen
-  private onFullscreenChange = () => {
-    try {
-      if (!this.renderer || !this.camera) return;
-      const fsEl = (document as any).fullscreenElement || (document as any).webkitFullscreenElement || null;
-      let width: number;
-      let height: number;
-      if (fsEl && fsEl.getBoundingClientRect) {
-        const r = fsEl.getBoundingClientRect();
-        width = Math.max(1, Math.round(r.width));
-        height = Math.max(1, Math.round(r.height));
-      } else {
-        width = Math.max(1, Math.round(window.innerWidth || this.renderer.domElement.clientWidth));
-        height = Math.max(1, Math.round(window.innerHeight || this.renderer.domElement.clientHeight));
-      }
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      this.renderer.setSize(width, height, false);
-      this.camera.aspect = width / Math.max(1, height);
-      this.camera.updateProjectionMatrix();
-      try { this.controls?.update(); } catch {}
-    } catch (e) {
-      console.warn('[3D] onFullscreenChange failed', e);
-    }
-  };
 
   /**
    * Create a harbor (quay) crane using the standard crane factory.
@@ -1389,7 +1681,10 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  // Pointer down handler: translate left-button presses into click handling
+  /**
+   * Pointer-down handler to support touch and pen input for selection.
+   * @param event The pointer event.
+   */
   private onCanvasPointerDown = (event: PointerEvent) => {
     // Only handle left button (0)
     try {
@@ -1403,8 +1698,48 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     } catch {}
   };
 
-  // Robust helper to check whether a DOM event originated inside the GUI container.
-  // Uses composedPath (for Shadow DOM), element.contains, and bounding rect hit testing as fallbacks.
+  /**
+   * Mouse-leave handler to hide the hover tooltip when the cursor leaves the canvas.
+   * @param _ev The mouse event.
+   */
+  private onCanvasMouseLeave = (_ev: MouseEvent) => {
+    try {
+      this.zone.run(() => { this.hoverTooltipVisible = false; });
+      try { this.cdr.detectChanges(); } catch {}
+    } catch (e) {
+      // silence
+    }
+  };
+
+  /**
+   * Pointer-move handler to support touch and pen input for hover tooltips.
+   * @param ev The pointer event.
+   */
+  private onPointerMove = (ev: PointerEvent) => {
+    try {
+      const canvas = this.renderer?.domElement as HTMLCanvasElement | undefined;
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = ev.clientX;
+      const y = ev.clientY;
+      if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
+        // Create a lightweight MouseEvent-like object by reusing PointerEvent (compatible with MouseEvent signature)
+        try { this.onMouseMove(ev as unknown as MouseEvent); } catch (e) { /* ignore */ }
+      } else {
+        // pointer is outside canvas -> hide tooltip
+        try { this.zone.run(() => { this.hoverTooltipVisible = false; }); } catch {}
+        try { this.cdr.detectChanges(); } catch {}
+      }
+    } catch {
+      try { this.zone.run(() => { this.hoverTooltipVisible = false; }); } catch {}
+    }
+  };
+
+  /**
+   * Check if the given event occurred inside the GUI container.
+   * @param ev The event to check.
+   * @private
+   */
   private isEventInsideGui(ev: Event & { clientX?: number; clientY?: number }): boolean {
     try {
       const container = this.guiContainerRef?.nativeElement as HTMLElement | undefined;
@@ -1442,7 +1777,10 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  // Check if any label sprite is currently visible in the scene
+  /**
+   * Check if any label sprite is currently visible.
+   * @private
+   */
   private isAnyLabelVisible(): boolean {
     let found = false;
     try {
@@ -1458,7 +1796,11 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     return found;
   }
 
-  // Zoom helpers for keyboard and GUI
+  /**
+   * Zoom the camera in by moving it closer to the controls target.
+   * @param stepFactor The zoom step factor (default is 0.9 for 10% zoom in).
+   * @private
+   */
   private zoomIn(stepFactor: number = 0.9): void {
     try {
       if (!this.camera || !this.controls) return;
@@ -1473,6 +1815,11 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     } catch {}
   }
 
+  /**
+   * Zoom the camera out by moving it away from the controls target.
+   * @param stepFactor The zoom step factor (default is 0.9 for 10% zoom out).
+   * @private
+   */
   private zoomOut(stepFactor: number = 0.9): void {
     try {
       if (!this.camera || !this.controls) return;
@@ -1485,5 +1832,160 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
       this.camera.updateProjectionMatrix();
       this.controls.update();
     } catch {}
+  }
+
+  /**
+   * Create and configure the WebGL renderer.
+   * @param canvas The HTML canvas element to use for rendering.
+   * @private
+   */
+  private createRenderer(canvas: HTMLCanvasElement): THREE.WebGLRenderer {
+    const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+    try {
+      r.shadowMap.enabled = true;
+      r.shadowMap.type = THREE.PCFSoftShadowMap;
+      // Set encoding if available
+      (r as any).outputEncoding = (THREE as any).sRGBEncoding || (THREE as any).sRGBColorSpace || undefined;
+    } catch {}
+    return r;
+  }
+
+  /**
+   * Fullscreen change handler to adjust renderer size.
+   */
+  private onFullscreenChange = () => {
+    try {
+      if (!this.renderer) return;
+      try {
+        const canvas = this.renderer.domElement;
+        this.renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+      } catch {}
+      try { this.renderer.render(this.scene, this.camera); } catch {}
+    } catch (e) {
+      console.warn('[3D] onFullscreenChange failed', e);
+    }
+  };
+
+  /**
+   * Attempt to open the info panel for the currently focused or hovered object.
+   * @private
+   */
+  private tryOpenInfoOnCurrentTarget() {
+    try {
+      // If already focused, open directly
+      if (this.focusedObject) {
+        // Do not open info for carparks or solarparks
+        try {
+          const kindRaw = (this.focusedObject as any).userData?.kind || '';
+          const kind = String(kindRaw || '').toLowerCase();
+          if (kind.includes('carpark') || kind.includes('solarpark')) return;
+        } catch {}
+        try { this.onInfoButtonClicked(); } catch {}
+        return;
+      }
+
+      // Try objectPicker's selected object first (if selection logic set it)
+      try {
+        const picked = this.objectPicker.getSelectedObject();
+        if (picked) {
+          // If picked is a carpark/solarpark, do not open info
+          try {
+            const kindRaw = (picked as any).userData?.kind || '';
+            const kind = String(kindRaw || '').toLowerCase();
+            if (kind.includes('carpark') || kind.includes('solarpark')) {
+              // set focus but do not open info
+              this.focusedObject = picked;
+              return;
+            }
+          } catch {}
+          this.focusedObject = picked;
+          try { this.onInfoButtonClicked(); } catch {}
+          return;
+        }
+      } catch {}
+
+      // Try hovered object as last quick attempt
+      try {
+        const hovered = this.objectPicker.getHoveredObject();
+        if (hovered) {
+          // If hovered is carpark/solarpark, set focus and do not open info
+          try {
+            const kindRaw = (hovered as any).userData?.kind || '';
+            const kind = String(kindRaw || '').toLowerCase();
+            if (kind.includes('carpark') || kind.includes('solarpark')) { this.focusedObject = hovered; return; }
+          } catch {}
+          this.focusedObject = hovered;
+          try { this.onInfoButtonClicked(); } catch {}
+          return;
+        }
+      } catch {}
+
+      // If there is a visible label but focusedObject wasn't populated yet,
+      // try to derive the focused object from the label so 'i' works immediately
+      // after focusing (when setVisibleLabel may not have run synchronously).
+      if (!this.focusedObject && this.visibleLabel) {
+        try {
+          // Some labels store a direct parent reference
+          const parentObj = (this.visibleLabel as any).userData?.parentObject as THREE.Object3D | undefined;
+          if (parentObj) {
+            this.focusedObject = parentObj;
+            try { this.onInfoButtonClicked(); } catch {}
+            return;
+          }
+
+          // Otherwise walk up the scene graph from the sprite to find the first node
+          // that looks like a selectable entity (has userData.kind)
+          let p: THREE.Object3D | null = (this.visibleLabel as any).parent || null;
+          while (p) {
+            const ud = (p as any).userData || {};
+            if (ud && ud.kind) {
+              this.focusedObject = p;
+              try { this.onInfoButtonClicked(); } catch {}
+              return;
+            }
+            p = p.parent;
+          }
+        } catch {
+          // swallow fallback errors
+        }
+      }
+
+      // Build clickable objects set (same as in onCanvasClick hover logic)
+      const clickableObjects: THREE.Object3D[] = [];
+      const allowedKinds = new Set(['containerYard', 'yard', 'dock', 'warehouse', 'crane', 'truck', 'vessel', 'solarPark', 'carPark']);
+      for (const child of this.rootGroup.children) {
+        const ud = (child as any).userData || {};
+        const kind = ud.kind as string | undefined;
+        if (ud.selectable === true || (kind && allowedKinds.has(kind))) clickableObjects.push(child);
+      }
+
+      if (clickableObjects.length === 0) return;
+
+      // Use last known mouse coordinates (updated by onMouseMove). If not set, use center (0,0)
+      const nx = this.mouse.x;
+      const ny = this.mouse.y;
+      this.raycaster.setFromCamera(new THREE.Vector2(nx, ny), this.camera);
+      const intersects = this.raycaster.intersectObjects(clickableObjects, true);
+      if (!intersects || intersects.length === 0) return;
+
+      // Walk up to top-level selectable object
+      let selectedObject: THREE.Object3D | null = intersects[0].object as THREE.Object3D | null;
+      while (selectedObject && !clickableObjects.includes(selectedObject) && selectedObject.parent) selectedObject = selectedObject.parent;
+      if (!selectedObject) return;
+
+      // Focus and show label, then open info
+      try {
+        const objectType = (selectedObject as any).userData?.kind || (selectedObject as any).type || '';
+        if (this.controls) {
+          try { this.cameraControl.focusOnObject(this.camera, this.controls, selectedObject, objectType); } catch {}
+        }
+        this.showLabelForObject(selectedObject);
+        try { this.onInfoButtonClicked(); } catch {}
+      } catch (e) {
+        // ignore
+      }
+    } catch (e) {
+      // swallow
+    }
   }
 }

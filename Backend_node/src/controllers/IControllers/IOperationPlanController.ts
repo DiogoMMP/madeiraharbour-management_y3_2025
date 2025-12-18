@@ -1,0 +1,55 @@
+import type { Request, Response, NextFunction } from 'express';
+
+/**
+ * Controller interface for OperationPlan endpoints.
+ */
+export default interface IOperationPlanController {
+  /**
+   * Creates a new OperationPlan.
+   * ID is auto-generated incrementally (OP-1, OP-2, etc.).
+   */
+  createOperationPlan(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
+
+  /**
+   * Gets an OperationPlan by ID.
+   */
+  getOperationPlanById(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
+
+  /**
+   * Gets all OperationPlans.
+   */
+  getAllOperationPlans(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
+
+  /**
+   * Generates an OperationPlan DTO from cargo manifest data.
+   * Returns the generated DTO without saving to database.
+   */
+  generateFromCargoManifest(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
+
+  /**
+   * Gets OperationPlans for a specific day (US 4.1.5).
+   * Query params: day, month, year
+   */
+  getOperationPlansByDay(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
+
+  /**
+   * Gets VVNs (IMO numbers) that do not have an Operation Plan for a given day (US 4.1.5).
+   * Query params: day, month, year
+   * Body: { imos: string[] } - Array of all VVN IMO numbers for that day
+   */
+  getVvnsWithoutPlan(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
+
+  /**
+   * Regenerates all Operation Plans for a specific day (US 4.1.5).
+   * Body: { day, month, year, author, algorithm, cargoManifests: ICargoManifestDTO[] }
+   * WARNING: Deletes all existing plans for that day
+   */
+  regeneratePlansForDay(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
+
+  /**
+   * Updates an existing OperationPlan by ID. (US 4.1.2)
+   * Body contains the updated OperationPlan DTO.
+   * PUT /api/operationplans/:id
+   */
+  updateOperationPlan(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
+}
