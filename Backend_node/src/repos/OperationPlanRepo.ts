@@ -247,7 +247,11 @@ export default class OperationPlanRepo implements IOperationPlanRepo {
               // getNextId without internal locking since we already hold the counter lock
               const newId = await this.getNextId(false);
 
-              // Create the OperationPlan with the new incremental ID
+              // Ensure groupId is assigned: if domain object lacks one, generate next group id
+              const domainGroupId = (operationPlan as any).props.groupId;
+              const assignedGroupId = domainGroupId ?? await this.getNextGroupId(false);
+
+              // Create the OperationPlan with the new incremental ID (include groupId)
               const operationPlanWithNewId = OperationPlan.create(
                 {
                   imo: operationPlan.imo,
@@ -258,7 +262,8 @@ export default class OperationPlanRepo implements IOperationPlanRepo {
                   resources: operationPlan.resources,
                   staff: operationPlan.staff,
                   operations: operationPlan.operations,
-                  createdAt: operationPlan.createdAt
+                  createdAt: operationPlan.createdAt,
+                  groupId: assignedGroupId
                 },
                 new UniqueEntityID(newId)
               );
@@ -270,8 +275,7 @@ export default class OperationPlanRepo implements IOperationPlanRepo {
               const rawOperationPlan = OperationPlanMap.toPersistence(operationPlanWithNewId.getValue());
               try {
                 // Use the underlying collection to perform an atomic upsert: setOnInsert will insert only if domainId doesn't exist
-                const coll = this.operationPlanSchema.collection;
-                const upsertResult = await coll.findOneAndUpdate(
+                const upsertResult = await this.operationPlanSchema.collection.findOneAndUpdate(
                   { domainId: rawOperationPlan.domainId },
                   { $setOnInsert: rawOperationPlan },
                   { upsert: true, returnDocument: 'after' } as any
@@ -353,7 +357,6 @@ export default class OperationPlanRepo implements IOperationPlanRepo {
    * Computes next groupId in format GP-<n> by checking existing groupIds in DB and using a counter.
    */
   private async getNextGroupId(useLock = true): Promise<string> {
-    const coll = this.operationPlanSchema.collection;
     // Look for existing groupIds with prefix GP-<number>
     const docs = await this.operationPlanSchema.find({ groupId: { $regex: '^GP-\\d+$' } }).select('groupId').lean().exec();
     let maxNum = 0;
