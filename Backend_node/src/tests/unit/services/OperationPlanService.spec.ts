@@ -94,6 +94,7 @@ describe('OperationPlanService Unit Tests', () => {
       findByIMO: jest.fn<any>(),
       findByDay: jest.fn<any>(),
       deleteByDay: jest.fn<any>(),
+      saveManyWithGroup: jest.fn<any>(),
     } as unknown as jest.Mocked<IOperationPlanRepo>;
 
     mockLogger = {
@@ -1150,6 +1151,172 @@ describe('OperationPlanService Unit Tests', () => {
 
       expect(result.isSuccess).toBe(true);
       expect(mockRepo.deleteByDay).toHaveBeenCalledWith(17, 12, 2025);
+    });
+  });
+
+  describe('createOperationPlans (batch)', () => {
+    it('should create multiple operation plans with shared groupId', async () => {
+      const plan1DTO = { ...validOperationPlanDTO, imo: '1234567' };
+      const plan2DTO = { ...validOperationPlanDTO, imo: '7654321' };
+
+      const savedPlan1 = createValidDomainPlan('OP-1');
+      const savedPlan2 = createValidDomainPlan('OP-2');
+
+      // Mock saveManyWithGroup to return plans with groupId
+      mockRepo.saveManyWithGroup.mockResolvedValueOnce([savedPlan1, savedPlan2]);
+
+      const result = await service.createOperationPlans([plan1DTO, plan2DTO]);
+
+      expect(result.isSuccess).toBe(true);
+      expect(result.getValue()).toHaveLength(2);
+      expect(mockRepo.saveManyWithGroup).toHaveBeenCalled();
+    });
+
+    it('should use provided groupId when specified', async () => {
+      const plan1DTO = { ...validOperationPlanDTO };
+      const savedPlan1 = createValidDomainPlan('OP-1');
+
+      mockRepo.saveManyWithGroup.mockResolvedValueOnce([savedPlan1]);
+
+      const result = await service.createOperationPlans([plan1DTO], 'GP-custom');
+
+      expect(result.isSuccess).toBe(true);
+      expect(mockRepo.saveManyWithGroup).toHaveBeenCalledWith(
+        expect.any(Array),
+        'GP-custom'
+      );
+    });
+
+    it('should fail when DTO conversion fails for any plan', async () => {
+      const validPlanDTO = { ...validOperationPlanDTO };
+      const invalidPlanDTO = { ...validOperationPlanDTO, algorithm: 'InvalidAlgorithm' };
+
+      const result = await service.createOperationPlans([validPlanDTO, invalidPlanDTO]);
+
+      expect(result.isFailure).toBe(true);
+      expect(result.error).toContain('Failed to convert DTO to domain');
+    });
+
+    it('should fail when repository throws error', async () => {
+      const planDTO = { ...validOperationPlanDTO };
+
+      mockRepo.saveManyWithGroup.mockRejectedValueOnce(new Error('Database batch insert failed'));
+
+      const result = await service.createOperationPlans([planDTO]);
+
+      expect(result.isFailure).toBe(true);
+      expect(result.error).toContain('Database batch insert failed');
+    });
+
+    it('should return empty array when given empty array', async () => {
+      mockRepo.saveManyWithGroup.mockResolvedValueOnce([]);
+
+      const result = await service.createOperationPlans([]);
+
+      expect(result.isSuccess).toBe(true);
+      expect(result.getValue()).toHaveLength(0);
+    });
+
+    it('should log batch creation', async () => {
+      const planDTO = { ...validOperationPlanDTO };
+      const savedPlan = createValidDomainPlan('OP-1');
+
+      mockRepo.saveManyWithGroup.mockResolvedValueOnce([savedPlan]);
+
+      await service.createOperationPlans([planDTO]);
+
+      expect(mockLogger.silly).toHaveBeenCalledWith('Creating multiple OperationPlans (batch)');
+    });
+  });
+
+  describe('conflict detection with groupId', () => {
+    const conflictUpdateDTO = {
+      imo: '1234567',
+      day: { day: 20, month: 12, year: 2025 }, // Same day as createValidDomainPlan
+      author: 'update-user',
+      algorithm: 'Heuristic',
+      docks: [{ dockId: 'dock-1' }],
+      resources: [{ resourceId: 'crane-1', dockId: 'dock-1', assignedStaffId: 'staff-1' }],
+      staff: [{ staffId: 'staff-1', dockId: 'dock-1', assignedResourceId: 'crane-1' }],
+      operations: [{
+        imo: '1234567',
+        operationType: 'Loading',
+        dockId: 'dock-1',
+        timeWindow: { startHour: 8, endHour: 12 }, // Same time window for overlap
+        assignedResourceId: 'crane-1',
+        assignedStaffId: 'staff-1'
+      }],
+      createdAt: { day: 15, month: 12, year: 2025 }
+    };
+
+    // Helper to create a plan with groupId by modifying the returned object
+    const createPlanWithGroupId = (id: string, groupId: string | undefined): OperationPlan => {
+      const plan = createValidDomainPlan(id);
+      // Use a proper way to add groupId - modify the props object
+      (plan as any)._groupId = groupId;
+      Object.defineProperty(plan, 'groupId', {
+        get: function() { return (this as any)._groupId; },
+        configurable: true,
+        enumerable: true
+      });
+      return plan;
+    };
+
+    it('should not detect conflicts between plans with different groupIds', async () => {
+      const existingPlan = createPlanWithGroupId('OP-1', 'GP-1');
+      const otherPlan = createPlanWithGroupId('OP-2', 'GP-2'); // Different group
+
+      // Both plans have same day, same dock, same resource, overlapping time
+      mockRepo.findById.mockResolvedValueOnce(existingPlan);
+      mockRepo.findAll.mockResolvedValueOnce([existingPlan, otherPlan]);
+      mockRepo.save.mockResolvedValueOnce(existingPlan);
+
+      const result = await service.updateOperationPlan('OP-1', conflictUpdateDTO, 'Test no conflict across groups');
+
+      // Should succeed because otherPlan is in a different group
+      expect(result.isSuccess).toBe(true);
+    });
+
+    it('should detect conflicts between plans with same groupId', async () => {
+      const existingPlan = createPlanWithGroupId('OP-1', 'GP-1');
+      const otherPlan = createPlanWithGroupId('OP-2', 'GP-1'); // Same group
+
+      mockRepo.findById.mockResolvedValueOnce(existingPlan);
+      mockRepo.findAll.mockResolvedValueOnce([existingPlan, otherPlan]);
+
+      const result = await service.updateOperationPlan('OP-1', conflictUpdateDTO, 'Test conflict within same group');
+
+      // Should fail due to conflict within same group
+      expect(result.isFailure).toBe(true);
+      expect(result.error).toContain('Conflicts detected');
+    });
+
+    it('should detect conflicts between plans both without groupId (undefined)', async () => {
+      const existingPlan = createPlanWithGroupId('OP-1', undefined);
+      const otherPlan = createPlanWithGroupId('OP-2', undefined); // Both undefined
+
+      mockRepo.findById.mockResolvedValueOnce(existingPlan);
+      mockRepo.findAll.mockResolvedValueOnce([existingPlan, otherPlan]);
+
+      const result = await service.updateOperationPlan('OP-1', conflictUpdateDTO, 'Test conflict with undefined groups');
+
+      // Should fail because both have undefined groupId (same group)
+      expect(result.isFailure).toBe(true);
+      expect(result.error).toContain('Conflicts detected');
+    });
+
+    it('should not detect conflicts between plan with groupId and plan without groupId', async () => {
+      const existingPlan = createPlanWithGroupId('OP-1', 'GP-1');
+      const otherPlan = createPlanWithGroupId('OP-2', undefined); // No group
+
+      mockRepo.findById.mockResolvedValueOnce(existingPlan);
+      mockRepo.findAll.mockResolvedValueOnce([existingPlan, otherPlan]);
+      mockRepo.save.mockResolvedValueOnce(existingPlan);
+
+      const result = await service.updateOperationPlan('OP-1', conflictUpdateDTO, 'Test no conflict: grouped vs ungrouped');
+
+      // Should succeed because they are in different groups (GP-1 vs undefined)
+      expect(result.isSuccess).toBe(true);
     });
   });
 });

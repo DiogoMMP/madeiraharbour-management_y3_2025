@@ -383,7 +383,7 @@ export default class OperationPlanService implements IOperationPlanService {
       }
 
       const plans = plansResult.getValue();
-      
+
       // Extract IMOs that have plans
       const imosWithPlans = new Set(plans.map(p => p.imo));
 
@@ -502,6 +502,7 @@ export default class OperationPlanService implements IOperationPlanService {
         author: existingDTO.author, // Original author cannot be changed
         algorithm: existingDTO.algorithm, // Original algorithm cannot be changed
         createdAt: existingDTO.createdAt, // Original creation date cannot be changed
+        groupId: existingDTO.groupId, // Group ID cannot be changed (batch identity)
 
         // Updatable fields (from incoming DTO)
         day: dto.day,
@@ -559,13 +560,22 @@ export default class OperationPlanService implements IOperationPlanService {
   /**
    * Detects conflicts of resources or staff between the provided plan and other plans on the same day.
    * Returns an array of human-readable conflict descriptions.
+   * Only compares against other plans that share the same groupId as the plan being checked
+   * (plans with undefined groupId are considered in the same group only when the checked plan also has no groupId).
    */
   private async detectConflicts(planToCheck: import('../domain/OperationPlan/Entities/OperationPlan.js').OperationPlan): Promise<string[]> {
     const conflicts: string[] = [];
     // Find all plans for the same day
     const allPlans = await this.operationPlanRepo.findAll();
+    // Restrict to plans for the same day AND that belong to the same groupId as planToCheck.
+    // Treat undefined groupId as a valid value and only match when both are undefined.
+    const groupIdToCheck = planToCheck.groupId ?? null;
     const sameDayPlans = allPlans.filter(p =>
-      p.day.day === planToCheck.day.day && p.day.month === planToCheck.day.month && p.day.year === planToCheck.day.year && p.id.toString() !== planToCheck.id.toString()
+      p.day.day === planToCheck.day.day &&
+      p.day.month === planToCheck.day.month &&
+      p.day.year === planToCheck.day.year &&
+      p.id.toString() !== planToCheck.id.toString() &&
+      ((p.groupId ?? null) === groupIdToCheck)
     );
 
     // For each operation in planToCheck, verify no overlapping operation uses same resource or staff in other plans
@@ -589,5 +599,32 @@ export default class OperationPlanService implements IOperationPlanService {
     }
 
     return conflicts;
+  }
+
+  /**
+   * Creates multiple OperationPlans in a batch.
+   * Maps DTOs to domain, calls repo.saveManyWithGroup, and returns created DTOs with groupId.
+   */
+  public async createOperationPlans(plans: IOperationPlanDTO[], groupId?: string): Promise<Result<IOperationPlanDTO[]>> {
+    try {
+      this.logger.silly('Creating multiple OperationPlans (batch)');
+
+      const domainPlans: import('../domain/OperationPlan/Entities/OperationPlan.js').OperationPlan[] = [];
+      for (const dto of plans) {
+        const domain = OperationPlanMap.toDomainFromDTO(dto);
+        if (domain === null) {
+          return Result.fail<IOperationPlanDTO[]>('Failed to convert DTO to domain for one or more plans');
+        }
+        domainPlans.push(domain);
+      }
+
+      const saved = await this.operationPlanRepo.saveManyWithGroup(domainPlans, groupId);
+      const dtos = saved.map(sp => OperationPlanMap.toDTO(sp));
+      return Result.ok<IOperationPlanDTO[]>(dtos);
+    } catch (e) {
+      this.logger.error('Error creating operation plans batch: %o', e);
+      const errorMessage = e instanceof Error ? e.message : 'Error creating operation plans';
+      return Result.fail<IOperationPlanDTO[]>(errorMessage);
+    }
   }
 }

@@ -5,6 +5,18 @@ import type { Request, Response, NextFunction } from 'express';
  */
 export default interface IOperationPlanController {
   /**
+   * Creates new OperationPlans in a single request.
+   * Request body expected: { plans: IOperationPlanDTO[], author?: string, ... }
+   * The controller must:
+   *  - Generate a new incremental group id (e.g. "GP-1", "GP-2", ...).
+   *  - Associate that group id to every created OperationPlan.
+   *  - Generate individual operation IDs incrementally (OP-1, OP-2...).
+   *  - Persist the plans and return the created items and the generated group id.
+   * Response should include the generated groupId and the created plans.
+   */
+  createOperationPlans(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
+
+  /**
    * Creates a new OperationPlan.
    * ID is auto-generated incrementally (OP-1, OP-2, etc.).
    */

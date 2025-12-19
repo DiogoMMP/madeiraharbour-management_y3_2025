@@ -68,4 +68,10 @@ export default interface IOperationPlanRepo {
    * @returns Number of deleted plans.
    */
   deleteByDay(day: number, month: number, year: number): Promise<number>;
+
+  /**
+   * Saves multiple OperationPlans and assigns them a shared groupId.
+   * If groupId is not provided, repository will compute the next incremental group id (GP-1, GP-2, ...).
+   */
+  saveManyWithGroup(operationPlans: OperationPlan[], groupId?: string): Promise<OperationPlan[]>;
 }

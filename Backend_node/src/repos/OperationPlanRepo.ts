@@ -247,7 +247,11 @@ export default class OperationPlanRepo implements IOperationPlanRepo {
               // getNextId without internal locking since we already hold the counter lock
               const newId = await this.getNextId(false);
 
-              // Create the OperationPlan with the new incremental ID
+              // Ensure groupId is assigned: if domain object lacks one, generate next group id
+              const domainGroupId = (operationPlan as any).props.groupId;
+              const assignedGroupId = domainGroupId ?? await this.getNextGroupId(false);
+
+              // Create the OperationPlan with the new incremental ID (include groupId)
               const operationPlanWithNewId = OperationPlan.create(
                 {
                   imo: operationPlan.imo,
@@ -258,7 +262,8 @@ export default class OperationPlanRepo implements IOperationPlanRepo {
                   resources: operationPlan.resources,
                   staff: operationPlan.staff,
                   operations: operationPlan.operations,
-                  createdAt: operationPlan.createdAt
+                  createdAt: operationPlan.createdAt,
+                  groupId: assignedGroupId
                 },
                 new UniqueEntityID(newId)
               );
@@ -270,8 +275,7 @@ export default class OperationPlanRepo implements IOperationPlanRepo {
               const rawOperationPlan = OperationPlanMap.toPersistence(operationPlanWithNewId.getValue());
               try {
                 // Use the underlying collection to perform an atomic upsert: setOnInsert will insert only if domainId doesn't exist
-                const coll = this.operationPlanSchema.collection;
-                const upsertResult = await coll.findOneAndUpdate(
+                const upsertResult = await this.operationPlanSchema.collection.findOneAndUpdate(
                   { domainId: rawOperationPlan.domainId },
                   { $setOnInsert: rawOperationPlan },
                   { upsert: true, returnDocument: 'after' } as any
@@ -347,6 +351,66 @@ export default class OperationPlanRepo implements IOperationPlanRepo {
       this.logger.error('Error saving OperationPlan: %o', err);
       return Promise.reject(err);
     }
+  }
+
+  /**
+   * Computes next groupId in format GP-<n> by checking existing groupIds in DB and using a counter.
+   */
+  private async getNextGroupId(useLock = true): Promise<string> {
+    // Look for existing groupIds with prefix GP-<number>
+    const docs = await this.operationPlanSchema.find({ groupId: { $regex: '^GP-\\d+$' } }).select('groupId').lean().exec();
+    let maxNum = 0;
+    for (const d of docs) {
+      const gid: string | undefined = d.groupId;
+      if (!gid) continue;
+      const m = gid.match(/^GP-(\d+)$/);
+      if (m && m[1]) {
+        const n = parseInt(m[1], 10);
+        if (!isNaN(n) && n > maxNum) maxNum = n;
+      }
+    }
+
+    const countersCollection = this.operationPlanSchema.db.collection('group_counters');
+    const counterKey = 'GP';
+
+    let lockOwner: string | undefined;
+    if (useLock) {
+      lockOwner = await this.acquireLock(`counter-${counterKey}`);
+    }
+    try {
+      await countersCollection.findOneAndUpdate(
+        { _id: counterKey } as any,
+        { $setOnInsert: { seq: maxNum } } as any,
+        { upsert: true } as any
+      );
+
+      const incResult = await countersCollection.findOneAndUpdate(
+        { _id: counterKey } as any,
+        { $inc: { seq: 1 } } as any,
+        { returnDocument: 'after' } as any
+      );
+
+      const seq = incResult && incResult.value && typeof incResult.value.seq === 'number' ? incResult.value.seq : maxNum + 1;
+      return `GP-${seq}`;
+    } finally {
+      if (lockOwner) await this.releaseLock(`counter-${counterKey}`, lockOwner);
+    }
+  }
+
+  /**
+   * Saves multiple OperationPlans and assigns them a shared groupId.
+   * If groupId is not provided, compute next groupId and assign it.
+   */
+  public async saveManyWithGroup(operationPlans: OperationPlan[], groupId?: string): Promise<OperationPlan[]> {
+    const assignedGroupId = groupId ?? await this.getNextGroupId();
+    const saved: OperationPlan[] = [];
+    for (const opPlan of operationPlans) {
+      // assign groupId to the domain props (mutate props directly)
+      (opPlan as any).props.groupId = assignedGroupId;
+      const savedPlan = await this.save(opPlan);
+      saved.push(savedPlan);
+    }
+    return saved;
   }
 
   /**

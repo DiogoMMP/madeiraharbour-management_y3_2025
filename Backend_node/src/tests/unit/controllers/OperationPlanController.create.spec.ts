@@ -39,6 +39,7 @@ describe('OperationPlanController Unit Tests', () => {
   beforeEach(() => {
     mockService = {
       createOperationPlan: jest.fn(),
+      createOperationPlans: jest.fn(),
       generateFromCargoManifest: jest.fn(),
       getOperationPlanById: jest.fn(),
       getAllOperationPlans: jest.fn(),
@@ -342,6 +343,125 @@ describe('OperationPlanController Unit Tests', () => {
       });
 
       await controller.generateFromCargoManifest(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockNext).toHaveBeenCalledWith(error);
+    });
+  });
+
+  describe('createOperationPlans (batch)', () => {
+    it('should return 201 with created plans and groupId on success', async () => {
+      const plan1 = { ...validOperationPlanDTO, id: 'OP-1', groupId: 'GP-1' };
+      const plan2 = { ...validOperationPlanDTO, id: 'OP-2', groupId: 'GP-1', imo: '7654321' };
+      mockRequest = { body: [validOperationPlanDTO, { ...validOperationPlanDTO, imo: '7654321' }] };
+
+      mockService.createOperationPlans.mockResolvedValueOnce({
+        isFailure: false,
+        isSuccess: true,
+        getValue: () => [plan1, plan2],
+        error: ''
+      } as any);
+
+      await controller.createOperationPlans(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockService.createOperationPlans).toHaveBeenCalledWith([
+        validOperationPlanDTO,
+        { ...validOperationPlanDTO, imo: '7654321' }
+      ]);
+      expect(mockResponse.status).toHaveBeenCalledWith(201);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        groupId: 'GP-1',
+        created: [plan1, plan2]
+      });
+    });
+
+    it('should return 400 when body is not an array', async () => {
+      mockRequest = { body: { notAnArray: true } };
+
+      await controller.createOperationPlans(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        error: 'Request body must be an array of operation plans or an object with a "plans" array'
+      });
+    });
+
+    it('should return 400 when body is empty array', async () => {
+      mockRequest = { body: [] };
+
+      await controller.createOperationPlans(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        error: 'Request body must be an array of operation plans or an object with a "plans" array'
+      });
+    });
+
+    it('should accept object with plans array', async () => {
+      const plan1 = { ...validOperationPlanDTO, id: 'OP-1', groupId: 'GP-1' };
+      mockRequest = { body: { plans: [validOperationPlanDTO] } };
+
+      mockService.createOperationPlans.mockResolvedValueOnce({
+        isFailure: false,
+        isSuccess: true,
+        getValue: () => [plan1],
+        error: ''
+      } as any);
+
+      await controller.createOperationPlans(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockService.createOperationPlans).toHaveBeenCalledWith([validOperationPlanDTO]);
+      expect(mockResponse.status).toHaveBeenCalledWith(201);
+    });
+
+    it('should return 400 when service fails', async () => {
+      mockRequest = { body: [validOperationPlanDTO] };
+
+      mockService.createOperationPlans.mockResolvedValueOnce({
+        isFailure: true,
+        isSuccess: false,
+        error: 'Failed to convert DTO to domain',
+        getValue: () => { throw new Error('No value'); }
+      } as any);
+
+      await controller.createOperationPlans(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        error: 'Failed to convert DTO to domain'
+      });
+    });
+
+    it('should call next on exception', async () => {
+      mockRequest = { body: [validOperationPlanDTO] };
+      const error = new Error('Database connection failed');
+
+      mockService.createOperationPlans.mockRejectedValueOnce(error);
+
+      await controller.createOperationPlans(
         mockRequest as Request,
         mockResponse as Response,
         mockNext
