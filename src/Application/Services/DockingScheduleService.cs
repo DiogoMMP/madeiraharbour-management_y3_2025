@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.RegularExpressions;
 using DataModel.DTO;
 using Domain.Model.VesselVisitNotification.ValueObjects;
+using Microsoft.Extensions.Logging;
 
 namespace Application.Services;
 
@@ -17,17 +18,19 @@ public class DockingScheduleService
     private readonly DockService _dockService;
     // Added dependency
     private readonly VesselVisitNotificationService _vvnService;
-    
+    private readonly ILogger<DockingScheduleService> _logger;
+
     private static readonly SemaphoreSlim FileLock = new(1, 1);
 
-    // Update Constructor to inject VesselVisitNotificationService
+    // Update Constructor to inject VesselVisitNotificationService and ILogger
     public DockingScheduleService(StaffService staffService, PhysicalResourceService physicalResourceService,
-        DockService dockService, VesselVisitNotificationService vvnService)
+        DockService dockService, VesselVisitNotificationService vvnService, ILogger<DockingScheduleService> logger)
     {
         _staffService = staffService;
         _physicalResourceService = physicalResourceService;
         _dockService = dockService;
         _vvnService = vvnService;
+        _logger = logger;
     }
 
     /// <summary>
@@ -2460,73 +2463,91 @@ public class DockingScheduleService
         return response;
     }
    
-   /// <summary>
+    /// <summary>
     /// Confirms the rebalancing proposal. Updates the assigned dock for each vessel and logs the action.
     /// US 4.3.3: Reassignments must be logged with timestamp, officer ID, and original/updated allocations.
     /// </summary>
     public async Task<bool> ConfirmRebalanceAsync(ConfirmRebalanceRequestDto request)
     {
+        if (request == null || string.IsNullOrWhiteSpace(request.OfficerId) || request.Reassignments == null)
+        {
+            _logger.LogWarning("ConfirmRebalanceAsync called with invalid request");
+            return false;
+        }
+
+        var failures = new List<string>();
+
         foreach (var item in request.Reassignments)
         {
-            // 1. Find the active VVN for this vessel (Assumed: Status = Approved)
-            var vvns = await _vvnService.GetByVessel(item.VesselImo);
-            
-            // Logic to pick the relevant active notification (e.g., latest approved)
-            // DateArrival is a DateDTO (Day/Month/Year) and not directly comparable; convert to DateTime for ordering.
-            DateTime ToDateTimeSafe(VesselVisitNotificationDTO vv)
+            if (item == null || string.IsNullOrWhiteSpace(item.VesselVisitNotificationId) || string.IsNullOrWhiteSpace(item.NewDockId))
             {
-                if (vv == null || vv.DateArrival == null) return DateTime.MinValue;
-                var d = vv.DateArrival;
-                // Basic validation
-                if (d.Year <= 0 || d.Month <= 0 || d.Day <= 0) return DateTime.MinValue;
-                try
-                {
-                    return new DateTime(d.Year, d.Month, d.Day);
-                }
-                catch
-                {
-                    return DateTime.MinValue;
-                }
+                _logger.LogWarning("Skipping invalid reassignment entry: {@Item}", item);
+                failures.Add(item?.VesselVisitNotificationId ?? "<missing-id>");
+                continue;
             }
 
-            var activeVvn = vvns.OrderByDescending(v => ToDateTimeSafe(v))
-                                .FirstOrDefault(v => v.VVNStatus.Equals("Approved", StringComparison.OrdinalIgnoreCase));
+            // 1. Find the active VVN for this vessel (Assumed: Status = Approved)
+            var vvn = await _vvnService.GetByVvnId(item.VesselVisitNotificationId);
 
-            if (activeVvn != null)
+            if (vvn == null)
             {
-                var oldDock = activeVvn.AssignedDock;
+                _logger.LogWarning("VVN not found for id {VvnId}", item.VesselVisitNotificationId);
+                failures.Add(item.VesselVisitNotificationId);
+                continue;
+            }
 
-                // Only proceed if the dock is actually changing
-                if (!string.Equals(oldDock, item.NewDockId, StringComparison.OrdinalIgnoreCase))
+            var oldDock = vvn.AssignedDock;
+
+            // Only proceed if the dock is actually changing
+            if (string.Equals(oldDock, item.NewDockId, StringComparison.OrdinalIgnoreCase))
+            {
+                _logger.LogInformation("No-op reassignment for VVN {VvnId}: old and new dock are equal ({Dock})", item.VesselVisitNotificationId, oldDock);
+                continue;
+            }
+
+            try
+            {
+                // 2. Update the VVN with the new dock
+                vvn.AssignedDock = item.NewDockId;
+                var errors = new List<string>();
+
+                // We use the existing Update method which handles validation and persistence
+                bool success = await _vvnService.Update(vvn.VesselVisitNotificationId, vvn, errors);
+
+                if (success)
                 {
-                    // 2. Update the VVN with the new dock
-                    // We map the DTO back to the domain via the Service's Update method
-                    activeVvn.AssignedDock = item.NewDockId;
-                    var errors = new List<string>();
-                    
-                    // We use the existing Update method which handles validation and persistence
-                    bool success = await _vvnService.Update(activeVvn.VesselVisitNotificationId, activeVvn, errors);
-
-                    if (success)
-                    {
-                        // 3. Log the reassignment (Audit Trail)
-                        await LogReassignmentAsync(request.OfficerId, item.VesselImo, oldDock, item.NewDockId);
-                    }
-                    else
-                    {
-                        Console.WriteLine($"Failed to update VVN {activeVvn.VesselVisitNotificationId}: {string.Join(", ", errors)}");
-                        return false;
-                    }
+                    // 3. Log the reassignment (Audit Trail)
+                    await LogReassignmentAsync(request.OfficerId, item.VesselVisitNotificationId, oldDock, item.NewDockId);
+                    _logger.LogInformation("Reassignment applied for VVN {VvnId}: {Old} -> {New} by officer {Officer}", item.VesselVisitNotificationId, oldDock ?? "Not Attributed", item.NewDockId, request.OfficerId);
                 }
+                else
+                {
+                    _logger.LogError("Failed to update VVN {VvnId}: {Errors}", vvn.VesselVisitNotificationId, string.Join(", ", errors));
+                    failures.Add(vvn.VesselVisitNotificationId);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Exception while processing reassignment for VVN {VvnId}", item.VesselVisitNotificationId);
+                failures.Add(item.VesselVisitNotificationId);
+                // continue processing remaining items
             }
         }
+
+        if (failures.Any())
+        {
+            _logger.LogWarning("ConfirmRebalanceAsync finished with failures: {Failures}", string.Join(',', failures));
+            return false;
+        }
+
+        _logger.LogInformation("ConfirmRebalanceAsync completed successfully for officer {OfficerId} with {Count} reassignments", request.OfficerId, request.Reassignments.Count);
         return true;
     }
-    
+
     /// <summary>
     /// Appends the reassignment action to an audit log file.
     /// </summary>
-    private async Task LogReassignmentAsync(string officerId, string vesselImo, string? oldDock, string newDock)
+    private async Task LogReassignmentAsync(string officerId, string vvnID, string? oldDock, string newDock)
     {
         try
         {
@@ -2550,22 +2571,45 @@ public class DockingScheduleService
 
             var filePath = Path.Combine(logsDirectory, "reassignment_log.txt");
 
-            var logEntry = $"{DateTime.UtcNow:yyyy-MM-dd HH:mm:ss} | Officer: {officerId ?? "Unknown"} | Vessel: {vesselImo} | From: {oldDock ?? "Not Attributed"} -> {newDock}{Environment.NewLine}";
+            var logEntry = $"{DateTime.UtcNow:yyyy-MM-dd HH:mm:ss} | Officer: {officerId} | VVN: {vvnID} | From: {oldDock ?? "Not Attributed"} -> {newDock}{Environment.NewLine}";
 
             await File.AppendAllTextAsync(filePath, logEntry);
+
+            // Also write a short trace to the application logger so environments that don't inspect files still have the audit
+            _logger.LogInformation("Reassignment logged to file {File}: {Entry}", filePath, logEntry.Trim());
+
+            // For developer convenience, also write to current working directory logs if different
+            try
+            {
+                var cwdLogs = Path.Combine(Directory.GetCurrentDirectory(), "logs");
+                if (!string.Equals(Path.GetFullPath(cwdLogs), Path.GetFullPath(logsDirectory), StringComparison.OrdinalIgnoreCase))
+                {
+                    Directory.CreateDirectory(cwdLogs);
+                    var cwdFile = Path.Combine(cwdLogs, "reassignment_log.txt");
+                    await File.AppendAllTextAsync(cwdFile, logEntry);
+                    _logger.LogInformation("Reassignment also written to working-dir log {File}", cwdFile);
+                }
+            }
+            catch (Exception ex2)
+            {
+                _logger.LogDebug(ex2, "Failed to write copy of reassignment log to working directory logs");
+            }
         }
         catch (Exception ex)
         {
             // Primary logging failed. Attempt a safe fallback to the system temp folder so we don't lose the audit info and no exception bubbles up.
+            _logger.LogError(ex, "Primary reassignment logging failed for VVN {VvnId}", vvnID);
             try
             {
                 var tempPath = Path.Combine(Path.GetTempPath(), "reassignment_log.txt");
-                var fallbackEntry = $"{DateTime.UtcNow:yyyy-MM-dd HH:mm:ss} | Officer: {officerId ?? "Unknown"} | Vessel: {vesselImo} | From: {oldDock ?? "Not Attributed"} -> {newDock} | PrimaryLogError: {ex.Message}{Environment.NewLine}";
+                var fallbackEntry = $"{DateTime.UtcNow:yyyy-MM-dd HH:mm:ss} | Officer: {officerId ?? "Unknown"} | VVN: {vvnID} | From: {oldDock ?? "Not Attributed"} -> {newDock} | PrimaryLogError: {ex.Message}{Environment.NewLine}";
                 await File.AppendAllTextAsync(tempPath, fallbackEntry);
+                _logger.LogInformation("Reassignment fallback logged to temp file {File}", tempPath);
             }
             catch (Exception ex2)
             {
                 // Last resort: write to console. Avoid throwing from the logging routine.
+                _logger.LogCritical(ex2, "Failed to write reassignment fallback log for VVN {VvnId}", vvnID);
                 Console.WriteLine($"Error while writing log (primary and fallback failed): {ex2}");
             }
         }

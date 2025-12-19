@@ -8,6 +8,9 @@ public class ConfirmRebalanceRequestDto
 
 public class ReassignmentItemDto
 {
-    public string VesselImo { get; set; } = string.Empty;
+    // The id of the Vessel Visit Notification to be reassigned
+    public string VesselVisitNotificationId { get; set; } = string.Empty;
+
+    // New dock identifier where the VVN should be assigned
     public string NewDockId { get; set; } = string.Empty;
 }
