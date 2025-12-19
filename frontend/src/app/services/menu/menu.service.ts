@@ -103,6 +103,14 @@ export class MenuService {
       ]
     },
 
+    // Dock Optimisation
+    {
+      id: 'dock_optimisation',
+      labelKey: 'MENU.DOCK_OPTIMISATION',
+      route: '/dock-optimisation',
+      roles: ['Admin', 'PortAuthority']
+    },
+
     // Operation Plans
     {
       id: 'operation_plans',

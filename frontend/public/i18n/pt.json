@@ -52,6 +52,8 @@
     "REVIEW_VESSEL_VISIT_NOTIFICATION": "Rever Visita",
     "SUBMIT_VESSEL_VISIT_NOTIFICATION": "Submeter Visita",
 
+    "DOCK_OPTIMISATION": "Otimização de Docas",
+
     "OPERATION_PLAN": "Planos de Operação",
     "OPERATION_PLAN_GENERATE": "Gerar Plano de Operação",
     "OPERATION_PLAN_SINGLE_CRANE": "Plano de Operação com 1 Grua",
@@ -495,6 +497,68 @@
     "STATUS": "Estado",
     "IP": "IP",
     "EMPTY": "Sem entradas"
+  },
+
+  "DOCK_OPTIMISATION": {
+    "TITLE": "Otimização de Docas",
+    "HINT": "Otimize a atribuição de docas para minimizar atrasos nas operações de embarcações.",
+    "REBALANCE_SUCCESS": "Rebalanceamento concluído com sucesso.",
+    "NO_RESULTS": "Sem resultados de optimização.",
+    "NO_RESULTS_TO_CONFIRM": "Não há resultados para confirmar.",
+    "CONFIRM_SUCCESS": "Confirmação registada com sucesso.",
+    "CONFIRM_ERROR": "Erro ao confirmar o rebalanceamento",
+    "APPROVED_DOCKS": "Docas aprovadas",
+    "DOCKS_AVAILABLE": "docas disponíveis",
+    "NO_DOCKS_AVAILABLE": "Nenhuma doca aprovada disponível",
+    "DOCK_UTILIZATION": "Utilização das Docas",
+    "ACTIVE_RESOURCES": "Recursos Ativos",
+    "ACCUMULATED_DELAY": "Atraso Acumulado (Horas)",
+
+    "SELECT_DATE": "Selecione a data",
+    "SELECT_DATE_FIRST": "Por favor selecione a data primeiro.",
+    "PLEASE_PROVIDE_VESSEL_IMO": "Por favor forneça o IMO da embarcação.",
+    "PLEASE_FILL_ALL_FIELDS_BEFORE_SAVING": "Por favor preencha todos os campos antes de guardar.",
+    "SCHEDULE_ALREADY_EXISTS": "Já existe uma programação para o navio {vessel}.",
+    "NO_VVNS": "Nenhuma visita de embarcação encontrada para a data selecionada.",
+    "SELECT_AT_LEAST_ONE_CRANE": "Selecione pelo menos uma grua.",
+    "SELECT_AT_LEAST_ONE_DOCK": "Selecione pelo menos uma doca.",
+    "SELECT_STAFF": "Selecione pelo menos um funcionário.",
+    "PLEASE_CONFIGURE": "Por favor configure todas as entradas.",
+    "NO_VESSELS_CONFIGURED": "Nenhuma embarcação configurada.",
+    "SCHEDULING_TAKING_LONGER": "O agendamento está a demorar mais tempo.",
+    "SCHEDULING_ERROR": "Erro durante o agendamento.",
+
+    "IMO": "IMO",
+    "CRANE": "Grua",
+    "STAFF": "Staff",
+    "DOCK": "Doca",
+    "TOTAL_DELAY": "Atraso Total (Horas)",
+    "DOCKS": "Docas",
+    "DOCKS_LIST": "Lista de Docas",
+
+    "RUN_REBALANCE": "Executar Rebalanceamento",
+    "CONFIRM_REBALANCE": "Confirmar Rebalanceamento",
+    "CLEAR_ALL": "Limpar tudo",
+    "RUNNING": "A executar rebalanceamento...",
+    "LIST_TITLE": "Lista de Embarcações",
+    "CONFIGURE": "Configurar",
+    "CONFIGURED": "Configurado",
+    "CONFIGURE_VESSEL": "Configurar Embarcação",
+    "VESSEL_IMO": "IMO da embarcação",
+    "REQUESTED_ARRIVAL_HOUR": "Hora de chegada solicitada",
+    "LATEST_DEPARTURE_HOUR": "Hora de partida mais tardia",
+    "UNLOAD_HOURS": "Horas de descarga",
+    "LOAD_HOURS": "Horas de carga",
+
+    "POP_SIZE": "Tamanho da população",
+    "MAX_GENERATIONS": "Máximo de gerações",
+    "TIME_LIMIT": "Limite de tempo (s)",
+
+    "CRANE_UTILIZATION": "Utilização de Gruas",
+    "WORKED_HOURS": "Horas trabalhadas",
+    "UTILIZATION": "Utilização",
+
+    "TOTAL": "Total (Horas)"
   },
 
   "OPERATION_PLANS": {

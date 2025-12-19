@@ -7,7 +7,7 @@ import { NotificationService } from '../../../../../services/notification/notifi
 import { OperationPlansService } from '../../../services/operation_plans.service';
 import { DocksService } from '../../../../docks/data/docks.service';
 import { PhysicalResourcesService } from '../../../../physical_resources/data/physical_resources.service';
-import { StaffService } from '../../../services/staff.service';
+import { StaffService } from '../../../../../services/staff/staff.service';
 import { TranslationService } from '../../../../../services/translation/translation.service';
 
 describe('OperationPlansGenerateAdaptiveViewModel', () => {
