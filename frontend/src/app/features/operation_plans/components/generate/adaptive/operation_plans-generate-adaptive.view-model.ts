@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, firstValueFrom } from 'rxjs';
 import { OperationPlansGenerateMultiCraneViewModel } from '../multi-crane/operation_plans-generate-multi-crane.view-model';
+import { mapToMultiCraneSchedulingPayloadDTO } from '../../../mappers/operation-plan-scheduling.mapper';
 
 @Injectable({ providedIn: 'root' })
 export class OperationPlansGenerateAdaptiveViewModel extends OperationPlansGenerateMultiCraneViewModel {
@@ -102,31 +103,14 @@ export class OperationPlansGenerateAdaptiveViewModel extends OperationPlansGener
           return;
       }
 
-      const vesselsPayload = this.vvnKeys$.value.map((k, idx) => {
-          const s = this.schedules$.value[k];
-          return {
-              vesselImo: s?.vesselIMO ?? k,
-              unloadHours: Number(s?.unloadHours ?? 0),
-              loadHours: Number(s?.loadHours ?? 0),
-              assignedDockId: effectiveDock,
-              assignedStaffIds: staffUnion,
-              assignedCraneIds: effectiveCranes,
-              expectedArrivalHour: Number(s?.requestedArrivalHour ?? 0),
-              actualArrivalHour: Number(s?.requestedArrivalHour ?? 0),
-              expectedDepartureHour: Number(s?.latestDepartureHour ?? 0),
-              actualDepartureHour: Number(s?.latestDepartureHour ?? 0),
-              delayHours: 0,
-              sequenceOrder: idx + 1
-          };
-      });
-
-      const payload = {
-          vessels: vesselsPayload,
-          craneCount: effectiveCranes.length,
-          cranes: effectiveCranes.map(id => ({ craneId: id, availableFromHour: 0, availableUntilHour: 23, maxConcurrentJobs: 1 })),
-          availableStaffCount: staffUnion.length,
-          maxHorizonHours: null
-      };
+      // Use the mapper to create properly typed DTO
+      const payload = mapToMultiCraneSchedulingPayloadDTO(
+          this.schedules$.value,
+          this.vvnKeys$.value,
+          effectiveDock,
+          effectiveCranes,
+          staffUnion
+      );
 
       this.inProgress$.next(true);
       // record algorithm so UI can show Save button (adaptive uses Genetic)

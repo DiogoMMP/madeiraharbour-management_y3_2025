@@ -9,6 +9,7 @@ import { PhysicalResourcesService } from '../../../../physical_resources/data/ph
 import { StaffService } from '../../../../../services/staff/staff.service';
 import { TranslationService } from '../../../../../services/translation/translation.service';
 import { VesselVisitNotificationDTO } from '../../../../vessel_visit_notification/data/vessel_visit_notifications.model';
+import { mapToMultiCraneSchedulingPayloadDTO } from '../../../mappers/operation-plan-scheduling.mapper';
 
 @Injectable({ providedIn: 'root' })
 export class OperationPlansGenerateMultiCraneViewModel extends OperationPlansGenerateViewModel {
@@ -195,13 +196,19 @@ export class OperationPlansGenerateMultiCraneViewModel extends OperationPlansGen
     this.saveFormState();
     if (!date) return;
     this.fetchApprovedDocksForDate(date).catch(() => {});
-    this.fetchVvnsForDate();
+    // Don't fetch VVNs yet - wait for dock selection
   }
 
   async fetchVvnsForDate(): Promise<void> {
     const selectedDate = this.selectedDate$.value;
     if (!selectedDate) {
       this.notificationService.info(this.t.translate('OPERATION_PLANS.SELECT_DATE_FIRST'));
+      return;
+    }
+
+    const selectedDock = this.filterDock$.value || this.selectedApprovedDock$.value;
+    if (!selectedDock) {
+      this.notificationService.info(this.t.translate('OPERATION_PLANS.SELECT_DOCK_FIRST'));
       return;
     }
 
@@ -216,11 +223,18 @@ export class OperationPlansGenerateMultiCraneViewModel extends OperationPlansGen
 
     try {
       const vvns = await firstValueFrom(this.vvnService.getBySubmissionDateRange(dateForApi, dateForApi));
-      this.vvnList$.next(vvns || []);
+
+      // Filter to show only VVNs with assigned dock matching the selected dock
+      const vvnsWithDock = (vvns || []).filter(vvn =>
+        vvn.assignedDock &&
+        vvn.assignedDock.trim().length > 0 &&
+        vvn.assignedDock.trim() === selectedDock.trim()
+      );
+      this.vvnList$.next(vvnsWithDock);
 
       const schedules = { ...this.schedules$.value };
       const keys: string[] = [];
-      vvns.forEach((vvn: VesselVisitNotificationDTO, idx: number) => {
+      vvnsWithDock.forEach((vvn: VesselVisitNotificationDTO, idx: number) => {
         const key = vvn.vesselIMO?.trim() || vvn.vesselVisitNotificationId?.trim() || `vvn-${idx}`;
         keys.push(key);
         if (!schedules[key]) {
@@ -304,24 +318,35 @@ export class OperationPlansGenerateMultiCraneViewModel extends OperationPlansGen
       this.filterCranes$.next([]);
       this.filterStaffByCrane$.next({});
       this.staffOptionsByCrane$.next({});
+      // Clear VVNs when dock changes
+      this.vvnList$.next([]);
+      this.vvnKeys$.next([]);
+      this.schedules$.next({});
     }
 
-    if (dockId) {
-      this.dockCranesLoading$.next(true);
-      this.dockCranesError$.next(null);
-      try {
-        const list: any = await this.physicalResourcesService.getCranesByAssignedDock(dockId);
-        const options = (list || []).map((r: any) => ({
-          id: r.PhysicalResourceId ?? '',
-          desc: r.Description ?? r.PhysicalResourceId ?? ''
-        })).filter((x: any) => !!x.id);
-        this.dockCranesOptions$.next(options);
-      } catch (e) {
-        console.error('Failed to load cranes for dock', e);
-        this.dockCranesError$.next(this.t.translate('COMMON.LOAD_FAILED'));
-      } finally {
-        this.dockCranesLoading$.next(false);
-      }
+    if (!dockId) {
+      return;
+    }
+
+    // Fetch VVNs for this dock and date
+    if (this.selectedDate$.value) {
+      await this.fetchVvnsForDate();
+    }
+
+    this.dockCranesLoading$.next(true);
+    this.dockCranesError$.next(null);
+    try {
+      const list: any = await this.physicalResourcesService.getCranesByAssignedDock(dockId);
+      const options = (list || []).map((r: any) => ({
+        id: r.PhysicalResourceId ?? '',
+        desc: r.Description ?? r.PhysicalResourceId ?? ''
+      })).filter((x: any) => !!x.id);
+      this.dockCranesOptions$.next(options);
+    } catch (e) {
+      console.error('Failed to load cranes for dock', e);
+      this.dockCranesError$.next(this.t.translate('COMMON.LOAD_FAILED'));
+    } finally {
+      this.dockCranesLoading$.next(false);
     }
   }
 
@@ -584,31 +609,14 @@ export class OperationPlansGenerateMultiCraneViewModel extends OperationPlansGen
       return;
     }
 
-    const vesselsPayload = this.vvnKeys$.value.map((k, idx) => {
-      const s = this.schedules$.value[k];
-      return {
-        vesselImo: s?.vesselIMO ?? k,
-        unloadHours: Number(s?.unloadHours ?? 0),
-        loadHours: Number(s?.loadHours ?? 0),
-        assignedDockId: effectiveDock,
-        assignedStaffIds: staffUnion,
-        assignedCraneIds: effectiveCranes,
-        expectedArrivalHour: Number(s?.requestedArrivalHour ?? 0),
-        actualArrivalHour: Number(s?.requestedArrivalHour ?? 0),
-        expectedDepartureHour: Number(s?.latestDepartureHour ?? 0),
-        actualDepartureHour: Number(s?.latestDepartureHour ?? 0),
-        delayHours: 0,
-        sequenceOrder: idx + 1
-      };
-    });
-
-    const payload = {
-      vessels: vesselsPayload,
-      craneCount: effectiveCranes.length,
-      cranes: effectiveCranes.map(id => ({ craneId: id, availableFromHour: 0, availableUntilHour: 23, maxConcurrentJobs: 1 })),
-      availableStaffCount: staffUnion.length,
-      maxHorizonHours: null
-    };
+    // Use the mapper to create properly typed DTO
+    const payload = mapToMultiCraneSchedulingPayloadDTO(
+      this.schedules$.value,
+      this.vvnKeys$.value,
+      effectiveDock,
+      effectiveCranes,
+      staffUnion
+    );
 
     this.inProgress$.next(true);
     const longTimer = setTimeout(() => {

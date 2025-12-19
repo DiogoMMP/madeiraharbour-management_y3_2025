@@ -9,6 +9,7 @@ import { DocksService } from '../../../../docks/data/docks.service';
 import { PhysicalResourcesService } from '../../../../physical_resources/data/physical_resources.service';
 import { StaffService } from '../../../../../services/staff/staff.service';
 import { OperationPlansGenerateViewModel } from '../operation_plans-generate.view-model';
+import { mapSchedulesToSchedulingRequestDTOs } from '../../../mappers/operation-plan-scheduling.mapper';
 
 @Injectable({ providedIn: 'root' })
 export class OperationPlansGenerateSingleCraneViewModel extends OperationPlansGenerateViewModel {
@@ -262,7 +263,8 @@ export class OperationPlansGenerateSingleCraneViewModel extends OperationPlansGe
     this.selectedDate$.next(date);
     this.saveFormState();
     if (!date) return;
-    this.fetchVvnsForDate();
+    // Don't fetch VVNs yet - wait for dock selection
+    this.fetchApprovedDocksForDate(date.split('-').length === 3 ? `${date.split('-')[2]}/${date.split('-')[1]}/${date.split('-')[0]}` : date).catch(() => {});
   }
 
   async fetchVvnsForDate(): Promise<void> {
@@ -270,6 +272,12 @@ export class OperationPlansGenerateSingleCraneViewModel extends OperationPlansGe
     if (!selectedDate) {
         this.lastResult$.next(this.t.translate('OPERATION_PLANS.SELECT_DATE_FIRST'));
         this.notificationService.info(this.t.translate('OPERATION_PLANS.SELECT_DATE_FIRST'));
+        return;
+    }
+
+    const selectedDock = this.filterDock$.value || this.selectedApprovedDock$.value;
+    if (!selectedDock) {
+        this.notificationService.info(this.t.translate('OPERATION_PLANS.SELECT_DOCK_FIRST'));
         return;
     }
 
@@ -292,12 +300,19 @@ export class OperationPlansGenerateSingleCraneViewModel extends OperationPlansGe
           })
         )
       );
-      this.vvnList$.next(vvns || []);
+
+      // Filter to show only VVNs with assigned dock matching the selected dock
+      const vvnsWithDock = (vvns || []).filter(vvn =>
+        vvn.assignedDock &&
+        vvn.assignedDock.trim().length > 0 &&
+        vvn.assignedDock.trim() === selectedDock.trim()
+      );
+      this.vvnList$.next(vvnsWithDock);
 
       const schedules = { ...this.schedules$.value };
       const keys: string[] = [];
 
-      vvns.forEach((vvn: VesselVisitNotificationDTO, idx: number) => {
+      vvnsWithDock.forEach((vvn: VesselVisitNotificationDTO, idx: number) => {
         const key = vvn.vesselIMO?.trim() || vvn.vesselVisitNotificationId?.trim() || `vvn-${idx}`;
         keys.push(key);
         if (!schedules[key]) {
@@ -374,10 +389,19 @@ export class OperationPlansGenerateSingleCraneViewModel extends OperationPlansGe
     if (prevDock !== dockId) {
         this.filterCrane$.next(null);
         this.staffOptions$.next([]);
+        // Clear VVNs when dock changes
+        this.vvnList$.next([]);
+        this.vvnKeys$.next([]);
+        this.schedules$.next({});
     }
 
     if (!dockId) {
       return;
+    }
+
+    // Fetch VVNs for this dock and date
+    if (this.selectedDate$.value) {
+      await this.fetchVvnsForDate();
     }
 
     this.dockCranesLoading$.next(true);
@@ -648,43 +672,20 @@ export class OperationPlansGenerateSingleCraneViewModel extends OperationPlansGe
      }
 
      const schedules = this.schedules$.value;
-     const items = keys.map((k: string) => {
-       const s = schedules[k];
-       return {
-         vesselIMO: s?.vesselIMO ?? k,
-         requestedArrivalHour: (s && s.requestedArrivalHour != null) ? Number(s.requestedArrivalHour) : null,
-         latestDepartureHour: (s && s.latestDepartureHour != null) ? Number(s.latestDepartureHour) : null,
-         unloadHours: (s && s.unloadHours != null) ? Number(s.unloadHours) : null,
-         loadHours: (s && s.loadHours != null) ? Number(s.loadHours) : null,
-         preferredDockId: this.filterDock$.value || null
-       };
-     });
 
-     if (items.length === 0) {
+     if (keys.length === 0) {
        this.notificationService.info(this.t.translate('OPERATION_PLANS.NO_VESSELS_CONFIGURED'));
        return null;
      }
 
-     const schedulesPayload: any[] = [];
-     for (let idx = 0; idx < items.length; idx++) {
-        const i = items[idx];
-        schedulesPayload.push({
-          vesselImo: i.vesselIMO,
-          unloadHours: i.unloadHours ?? null,
-          loadHours: i.loadHours ?? null,
-          assignedDockId: this.filterDock$.value ?? i.preferredDockId ?? null,
-          assignedStaffIds: (this.filterStaff$.value && this.filterStaff$.value.length > 0) ? this.filterStaff$.value : [],
-          assignedCraneIds: (this.filterCrane$.value ? [this.filterCrane$.value] : []),
-          expectedArrivalHour: i.requestedArrivalHour ?? null,
-          actualArrivalHour: i.requestedArrivalHour ?? null,
-          expectedDepartureHour: i.latestDepartureHour ?? null,
-          actualDepartureHour: i.latestDepartureHour ?? null,
-          // 'delay' is not present on the temporary item; send 0 as fallback
-          delayHours: 0,
-          sequenceOrder: idx
-        });
-      }
-      return schedulesPayload;
+     // Use the mapper to create properly typed DTOs
+     return mapSchedulesToSchedulingRequestDTOs(
+       schedules,
+       keys,
+       this.filterDock$.value,
+       this.filterCrane$.value,
+       this.filterStaff$.value || []
+     );
   }
 
   private handleRunResponse(runResp: any, successMsgKey: string) {
