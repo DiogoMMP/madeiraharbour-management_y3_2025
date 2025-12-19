@@ -69,6 +69,7 @@ export default interface IOperationPlanDTO {
   operations: IOperationDTO[];
   createdAt: IDateDTO;
   changeLogs?: IChangeLogDTO[]; // Audit trail for manual updates
+  groupId?: string; // Optional group id assigned when plans are created in batch (e.g., GP-1)
 }
 
 /**

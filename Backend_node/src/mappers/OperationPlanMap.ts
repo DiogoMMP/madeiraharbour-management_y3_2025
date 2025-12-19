@@ -100,7 +100,8 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
         resources,
         staff,
         operations,
-        createdAt: createdAtResult.getValue()
+        createdAt: createdAtResult.getValue(),
+        groupId: raw.groupId
       },
       new UniqueEntityID(raw.domainId)
     );
@@ -228,7 +229,8 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
         date: { day: cl.date.day, month: cl.date.month, year: cl.date.year },
         author: cl.author.value,
         reason: cl.reason
-      }))
+      })),
+      groupId: operationPlan.groupId
     };
   }
 
@@ -281,7 +283,8 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
         date: { day: cl.date.day, month: cl.date.month, year: cl.date.year },
         author: cl.author.value,
         reason: cl.reason
-      }))
+      })),
+      groupId: operationPlan.groupId
     };
   }
 
@@ -334,6 +337,43 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
         return null;
       }
       docks.push(dock);
+    }
+
+    // Pre-validate cross-references: ensure resources/staff/operations reference known docks
+    const dockIds = new Set(docks.map(d => d.dockId));
+
+    // Validate resources reference existing docks
+    for (const resDto of dto.resources || []) {
+      if (!dockIds.has(resDto.dockId)) {
+        console.error(`[OperationPlanMap] Resource '${resDto.resourceId}' references unknown dock ID: ${resDto.dockId}`);
+        return null;
+      }
+    }
+
+    // Validate staff reference existing docks
+    for (const staffDto of dto.staff || []) {
+      if (!dockIds.has(staffDto.dockId)) {
+        console.error(`[OperationPlanMap] Staff '${staffDto.staffId}' references unknown dock ID: ${staffDto.dockId}`);
+        return null;
+      }
+    }
+
+    // Validate operations reference existing docks and resources/staff (by ID presence in DTO arrays)
+    const resourceIds = new Set((dto.resources || []).map(r => r.resourceId));
+    const staffIds = new Set((dto.staff || []).map(s => s.staffId));
+    for (const opDto of dto.operations || []) {
+      if (!dockIds.has(opDto.dockId)) {
+        console.error(`[OperationPlanMap] Operation for imo '${opDto.imo}' references unknown dock ID: ${opDto.dockId}`);
+        return null;
+      }
+      if (opDto.assignedResourceId && !resourceIds.has(opDto.assignedResourceId)) {
+        console.error(`[OperationPlanMap] Operation for imo '${opDto.imo}' references unknown resource ID: ${opDto.assignedResourceId}`);
+        return null;
+      }
+      if (opDto.assignedStaffId && !staffIds.has(opDto.assignedStaffId)) {
+        console.error(`[OperationPlanMap] Operation for imo '${opDto.imo}' references unknown staff ID: ${opDto.assignedStaffId}`);
+        return null;
+      }
     }
 
     // Convert resources
@@ -396,7 +436,8 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
         resources,
         staff,
         operations,
-        createdAt: createdAtResult.getValue()
+        createdAt: createdAtResult.getValue(),
+        groupId: dto.groupId
       },
       id ? new UniqueEntityID(id) : undefined
     );

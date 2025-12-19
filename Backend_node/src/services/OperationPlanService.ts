@@ -86,6 +86,89 @@ export default class OperationPlanService implements IOperationPlanService {
   }
 
   /**
+   * Gets OperationPlans within a specific date range.
+   * @param startDate - The start date of the range.
+   * @param endDate - The end date of the range.
+   * @returns Result containing array of OperationPlan DTOs within the date range.
+   */
+  public async getOperationPlansByDateRange(startDate: Date,
+                               endDate?: Date):
+      Promise<Result<IOperationPlanDTO[]>> {
+
+    try {
+      this.logger.silly('Getting OperationPlansByDateRange');
+
+      const result = await this.operationPlanRepo.findByDateRange(startDate, endDate);
+      const dtos = result.map(op => OperationPlanMap.toDTO(op));
+
+      return Result.ok<IOperationPlanDTO[]>(dtos);
+    } catch (e) {
+      this.logger.error('Error getting OperationPlansByDateRange: %o', e);
+      const errorMessage = e instanceof Error ? e.message : 'Error getting OperationPlansByDateRange';
+      return Result.fail<IOperationPlanDTO[]>(errorMessage);
+    }
+  }
+
+  /**
+   * Gets OperationPlans for a specific VVN (IMO number).
+   * @param vvnImo - The VVN's IMO number.
+   * @return Result containing array of OperationPlans for that VVN.
+   */
+  public async getOperationPlansByVvnImo(vvnImo: string): Promise<Result<IOperationPlanDTO[]>> {
+    try {
+      this.logger.silly('Getting OperationPlansByVvnImo');
+
+      const result = await this.operationPlanRepo.findByIMO(vvnImo);
+      const dtos = result.map(op => OperationPlanMap.toDTO(op));
+
+      return Result.ok<IOperationPlanDTO[]>(dtos);
+    } catch (e) {
+      this.logger.error('Error getting OperationPlansByVvnImo: %o', e);
+      const errorMessage = e instanceof Error ? e.message : 'Error getting OperationPlansByVvnImo';
+      return Result.fail<IOperationPlanDTO[]>(errorMessage);
+    }
+  }
+
+  /**
+   * Gets OperationPlans within a date range for a specific VVN (IMO number).
+   * @param vvnImo - The VVN's IMO number.
+   * @param startDate - The start date of the range.
+   * @param endDate - The end date of the range.
+   * @return Result containing array of OperationPlans for that VVN within the date range.
+   */
+  public async getOperationPlansByDateAndVvnImo(vvnImo: string,
+                                                startDate: Date,
+                                                endDate?: Date):
+      Promise<Result<IOperationPlanDTO[]>> {
+
+    try {
+      this.logger.silly('Getting OperationPlansByDateAndVvnImo for IMO: %s, dateRange: %s to %s', vvnImo, startDate, endDate);
+
+      // Get plans by IMO
+      const plansByImo = await this.operationPlanRepo.findByIMO(vvnImo);
+      this.logger.silly('Found %d plans for IMO %s', plansByImo.length, vvnImo);
+
+      // Get plans by date range
+      const plansByDateRange = await this.operationPlanRepo.findByDateRange(startDate, endDate);
+      this.logger.silly('Found %d plans in date range', plansByDateRange.length);
+
+      // Find intersection: plans that are in BOTH results (match both IMO AND date range)
+      const plansByImoIds = new Set(plansByImo.map(p => p.id.toString()));
+      const intersection = plansByDateRange.filter(p => plansByImoIds.has(p.id.toString()));
+
+      this.logger.silly('Intersection contains %d plans', intersection.length);
+
+      const dtos = intersection.map(op => OperationPlanMap.toDTO(op));
+
+      return Result.ok<IOperationPlanDTO[]>(dtos);
+    } catch (e) {
+      this.logger.error('Error getting OperationPlansByDateAndVvnImo: %o', e);
+      const errorMessage = e instanceof Error ? e.message : 'Error getting OperationPlansByDateAndVvnImo';
+      return Result.fail<IOperationPlanDTO[]>(errorMessage);
+    }
+  }
+
+  /**
    * Generates an OperationPlan DTO from cargo manifest data.
    * Creates operations in order: Preparing -> Unloading -> Loading
    * Returns the generated DTO (does NOT save to database).
@@ -300,7 +383,7 @@ export default class OperationPlanService implements IOperationPlanService {
       }
 
       const plans = plansResult.getValue();
-      
+
       // Extract IMOs that have plans
       const imosWithPlans = new Set(plans.map(p => p.imo));
 
@@ -419,6 +502,7 @@ export default class OperationPlanService implements IOperationPlanService {
         author: existingDTO.author, // Original author cannot be changed
         algorithm: existingDTO.algorithm, // Original algorithm cannot be changed
         createdAt: existingDTO.createdAt, // Original creation date cannot be changed
+        groupId: existingDTO.groupId, // Group ID cannot be changed (batch identity)
 
         // Updatable fields (from incoming DTO)
         day: dto.day,
@@ -476,13 +560,22 @@ export default class OperationPlanService implements IOperationPlanService {
   /**
    * Detects conflicts of resources or staff between the provided plan and other plans on the same day.
    * Returns an array of human-readable conflict descriptions.
+   * Only compares against other plans that share the same groupId as the plan being checked
+   * (plans with undefined groupId are considered in the same group only when the checked plan also has no groupId).
    */
   private async detectConflicts(planToCheck: import('../domain/OperationPlan/Entities/OperationPlan.js').OperationPlan): Promise<string[]> {
     const conflicts: string[] = [];
     // Find all plans for the same day
     const allPlans = await this.operationPlanRepo.findAll();
+    // Restrict to plans for the same day AND that belong to the same groupId as planToCheck.
+    // Treat undefined groupId as a valid value and only match when both are undefined.
+    const groupIdToCheck = planToCheck.groupId ?? null;
     const sameDayPlans = allPlans.filter(p =>
-      p.day.day === planToCheck.day.day && p.day.month === planToCheck.day.month && p.day.year === planToCheck.day.year && p.id.toString() !== planToCheck.id.toString()
+      p.day.day === planToCheck.day.day &&
+      p.day.month === planToCheck.day.month &&
+      p.day.year === planToCheck.day.year &&
+      p.id.toString() !== planToCheck.id.toString() &&
+      ((p.groupId ?? null) === groupIdToCheck)
     );
 
     // For each operation in planToCheck, verify no overlapping operation uses same resource or staff in other plans
@@ -506,5 +599,32 @@ export default class OperationPlanService implements IOperationPlanService {
     }
 
     return conflicts;
+  }
+
+  /**
+   * Creates multiple OperationPlans in a batch.
+   * Maps DTOs to domain, calls repo.saveManyWithGroup, and returns created DTOs with groupId.
+   */
+  public async createOperationPlans(plans: IOperationPlanDTO[], groupId?: string): Promise<Result<IOperationPlanDTO[]>> {
+    try {
+      this.logger.silly('Creating multiple OperationPlans (batch)');
+
+      const domainPlans: import('../domain/OperationPlan/Entities/OperationPlan.js').OperationPlan[] = [];
+      for (const dto of plans) {
+        const domain = OperationPlanMap.toDomainFromDTO(dto);
+        if (domain === null) {
+          return Result.fail<IOperationPlanDTO[]>('Failed to convert DTO to domain for one or more plans');
+        }
+        domainPlans.push(domain);
+      }
+
+      const saved = await this.operationPlanRepo.saveManyWithGroup(domainPlans, groupId);
+      const dtos = saved.map(sp => OperationPlanMap.toDTO(sp));
+      return Result.ok<IOperationPlanDTO[]>(dtos);
+    } catch (e) {
+      this.logger.error('Error creating operation plans batch: %o', e);
+      const errorMessage = e instanceof Error ? e.message : 'Error creating operation plans';
+      return Result.fail<IOperationPlanDTO[]>(errorMessage);
+    }
   }
 }

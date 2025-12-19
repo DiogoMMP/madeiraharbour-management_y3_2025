@@ -1,0 +1,39 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+actor "Logistics Operator" as Operator
+participant "<<system (C4)>>\nSystem APRAM" as System
+
+activate Operator
+Operator -> System : 1. Requests to view the list of Operation Plans.
+
+activate System
+System --> Operator : 2. Displays the search and filter interface (date range, vessel ID).
+deactivate System
+
+Operator -> System : 3. Enters search criteria and requests the filtered list.
+
+activate System
+System --> Operator : 4. Displays the sortable table of matching Operation Plans.
+deactivate System
+
+opt If the Operator wishes to reorder the results
+    Operator -> System : 5. Sorts the list (e.g., by start time or vessel name).
+    activate System
+    System --> Operator : 6. Displays the reordered list.
+    deactivate System
+end
+
+deactivate Operator
+
+@enduml

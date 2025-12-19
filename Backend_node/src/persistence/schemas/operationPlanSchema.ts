@@ -131,6 +131,11 @@ const OperationPlanSchema = new Schema(
       type: [ChangeLogSchema],
       required: false,
       default: []
+    },
+    groupId: {
+      type: String,
+      required: false,
+      index: true
     }
   },
   {

@@ -63,6 +63,7 @@ export interface IOperationPlanPersistence {
     year: number;
   };
   changeLogs?: IChangeLogPersistence[];
+  groupId?: string;
 }
 
 /**
