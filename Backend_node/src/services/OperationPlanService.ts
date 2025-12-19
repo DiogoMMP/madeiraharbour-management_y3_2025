@@ -86,6 +86,89 @@ export default class OperationPlanService implements IOperationPlanService {
   }
 
   /**
+   * Gets OperationPlans within a specific date range.
+   * @param startDate - The start date of the range.
+   * @param endDate - The end date of the range.
+   * @returns Result containing array of OperationPlan DTOs within the date range.
+   */
+  public async getOperationPlansByDateRange(startDate: Date,
+                               endDate?: Date):
+      Promise<Result<IOperationPlanDTO[]>> {
+
+    try {
+      this.logger.silly('Getting OperationPlansByDateRange');
+
+      const result = await this.operationPlanRepo.findByDateRange(startDate, endDate);
+      const dtos = result.map(op => OperationPlanMap.toDTO(op));
+
+      return Result.ok<IOperationPlanDTO[]>(dtos);
+    } catch (e) {
+      this.logger.error('Error getting OperationPlansByDateRange: %o', e);
+      const errorMessage = e instanceof Error ? e.message : 'Error getting OperationPlansByDateRange';
+      return Result.fail<IOperationPlanDTO[]>(errorMessage);
+    }
+  }
+
+  /**
+   * Gets OperationPlans for a specific VVN (IMO number).
+   * @param vvnImo - The VVN's IMO number.
+   * @return Result containing array of OperationPlans for that VVN.
+   */
+  public async getOperationPlansByVvnImo(vvnImo: string): Promise<Result<IOperationPlanDTO[]>> {
+    try {
+      this.logger.silly('Getting OperationPlansByVvnImo');
+
+      const result = await this.operationPlanRepo.findByIMO(vvnImo);
+      const dtos = result.map(op => OperationPlanMap.toDTO(op));
+
+      return Result.ok<IOperationPlanDTO[]>(dtos);
+    } catch (e) {
+      this.logger.error('Error getting OperationPlansByVvnImo: %o', e);
+      const errorMessage = e instanceof Error ? e.message : 'Error getting OperationPlansByVvnImo';
+      return Result.fail<IOperationPlanDTO[]>(errorMessage);
+    }
+  }
+
+  /**
+   * Gets OperationPlans within a date range for a specific VVN (IMO number).
+   * @param vvnImo - The VVN's IMO number.
+   * @param startDate - The start date of the range.
+   * @param endDate - The end date of the range.
+   * @return Result containing array of OperationPlans for that VVN within the date range.
+   */
+  public async getOperationPlansByDateAndVvnImo(vvnImo: string,
+                                                startDate: Date,
+                                                endDate?: Date):
+      Promise<Result<IOperationPlanDTO[]>> {
+
+    try {
+      this.logger.silly('Getting OperationPlansByDateAndVvnImo for IMO: %s, dateRange: %s to %s', vvnImo, startDate, endDate);
+
+      // Get plans by IMO
+      const plansByImo = await this.operationPlanRepo.findByIMO(vvnImo);
+      this.logger.silly('Found %d plans for IMO %s', plansByImo.length, vvnImo);
+
+      // Get plans by date range
+      const plansByDateRange = await this.operationPlanRepo.findByDateRange(startDate, endDate);
+      this.logger.silly('Found %d plans in date range', plansByDateRange.length);
+
+      // Find intersection: plans that are in BOTH results (match both IMO AND date range)
+      const plansByImoIds = new Set(plansByImo.map(p => p.id.toString()));
+      const intersection = plansByDateRange.filter(p => plansByImoIds.has(p.id.toString()));
+
+      this.logger.silly('Intersection contains %d plans', intersection.length);
+
+      const dtos = intersection.map(op => OperationPlanMap.toDTO(op));
+
+      return Result.ok<IOperationPlanDTO[]>(dtos);
+    } catch (e) {
+      this.logger.error('Error getting OperationPlansByDateAndVvnImo: %o', e);
+      const errorMessage = e instanceof Error ? e.message : 'Error getting OperationPlansByDateAndVvnImo';
+      return Result.fail<IOperationPlanDTO[]>(errorMessage);
+    }
+  }
+
+  /**
    * Generates an OperationPlan DTO from cargo manifest data.
    * Creates operations in order: Preparing -> Unloading -> Loading
    * Returns the generated DTO (does NOT save to database).

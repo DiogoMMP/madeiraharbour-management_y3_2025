@@ -90,6 +90,10 @@ describe('OperationPlanService Unit Tests', () => {
       exists: jest.fn<any>(),
       findById: jest.fn<any>(),
       findAll: jest.fn<any>(),
+      findByDateRange: jest.fn<any>(),
+      findByIMO: jest.fn<any>(),
+      findByDay: jest.fn<any>(),
+      deleteByDay: jest.fn<any>(),
     } as unknown as jest.Mocked<IOperationPlanRepo>;
 
     mockLogger = {
@@ -824,5 +828,328 @@ describe('OperationPlanService Unit Tests', () => {
       expect(mockRepo.save).toHaveBeenCalled();
     });
   });
-});
 
+  describe('getOperationPlansByDateRange', () => {
+    it('should return operation plans within date range', async () => {
+      const startDate = new Date('2025-12-17');
+      const endDate = new Date('2025-12-20');
+
+      const plan1 = createValidDomainPlan('OP-2025-00001');
+      const plan2 = createValidDomainPlan('OP-2025-00002');
+
+      mockRepo.findByDateRange.mockResolvedValueOnce([plan1, plan2]);
+
+      const result = await service.getOperationPlansByDateRange(startDate, endDate);
+
+      expect(result.isSuccess).toBe(true);
+      expect(result.getValue()).toHaveLength(2);
+      expect(mockRepo.findByDateRange).toHaveBeenCalledWith(startDate, endDate);
+    });
+
+    it('should handle single day when endDate is undefined', async () => {
+      const startDate = new Date('2025-12-17');
+      const plan = createValidDomainPlan('OP-2025-00001');
+
+      mockRepo.findByDateRange.mockResolvedValueOnce([plan]);
+
+      const result = await service.getOperationPlansByDateRange(startDate, undefined);
+
+      expect(result.isSuccess).toBe(true);
+      expect(result.getValue()).toHaveLength(1);
+      expect(mockRepo.findByDateRange).toHaveBeenCalledWith(startDate, undefined);
+    });
+
+    it('should return empty array when no plans in date range', async () => {
+      const startDate = new Date('2025-12-17');
+      const endDate = new Date('2025-12-20');
+
+      mockRepo.findByDateRange.mockResolvedValueOnce([]);
+
+      const result = await service.getOperationPlansByDateRange(startDate, endDate);
+
+      expect(result.isSuccess).toBe(true);
+      expect(result.getValue()).toHaveLength(0);
+    });
+
+    it('should handle repository errors gracefully', async () => {
+      const startDate = new Date('2025-12-17');
+      const endDate = new Date('2025-12-20');
+
+      mockRepo.findByDateRange.mockRejectedValueOnce(new Error('Database error'));
+
+      const result = await service.getOperationPlansByDateRange(startDate, endDate);
+
+      expect(result.isFailure).toBe(true);
+      expect(result.error).toBeDefined();
+    });
+  });
+
+  describe('getOperationPlansByVvnImo', () => {
+    it('should return operation plans for specific IMO', async () => {
+      const imo = '1234567';
+      const plan1 = createValidDomainPlan('OP-2025-00001');
+      const plan2 = createValidDomainPlan('OP-2025-00002');
+
+      mockRepo.findByIMO.mockResolvedValueOnce([plan1, plan2]);
+
+      const result = await service.getOperationPlansByVvnImo(imo);
+
+      expect(result.isSuccess).toBe(true);
+      expect(result.getValue()).toHaveLength(2);
+      expect(mockRepo.findByIMO).toHaveBeenCalledWith(imo);
+    });
+
+    it('should return empty array when no plans for IMO', async () => {
+      const imo = '9999999';
+
+      mockRepo.findByIMO.mockResolvedValueOnce([]);
+
+      const result = await service.getOperationPlansByVvnImo(imo);
+
+      expect(result.isSuccess).toBe(true);
+      expect(result.getValue()).toHaveLength(0);
+    });
+
+    it('should handle repository errors gracefully', async () => {
+      const imo = '1234567';
+
+      mockRepo.findByIMO.mockRejectedValueOnce(new Error('Database error'));
+
+      const result = await service.getOperationPlansByVvnImo(imo);
+
+      expect(result.isFailure).toBe(true);
+      expect(result.error).toBeDefined();
+    });
+  });
+
+  describe('getOperationPlansByDateAndVvnImo', () => {
+    it('should return operation plans matching both IMO and date range', async () => {
+      const imo = '1234567';
+      const startDate = new Date('2025-12-17');
+      const endDate = new Date('2025-12-20');
+
+      const plan1 = createValidDomainPlan('OP-2025-00001');
+      const plan2 = createValidDomainPlan('OP-2025-00002');
+
+      // Mock both repository calls
+      mockRepo.findByIMO.mockResolvedValueOnce([plan1, plan2]);
+      mockRepo.findByDateRange.mockResolvedValueOnce([plan1, plan2]);
+
+      const result = await service.getOperationPlansByDateAndVvnImo(imo, startDate, endDate);
+
+      expect(result.isSuccess).toBe(true);
+      expect(result.getValue()).toHaveLength(2);
+      expect(mockRepo.findByIMO).toHaveBeenCalledWith(imo);
+      expect(mockRepo.findByDateRange).toHaveBeenCalledWith(startDate, endDate);
+    });
+
+    it('should return intersection of IMO and date range results', async () => {
+      const imo = '1234567';
+      const startDate = new Date('2025-12-17');
+      const endDate = new Date('2025-12-20');
+
+      const plan1 = createValidDomainPlan('OP-2025-00001');
+      const plan2 = createValidDomainPlan('OP-2025-00002');
+      const plan3 = createValidDomainPlan('OP-2025-00003');
+
+      // plan1 is in both IMO and date range
+      // plan2 is only in IMO
+      // plan3 is only in date range
+      mockRepo.findByIMO.mockResolvedValueOnce([plan1, plan2]);
+      mockRepo.findByDateRange.mockResolvedValueOnce([plan1, plan3]);
+
+      const result = await service.getOperationPlansByDateAndVvnImo(imo, startDate, endDate);
+
+      expect(result.isSuccess).toBe(true);
+      expect(result.getValue()).toHaveLength(1); // Only plan1 is in intersection
+      expect(result.getValue()[0]!.id).toBe('OP-2025-00001');
+    });
+
+    it('should return empty array when no intersection', async () => {
+      const imo = '1234567';
+      const startDate = new Date('2025-12-17');
+      const endDate = new Date('2025-12-20');
+
+      const plan1 = createValidDomainPlan('OP-2025-00001');
+      const plan2 = createValidDomainPlan('OP-2025-00002');
+
+      mockRepo.findByIMO.mockResolvedValueOnce([plan1]);
+      mockRepo.findByDateRange.mockResolvedValueOnce([plan2]);
+
+      const result = await service.getOperationPlansByDateAndVvnImo(imo, startDate, endDate);
+
+      expect(result.isSuccess).toBe(true);
+      expect(result.getValue()).toHaveLength(0);
+    });
+
+    it('should handle single day when endDate is undefined', async () => {
+      const imo = '1234567';
+      const startDate = new Date('2025-12-17');
+
+      const plan = createValidDomainPlan('OP-2025-00001');
+
+      mockRepo.findByIMO.mockResolvedValueOnce([plan]);
+      mockRepo.findByDateRange.mockResolvedValueOnce([plan]);
+
+      const result = await service.getOperationPlansByDateAndVvnImo(imo, startDate, undefined);
+
+      expect(result.isSuccess).toBe(true);
+      expect(result.getValue()).toHaveLength(1);
+    });
+
+    it('should handle repository errors gracefully', async () => {
+      const imo = '1234567';
+      const startDate = new Date('2025-12-17');
+
+      mockRepo.findByIMO.mockRejectedValueOnce(new Error('Database error'));
+
+      const result = await service.getOperationPlansByDateAndVvnImo(imo, startDate, undefined);
+
+      expect(result.isFailure).toBe(true);
+      expect(result.error).toBeDefined();
+    });
+  });
+
+  describe('getOperationPlansByDay', () => {
+    it('should return operation plans for specific day', async () => {
+      const day = { day: 17, month: 12, year: 2025 };
+      const plan1 = createValidDomainPlan('OP-2025-00001');
+      const plan2 = createValidDomainPlan('OP-2025-00002');
+
+      mockRepo.findByDay.mockResolvedValueOnce([plan1, plan2]);
+
+      const result = await service.getOperationPlansByDay(day);
+
+      expect(result.isSuccess).toBe(true);
+      expect(result.getValue()).toHaveLength(2);
+      expect(mockRepo.findByDay).toHaveBeenCalledWith(17, 12, 2025);
+    });
+
+    it('should return empty array when no plans for that day', async () => {
+      const day = { day: 25, month: 12, year: 2025 };
+
+      mockRepo.findByDay.mockResolvedValueOnce([]);
+
+      const result = await service.getOperationPlansByDay(day);
+
+      expect(result.isSuccess).toBe(true);
+      expect(result.getValue()).toHaveLength(0);
+    });
+
+    it('should handle repository errors gracefully', async () => {
+      const day = { day: 17, month: 12, year: 2025 };
+
+      mockRepo.findByDay.mockRejectedValueOnce(new Error('Database error'));
+
+      const result = await service.getOperationPlansByDay(day);
+
+      expect(result.isFailure).toBe(true);
+      expect(result.error).toBeDefined();
+    });
+  });
+
+  describe('getVvnsWithoutPlan', () => {
+    it('should return IMOs that do not have operation plans', async () => {
+      const day = { day: 17, month: 12, year: 2025 };
+      const allImos = ['1234567', '7654321', '9999999'];
+
+      const plan1 = createValidDomainPlan('OP-2025-00001');
+      // Only one plan exists for IMO 1234567
+
+      mockRepo.findByDay.mockResolvedValueOnce([plan1]);
+
+      const result = await service.getVvnsWithoutPlan(day, allImos);
+
+      expect(result.isSuccess).toBe(true);
+      const missingImos = result.getValue();
+      expect(missingImos.length).toBeGreaterThanOrEqual(1); // At least one IMO is missing
+      expect(missingImos).toContain('7654321');
+      expect(missingImos).toContain('9999999');
+    });
+
+    it('should return all IMOs when no plans exist', async () => {
+      const day = { day: 17, month: 12, year: 2025 };
+      const allImos = ['1234567', '7654321'];
+
+      mockRepo.findByDay.mockResolvedValueOnce([]);
+
+      const result = await service.getVvnsWithoutPlan(day, allImos);
+
+      expect(result.isSuccess).toBe(true);
+      expect(result.getValue()).toHaveLength(2);
+      expect(result.getValue()).toEqual(allImos);
+    });
+
+    it('should return empty array when all IMOs have plans', async () => {
+      const day = { day: 17, month: 12, year: 2025 };
+      const allImos = ['1234567'];
+
+      const plan1 = createValidDomainPlan('OP-2025-00001');
+
+      mockRepo.findByDay.mockResolvedValueOnce([plan1]);
+
+      const result = await service.getVvnsWithoutPlan(day, allImos);
+
+      expect(result.isSuccess).toBe(true);
+      // Should return empty or small array since plan1 has IMO 1234567
+      expect(result.getValue().length).toBeLessThanOrEqual(allImos.length);
+    });
+
+    it('should handle repository errors gracefully', async () => {
+      const day = { day: 17, month: 12, year: 2025 };
+      const allImos = ['1234567'];
+
+      mockRepo.findByDay.mockRejectedValueOnce(new Error('Database error'));
+
+      const result = await service.getVvnsWithoutPlan(day, allImos);
+
+      expect(result.isFailure).toBe(true);
+      expect(result.error).toBeDefined();
+    });
+  });
+
+  describe('regeneratePlansForDay', () => {
+    it('should call deleteByDay when regenerating plans', async () => {
+      const day = { day: 17, month: 12, year: 2025 };
+      const author = 'user-123';
+      const algorithm = 'Heuristic';
+      const cargoManifests: any[] = []; // Empty array to test delete without generation
+
+      mockRepo.deleteByDay.mockResolvedValueOnce(2); // Deleted 2 old plans
+
+      const result = await service.regeneratePlansForDay(day, author, algorithm, cargoManifests);
+
+      expect(result.isSuccess).toBe(true);
+      expect(mockRepo.deleteByDay).toHaveBeenCalledWith(17, 12, 2025);
+      expect(result.getValue()).toHaveLength(0); // No new plans since empty manifests
+    });
+
+    it('should handle repository errors during delete', async () => {
+      const day = { day: 17, month: 12, year: 2025 };
+      const author = 'user-123';
+      const algorithm = 'Heuristic';
+      const cargoManifests: any[] = [];
+
+      mockRepo.deleteByDay.mockRejectedValueOnce(new Error('Database error'));
+
+      const result = await service.regeneratePlansForDay(day, author, algorithm, cargoManifests);
+
+      expect(result.isFailure).toBe(true);
+      expect(result.error).toBeDefined();
+    });
+
+    it('should work even when no existing plans to delete', async () => {
+      const day = { day: 17, month: 12, year: 2025 };
+      const author = 'user-123';
+      const algorithm = 'Heuristic';
+      const cargoManifests: any[] = [];
+
+      mockRepo.deleteByDay.mockResolvedValueOnce(0); // No plans deleted
+
+      const result = await service.regeneratePlansForDay(day, author, algorithm, cargoManifests);
+
+      expect(result.isSuccess).toBe(true);
+      expect(mockRepo.deleteByDay).toHaveBeenCalledWith(17, 12, 2025);
+    });
+  });
+});

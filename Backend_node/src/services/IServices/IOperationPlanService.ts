@@ -38,6 +38,36 @@ export default interface IOperationPlanService {
   getAllOperationPlans(): Promise<Result<IOperationPlanDTO[]>>;
 
   /**
+   * Gets OperationPlans within a specific date range.
+   * @param startDate - The start date of the range.
+   * @param endDate - The end date of the range.
+   * @returns Result containing array of OperationPlan DTOs within the date range.
+   */
+  getOperationPlansByDateRange(
+    startDate: Date,
+    endDate?: Date
+  ): Promise<Result<IOperationPlanDTO[]>>;
+
+  /**
+   * Gets OperationPlans for a specific VVN (IMO number).
+   * @param vvnImo - The VVN's IMO number.
+   */
+  getOperationPlansByVvnImo(vvnImo: string): Promise<Result<IOperationPlanDTO[]>>;
+
+  /**
+   * Gets OperationPlans within a date range for a specific VVN (IMO number).
+   * @param startDate - The start date of the range.
+   * @param endDate - The end date of the range.
+   * @param vvnImo - The VVN's IMO number.
+   * @returns Result containing array of OperationPlan DTOs for that VVN within the date range.
+   */
+  getOperationPlansByDateAndVvnImo(
+      vvnImo: string,
+      startDate: Date,
+      endDate?: Date
+  ): Promise<Result<IOperationPlanDTO[]>>;
+
+  /**
    * Gets OperationPlans for a specific day (US 4.1.5).
    * @param day - The date to filter by.
    * @returns Result containing array of OperationPlan DTOs for that day.

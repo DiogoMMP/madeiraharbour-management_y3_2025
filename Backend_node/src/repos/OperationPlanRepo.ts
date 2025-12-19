@@ -427,4 +427,68 @@ export default class OperationPlanRepo implements IOperationPlanRepo {
     }
   }
 
+  /**
+   * Finds OperationPlans within a date range.
+   * @param startDate - Start date.
+   * @param endDate - Optional end date. If not provided, only the startDate is used.
+   * @returns Array of OperationPlans within the date range.
+   */
+  public async findByDateRange(startDate: Date, endDate?: Date): Promise<OperationPlan[]> {
+    const startDay = startDate.getDate();
+    const startMonth = startDate.getMonth() + 1;
+    const startYear = startDate.getFullYear();
+
+    const query: any = {
+      $or: []
+    };
+
+    const endDay = endDate ? endDate.getDate() : startDate.getDate();
+    const endMonth = endDate ? endDate.getMonth() + 1 : startDate.getMonth() + 1;
+    const endYear = endDate ? endDate.getFullYear() : startDate.getFullYear();
+
+    for (let year = startYear; year <= endYear; year++) {
+        const monthStart = (year === startYear) ? startMonth : 1;
+        const monthEnd = (year === endYear) ? endMonth : 12;
+
+        for (let month = monthStart; month <= monthEnd; month++) {
+            const dayStart = (year === startYear && month === startMonth) ? startDay : 1;
+            const dayEnd = (year === endYear && month === endMonth) ? endDay : 31;
+
+            query.$or.push({
+                'day.year': year,
+                'day.month': month,
+                'day.day': { $gte: dayStart, $lte: dayEnd }
+            });
+        }
+    }
+    const documents = await this.operationPlanSchema.find(query).sort({ domainId: 1 }).exec();
+    const results: OperationPlan[] = [];
+    for (const doc of documents) {
+      const domain = await OperationPlanMap.toDomain(doc);
+      if (domain) {
+        results.push(domain);
+      }
+    }
+    return results;
+  }
+
+  /**
+   * Finds OperationPlans by IMO number.
+   * @param imo - The IMO number.
+   * @returns Array of OperationPlans for the given IMO.
+   */
+  public async findByIMO(imo: string): Promise<OperationPlan[]> {
+    const query = { imo: imo };
+    const documents = await this.operationPlanSchema.find(query).sort({ domainId: 1 }).exec();
+    const results: OperationPlan[] = [];
+    for (const doc of documents) {
+      const domain = await OperationPlanMap.toDomain(doc);
+      if (domain) {
+        results.push(domain);
+      }
+    }
+    return results;
+  }
+
 }
+

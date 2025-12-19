@@ -21,6 +21,21 @@ export default interface IOperationPlanController {
   getAllOperationPlans(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
 
   /**
+   * Gets OperationPlans within a specific date range.
+   */
+  getOperationPlansByDateRange(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
+
+  /**
+   * Gets OperationPlans for a specific VVN (IMO number).
+   */
+  getOperationPlansByVvnImo(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
+
+  /**
+   * Gets OperationPlans within a date range for a specific VVN (IMO number).
+   */
+  getOperationPlansByDateAndVvnImo(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
+
+  /**
    * Generates an OperationPlan DTO from cargo manifest data.
    * Returns the generated DTO without saving to database.
    */

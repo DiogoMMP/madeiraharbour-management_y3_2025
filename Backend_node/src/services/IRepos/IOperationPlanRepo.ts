@@ -33,6 +33,24 @@ export default interface IOperationPlanRepo {
   findAll(): Promise<OperationPlan[]>;
 
   /**
+   * Finds OperationPlans within a specific date range.
+   * @param startDate - The start date of the range.
+   * @param endDate - The end date of the range (optional).
+   * @returns Array of OperationPlans within the date range.
+   */
+  findByDateRange(
+    startDate: Date,
+    endDate?: Date
+  ): Promise<OperationPlan[]>;
+
+  /**
+   * Finds OperationPlans for a specific VVN (IMO number).
+   * @param vvnImo - The VVN's IMO number.
+   * @returns Array of OperationPlans for that VVN.
+   */
+  findByIMO(vvnImo: string): Promise<OperationPlan[]>;
+
+  /**
    * Finds OperationPlans for a specific day (US 4.1.5).
    * @param day - Day of month (1-31).
    * @param month - Month (1-12).
