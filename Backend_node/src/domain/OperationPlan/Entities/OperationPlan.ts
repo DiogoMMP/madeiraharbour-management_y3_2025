@@ -34,6 +34,8 @@ interface OperationPlanProps {
   createdAt: DateVO;
   /** Manual change logs for edit history */
   changeLogs?: { date: DateVO; author: AuthorID; reason: string }[];
+  /** Optional group id for batch created plans (e.g., GP-1) */
+  groupId?: string;
 }
 
 /**
@@ -51,6 +53,7 @@ export class OperationPlan extends AggregateRoot<OperationPlanProps> {
   get operations(): Operation[] { return this.props.operations; }
   get createdAt(): DateVO { return this.props.createdAt; }
   get changeLogs(): { date: DateVO; author: AuthorID; reason: string }[] { return this.props.changeLogs ?? []; }
+  get groupId(): string | undefined { return this.props.groupId; }
 
   private constructor(props: OperationPlanProps, id?: UniqueEntityID) {
     super(props, id);
@@ -70,6 +73,7 @@ export class OperationPlan extends AggregateRoot<OperationPlanProps> {
     operations: Operation[];
     createdAt: DateVO;
     changeLogs?: { date: DateVO; author: AuthorID; reason: string }[];
+    groupId?: string;
   }, id?: UniqueEntityID): Result<OperationPlan> {
     const guardedProps = [
       { argument: props.imo, argumentName: "imo" },

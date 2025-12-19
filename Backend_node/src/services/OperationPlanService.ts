@@ -383,7 +383,7 @@ export default class OperationPlanService implements IOperationPlanService {
       }
 
       const plans = plansResult.getValue();
-      
+
       // Extract IMOs that have plans
       const imosWithPlans = new Set(plans.map(p => p.imo));
 
@@ -589,5 +589,32 @@ export default class OperationPlanService implements IOperationPlanService {
     }
 
     return conflicts;
+  }
+
+  /**
+   * Creates multiple OperationPlans in a batch.
+   * Maps DTOs to domain, calls repo.saveManyWithGroup, and returns created DTOs with groupId.
+   */
+  public async createOperationPlans(plans: IOperationPlanDTO[], groupId?: string): Promise<Result<IOperationPlanDTO[]>> {
+    try {
+      this.logger.silly('Creating multiple OperationPlans (batch)');
+
+      const domainPlans: import('../domain/OperationPlan/Entities/OperationPlan.js').OperationPlan[] = [];
+      for (const dto of plans) {
+        const domain = OperationPlanMap.toDomainFromDTO(dto);
+        if (domain === null) {
+          return Result.fail<IOperationPlanDTO[]>('Failed to convert DTO to domain for one or more plans');
+        }
+        domainPlans.push(domain);
+      }
+
+      const saved = await this.operationPlanRepo.saveManyWithGroup(domainPlans, groupId);
+      const dtos = saved.map(sp => OperationPlanMap.toDTO(sp));
+      return Result.ok<IOperationPlanDTO[]>(dtos);
+    } catch (e) {
+      this.logger.error('Error creating operation plans batch: %o', e);
+      const errorMessage = e instanceof Error ? e.message : 'Error creating operation plans';
+      return Result.fail<IOperationPlanDTO[]>(errorMessage);
+    }
   }
 }

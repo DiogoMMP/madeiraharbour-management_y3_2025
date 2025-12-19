@@ -103,4 +103,10 @@ export default interface IOperationPlanService {
    * Returns the updated OperationPlan DTO on success.
    */
   updateOperationPlan(id: string, dto: IOperationPlanDTO, changeReason: string): Promise<Result<IOperationPlanDTO>>;
+
+  /**
+   * Creates multiple OperationPlans in a single batch and assigns them a shared groupId.
+   * If groupId is not provided the service will request the repository to compute the next groupId.
+   */
+  createOperationPlans(plans: IOperationPlanDTO[], groupId?: string): Promise<Result<IOperationPlanDTO[]>>;
 }

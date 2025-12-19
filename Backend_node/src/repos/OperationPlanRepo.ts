@@ -350,6 +350,67 @@ export default class OperationPlanRepo implements IOperationPlanRepo {
   }
 
   /**
+   * Computes next groupId in format GP-<n> by checking existing groupIds in DB and using a counter.
+   */
+  private async getNextGroupId(useLock = true): Promise<string> {
+    const coll = this.operationPlanSchema.collection;
+    // Look for existing groupIds with prefix GP-<number>
+    const docs = await this.operationPlanSchema.find({ groupId: { $regex: '^GP-\\d+$' } }).select('groupId').lean().exec();
+    let maxNum = 0;
+    for (const d of docs) {
+      const gid: string | undefined = d.groupId;
+      if (!gid) continue;
+      const m = gid.match(/^GP-(\d+)$/);
+      if (m && m[1]) {
+        const n = parseInt(m[1], 10);
+        if (!isNaN(n) && n > maxNum) maxNum = n;
+      }
+    }
+
+    const countersCollection = this.operationPlanSchema.db.collection('group_counters');
+    const counterKey = 'GP';
+
+    let lockOwner: string | undefined;
+    if (useLock) {
+      lockOwner = await this.acquireLock(`counter-${counterKey}`);
+    }
+    try {
+      await countersCollection.findOneAndUpdate(
+        { _id: counterKey } as any,
+        { $setOnInsert: { seq: maxNum } } as any,
+        { upsert: true } as any
+      );
+
+      const incResult = await countersCollection.findOneAndUpdate(
+        { _id: counterKey } as any,
+        { $inc: { seq: 1 } } as any,
+        { returnDocument: 'after' } as any
+      );
+
+      const seq = incResult && incResult.value && typeof incResult.value.seq === 'number' ? incResult.value.seq : maxNum + 1;
+      return `GP-${seq}`;
+    } finally {
+      if (lockOwner) await this.releaseLock(`counter-${counterKey}`, lockOwner);
+    }
+  }
+
+  /**
+   * Saves multiple OperationPlans and assigns them a shared groupId.
+   * If groupId is not provided, compute next groupId and assign it.
+   */
+  public async saveManyWithGroup(operationPlans: OperationPlan[], groupId?: string): Promise<OperationPlan[]> {
+    const assignedGroupId = groupId ?? await this.getNextGroupId();
+    const saved: OperationPlan[] = [];
+    for (const opPlan of operationPlans) {
+      // assign groupId to the domain props (mutate props directly)
+      (opPlan as any).props.groupId = assignedGroupId;
+      const savedPlan = await this.save(opPlan);
+      saved.push(savedPlan);
+    }
+    return saved;
+  }
+
+  /**
    * Finds an OperationPlan by its domain ID.
    * @param id - The OperationPlan domain ID (e.g., "OP-2025-00001").
    * @returns The OperationPlan or null if not found.
