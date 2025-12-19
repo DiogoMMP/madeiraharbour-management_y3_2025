@@ -2359,26 +2359,48 @@ public class DockingScheduleService
                 }
 
                 // --- Parsing Timelines to build Assignments & Schedules ---
-                
+
+                // Try to parse the explicit crane list from the dock header, e.g. "(Gruas: [CR-001,CR-003] | Staff: [...])"
+                var dockCraneIds = new List<string>();
+                var dockCranesMatch = Regex.Match(block, @"Gruas:\s*\[([^\]]*)\]", RegexOptions.IgnoreCase);
+                if (dockCranesMatch.Success)
+                {
+                    var content = dockCranesMatch.Groups[1].Value;
+                    dockCraneIds = content.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
+                        .Select(s => s.Trim().Trim('\'', '"')).Where(s => s.Length > 0).ToList();
+                }
+
                 var craneMatches = Regex.Matches(block, @"Grua\s+(\d+).*?Cronograma:\s*([^\r\n]+)", RegexOptions.Singleline | RegexOptions.IgnoreCase);
                 if(craneMatches.Count == 0) 
                      craneMatches = Regex.Matches(block, @"Grua\s+(\d+).*?\n\s*Cronograma:\s*([^\r\n]+)", RegexOptions.Singleline | RegexOptions.IgnoreCase);
 
                 foreach (Match cm in craneMatches)
                 {
-                    var craneIndex = cm.Groups[1].Value;
+                    // parse crane index as number
+                    if (!int.TryParse(cm.Groups[1].Value, out var craneIndex)) continue;
                     var timelineText = cm.Groups[2].Value;
-                    string craneId = $"Crane {craneIndex} ({result.DockId})";
-                    
+
+                    // Map index (1-based) to provided dock crane IDs if available, otherwise fall back to a generated label
+                    string mappedCraneId;
+                    if (dockCraneIds != null && dockCraneIds.Count >= craneIndex)
+                        mappedCraneId = dockCraneIds[craneIndex - 1];
+                    else
+                        mappedCraneId = $"Crane {craneIndex} ({result.DockId})";
+
                     // Build Usage DTO
                     var usage = new CraneUsageDto
                     {
-                        CraneId = craneId,
+                        CraneId = mappedCraneId,
                         Timeline = new List<string>()
                     };
                     
                     var workMatch = Regex.Match(cm.Value, @"Trabalhou:\s*(\d+)", RegexOptions.IgnoreCase);
                     if(workMatch.Success && int.TryParse(workMatch.Groups[1].Value, out var wh)) usage.WorkedHours = wh;
+
+                    // Extract per-crane utilization if present (Carga: XX%)
+                    var crateUtilMatch = Regex.Match(cm.Value, @"Carga:\s*([0-9]+)", RegexOptions.IgnoreCase);
+                    if (crateUtilMatch.Success && int.TryParse(crateUtilMatch.Groups[1].Value, out var utilPct))
+                        usage.UtilizationPercent = utilPct;
 
                     // Parse individual vessel assignments: [v_longo das H1 as H24]
                     var entries = Regex.Matches(timelineText, @"\[(\S+)\s+das\s+H(\d+)\s+as\s+H(\d+)\]");
@@ -2394,7 +2416,7 @@ public class DockingScheduleService
                         // 1. Create Assignment DTO
                         var assignment = new CraneAssignmentDto
                         {
-                            CraneId = craneId,
+                            CraneId = mappedCraneId,
                             VesselImo = vesselImo,
                             AssignedStartHour = startH,
                             AssignedEndHour = endH,
@@ -2410,7 +2432,7 @@ public class DockingScheduleService
                         {
                             VesselImo = vesselImo,
                             AssignedDockId = result.DockId,
-                            AssignedCraneIds = new List<string> { craneId },
+                            AssignedCraneIds = new List<string> { mappedCraneId },
                             ActualArrivalHour = startH,
                             ActualDepartureHour = endH,
                             SequenceOrder = response.OrderedSchedule.Count + 1
