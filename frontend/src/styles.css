@@ -867,11 +867,13 @@ form .secondary-btn:hover { background:#455A64; }
 
 /* styles for Operation Plans Save buttons
    NOTE: This block is appended only and does not modify existing rules. */
-.operation_plans .action-group {
+.operation_plans .action-group,
+.dock-optimisation .action-group {
   position: relative; /* enable absolutely positioned children (save-actions) without altering centering of other items */
 }
 
-.operation_plans .action-group .save-actions {
+.operation_plans .action-group .save-actions,
+.dock-optimisation .action-group .save-actions {
   /* remove from normal flow so the other buttons remain centered via existing .action-group centering */
   margin-left: 0;
   position: absolute;
@@ -883,7 +885,8 @@ form .secondary-btn:hover { background:#455A64; }
   align-items: center;
 }
 
-.operation_plans .action-group .save-btn {
+.operation_plans .action-group .save-btn,
+.dock-optimisation .action-group .save-btn {
   background-color: #2e7d32 !important; /* green */
   color: #ffffff !important;
   border-radius: 20px;
@@ -894,11 +897,13 @@ form .secondary-btn:hover { background:#455A64; }
   transition: background-color .12s ease, transform .06s ease;
 }
 
-.operation_plans .action-group .save-btn:hover {
+.operation_plans .action-group .save-btn:hover,
+.dock-optimisation .action-group .save-btn:hover {
   background-color: #276027 !important;
 }
 
-.operation_plans .action-group .save-btn[disabled] {
+.operation_plans .action-group .save-btn[disabled],
+.dock-optimisation .action-group .save-btn[disabled] {
   opacity: 0.65 !important;
   cursor: not-allowed !important;
   filter: grayscale(30%);

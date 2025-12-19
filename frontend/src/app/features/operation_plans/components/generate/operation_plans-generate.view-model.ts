@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { BehaviorSubject, Observable, forkJoin, of } from 'rxjs';
-import { map, catchError } from 'rxjs/operators';
+import { BehaviorSubject, Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 
 // Services
 import { OperationPlansService } from '../../services/operation_plans.service';
@@ -11,6 +11,7 @@ import { TranslationService } from '../../../../services/translation/translation
 import { VesselVisitNotificationDTO } from '../../../vessel_visit_notification/data/vessel_visit_notifications.model';
 import { ScheduleRowModel } from '../../models/operation-plan.model';
 import { mapScheduleRowToCargoManifestDTO } from '../../mappers/operation_plan.mapper';
+import { mapScheduleTableToOperationPlanDTOs } from '../../mappers/operation-plan-persistence.mapper';
 
 /**
  * Base ViewModel for Operation Plans generate screens.
@@ -128,7 +129,6 @@ export class OperationPlansGenerateViewModel {
             return JSON.parse(resp);
           } catch (e) {
             const snippet = String(resp).slice(0, 600);
-            const trimmed = snippet.trim().toLowerCase();
             throw new Error(this.tService.translate('OPERATION_PLANS.INVALID_JSON_FROM_GENERATE')?.replace('{snippet}', snippet));
           }
         }
@@ -142,8 +142,8 @@ export class OperationPlansGenerateViewModel {
   // =================================================================================================
 
   /**
-   * Step 1: Call generateFromCargoManifest for EACH vessel to get generated IOperationPlanDTO from the algorithm.
-   * Step 2: For EACH generated plan, persist it via createOperationPlan (one plan per IMO).
+   * Maps the entire schedule table to an array of OperationPlanDTOs and sends them all at once.
+   * The backend now expects an array of operation plans instead of individual calls.
    */
   generateAndSaveAndNotifyAll(author: string, algorithm: string): void {
     const rows = this.scheduleTable$.getValue();
@@ -160,98 +160,41 @@ export class OperationPlansGenerateViewModel {
 
     this.inProgress$.next(true);
 
-    let successCount = 0;
-    let errorCount = 0;
-    const errors: string[] = [];
+    try {
+      // Map schedule table to array of OperationPlanDTOs
+      const operationPlans = mapScheduleTableToOperationPlanDTOs(rows, author, algorithm, planDate);
 
-    // Step 1: Call generateFromCargoManifest for each row
-    const generateCalls = rows.map((row) =>
-      this.generateForRow(row, author, algorithm).pipe(
-        map((generatedPlan) => {
-          // no console logs; success silently returned for further processing
-          return { row, generatedPlan, error: null };
-        }),
-        catchError((err) => {
-          // notify generation error per vessel
-          const imo = row.vesselIMO ?? 'unknown';
-          const msg = this.tService.translate('OPERATION_PLANS.GENERATE_SAVE_ITEM_FAILED')?.replace('{imo}', imo);
-          this.notification.error(msg);
-          return of({ row, generatedPlan: null, error: err });
-        })
-      )
-    );
-
-    // Use forkJoin to wait for all generate calls to complete
-    forkJoin(generateCalls).subscribe({
-      next: (results: any[]) => {
-
-        // Step 2: For each successfully generated plan, persist it individually
-        const saveCalls = results
-          .filter((r) => r.generatedPlan && !r.error)
-          .map((r) => {
-            const imo = r.row.vesselIMO || r.generatedPlan.imo;
-            return this.opService.createOperationPlan(r.generatedPlan).pipe(
-              map(() => {
-                // notify individual success
-                const successMsg = this.tService.translate('OPERATION_PLANS.GENERATE_SAVE_ITEM_SUCCESS')?.replace('{imo}', imo);
-                this.notification.success(successMsg);
-                return { imo, success: true, error: null };
-              }),
-              catchError((err) => {
-                // notify individual failure with translation
-                const detail = (err && err.error && err.error.Errors) ? (err.error.Errors.join('; ')) : (err.message || JSON.stringify(err));
-                const failedMsg = this.tService.translate('OPERATION_PLANS.GENERATE_SAVE_ITEM_FAILED')?.replace('{imo}', imo)?.replace('{details}', detail);
-                this.notification.error(failedMsg);
-                return of({ imo, success: false, error: err });
-              })
-            );
-          });
-
-        if (saveCalls.length === 0) {
-          this.inProgress$.next(false);
-          this.notification.error(this.tService.translate('OPERATION_PLANS.NO_VALID_PLANS_GENERATED'));
-          return;
-        }
-
-        forkJoin(saveCalls).subscribe({
-          next: (saveResults: any[]) => {
-            this.inProgress$.next(false);
-
-            successCount = saveResults.filter((r) => r.success).length;
-            errorCount = saveResults.filter((r) => !r.success).length;
-
-            saveResults.forEach((r) => {
-              if (!r.success) {
-                const errMsg = r.error?.error?.message || r.error?.message || JSON.stringify(r.error);
-                errors.push(`${r.imo}: ${errMsg}`);
-              }
-            });
-
-            // Final notification using translations
-            if (errorCount === 0) {
-              const msg = this.tService.translate('OPERATION_PLANS.GENERATE_SAVE_SUCCESS')?.replace('{success}', String(successCount))?.replace('{total}', String(rows.length));
-              this.notification.success(msg);
-            } else if (successCount > 0) {
-              const msg = this.tService.translate('OPERATION_PLANS.GENERATE_SAVE_PARTIAL')?.replace('{success}', String(successCount))?.replace('{total}', String(rows.length))?.replace('{errors}', String(errorCount));
-              this.notification.info(msg);
-            } else {
-              const msg = this.tService.translate('OPERATION_PLANS.GENERATE_SAVE_FAILED')?.replace('{details}', errors.join('; '));
-              this.notification.error(msg);
-            }
-          },
-          error: (err) => {
-            this.inProgress$.next(false);
-            const msg = this.tService.translate('OPERATION_PLANS.UNEXPECTED_ERROR_DURING_SAVE')?.replace('{error}', err.message || String(err));
-            this.notification.error(msg);
-          }
-        });
-      },
-      error: (err) => {
+      if (operationPlans.length === 0) {
         this.inProgress$.next(false);
-        const msg = this.tService.translate('OPERATION_PLANS.FAILED_TO_GENERATE_OPERATIONS')?.replace('{error}', err.message || String(err));
-        this.notification.error(msg);
+        this.notification.error(this.tService.translate('OPERATION_PLANS.NO_VALID_PLANS_GENERATED'));
+        return;
       }
-    });
+
+      // Send all operation plans at once
+      this.opService.createOperationPlan(operationPlans).subscribe({
+        next: (_response) => {
+          this.inProgress$.next(false);
+          const msg = this.tService.translate('OPERATION_PLANS.GENERATE_SAVE_SUCCESS')
+            ?.replace('{success}', String(operationPlans.length))
+            ?.replace('{total}', String(rows.length));
+          this.notification.success(msg);
+        },
+        error: (err) => {
+          this.inProgress$.next(false);
+          const detail = (err && err.error && err.error.Errors)
+            ? (err.error.Errors.join('; '))
+            : (err.message || JSON.stringify(err));
+          const msg = this.tService.translate('OPERATION_PLANS.GENERATE_SAVE_FAILED')
+            ?.replace('{details}', detail);
+          this.notification.error(msg);
+        }
+      });
+    } catch (error: any) {
+      this.inProgress$.next(false);
+      const msg = this.tService.translate('OPERATION_PLANS.UNEXPECTED_ERROR_DURING_SAVE')
+        ?.replace('{error}', error.message || String(error));
+      this.notification.error(msg);
+    }
   }
 
 

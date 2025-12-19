@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Text.RegularExpressions;
 using DataModel.DTO;
+using Domain.Model.VesselVisitNotification.ValueObjects;
+using Microsoft.Extensions.Logging;
 
 namespace Application.Services;
 
@@ -14,14 +16,21 @@ public class DockingScheduleService
     private readonly StaffService _staffService;
     private readonly PhysicalResourceService _physicalResourceService;
     private readonly DockService _dockService;
+    // Added dependency
+    private readonly VesselVisitNotificationService _vvnService;
+    private readonly ILogger<DockingScheduleService> _logger;
+
     private static readonly SemaphoreSlim FileLock = new(1, 1);
 
+    // Update Constructor to inject VesselVisitNotificationService and ILogger
     public DockingScheduleService(StaffService staffService, PhysicalResourceService physicalResourceService,
-        DockService dockService)
+        DockService dockService, VesselVisitNotificationService vvnService, ILogger<DockingScheduleService> logger)
     {
         _staffService = staffService;
         _physicalResourceService = physicalResourceService;
         _dockService = dockService;
+        _vvnService = vvnService;
+        _logger = logger;
     }
 
     /// <summary>
@@ -648,7 +657,7 @@ public class DockingScheduleService
                 process.WaitForExit();
                 sw.Stop();
 
-                // Diagnostics: surface stdout/stderr
+                // Diagnostics: surface stdout/stderr when empty or on error to help debugging
                 if (string.IsNullOrWhiteSpace(output))
                 {
                     Console.WriteLine($"Prolog produced no stdout. Stderr: {error}");
@@ -1046,7 +1055,7 @@ public class DockingScheduleService
                 process.WaitForExit();
                 sw.Stop();
 
-                // Diagnostics: surface stdout/stderr
+                // Diagnostics: surface stdout/stderr when empty or on error to help debugging
                 if (string.IsNullOrWhiteSpace(output))
                 {
                     Console.WriteLine($"Prolog produced no stdout. Stderr: {error}");
@@ -1232,7 +1241,7 @@ public class DockingScheduleService
                     response.CraneUsages = parsedCraneUsages;
                     response.TotalCraneWorkedHours = response.CraneUsages.Sum(u => u.WorkedHours);
                     
-                    // Parse summary metrics from "METRICAS DE RESUMO" or "METRICAS DE COMPARACAO" table
+                    // Parse summary metrics from "METRICAS DE RESUMO" table
                     int scheduledVessels = 0;
                     int unscheduledVessels = 0;
                     
@@ -1255,7 +1264,7 @@ public class DockingScheduleService
                         unscheduledVessels = parsedUnsched;
                     }
                     
-                    // Enhance the success message with scheduling metrics and selected algorithm
+                    // Enhance the success message with scheduling metrics e algoritmo selecionado
                     if (response.Success)
                     {
                         response.Message = $"Automatic algorithm selection completed. Algorithm: {selectedAlgorithm}. Vessels analyzed: {vesselCount}. Scheduled: {scheduledVessels} vessel(s), Unscheduled: {unscheduledVessels} vessel(s).";
@@ -1609,8 +1618,7 @@ public class DockingScheduleService
                     var vesselMatches = vesselRegex.Matches(raw);
                     // store: TIn, TInActual, Tout, ToutActual, TUnload, TLoad, RawDelay
                     var vesselInfo =
-                        new Dictionary<string, (int TIn, int TInActual, int Tout, int ToutActual, int TUnload, int TLoad
-                            , int RawDelay)>();
+                        new Dictionary<string, (int TIn, int TInActual, int Tout, int ToutActual, int TUnload, int TLoad, int RawDelay)>();
                     foreach (Match m in vesselMatches)
                     {
                         if (!m.Success) continue;
@@ -2209,6 +2217,402 @@ public class DockingScheduleService
         result.TotalDelay = totalDelay;
 
         return result;
+    }
+    
+    /// <summary>
+    /// Runs the Multi-Dock Rebalancing logic (US 4.3.3).
+    /// Generates a Prolog goal that distributes vessels across defined docks.
+    /// </summary>
+    public async Task<MultiDockResponseDto> RunMultiDockRebalanceAsync(MultiDockRequestDto request)
+    {
+        var response = new MultiDockResponseDto();
+
+        // 1. Locate Prolog file using existing helper
+        var plPath = FindPrologFile();
+        if (plPath == null)
+        {
+            response.Success = false;
+            response.Message = "DockingSchedule.pl not found.";
+            return response;
+        }
+
+        try
+        {
+            // 2. Update data.pl with the incoming vessel list so Prolog has the facts
+            var dataPath = FindPrologDataFile();
+            await UpdatePrologDataFileAsync(dataPath, request.Vessels);
+            
+            // Handle path formatting for Prolog
+            var dataLoadGoal = !string.IsNullOrWhiteSpace(dataPath)
+                ? $"ensure_loaded('{dataPath.Replace("\\", "/")}')"
+                : "ensure_loaded('data.pl')";
+
+            // 3. Format the Docks List for Prolog
+            // Expected Prolog format: [dock('ID', ['c1'], ['s1']), dock(...)]
+            var dockTerms = request.Docks.Select(d => 
+                $"dock({FormatIdentifierForProlog(d.DockId)}, {FormatIdentifierListForProlog(d.CraneIds)}, {FormatIdentifierListForProlog(d.StaffIds)})"
+            );
+            var docksPrologList = "[" + string.Join(",", dockTerms) + "]";
+
+            // 4. Construct Goal: us_4_3_3_rebalance_optimized(DocksList, TimeLimit, PopSize, MaxGen)
+            var prologGoal = $"{dataLoadGoal}, us_4_3_3_rebalance_optimized({docksPrologList}, {request.TimeLimit}, {request.PopSize}, {request.MaxGen})";
+            var prologArgs = $"-q -s \"{plPath}\" -g \"{prologGoal}\" -t halt";
+
+            // 5. Execute Process
+            var sw = Stopwatch.StartNew();
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = "swipl",
+                Arguments = prologArgs,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                // Ensure working directory is set to handle relative paths
+                WorkingDirectory = Path.GetDirectoryName(plPath) ?? Directory.GetCurrentDirectory()
+            };
+
+            using (var process = Process.Start(startInfo))
+            {
+                if (process == null) throw new InvalidOperationException("Failed to start Prolog process.");
+
+                var output = await process.StandardOutput.ReadToEndAsync();
+                var error = await process.StandardError.ReadToEndAsync();
+                process.WaitForExit();
+                sw.Stop();
+
+                var rawOutput = !string.IsNullOrWhiteSpace(output) ? output : error;
+                
+                // Debug logging
+                Console.WriteLine("--- Prolog Output ---");
+                Console.WriteLine(rawOutput);
+
+                if (process.ExitCode != 0)
+                {
+                    response.Success = false;
+                    response.Message = "Prolog execution failed. Check console for stderr.";
+                    return response;
+                }
+
+                // 6. Parse the specific US 4.3.3 text output
+                response = ParseMultiDockOutput(rawOutput);
+            }
+        }
+        catch (Exception ex)
+        {
+            response.Success = false;
+            response.Message = $"Error running multi-dock rebalance: {ex.Message}";
+        }
+
+        return response;
+    }
+
+   /// <summary>
+    /// Parses the text output defined in US 4.3.3 and maps it to standard DTOs.
+    /// </summary>
+    private MultiDockResponseDto ParseMultiDockOutput(string rawOutput)
+    {
+        var response = new MultiDockResponseDto { Success = true, Message = "Rebalancing completed." };
+        
+        try
+        {
+            // 1. Parse Global Metrics
+            var timeMatch = Regex.Match(rawOutput, @"Tempo de computacao:\s*([\d\.]+)");
+            if (timeMatch.Success && double.TryParse(timeMatch.Groups[1].Value, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var t))
+                response.TotalComputationTimeSeconds = t;
+
+            var globalDelayMatch = Regex.Match(rawOutput, @"Atraso Global Total.*:\s*([\d\.]+)");
+            if (globalDelayMatch.Success && double.TryParse(globalDelayMatch.Groups[1].Value, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var gd))
+                response.TotalGlobalDelayHours = gd;
+
+            // 2. Parse Docks
+            var dockBlocks = Regex.Split(rawOutput, @">>\s+CAIS").Skip(1).ToList();
+
+            foreach (var block in dockBlocks)
+            {
+                var result = new DockResultDto();
+
+                // Extract Dock ID
+                var idMatch = Regex.Match(block, @"^\s*(\S+)");
+                result.DockId = idMatch.Success ? idMatch.Groups[1].Value.Trim() : "Unknown";
+
+                // Extract Method
+                var methodMatch = Regex.Match(block, @"Metodo Otimizacao:\s*(\w+)");
+                result.OptimizationMethod = methodMatch.Success ? methodMatch.Groups[1].Value : "Unknown";
+
+                // Extract Active Resources & Utilization
+                var resMatch = Regex.Match(block, @"RECURSOS ATIVOS:\s*(\d+)");
+                if (resMatch.Success && int.TryParse(resMatch.Groups[1].Value, out var ar)) result.ActiveResources = ar;
+
+                var utilMatch = Regex.Match(block, @"UTILIZACAO EFETIVA:\s*([\d\.]+)%");
+                if (utilMatch.Success && double.TryParse(utilMatch.Groups[1].Value, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var ut)) 
+                    result.UtilizationPercentage = ut;
+
+                var delayMatch = Regex.Match(block, @"Atraso Acumulado.*:\s*([\d\.]+)");
+                if (delayMatch.Success && double.TryParse(delayMatch.Groups[1].Value, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var ad)) 
+                    result.AccumulatedDelay = ad;
+                
+                // Extract Unscheduled Vessels
+                var unscheduledMatch = Regex.Match(block, @"NAVIOS NAO AGENDADOS.*:\s*\[([^\]]*)\]");
+                if (unscheduledMatch.Success)
+                {
+                    var vContent = unscheduledMatch.Groups[1].Value;
+                    if (!string.IsNullOrWhiteSpace(vContent))
+                        result.UnscheduledVessels = vContent.Split(',').Select(v => v.Trim()).Where(x => !string.IsNullOrEmpty(x)).ToList();
+                }
+
+                // --- Parsing Timelines to build Assignments & Schedules ---
+
+                // Try to parse the explicit crane list from the dock header, e.g. "(Gruas: [CR-001,CR-003] | Staff: [...])"
+                var dockCraneIds = new List<string>();
+                var dockCranesMatch = Regex.Match(block, @"Gruas:\s*\[([^\]]*)\]", RegexOptions.IgnoreCase);
+                if (dockCranesMatch.Success)
+                {
+                    var content = dockCranesMatch.Groups[1].Value;
+                    dockCraneIds = content.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
+                        .Select(s => s.Trim().Trim('\'', '"')).Where(s => s.Length > 0).ToList();
+                }
+
+                var craneMatches = Regex.Matches(block, @"Grua\s+(\d+).*?Cronograma:\s*([^\r\n]+)", RegexOptions.Singleline | RegexOptions.IgnoreCase);
+                if(craneMatches.Count == 0) 
+                     craneMatches = Regex.Matches(block, @"Grua\s+(\d+).*?\n\s*Cronograma:\s*([^\r\n]+)", RegexOptions.Singleline | RegexOptions.IgnoreCase);
+
+                foreach (Match cm in craneMatches)
+                {
+                    // parse crane index as number
+                    if (!int.TryParse(cm.Groups[1].Value, out var craneIndex)) continue;
+                    var timelineText = cm.Groups[2].Value;
+
+                    // Map index (1-based) to provided dock crane IDs if available, otherwise fall back to a generated label
+                    string mappedCraneId;
+                    if (dockCraneIds != null && dockCraneIds.Count >= craneIndex)
+                        mappedCraneId = dockCraneIds[craneIndex - 1];
+                    else
+                        mappedCraneId = $"Crane {craneIndex} ({result.DockId})";
+
+                    // Build Usage DTO
+                    var usage = new CraneUsageDto
+                    {
+                        CraneId = mappedCraneId,
+                        Timeline = new List<string>()
+                    };
+                    
+                    var workMatch = Regex.Match(cm.Value, @"Trabalhou:\s*(\d+)", RegexOptions.IgnoreCase);
+                    if(workMatch.Success && int.TryParse(workMatch.Groups[1].Value, out var wh)) usage.WorkedHours = wh;
+
+                    // Extract per-crane utilization if present (Carga: XX%)
+                    var crateUtilMatch = Regex.Match(cm.Value, @"Carga:\s*([0-9]+)", RegexOptions.IgnoreCase);
+                    if (crateUtilMatch.Success && int.TryParse(crateUtilMatch.Groups[1].Value, out var utilPct))
+                        usage.UtilizationPercent = utilPct;
+
+                    // Parse individual vessel assignments: [v_longo das H1 as H24]
+                    var entries = Regex.Matches(timelineText, @"\[(\S+)\s+das\s+H(\d+)\s+as\s+H(\d+)\]");
+                    
+                    foreach (Match em in entries)
+                    {
+                        var vesselImo = em.Groups[1].Value;
+                        int.TryParse(em.Groups[2].Value, out int startH);
+                        int.TryParse(em.Groups[3].Value, out int endH);
+
+                        usage.Timeline.Add(em.Groups[0].Value);
+
+                        // 1. Create Assignment DTO
+                        var assignment = new CraneAssignmentDto
+                        {
+                            CraneId = mappedCraneId,
+                            VesselImo = vesselImo,
+                            AssignedStartHour = startH,
+                            AssignedEndHour = endH,
+                            // Simplified for visualization (assuming full block is operation)
+                            UnloadStartHour = startH,
+                            LoadEndHour = endH 
+                        };
+                        response.Assignments.Add(assignment);
+
+                        // 2. Create Schedule DTO (if not already added for this vessel)
+                        // Note: In detailed logic, you might merge load/unload details from the Request DTO
+                        var schedule = new DockingScheduleDTO
+                        {
+                            VesselImo = vesselImo,
+                            AssignedDockId = result.DockId,
+                            AssignedCraneIds = new List<string> { mappedCraneId },
+                            ActualArrivalHour = startH,
+                            ActualDepartureHour = endH,
+                            SequenceOrder = response.OrderedSchedule.Count + 1
+                        };
+                        response.OrderedSchedule.Add(schedule);
+                    }
+                    
+                    response.CraneUsages.Add(usage);
+                    result.CraneSchedules.Add(usage);
+                }
+
+                response.DockResults.Add(result);
+            }
+            
+            // Sort standard lists for consistency
+            response.Assignments = response.Assignments.OrderBy(a => a.AssignedStartHour).ToList();
+            response.OrderedSchedule = response.OrderedSchedule.OrderBy(s => s.ActualArrivalHour).ToList();
+        }
+        catch (Exception ex)
+        {
+            response.Success = false;
+            response.Message = $"Parsing error: {ex.Message}";
+        }
+
+        return response;
+    }
+   
+    /// <summary>
+    /// Confirms the rebalancing proposal. Updates the assigned dock for each vessel and logs the action.
+    /// US 4.3.3: Reassignments must be logged with timestamp, officer ID, and original/updated allocations.
+    /// </summary>
+    public async Task<bool> ConfirmRebalanceAsync(ConfirmRebalanceRequestDto request)
+    {
+        if (request == null || string.IsNullOrWhiteSpace(request.OfficerId) || request.Reassignments == null)
+        {
+            _logger.LogWarning("ConfirmRebalanceAsync called with invalid request");
+            return false;
+        }
+
+        var failures = new List<string>();
+
+        foreach (var item in request.Reassignments)
+        {
+            if (item == null || string.IsNullOrWhiteSpace(item.VesselVisitNotificationId) || string.IsNullOrWhiteSpace(item.NewDockId))
+            {
+                _logger.LogWarning("Skipping invalid reassignment entry: {@Item}", item);
+                failures.Add(item?.VesselVisitNotificationId ?? "<missing-id>");
+                continue;
+            }
+
+            // 1. Find the active VVN for this vessel (Assumed: Status = Approved)
+            var vvn = await _vvnService.GetByVvnId(item.VesselVisitNotificationId);
+
+            if (vvn == null)
+            {
+                _logger.LogWarning("VVN not found for id {VvnId}", item.VesselVisitNotificationId);
+                failures.Add(item.VesselVisitNotificationId);
+                continue;
+            }
+
+            var oldDock = vvn.AssignedDock;
+
+            // Only proceed if the dock is actually changing
+            if (string.Equals(oldDock, item.NewDockId, StringComparison.OrdinalIgnoreCase))
+            {
+                _logger.LogInformation("No-op reassignment for VVN {VvnId}: old and new dock are equal ({Dock})", item.VesselVisitNotificationId, oldDock);
+                continue;
+            }
+
+            try
+            {
+                // 2. Update the VVN with the new dock
+                vvn.AssignedDock = item.NewDockId;
+                var errors = new List<string>();
+
+                // We use the existing Update method which handles validation and persistence
+                bool success = await _vvnService.Update(vvn.VesselVisitNotificationId, vvn, errors);
+
+                if (success)
+                {
+                    // 3. Log the reassignment (Audit Trail)
+                    await LogReassignmentAsync(request.OfficerId, item.VesselVisitNotificationId, oldDock, item.NewDockId);
+                    _logger.LogInformation("Reassignment applied for VVN {VvnId}: {Old} -> {New} by officer {Officer}", item.VesselVisitNotificationId, oldDock ?? "Not Attributed", item.NewDockId, request.OfficerId);
+                }
+                else
+                {
+                    _logger.LogError("Failed to update VVN {VvnId}: {Errors}", vvn.VesselVisitNotificationId, string.Join(", ", errors));
+                    failures.Add(vvn.VesselVisitNotificationId);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Exception while processing reassignment for VVN {VvnId}", item.VesselVisitNotificationId);
+                failures.Add(item.VesselVisitNotificationId);
+                // continue processing remaining items
+            }
+        }
+
+        if (failures.Any())
+        {
+            _logger.LogWarning("ConfirmRebalanceAsync finished with failures: {Failures}", string.Join(',', failures));
+            return false;
+        }
+
+        _logger.LogInformation("ConfirmRebalanceAsync completed successfully for officer {OfficerId} with {Count} reassignments", request.OfficerId, request.Reassignments.Count);
+        return true;
+    }
+
+    /// <summary>
+    /// Appends the reassignment action to an audit log file.
+    /// </summary>
+    private async Task LogReassignmentAsync(string officerId, string vvnID, string? oldDock, string newDock)
+    {
+        try
+        {
+            // Determine a safe base directory: prefer the Prolog file directory, fall back to AppContext.BaseDirectory then current directory
+            var plPath = FindPrologFile();
+            string baseDir;
+            if (!string.IsNullOrWhiteSpace(plPath))
+            {
+                var dir = Path.GetDirectoryName(plPath);
+                baseDir = !string.IsNullOrWhiteSpace(dir) ? dir! : (AppContext.BaseDirectory ?? Directory.GetCurrentDirectory());
+            }
+            else
+            {
+                baseDir = AppContext.BaseDirectory ?? Directory.GetCurrentDirectory();
+            }
+
+            var logsDirectory = Path.Combine(baseDir, "logs");
+
+            // Ensure the logs directory exists (CreateDirectory is idempotent and safe)
+            Directory.CreateDirectory(logsDirectory);
+
+            var filePath = Path.Combine(logsDirectory, "reassignment_log.txt");
+
+            var logEntry = $"{DateTime.UtcNow:yyyy-MM-dd HH:mm:ss} | Officer: {officerId} | VVN: {vvnID} | From: {oldDock ?? "Not Attributed"} -> {newDock}{Environment.NewLine}";
+
+            await File.AppendAllTextAsync(filePath, logEntry);
+
+            // Also write a short trace to the application logger so environments that don't inspect files still have the audit
+            _logger.LogInformation("Reassignment logged to file {File}: {Entry}", filePath, logEntry.Trim());
+
+            // For developer convenience, also write to current working directory logs if different
+            try
+            {
+                var cwdLogs = Path.Combine(Directory.GetCurrentDirectory(), "logs");
+                if (!string.Equals(Path.GetFullPath(cwdLogs), Path.GetFullPath(logsDirectory), StringComparison.OrdinalIgnoreCase))
+                {
+                    Directory.CreateDirectory(cwdLogs);
+                    var cwdFile = Path.Combine(cwdLogs, "reassignment_log.txt");
+                    await File.AppendAllTextAsync(cwdFile, logEntry);
+                    _logger.LogInformation("Reassignment also written to working-dir log {File}", cwdFile);
+                }
+            }
+            catch (Exception ex2)
+            {
+                _logger.LogDebug(ex2, "Failed to write copy of reassignment log to working directory logs");
+            }
+        }
+        catch (Exception ex)
+        {
+            // Primary logging failed. Attempt a safe fallback to the system temp folder so we don't lose the audit info and no exception bubbles up.
+            _logger.LogError(ex, "Primary reassignment logging failed for VVN {VvnId}", vvnID);
+            try
+            {
+                var tempPath = Path.Combine(Path.GetTempPath(), "reassignment_log.txt");
+                var fallbackEntry = $"{DateTime.UtcNow:yyyy-MM-dd HH:mm:ss} | Officer: {officerId ?? "Unknown"} | VVN: {vvnID} | From: {oldDock ?? "Not Attributed"} -> {newDock} | PrimaryLogError: {ex.Message}{Environment.NewLine}";
+                await File.AppendAllTextAsync(tempPath, fallbackEntry);
+                _logger.LogInformation("Reassignment fallback logged to temp file {File}", tempPath);
+            }
+            catch (Exception ex2)
+            {
+                // Last resort: write to console. Avoid throwing from the logging routine.
+                _logger.LogCritical(ex2, "Failed to write reassignment fallback log for VVN {VvnId}", vvnID);
+                Console.WriteLine($"Error while writing log (primary and fallback failed): {ex2}");
+            }
+        }
     }
 }
 

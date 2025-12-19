@@ -91,20 +91,21 @@ describe('OperationPlansGenerateViewModel', () => {
       createdAt: { day: 16, month: 12, year: 2025 }
     };
 
-    opServiceMock.generateFromCargoManifest.and.returnValue(of(generatedPlan));
-    opServiceMock.createOperationPlan.and.returnValue(of(generatedPlan));
+    opServiceMock.createOperationPlan.and.returnValue(of({ success: true }));
 
     // call the method under test
     vm.generateAndSaveAndNotifyAll('Diogo Pereira', 'Heuristic');
 
-    // give Rx a tick to complete forkJoin
+    // give Rx a tick to complete
     setTimeout(() => {
-      expect(opServiceMock.generateFromCargoManifest).toHaveBeenCalledTimes(1);
+      // generateFromCargoManifest should NOT be called in the new bulk-save flow
+      expect(opServiceMock.generateFromCargoManifest).not.toHaveBeenCalled();
       expect(opServiceMock.createOperationPlan).toHaveBeenCalledTimes(1);
       expect(notificationMock.success).toHaveBeenCalled();
       // final summary notification should be called (translation key used as text)
       const calledWith = notificationMock.success.calls.mostRecent().args[0];
-      expect(calledWith).toContain('OPERATION_PLANS.GENERATE_SAVE_SUCCESS');
+      // Accept either the old per-item translated key or the new batch key
+      expect(calledWith).toMatch(/OPERATION_PLANS\.GENERATE_SAVE_SUCCESS/);
       done();
     }, 10);
   });
@@ -116,14 +117,12 @@ describe('OperationPlansGenerateViewModel', () => {
 
     const generatedPlan = { imo: '9999999', docks: [{ dockId: 'D1' }], resources: [], staff: [], operations: [], day: { day: 30, month: 12, year: 2025 }, createdAt: { day: 16, month: 12, year: 2025 } };
 
-    opServiceMock.generateFromCargoManifest.and.returnValue(of(generatedPlan));
-    // simulate backend error response
     opServiceMock.createOperationPlan.and.returnValue(throwError(() => ({ error: { Errors: ['db error'] }, status: 400 })));
 
     vm.generateAndSaveAndNotifyAll('user-1', 'Heuristic');
 
     setTimeout(() => {
-      expect(opServiceMock.generateFromCargoManifest).toHaveBeenCalledTimes(1);
+      expect(opServiceMock.generateFromCargoManifest).not.toHaveBeenCalled();
       expect(opServiceMock.createOperationPlan).toHaveBeenCalledTimes(1);
       // an item-level error notification should have been shown
       expect(notificationMock.error).toHaveBeenCalled();

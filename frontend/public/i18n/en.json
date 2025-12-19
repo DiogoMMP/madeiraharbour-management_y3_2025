@@ -52,6 +52,8 @@
     "REVIEW_VESSEL_VISIT_NOTIFICATION": "Review Visit",
     "SUBMIT_VESSEL_VISIT_NOTIFICATION": "Submit Visit",
 
+    "DOCK_OPTIMISATION": "Dock Optimisation",
+
     "OPERATION_PLAN": "Operation Plans",
     "OPERATION_PLAN_GENERATE": "Generate Operation Plan",
     "OPERATION_PLAN_SINGLE_CRANE": "Operation Plan with 1 Crane",
@@ -494,6 +496,68 @@
     "STATUS": "Status",
     "IP": "IP",
     "EMPTY": "No entries"
+  },
+
+  "DOCK_OPTIMISATION": {
+    "TITLE": "Dock Optimisation",
+    "HINT": "Optimise dock allocation to minimise delays in vessel operations.",
+    "REBALANCE_SUCCESS": "Rebalancing completed successfully.",
+    "NO_RESULTS": "No optimisation results.",
+    "NO_RESULTS_TO_CONFIRM": "No results to confirm.",
+    "CONFIRM_SUCCESS": "Confirmation recorded successfully.",
+    "CONFIRM_ERROR": "Error confirming rebalancing.",
+    "APPROVED_DOCKS": "Approved docks",
+    "DOCKS_AVAILABLE": "available docks",
+    "NO_DOCKS_AVAILABLE": "No approved docks available",
+    "DOCK_UTILIZATION": "Dock Utilisation",
+    "ACTIVE_RESOURCES": "Active Resources",
+    "ACCUMULATED_DELAY": "Accumulated Delay (Hours)",
+
+    "SELECT_DATE": "Select date",
+    "SELECT_DATE_FIRST": "Please select the date first.",
+    "PLEASE_PROVIDE_VESSEL_IMO": "Please provide the vessel IMO.",
+    "PLEASE_FILL_ALL_FIELDS_BEFORE_SAVING": "Please fill in all fields before saving.",
+    "SCHEDULE_ALREADY_EXISTS": "A schedule already exists for vessel {vessel}.",
+    "NO_VVNS": "No vessel visits found for the selected date.",
+    "SELECT_AT_LEAST_ONE_CRANE": "Select at least one crane.",
+    "SELECT_AT_LEAST_ONE_DOCK": "Select at least one dock.",
+    "SELECT_STAFF": "Select at least one staff member.",
+    "PLEASE_CONFIGURE": "Please configure all entries.",
+    "NO_VESSELS_CONFIGURED": "No vessels configured.",
+    "SCHEDULING_TAKING_LONGER": "Scheduling is taking longer than expected.",
+    "SCHEDULING_ERROR": "Error during scheduling.",
+
+    "IMO": "IMO",
+    "CRANE": "Crane",
+    "STAFF": "Staff",
+    "DOCK": "Dock",
+    "TOTAL_DELAY": "Total Delay (Hours)",
+    "DOCKS": "Docks",
+    "DOCKS_LIST": "Docks List",
+
+    "RUN_REBALANCE": "Run Rebalancing",
+    "CONFIRM_REBALANCE": "Confirm Rebalancing",
+    "CLEAR_ALL": "Clear all",
+    "RUNNING": "Running rebalancing...",
+    "LIST_TITLE": "Vessel List",
+    "CONFIGURE": "Configure",
+    "CONFIGURED": "Configured",
+    "CONFIGURE_VESSEL": "Configure Vessel",
+    "VESSEL_IMO": "Vessel IMO",
+    "REQUESTED_ARRIVAL_HOUR": "Requested arrival hour",
+    "LATEST_DEPARTURE_HOUR": "Latest departure hour",
+    "UNLOAD_HOURS": "Unload hours",
+    "LOAD_HOURS": "Load hours",
+
+    "POP_SIZE": "Population size",
+    "MAX_GENERATIONS": "Maximum generations",
+    "TIME_LIMIT": "Time limit (s)",
+
+    "CRANE_UTILIZATION": "Crane Utilisation",
+    "WORKED_HOURS": "Worked hours",
+    "UTILIZATION": "Utilisation",
+
+    "TOTAL": "Total (Hours)"
   },
 
   "OPERATION_PLANS": {

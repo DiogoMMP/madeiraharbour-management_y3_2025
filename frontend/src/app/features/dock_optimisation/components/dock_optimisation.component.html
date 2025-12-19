@@ -1,0 +1,271 @@
+<div class="dock-optimisation">
+  <header class="card-header">
+    <div class="header-text">
+      <h1 class="title">{{ t.translate('DOCK_OPTIMISATION.TITLE') }}</h1>
+      <p class="subtitle">{{ t.translate('DOCK_OPTIMISATION.HINT') }}</p>
+    </div>
+  </header>
+
+  <!-- Date picker and fetch -->
+  <div class="filters">
+    <div class="filter-block">
+      <label>{{ t.translate('DOCK_OPTIMISATION.SELECT_DATE') }}</label>
+      <div>
+        <input type="date" [ngModel]="vm.selectedDate$ | async" (ngModelChange)="vm.setDate($event)"/>
+      </div>
+    </div>
+  </div>
+
+  <div class="filters">
+    <!-- Crane select grouped by dock - appears after docks are loaded -->
+    <div class="filter-block" *ngIf="(vm.approvedDocksOptions$ | async)?.length! > 0">
+      <label>{{ t.translate('DOCK_OPTIMISATION.CRANE') }}</label>
+      <div *ngIf="vm.dockCranesLoading$ | async">{{ t.translate('COMMON.LOADING') }}</div>
+      <div *ngIf="vm.dockCranesError$ | async as dockErr" class="error">{{ dockErr }}
+        <button type="button" class="secondary-btn" (click)="vm.onApprovedDockSelected(null)">{{ t.translate('COMMON.REFRESH') }}
+        </button>
+      </div>
+      <div *ngIf="!(vm.dockCranesLoading$ | async) && !(vm.dockCranesError$ | async)">
+        <ng-container *ngIf="vm.craneOptionsByDock$ | async as cranesByDock">
+          <div *ngFor="let dock of vm.approvedDocksOptions$ | async">
+            <div style="margin-top:8px; font-weight:bold;">{{ dock.name || dock.id }}</div>
+            <div class="checkbox-list" *ngIf="cranesByDock && cranesByDock[dock.id] && cranesByDock[dock.id].length > 0">
+              <label class="checkbox-item" *ngFor="let c of cranesByDock[dock.id]">
+                <input type="checkbox" [checked]="vm.isCraneSelected(c.id)" (change)="vm.toggleCrane(c.id, $any($event.target).checked)"/>
+                <span class="checkbox-label">{{ c.desc || c.id }}</span>
+              </label>
+            </div>
+            <div *ngIf="!cranesByDock || !cranesByDock[dock.id] || cranesByDock[dock.id].length === 0" class="muted">{{ t.translate('COMMON.NO_RESULTS') || 'No cranes' }}</div>
+          </div>
+        </ng-container>
+      </div>
+    </div>
+  </div>
+
+  <div class="filters">
+    <!-- Staff only shown when at least one crane is selected -->
+    <div class="filter-block" *ngIf="(vm.filterCranes$ | async)?.length! > 0">
+      <label>{{ t.translate('DOCK_OPTIMISATION.STAFF') }}</label>
+      <div *ngIf="false">{{ t.translate('COMMON.LOADING') }}</div>
+      <div *ngIf="true">
+        <ng-container *ngIf="vm.staffOptionsByCrane$ | async as staffMap">
+          <div *ngFor="let craneId of vm.filterCranes$ | async">
+            <div style="margin-top:8px; font-weight:bold;">{{ craneId }}</div>
+            <!-- Show loading state for this specific crane if needed. Using staffLoadingByCrane check. -->
+            <div *ngIf="(vm.staffLoadingByCrane$ | async)?.[craneId]">{{ t.translate('COMMON.LOADING') }}</div>
+
+            <div class="checkbox-list" *ngIf="!(vm.staffLoadingByCrane$ | async)?.[craneId] && staffMap && staffMap[craneId] && staffMap[craneId].length > 0">
+              <label class="checkbox-item" *ngFor="let s of staffMap[craneId]">
+                <input type="checkbox" [checked]="vm.isStaffSelected(craneId, s.id)" (change)="vm.toggleStaff(craneId, s.id, $any($event.target).checked)"/>
+                <span class="checkbox-label">{{ s.name }}</span>
+              </label>
+            </div>
+            <div *ngIf="!(vm.staffLoadingByCrane$ | async)?.[craneId] && (!staffMap || !staffMap[craneId] || staffMap[craneId].length === 0)" class="muted">{{ t.translate('COMMON.NO_RESULTS') }}</div>
+          </div>
+        </ng-container>
+      </div>
+    </div>
+  </div>
+
+  <ng-container *ngIf="vm.isReadyToRun">
+    <!-- Genetic Params only visible if more than 10 VVNs -->
+    <div class="filters" *ngIf="(vm.vvnKeys$ | async)?.length! > 10">
+      <div class="filter-block">
+        <label> {{ t.translate('DOCK_OPTIMISATION.POP_SIZE') }} </label>
+        <div>
+          <input type="number" [ngModel]="vm.populationSize$ | async" (ngModelChange)="vm.populationSize$.next($event)" min="1"/>
+        </div>
+      </div>
+
+      <div class="filter-block">
+        <label> {{ t.translate('DOCK_OPTIMISATION.MAX_GENERATIONS') }}</label>
+        <div>
+          <input type="number" [ngModel]="vm.maxGenerations$ | async" (ngModelChange)="vm.maxGenerations$.next($event)" min="1"/>
+        </div>
+      </div>
+
+      <div class="filter-block">
+        <label> {{ t.translate('DOCK_OPTIMISATION.TIME_LIMIT') }}</label>
+        <div>
+          <input type="number" [ngModel]="vm.timeLimitSeconds$ | async" (ngModelChange)="vm.timeLimitSeconds$.next($event)" min="1"/>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- List unique vessel IMOs and editable schedule fields -->
+  <div class="vvn-list">
+    <label *ngIf="vm.selectedDate$ | async">{{ t.translate('DOCK_OPTIMISATION.LIST_TITLE') }}</label>
+    <div class="muted" *ngIf="(vm.vvnLoaded$ | async) && (vm.vvnKeys$ | async)?.length === 0">{{ t.translate('DOCK_OPTIMISATION.NO_VVNS') }}</div>
+    <ul>
+      <li *ngFor="let key of vm.vvnKeys$ | async">
+        <div class="imo-item">
+          <div class="imo-info"><strong>{{ key }}</strong></div>
+          <div class="actions">
+            <button class="secondary-btn" (click)="vm.openConfigModal(key)">{{ t.translate('DOCK_OPTIMISATION.CONFIGURE') }}</button>
+            <span *ngIf="vm.isScheduleComplete((vm.schedules$ | async)?.[key])" class="configured-indicator">✓ {{ t.translate('DOCK_OPTIMISATION.CONFIGURED') }}</span>
+          </div>
+        </div>
+      </li>
+    </ul>
+  </div>
+
+  <div class="action-group">
+    <button type="button" *ngIf="vm.isReadyToRun" class="primary-btn" (click)="onRunRebalance()" [disabled]="vm.inProgress$ | async">{{ t.translate('DOCK_OPTIMISATION.RUN_REBALANCE') }}</button>
+    <div class="save-actions">
+      <button type="button" *ngIf="vm.hasRunRebalance$ | async" class="save-btn" (click)="onConfirmRebalance()">{{ t.translate('DOCK_OPTIMISATION.CONFIRM_REBALANCE') }}</button>
+    </div>
+  </div>
+
+  <div class="result">
+    <div style="margin-top:8px; display:flex; gap:8px; align-items:center;">
+      <button type="button" class="secondary-btn" (click)="vm.clearAll()">{{ t.translate('DOCK_OPTIMISATION.CLEAR_ALL') }}</button>
+    </div>
+
+    <!-- If running and no results yet show in-progress message -->
+    <div *ngIf="(vm.inProgress$ | async) && (!(vm.scheduleTable$ | async) || (vm.scheduleTable$ | async)?.length === 0)" class="muted" style="margin-top:12px;">
+      {{ t.translate('DOCK_OPTIMISATION.RUNNING') }}
+    </div>
+
+    <!-- If finished and no results -->
+    <div *ngIf="!(vm.inProgress$ | async) && (vm.runAttempted$ | async) && (!(vm.scheduleTable$ | async) || (vm.scheduleTable$ | async)?.length === 0)" class="muted" style="margin-top:12px;">
+      {{ t.translate('DOCK_OPTIMISATION.NO_RESULTS') }}
+    </div>
+
+    <!-- Schedule results table -->
+    <div *ngIf="(vm.scheduleTable$ | async) as scheduleTable" class="schedule-table" style="margin-top:12px; overflow:auto;">
+      <table *ngIf="scheduleTable && scheduleTable.length > 0">
+        <thead>
+        <tr>
+          <th>{{ t.translate('DOCK_OPTIMISATION.IMO') }}</th>
+          <th>{{ t.translate('DOCK_OPTIMISATION.CRANE') }}</th>
+          <th>{{ t.translate('DOCK_OPTIMISATION.DOCK') }}</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr *ngFor="let r of scheduleTable">
+          <td>{{ r.vesselIMO }}</td>
+          <td>{{ r.crane || '-' }}</td>
+          <td>{{ r.dock || '-' }}</td>
+        </tr>
+        </tbody>
+      </table>
+
+      <!-- Total delay shown separately below table -->
+      <div *ngIf="(vm.totalDelay$ | async) != null" style="margin-top:12px; font-weight:bold;">
+        {{ t.translate('DOCK_OPTIMISATION.TOTAL_DELAY') }}: {{ vm.totalDelay$ | async }}
+      </div>
+    </div>
+
+    <!-- Dock utilization summary -->
+    <div *ngIf="(vm.dockSummary$ | async) as dockSummary">
+      <div class="dock-summary" style="margin-top:16px;" *ngIf="dockSummary && dockSummary.length > 0">
+        <h3>{{ t.translate('DOCK_OPTIMISATION.DOCK_UTILIZATION') }}</h3>
+        <table>
+          <thead>
+          <tr>
+            <th>{{ t.translate('DOCK_OPTIMISATION.DOCK') }}</th>
+            <th>{{ t.translate('DOCK_OPTIMISATION.ACTIVE_RESOURCES') }}</th>
+            <th>{{ t.translate('DOCK_OPTIMISATION.UTILIZATION') }}</th>
+            <th>{{ t.translate('DOCK_OPTIMISATION.ACCUMULATED_DELAY') }}</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr *ngFor="let d of dockSummary">
+            <td>{{ d.dockId }}</td>
+            <td>{{ d.activeResources }}</td>
+            <td>{{ d.utilizationPercentage | number:'1.0-2' }}%</td>
+            <td>{{ d.accumulatedDelay }}</td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Crane utilization summary -->
+    <div *ngIf="(vm.craneSummary$ | async) as craneSummary">
+      <div class="crane-summary" style="margin-top:16px;" *ngIf="craneSummary && craneSummary.length > 0">
+        <h3>{{ t.translate('DOCK_OPTIMISATION.CRANE_UTILIZATION') }}</h3>
+        <table>
+          <thead>
+          <tr>
+            <th>{{ t.translate('DOCK_OPTIMISATION.CRANE') }}</th>
+            <th>{{ t.translate('DOCK_OPTIMISATION.WORKED_HOURS') }}</th>
+            <th>{{ t.translate('DOCK_OPTIMISATION.UTILIZATION') }}</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr *ngFor="let c of craneSummary">
+            <td>{{ c.craneId }}</td>
+            <td>{{ c.workedHours }}</td>
+            <td>{{ c.utilizationPercent != null ? (c.utilizationPercent | number:'1.0-2') + '%' : '-' }}</td>
+          </tr>
+          <tr class="summary-row">
+            <td style="text-align:right; font-weight:bold;">{{ t.translate('DOCK_OPTIMISATION.TOTAL') }}</td>
+            <td style="font-weight:bold;">{{ (vm.totalCraneHours$ | async) != null ? (vm.totalCraneHours$ | async) : '-' }}</td>
+            <td></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Per-IMO configuration modal (binds to VM observables) -->
+<div *ngIf="vm.showConfigModalFor$ | async as showKey" class="popup-overlay" (click)="vm.closeConfigModal()">
+  <div class="popup-dialog" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+    <div class="popup-header">
+      <h2 class="popup-title">{{ t.translate('DOCK_OPTIMISATION.CONFIGURE_VESSEL') }} - {{ showKey }}</h2>
+      <button type="button" class="popup-close-btn" (click)="vm.closeConfigModal()">{{ t.translate('COMMON.CLOSE') }}</button>
+    </div>
+    <div class="popup-body" *ngIf="vm.editedSchedule$ | async as editedSchedule">
+      <div class="popup-grid">
+        <div *ngIf="showKey?.startsWith('new-')" class="popup-field">
+          <label>{{ t.translate('DOCK_OPTIMISATION.VESSEL_IMO') }}</label>
+          <input type="text" [(ngModel)]="editedSchedule.vesselIMO"/>
+          <div class="error" *ngIf="(vm.modalSubmitted$ | async) && (!editedSchedule.vesselIMO || editedSchedule.vesselIMO.trim().length === 0)">
+            <small>{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
+          </div>
+        </div>
+        <div class="popup-field">
+          <label>{{ t.translate('DOCK_OPTIMISATION.REQUESTED_ARRIVAL_HOUR') }}</label>
+          <input type="number" [(ngModel)]="editedSchedule.requestedArrivalHour" min="0" max="23"/>
+          <div class="error" *ngIf="(vm.modalSubmitted$ | async) && (editedSchedule.requestedArrivalHour == null)">
+            <small>{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
+          </div>
+        </div>
+        <div class="popup-field">
+          <label>{{ t.translate('DOCK_OPTIMISATION.LATEST_DEPARTURE_HOUR') }}</label>
+          <input type="number" [(ngModel)]="editedSchedule.latestDepartureHour" min="0" max="23"/>
+          <div class="error" *ngIf="(vm.modalSubmitted$ | async) && (editedSchedule.latestDepartureHour == null)">
+            <small>{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
+          </div>
+        </div>
+        <div class="popup-field">
+          <label>{{ t.translate('DOCK_OPTIMISATION.UNLOAD_HOURS') }}</label>
+          <div [class.dimmed]="!(vm.modalAllowsUnload$ | async)">
+            <input type="number" [(ngModel)]="editedSchedule.unloadHours" min="0" [disabled]="!(vm.modalAllowsUnload$ | async)"/>
+            <div class="error" *ngIf="(vm.modalAllowsUnload$ | async) && (vm.modalSubmitted$ | async) && (editedSchedule.unloadHours == null)">
+              <small>{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
+            </div>
+          </div>
+        </div>
+        <div class="popup-field">
+          <label>{{ t.translate('DOCK_OPTIMISATION.LOAD_HOURS') }}</label>
+          <div [class.dimmed]="!(vm.modalAllowsLoad$ | async)">
+            <input type="number" [(ngModel)]="editedSchedule.loadHours" min="0" [disabled]="!(vm.modalAllowsLoad$ | async)"/>
+            <div class="error" *ngIf="(vm.modalAllowsLoad$ | async) && (vm.modalSubmitted$ | async) && (editedSchedule.loadHours == null)">
+              <small>{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="popup-footer">
+      <button type="button" (click)="vm.closeConfigModal()" class="popup-action-btn">{{ t.translate('COMMON.CANCEL') }}</button>
+      <button type="button" (click)="vm.saveScheduleConfig()" class="popup-action-btn primary">{{ t.translate('COMMON.SAVE') }}</button>
+    </div>
+  </div>
+</div>

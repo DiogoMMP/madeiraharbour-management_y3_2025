@@ -2,6 +2,8 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
+import { ISchedulingRequestDTO, IMultiCraneSchedulingPayloadDTO } from '../dto/operation-plan-scheduling.dto';
+import { IOperationPlanDTO, ICargoManifestDTO } from '../dto/operation-plan.dto';
 
 @Injectable({ providedIn: 'root' })
 export class OperationPlansService {
@@ -10,7 +12,7 @@ export class OperationPlansService {
   constructor(private http: HttpClient) {}
 
   // Greedy run
-  run(schedules: any[], dockId?: string | null, staffIds?: string[], craneIds?: string[]): Observable<any> {
+  run(schedules: ISchedulingRequestDTO[], dockId?: string | null, staffIds?: string[], craneIds?: string[]): Observable<any> {
     const params: any = {};
     if (dockId) params.dockId = dockId;
     if (Array.isArray(staffIds) && staffIds.length > 0) params.staffIds = staffIds;
@@ -20,7 +22,7 @@ export class OperationPlansService {
   }
 
   // Brute-force run
-  runBruteforce(schedules: any[], dockId?: string | null, staffIds?: string[], craneIds?: string[]): Observable<any> {
+  runBruteforce(schedules: ISchedulingRequestDTO[], dockId?: string | null, staffIds?: string[], craneIds?: string[]): Observable<any> {
     const params: any = {};
     if (dockId) params.dockId = dockId;
     if (Array.isArray(staffIds) && staffIds.length > 0) params.staffIds = staffIds;
@@ -30,7 +32,7 @@ export class OperationPlansService {
   }
 
   // Multi-crane brute-force run
-  runMultiCraneBruteforce(payload: any, dockId?: string | null): Observable<any> {
+  runMultiCraneBruteforce(payload: IMultiCraneSchedulingPayloadDTO, dockId?: string | null): Observable<any> {
     const params: any = {};
     if (dockId) params.dockId = dockId;
     const headers = { 'Content-Type': 'application/json-patch+json' };
@@ -38,7 +40,7 @@ export class OperationPlansService {
   }
 
   // Multi-crane greedy run
-  runMultiCraneGreedy(payload: any, dockId?: string | null): Observable<any> {
+  runMultiCraneGreedy(payload: IMultiCraneSchedulingPayloadDTO, dockId?: string | null): Observable<any> {
     const params: any = {};
     if (dockId) params.dockId = dockId;
     const headers = { 'Content-Type': 'application/json-patch+json' };
@@ -47,7 +49,7 @@ export class OperationPlansService {
 
   // Multi-crane genetic run
   runMultiCraneGenetic(
-    payload: any,
+    payload: IMultiCraneSchedulingPayloadDTO,
     dockId?: string | null,
     popSize?: number,
     maxGen?: number,
@@ -68,7 +70,7 @@ export class OperationPlansService {
 
   // Multi-crane automatic run
   runMultiCraneAuto(
-    payload: any,
+    payload: IMultiCraneSchedulingPayloadDTO,
     dockId?: string | null,
     popSize?: number,
     maxGen?: number,
@@ -90,17 +92,17 @@ export class OperationPlansService {
   // --- Methods that call the OEM Node API ---
   /**
    * POST /oem-api/operationplans
-   * Forwards the provided OperationPlan DTO to the Node backend to be stored.
+   * Forwards the provided array of OperationPlan DTOs to the Node backend to be stored.
    */
-  createOperationPlan(operationPlan: any): Observable<any> {
-    return this.http.post<any>(`${this.oemBase}`, operationPlan, { withCredentials: true });
+  createOperationPlan(operationPlans: IOperationPlanDTO[]): Observable<any> {
+    return this.http.post<any>(`${this.oemBase}/create/group`, operationPlans, { withCredentials: true });
   }
 
   /**
    * POST /oem-api/operationplans/generate
    * Sends a cargo manifest DTO to the Node backend to generate an OperationPlan DTO (not persisted).
    */
-  generateFromCargoManifest(cargoManifestDTO: any): Observable<any> {
+  generateFromCargoManifest(cargoManifestDTO: ICargoManifestDTO): Observable<any> {
     return this.http.post<any>(`${this.oemBase}/generate`, cargoManifestDTO, { withCredentials: true });
   }
 }
