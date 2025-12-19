@@ -92,10 +92,10 @@ export class OperationPlansService {
   // --- Methods that call the OEM Node API ---
   /**
    * POST /oem-api/operationplans
-   * Forwards the provided OperationPlan DTO to the Node backend to be stored.
+   * Forwards the provided array of OperationPlan DTOs to the Node backend to be stored.
    */
-  createOperationPlan(operationPlan: IOperationPlanDTO): Observable<any> {
-    return this.http.post<any>(`${this.oemBase}`, operationPlan, { withCredentials: true });
+  createOperationPlan(operationPlans: IOperationPlanDTO[]): Observable<any> {
+    return this.http.post<any>(`${this.oemBase}/create/group`, operationPlans, { withCredentials: true });
   }
 
   /**

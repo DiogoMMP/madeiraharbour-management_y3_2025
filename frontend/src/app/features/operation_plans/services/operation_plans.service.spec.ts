@@ -26,11 +26,27 @@ describe('OperationPlansService', () => {
     expect(service).toBeTruthy();
   });
 
+  // Helper to build a minimal ISchedulingRequestDTO-like object
+  function makeSchedule(imo: string, expectedArrival = 0, expectedDeparture = 0, seq = 1) {
+    return {
+      vesselImo: imo,
+      unloadHours: 0,
+      loadHours: 0,
+      assignedDockId: null,
+      assignedStaffIds: [] as string[],
+      assignedCraneIds: [] as string[],
+      expectedArrivalHour: expectedArrival,
+      actualArrivalHour: expectedArrival,
+      expectedDepartureHour: expectedDeparture,
+      actualDepartureHour: expectedDeparture,
+      delayHours: 0,
+      sequenceOrder: seq
+    };
+  }
+
   describe('run (Greedy)', () => {
     it('should call POST /api/DockingSchedule/run with schedules only', () => {
-      const mockSchedules = [
-        { vesselIMO: '123', requestedArrivalHour: 1, latestDepartureHour: 5 }
-      ];
+      const mockSchedules = [ makeSchedule('123', 1, 5) ];
       const mockResponse = { success: true };
 
       service.run(mockSchedules).subscribe(response => {
@@ -46,9 +62,7 @@ describe('OperationPlansService', () => {
     });
 
     it('should call POST /api/DockingSchedule/run with all parameters', () => {
-      const mockSchedules = [
-        { vesselIMO: '123', requestedArrivalHour: 1, latestDepartureHour: 5 }
-      ];
+      const mockSchedules = [ makeSchedule('123', 1, 5) ];
       const dockId = 'D00001';
       const staffIds = ['S1', 'S2'];
       const craneIds = ['C1', 'C2'];
@@ -72,9 +86,7 @@ describe('OperationPlansService', () => {
 
   describe('runBruteforce', () => {
     it('should call POST /api/DockingSchedule/run/bruteforce', () => {
-      const mockSchedules = [
-        { vesselIMO: '456', requestedArrivalHour: 2, latestDepartureHour: 6 }
-      ];
+      const mockSchedules = [ makeSchedule('456', 2, 6) ];
       const mockResponse = { success: true, results: [] };
 
       service.runBruteforce(mockSchedules).subscribe(response => {
@@ -89,7 +101,7 @@ describe('OperationPlansService', () => {
     });
 
     it('should call POST /api/DockingSchedule/run/bruteforce with dockId', () => {
-      const mockSchedules = [{ vesselIMO: '456' }];
+      const mockSchedules = [ makeSchedule('456') ];
       const dockId = 'D00002';
       const mockResponse = { success: true };
 
@@ -109,9 +121,11 @@ describe('OperationPlansService', () => {
   describe('runMultiCraneBruteforce', () => {
     it('should call POST /api/DockingSchedule/run/multicrane/bruteforce', () => {
       const mockPayload = {
-        schedules: [{ vesselIMO: '789' }],
-        craneIds: ['C1', 'C2'],
-        staffByCrane: { 'C1': ['S1'], 'C2': ['S2'] }
+        vessels: [ makeSchedule('789') ],
+        craneCount: 2,
+        cranes: [ { craneId: 'C1', availableFromHour: 0, availableUntilHour: 23, maxConcurrentJobs: 1 }, { craneId: 'C2', availableFromHour: 0, availableUntilHour: 23, maxConcurrentJobs: 1 } ],
+        availableStaffCount: 2,
+        maxHorizonHours: null
       };
       const mockResponse = { success: true };
 
@@ -127,7 +141,7 @@ describe('OperationPlansService', () => {
     });
 
     it('should call POST with dockId parameter', () => {
-      const mockPayload = { schedules: [] };
+      const mockPayload = { vessels: [] as any[], craneCount: 0, cranes: [], availableStaffCount: 0, maxHorizonHours: null };
       const dockId = 'D00003';
       const mockResponse = { success: true };
 
@@ -147,8 +161,11 @@ describe('OperationPlansService', () => {
   describe('runMultiCraneGreedy', () => {
     it('should call POST /api/DockingSchedule/run/multicrane/greedy', () => {
       const mockPayload = {
-        schedules: [{ vesselIMO: '111' }],
-        craneIds: ['C1']
+        vessels: [ makeSchedule('111') ],
+        craneCount: 1,
+        cranes: [ { craneId: 'C1', availableFromHour: 0, availableUntilHour: 23, maxConcurrentJobs: 1 } ],
+        availableStaffCount: 0,
+        maxHorizonHours: null
       };
       const mockResponse = { success: true };
 
@@ -166,9 +183,7 @@ describe('OperationPlansService', () => {
 
   describe('runMultiCraneGenetic', () => {
     it('should call POST /api/DockingSchedule/run/multicrane/genetic with default params', () => {
-      const mockPayload = {
-        schedules: [{ vesselIMO: '222' }]
-      };
+      const mockPayload = { vessels: [ makeSchedule('222') ], craneCount: 0, cranes: [], availableStaffCount: 0, maxHorizonHours: null };
       const mockResponse = { success: true };
 
       service.runMultiCraneGenetic(mockPayload).subscribe(response => {
@@ -183,7 +198,7 @@ describe('OperationPlansService', () => {
     });
 
     it('should call POST with all genetic algorithm parameters', () => {
-      const mockPayload = { schedules: [] };
+      const mockPayload = { vessels: [] as any[], craneCount: 0, cranes: [], availableStaffCount: 0, maxHorizonHours: null };
       const dockId = 'D00004';
       const popSize = 50;
       const maxGen = 100;
@@ -206,7 +221,7 @@ describe('OperationPlansService', () => {
     });
 
     it('should not include undefined genetic parameters', () => {
-      const mockPayload = { schedules: [] };
+      const mockPayload = { vessels: [] as any[], craneCount: 0, cranes: [], availableStaffCount: 0, maxHorizonHours: null };
       const mockResponse = { success: true };
 
       service.runMultiCraneGenetic(mockPayload, null, undefined, undefined, undefined).subscribe(response => {
@@ -226,9 +241,7 @@ describe('OperationPlansService', () => {
 
   describe('runMultiCraneAuto', () => {
     it('should call POST /api/DockingSchedule/run/multicrane/auto', () => {
-      const mockPayload = {
-        schedules: [{ vesselIMO: '333' }]
-      };
+      const mockPayload = { vessels: [ makeSchedule('333') ], craneCount: 1, cranes: [ { craneId: 'C1', availableFromHour: 0, availableUntilHour: 23, maxConcurrentJobs: 1 } ], availableStaffCount: 0, maxHorizonHours: null };
       const mockResponse = { success: true, method: 'genetic' };
 
       service.runMultiCraneAuto(mockPayload).subscribe(response => {
@@ -243,7 +256,7 @@ describe('OperationPlansService', () => {
     });
 
     it('should call POST with all parameters', () => {
-      const mockPayload = { schedules: [] };
+      const mockPayload = { vessels: [] as any[], craneCount: 0, cranes: [], availableStaffCount: 0, maxHorizonHours: null };
       const dockId = 'D00005';
       const popSize = 100;
       const maxGen = 200;
@@ -269,19 +282,27 @@ describe('OperationPlansService', () => {
   describe('createOperationPlan (OEM API)', () => {
     it('should call POST to OEM API to create operation plan', () => {
       const mockOperationPlan = {
-        id: 'OP-001',
-        date: '2025-12-19',
-        schedules: []
-      };
+        imo: '1234567',
+        day: { day: 19, month: 12, year: 2025 },
+        author: 'user-123',
+        algorithm: 'Heuristic',
+        docks: [ { dockId: 'dock-1' } ],
+        resources: [ { resourceId: 'crane-1', dockId: 'dock-1', assignedStaffId: 'staff-1' } ],
+        staff: [ { staffId: 'staff-1', dockId: 'dock-1', assignedResourceId: 'crane-1' } ],
+        operations: [],
+        createdAt: { day: 19, month: 12, year: 2025 }
+      } as any;
       const mockResponse = { success: true, id: 'OP-001' };
 
-      service.createOperationPlan(mockOperationPlan).subscribe(response => {
+      // send as array (API expects an array of operation plans)
+      service.createOperationPlan([mockOperationPlan]).subscribe(response => {
         expect(response).toEqual(mockResponse);
       });
 
-      const req = httpMock.expectOne(`${oemBaseUrl}`);
+      const req = httpMock.expectOne(`${oemBaseUrl}/create/group`);
       expect(req.request.method).toBe('POST');
-      expect(req.request.body).toEqual(mockOperationPlan);
+      // body should be an array containing the mock operation plan
+      expect(req.request.body).toEqual([mockOperationPlan]);
       expect(req.request.withCredentials).toBe(true);
       req.flush(mockResponse);
     });
@@ -290,11 +311,20 @@ describe('OperationPlansService', () => {
   describe('generateFromCargoManifest (OEM API)', () => {
     it('should call POST to OEM API to generate operation plan from cargo manifest', () => {
       const mockCargoManifest = {
-        vesselIMO: '444',
-        containers: [{ id: 'C001', type: 'LOAD' }]
-      };
+        imo: '444',
+        day: { day: 19, month: 12, year: 2025 },
+        author: 'user-123',
+        algorithm: 'Heuristic',
+        dockId: 'dock-1',
+        resourceId: 'crane-1',
+        staffId: 'staff-1',
+        totalTimeHours: 5,
+        unloadingTimeHours: 2,
+        loadingTimeHours: 2,
+        startHour: 8
+      } as any;
       const mockResponse = {
-        operationPlan: { id: 'OP-002', schedules: [] }
+        operationPlan: { imo: '444', operations: [] }
       };
 
       service.generateFromCargoManifest(mockCargoManifest).subscribe(response => {
@@ -311,7 +341,7 @@ describe('OperationPlansService', () => {
 
   describe('Error handling', () => {
     it('should handle HTTP error on run method', () => {
-      const mockSchedules = [{ vesselIMO: '999' }];
+      const mockSchedules = [ makeSchedule('999') ];
       const errorMessage = 'Server error';
 
       service.run(mockSchedules).subscribe(
@@ -327,7 +357,7 @@ describe('OperationPlansService', () => {
     });
 
     it('should handle network error', () => {
-      const mockSchedules = [{ vesselIMO: '888' }];
+      const mockSchedules = [ makeSchedule('888') ];
 
       service.run(mockSchedules).subscribe(
         () => fail('should have failed with network error'),
@@ -343,7 +373,7 @@ describe('OperationPlansService', () => {
 
   describe('Headers validation', () => {
     it('should include correct Content-Type header', () => {
-      const mockSchedules = [{ vesselIMO: '555' }];
+      const mockSchedules = [ makeSchedule('555') ];
 
       service.run(mockSchedules).subscribe();
 
@@ -353,7 +383,7 @@ describe('OperationPlansService', () => {
     });
 
     it('should include correct Content-Type for multicrane methods', () => {
-      const mockPayload = { schedules: [] };
+      const mockPayload = { vessels: [] as any[], craneCount: 0, cranes: [], availableStaffCount: 0, maxHorizonHours: null };
 
       service.runMultiCraneGenetic(mockPayload).subscribe();
 
