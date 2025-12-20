@@ -70,8 +70,8 @@ export default interface IOperationPlanRepo {
   deleteByDay(day: number, month: number, year: number): Promise<number>;
 
   /**
-   * Gets all distinct IMO numbers from all operation plans.
-   * @returns Array of unique IMO numbers that have operation plans.
+   * Saves multiple OperationPlans and assigns them a shared groupId.
+   * If groupId is not provided, repository will compute the next incremental group id (GP-1, GP-2, ...).
    */
-  findAllDistinctIMOs(): Promise<string[]>;
+  saveManyWithGroup(operationPlans: OperationPlan[], groupId?: string): Promise<OperationPlan[]>;
 }
