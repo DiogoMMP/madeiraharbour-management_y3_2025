@@ -18,14 +18,19 @@ public class VesselVisitNotificationController : ControllerBase
     /// </summary>
     private readonly VesselVisitNotificationService _vesselVisitNotificationService;
     private readonly ILogger<VesselVisitNotificationController> _logger;
+    private readonly IConfiguration? _configuration;
 
     /// <summary>
     /// Constructor for VesselVisitNotificationController.
     /// </summary>
-    public VesselVisitNotificationController(VesselVisitNotificationService vesselVisitNotificationService, ILogger<VesselVisitNotificationController> logger)
+    public VesselVisitNotificationController(
+        VesselVisitNotificationService vesselVisitNotificationService, 
+        ILogger<VesselVisitNotificationController> logger,
+        IConfiguration? configuration = null)
     {
         _vesselVisitNotificationService = vesselVisitNotificationService;
         _logger = logger;
+        _configuration = configuration;
     }
     
     /// <summary>
@@ -309,18 +314,33 @@ public class VesselVisitNotificationController : ControllerBase
 
     /// <summary>
     /// INTERNAL USE ONLY - For OEM Module Backend-to-Backend Communication.
-    /// Returns all Vessel Visit Notifications without authentication requirement.
-    /// This endpoint is used by the OEM (Operation Execution Management) module
-    /// to fetch VVN data for operation plan generation.
+    /// Returns all Vessel Visit Notifications without user authentication requirement.
+    /// This endpoint is protected by API Key validation (X-Internal-Api-Key header).
+    /// Only the OEM (Operation Execution Management) module should have access to this endpoint.
     /// </summary>
     /// <returns>A list of all Vessel Visit Notifications.</returns>
     [AllowAnonymous]
     [HttpGet("internal")]
     public async Task<ActionResult<IEnumerable<VesselVisitNotificationDTO>>> GetAllInternal()
     {
-        _logger.LogInformation("Internal API call: Getting all VVNs for OEM module");
+        // Validate internal API key for backend-to-backend communication
+        var configuredKey = _configuration?["InternalApiKey"];
+        if (string.IsNullOrWhiteSpace(configuredKey))
+        {
+            _logger.LogError("InternalApiKey not configured - internal endpoint is not secure!");
+            return StatusCode(500, new { Errors = new List<string> { "Internal API configuration error" } });
+        }
+
+        if (!Request.Headers.TryGetValue("X-Internal-Api-Key", out var providedKey) || providedKey != configuredKey)
+        {
+            _logger.LogWarning("Unauthorized access attempt to internal endpoint from {IP}", HttpContext.Connection.RemoteIpAddress);
+            return Unauthorized(new { Errors = new List<string> { "Invalid or missing internal API key" } });
+        }
+
+        _logger.LogInformation("Internal API call: Getting all VVNs for OEM module from {IP}", HttpContext.Connection.RemoteIpAddress);
         var notifications = await _vesselVisitNotificationService.GetAll();
         return Ok(notifications);
     }
+
 
 }

@@ -21,8 +21,8 @@ export default class VVNService implements IVVNService {
 
   /**
    * Fetches all VVNs from the main C# backend API repository.
-   * Uses the internal endpoint which doesn't require authentication.
-   * This is for backend-to-backend communication with the OEM module.
+   * Uses the internal endpoint which requires API Key authentication.
+   * This is for secure backend-to-backend communication with the OEM module.
    */
   private async fetchAllVVNsFromMainBackend(): Promise<IVVNDTO[]> {
     try {
@@ -30,18 +30,24 @@ export default class VVNService implements IVVNService {
 
       const config = (await import('../config/index.js')).default;
       const mainApiUrl = config.mainApi.baseUrl;
+      const internalApiKey = process.env.INTERNAL_API_KEY;
 
       if (!mainApiUrl) {
         throw new Error('Main API base URL is not defined in configuration');
       }
 
-      // Use internal endpoint (no authentication required)
+      if (!internalApiKey) {
+        throw new Error('INTERNAL_API_KEY not configured in .env file - required for backend-to-backend communication');
+      }
+
+      // Use internal endpoint with API Key authentication
       const url = `${mainApiUrl}/api/VesselVisitNotification/internal`;
       this.logger.debug('VVNService: Calling main backend at URL: %s', url);
 
-      // Simple fetch without authentication
+      // Add API Key header for authentication
       const headers: Record<string, string> = {
-        'Accept': 'application/json'
+        'Accept': 'application/json',
+        'X-Internal-Api-Key': internalApiKey
       };
 
       // For HTTPS with self-signed certificates, disable SSL verification in development
@@ -73,6 +79,11 @@ export default class VVNService implements IVVNService {
         if (!response.ok) {
           const errorText = await response.text();
           this.logger.error('VVNService: Main backend returned error %d: %s', response.status, errorText);
+          
+          if (response.status === 401) {
+            throw new Error('Authentication failed: Invalid or missing Internal API Key. Check INTERNAL_API_KEY in .env file.');
+          }
+          
           throw new Error(`Main backend error ${response.status}: ${errorText}`);
         }
 
