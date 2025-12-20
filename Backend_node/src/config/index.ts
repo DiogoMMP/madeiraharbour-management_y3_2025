@@ -58,6 +58,10 @@ export default {
     operationPlan: {
       name: 'OperationPlanService',
       path: '../services/OperationPlanService.js'
+    },
+    vvn: {
+      name: 'VVNService',
+      path: '../services/VVNService.js'
     }
   },
 
@@ -65,6 +69,10 @@ export default {
     operationPlan: {
       name: 'OperationPlanController',
       path: '../controllers/OperationPlanController.js'
+    },
+    vvn: {
+      name: 'VVNController',
+      path: '../controllers/VVNController.js'
     }
   }
 };

@@ -15,19 +15,29 @@ export default async ({ expressApp }: { expressApp: Application }) => {
     schema: '../persistence/schemas/operationPlanSchema.js',
   };
 
-  const operationPlanController = {
-    name: config.controllers.operationPlan.name,
-    path: config.controllers.operationPlan.path
-  };
-
   const operationPlanRepo = {
     name: config.repos.operationPlan.name,
     path: config.repos.operationPlan.path
   };
 
+  const vvnService = {
+    name: config.services.vvn.name,
+    path: config.services.vvn.path
+  };
+
   const operationPlanService = {
     name: config.services.operationPlan.name,
     path: config.services.operationPlan.path
+  };
+
+  const operationPlanController = {
+    name: config.controllers.operationPlan.name,
+    path: config.controllers.operationPlan.path
+  };
+
+  const vvnController = {
+    name: config.controllers.vvn.name,
+    path: config.controllers.vvn.path
   };
 
   await dependencyInjectorLoader({
@@ -36,13 +46,15 @@ export default async ({ expressApp }: { expressApp: Application }) => {
       operationPlanSchema
     ],
     controllers: [
-      operationPlanController
+      operationPlanController,
+      vvnController
     ],
     repos: [
       operationPlanRepo
     ],
     services: [
-      operationPlanService
+      operationPlanService,
+      vvnService
     ]
   });
   Logger.info('✌️ Schemas, Controllers, Repositories, Services, etc. loaded');

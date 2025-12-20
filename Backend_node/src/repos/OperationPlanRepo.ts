@@ -554,5 +554,19 @@ export default class OperationPlanRepo implements IOperationPlanRepo {
     return results;
   }
 
+  /**
+   * Gets all distinct IMO numbers from all operation plans.
+   * @returns Array of unique IMO numbers that have operation plans.
+   */
+  public async findAllDistinctIMOs(): Promise<string[]> {
+    try {
+      const distinctIMOs = await this.operationPlanSchema.distinct('imo').exec();
+      return distinctIMOs.filter((imo: string) => imo && imo.trim().length > 0);
+    } catch (err) {
+      this.logger.error('Error getting distinct IMOs: %o', err);
+      return Promise.reject(err);
+    }
+  }
+
 }
 
