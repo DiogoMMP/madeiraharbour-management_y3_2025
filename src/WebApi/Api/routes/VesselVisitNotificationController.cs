@@ -307,4 +307,20 @@ public class VesselVisitNotificationController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// INTERNAL USE ONLY - For OEM Module Backend-to-Backend Communication.
+    /// Returns all Vessel Visit Notifications without authentication requirement.
+    /// This endpoint is used by the OEM (Operation Execution Management) module
+    /// to fetch VVN data for operation plan generation.
+    /// </summary>
+    /// <returns>A list of all Vessel Visit Notifications.</returns>
+    [AllowAnonymous]
+    [HttpGet("internal")]
+    public async Task<ActionResult<IEnumerable<VesselVisitNotificationDTO>>> GetAllInternal()
+    {
+        _logger.LogInformation("Internal API call: Getting all VVNs for OEM module");
+        var notifications = await _vesselVisitNotificationService.GetAll();
+        return Ok(notifications);
+    }
+
 }
