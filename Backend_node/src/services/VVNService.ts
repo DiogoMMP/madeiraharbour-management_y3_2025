@@ -3,7 +3,6 @@ import type IVVNService from './IServices/IVVNService.js';
 import type IOperationPlanRepo from './IRepos/IOperationPlanRepo.js';
 import type { IVVNDTO } from '../dto/IVVNDTO.js';
 import { Result } from '../core/logic/Result.js';
-import fetch from 'node-fetch';
 
 /**
  * Service implementation for VVN (Vessel Visit Notification) operations.
@@ -21,87 +20,49 @@ export default class VVNService implements IVVNService {
 
   /**
    * Fetches all VVNs from the main C# backend API repository.
-   * Uses the internal endpoint which doesn't require authentication.
-   * This is for backend-to-backend communication with the OEM module.
+   * This method acts as a bridge to the VesselVisitNotification repository in the main backend.
+   * Private helper method used by other public methods.
    */
   private async fetchAllVVNsFromMainBackend(): Promise<IVVNDTO[]> {
     try {
-      this.logger.debug('VVNService: Fetching all VVNs from main backend internal endpoint');
+      this.logger.debug('VVNService: Fetching all VVNs from main backend VesselVisitNotification repository');
 
       const config = (await import('../config/index.js')).default;
       const mainApiUrl = config.mainApi.baseUrl;
 
-      if (!mainApiUrl) {
-        throw new Error('Main API base URL is not defined in configuration');
-      }
+      this.logger.debug('VVNService: Calling repository endpoint %s/api/VesselVisitNotifications', mainApiUrl);
 
-      // Use internal endpoint (no authentication required)
-      const url = `${mainApiUrl}/api/VesselVisitNotification/internal`;
-      this.logger.debug('VVNService: Calling main backend at URL: %s', url);
-
-      // Simple fetch without authentication
-      const headers: Record<string, string> = {
-        'Accept': 'application/json'
-      };
-
-      // For HTTPS with self-signed certificates, disable SSL verification in development
-      const isHttps = url.startsWith('https:');
-      const fetchOptions: any = {
+      const response = await fetch(`${mainApiUrl}/api/VesselVisitNotifications`, {
         method: 'GET',
-        headers
-      };
-
-      if (isHttps) {
-        const https = await import('https');
-        fetchOptions.agent = new https.Agent({
-          rejectUnauthorized: false // Allow self-signed certificates in development
-        });
-        this.logger.debug('VVNService: Using HTTPS agent with SSL verification disabled (development mode)');
-      }
-
-      // Add timeout to prevent hanging requests
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 10000); // 10s timeout
-      fetchOptions.signal = controller.signal;
-
-      try {
-        const response = await fetch(url, fetchOptions);
-        clearTimeout(timeout);
-
-        this.logger.debug('VVNService: Response status: %d %s', response.status, response.statusText);
-
-        if (!response.ok) {
-          const errorText = await response.text();
-          this.logger.error('VVNService: Main backend returned error %d: %s', response.status, errorText);
-          throw new Error(`Main backend error ${response.status}: ${errorText}`);
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json'
         }
+      });
 
-        const allVvns = await response.json() as any[];
-        this.logger.info('VVNService: Successfully fetched %d VVNs from main backend', allVvns.length);
-
-        // Map the response from the main backend to our DTO format
-        const vvnDTOs: IVVNDTO[] = allVvns.map(vvn => ({
-          vvnId: vvn.vesselVisitNotificationId ?? vvn.vvnId ?? vvn.id,
-          imo: vvn.vessel?.imo ?? vvn.imo ?? vvn.imoNumber ?? vvn.vesselImo,
-          vesselName: vvn.vessel?.name ?? vvn.vesselName,
-          expectedArrivalDate: vvn.expectedArrivalDate ? new Date(vvn.expectedArrivalDate) : undefined,
-          expectedDepartureDate: vvn.expectedDepartureDate ? new Date(vvn.expectedDepartureDate) : undefined,
-          status: vvn.status ?? vvn.vvnStatus,
-          ...vvn
-        }));
-
-        return vvnDTOs;
-      } finally {
-        clearTimeout(timeout);
+      if (!response.ok) {
+        const errorText = await response.text();
+        this.logger.error('VVNService: Failed to fetch VVNs from repository: %d %s - %s', response.status, response.statusText, errorText);
+        throw new Error(`Failed to fetch VVNs from main backend repository: ${response.status} ${response.statusText}`);
       }
+
+      const allVvns = await response.json() as any[];
+      this.logger.info('VVNService: Successfully fetched %d VVNs from main backend repository', allVvns.length);
+
+      // Map the response from the main backend to our DTO format
+      const vvnDTOs: IVVNDTO[] = allVvns.map(vvn => ({
+        vvnId: vvn.vesselVisitNotificationId || vvn.vvnId || vvn.id,
+        imo: vvn.vessel?.imo || vvn.imo || vvn.imoNumber || vvn.vesselImo,
+        vesselName: vvn.vessel?.name || vvn.vesselName,
+        expectedArrivalDate: vvn.expectedArrivalDate ? new Date(vvn.expectedArrivalDate) : undefined,
+        expectedDepartureDate: vvn.expectedDepartureDate ? new Date(vvn.expectedDepartureDate) : undefined,
+        status: vvn.status || vvn.vvnStatus,
+        ...vvn
+      }));
+
+      return vvnDTOs;
     } catch (error) {
-      this.logger.error('VVNService: Exception while fetching VVNs from main backend: %o', error);
-      if (error instanceof Error) {
-        this.logger.error('VVNService: Error message: %s', error.message);
-        if (error.name === 'AbortError') {
-          throw new Error('Request to main backend timed out after 10 seconds');
-        }
-      }
+      this.logger.error('VVNService: Exception while fetching VVNs: %o', error);
       throw error;
     }
   }

@@ -37,6 +37,34 @@ export default class OperationPlanController implements IOperationPlanController
   }
 
   /**
+   * Batch create: accepts an array of OperationPlanDTOs and saves them.
+   * Generates a groupId (GP-1, GP-2, ...) and associates it to the response.
+   */
+  public async createOperationPlans(req: Request, res: Response, next: NextFunction): Promise<Response | void> {
+    try {
+      const body = req.body as any;
+      const plans: IOperationPlanDTO[] = Array.isArray(body) ? body : body && Array.isArray(body.plans) ? body.plans : [];
+
+      if (!Array.isArray(plans) || plans.length === 0) {
+        return res.status(400).json({ error: 'Request body must be an array of operation plans or an object with a "plans" array' });
+      }
+
+      const result = await this.operationPlanService.createOperationPlans(plans);
+      if (result.isFailure) {
+        return res.status(400).json({ error: result.error });
+      }
+
+      const created = result.getValue();
+      // Determine groupId from first plan if present
+      const groupId = created?.[0]?.groupId;
+
+      return res.status(201).json({ groupId, created });
+    } catch (e) {
+      next(e);
+    }
+  }
+
+  /**
    * POST /api/operationplans/generate
    * Generates an OperationPlan DTO from cargo manifest data.
    * Creates operations in order: Preparing -> Unloading -> Loading
