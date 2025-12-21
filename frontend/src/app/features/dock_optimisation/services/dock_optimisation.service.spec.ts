@@ -63,7 +63,7 @@ describe('DockOptimisationService', () => {
     it('should POST to /confirm with correct payload and headers', () => {
       const payload = {
         officerId: 'officer1',
-        reassignments: [ { vesselImo: '1234567', newDockId: 'D00001' } ]
+        reassignments: [ { vesselVisitNotificationId: 'VVN-123', newDockId: 'D00001' } ]
       };
       const mockResp = { success: true };
 

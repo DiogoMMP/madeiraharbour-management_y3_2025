@@ -598,6 +598,7 @@
     "CONFIGURED_INDICATOR": "Configured",
     "NO_SCHEDULE_DATA": "Could not generate the operation plan. Check that all visits have valid load/unload hours and that required physical resources are available.",
     "SCHEDULING_JOB_RUNNING": "A planning job is already running. Please wait for it to complete before starting a new one.",
+    "SELECT_DOCK_FIRST": "Select a dock first.",
 
     "SCHEDULING_COMPLETED": "Fast plan generation completed.",
     "SCHEDULING_FAILED": "Failed to generate fast plan.",

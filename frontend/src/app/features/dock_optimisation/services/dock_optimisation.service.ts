@@ -19,7 +19,7 @@ export class DockOptimisationService {
   // Confirm Rebalance - receives officerId and reassignments
   confirmRebalance(payload: {
     officerId: string;
-    reassignments: Array<{ vesselImo: string; newDockId: string }>
+    reassignments: Array<{ vesselVisitNotificationId: string; newDockId: string }>
   }): Observable<any> {
     const headers = { 'Content-Type': 'application/json-patch+json' };
     return this.http.post<any>(`${this.base}/confirm`, payload, {

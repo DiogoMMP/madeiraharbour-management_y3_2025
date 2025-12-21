@@ -599,6 +599,7 @@
     "CONFIGURED_INDICATOR": "Configurado",
     "NO_SCHEDULE_DATA": "No se pudo generar el plan de operación. Verifique que todas las visitas tengan horas de carga/descarga válidas y que los recursos físicos necesarios estén disponibles.",
     "SCHEDULING_JOB_RUNNING": "Ya se está ejecutando una tarea de planificación. Por favor, espere a que finalice antes de iniciar una nueva.",
+    "SELECT_DOCK_FIRST": "Por favor, seleccione un muelle primero.",
 
     "SCHEDULING_COMPLETED": "Planificación rápida completada.",
     "SCHEDULING_FAILED": "Error al ejecutar la planificación rápida.",

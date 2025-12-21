@@ -91,9 +91,20 @@ export function mapToRebalanceRequestDTO(
  * Maps table row to IReassignmentDTO
  */
 export function mapToReassignmentDTO(row: any): IReassignmentDTO {
+  const vvnId = row.vvnId || '';
+  const dockId = row.dock || '';
+
+  if (!vvnId) {
+    console.error('Missing vvnId for row:', row);
+  }
+
+  if (!dockId) {
+    console.error('Missing dock for row:', row);
+  }
+
   return {
-    vesselImo: row.vesselIMO,
-    newDockId: row.dock || ''
+    vesselVisitNotificationId: vvnId,
+    newDockId: dockId
   };
 }
 
@@ -104,9 +115,17 @@ export function mapToConfirmRebalanceRequestDTO(
   officerId: string,
   tableRows: any[]
 ): IConfirmRebalanceRequestDTO {
+  console.log('Creating confirm rebalance payload from table rows:', tableRows);
+
+  const reassignments = tableRows
+    .map(mapToReassignmentDTO)
+    .filter(r => r.vesselVisitNotificationId && r.newDockId); // Only include valid reassignments
+
+  console.log('Generated reassignments:', reassignments);
+
   return {
     officerId,
-    reassignments: tableRows.map(mapToReassignmentDTO)
+    reassignments
   };
 }
 

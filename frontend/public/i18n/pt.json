@@ -599,6 +599,7 @@
     "CONFIGURED_INDICATOR": "Configurado",
     "NO_SCHEDULE_DATA": "Não foi possível gerar o plano de operação. Verifique se todas as visitas têm horas de carga/descarga válidas e se os recursos físicos necessários estão disponíveis.",
     "SCHEDULING_JOB_RUNNING": "Um processo de planeamento já está em execução. Por favor, aguarde a sua conclusão antes de iniciar um novo.",
+    "SELECT_DOCK_FIRST": "Selecione primeiro uma doca.",
 
     "SCHEDULING_COMPLETED": "Planeamento rápido concluído.",
     "SCHEDULING_FAILED": "Falha ao executar o planeamento rápido.",

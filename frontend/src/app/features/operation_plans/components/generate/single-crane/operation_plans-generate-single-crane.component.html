@@ -15,12 +15,11 @@
       </div>
     </div>
 
-    <!-- Show dock selector only after a date is selected and VVNs have been loaded for that date -->
-    <div class="filter-block" *ngIf="(vm.selectedDate$ | async) && (vm.vvnLoaded$ | async) && ((vm.vvnKeys$ | async)?.length)">
+    <!-- Show dock selector after a date is selected -->
+    <div class="filter-block" *ngIf="(vm.selectedDate$ | async) && (vm.approvedDocksOptions$ | async)?.length">
       <label>{{ t.translate('OPERATION_PLANS.DOCK') }}</label>
       <div *ngIf="vm.approvedDocksLoading$ | async">{{ t.translate('COMMON.LOADING') }}</div>
-      <div *ngIf="vm.approvedDocksError$ | async as approvedErr" class="error">{{ approvedErr }} <button type="button" class="secondary-btn" (click)="vm.fetchVvnsForDate()">{{ t.translate('COMMON.REFRESH') }}</button></div>
-      <div *ngIf="!(vm.approvedDocksLoading$ | async) && !(vm.approvedDocksError$ | async)">
+      <div *ngIf="!(vm.approvedDocksLoading$ | async)">
         <select [ngModel]="(vm.selectedApprovedDock$ | async)" (ngModelChange)="vm.onApprovedDockSelected($event)">
           <option [ngValue]="null">{{ t.translate('COMMON.SELECT') }}</option>
           <option *ngFor="let d of (vm.approvedDocksOptions$ | async)" [ngValue]="d.id">{{ d.name || d.id }}</option>

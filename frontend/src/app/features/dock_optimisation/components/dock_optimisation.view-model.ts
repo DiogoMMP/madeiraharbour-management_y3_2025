@@ -29,6 +29,7 @@ export class DockOptimisationViewModel {
   readonly vvnKeys$ = new BehaviorSubject<string[]>([]);
   readonly vvnList$ = new BehaviorSubject<any[]>([]); // Use any[] if VesselVisitNotificationDTO causes issues, but try explicit first
   readonly vvnLoaded$ = new BehaviorSubject<boolean>(false);
+  readonly imoToVvnIdMap$ = new BehaviorSubject<{ [imo: string]: string }>({}); // Maps IMO to VVN ID
 
   readonly approvedDocksOptions$ = new BehaviorSubject<{ id: string; name: string }[]>([]);
   readonly approvedDocksLoading$ = new BehaviorSubject<boolean>(false);
@@ -180,7 +181,8 @@ export class DockOptimisationViewModel {
           totalDelay: this.totalDelay$.value,
           dockSummary: this.dockSummary$.value,
           craneSummary: this.craneSummary$.value,
-          totalCraneHours: this.totalCraneHours$.value
+          totalCraneHours: this.totalCraneHours$.value,
+          imoToVvnIdMap: this.imoToVvnIdMap$.value // Save the mapping
         })
       );
     } catch { }
@@ -197,6 +199,7 @@ export class DockOptimisationViewModel {
       this.dockSummary$.next(parsed.dockSummary || []);
       this.craneSummary$.next(parsed.craneSummary || []);
       this.totalCraneHours$.next(parsed.totalCraneHours || null);
+      this.imoToVvnIdMap$.next(parsed.imoToVvnIdMap || {}); // Restore the mapping
     } catch { }
   }
 
@@ -224,6 +227,7 @@ export class DockOptimisationViewModel {
     this.vvnList$.next([]);
     this.vvnKeys$.next([]);
     this.vvnLoaded$.next(false);
+    this.imoToVvnIdMap$.next({});
 
     this.selectedDocks$.next([]);
     this.approvedDocksOptions$.next([]);
@@ -282,9 +286,22 @@ export class DockOptimisationViewModel {
 
       const schedules = { ...this.schedules$.value };
       const keys: string[] = [];
+      const imoToVvnIdMap: { [imo: string]: string } = {};
+
       vvns.forEach((vvn: any, idx: number) => {
         const key = vvn.vesselIMO?.trim() || vvn.vesselVisitNotificationId?.trim() || `vvn-${idx}`;
         keys.push(key);
+
+        // Store IMO to VVN ID mapping
+        if (vvn.vesselIMO && vvn.vesselVisitNotificationId) {
+          const imoKey = vvn.vesselIMO.trim();
+          const vvnIdValue = vvn.vesselVisitNotificationId.trim();
+          imoToVvnIdMap[imoKey] = vvnIdValue;
+          console.log(`Stored mapping: IMO "${imoKey}" -> VVN ID "${vvnIdValue}"`);
+        } else {
+          console.warn(`VVN missing IMO or ID:`, vvn);
+        }
+
         if (!schedules[key]) {
           const allowsLoad = !!(vvn.cargoManifest && (vvn.cargoManifest as any).loading);
           const allowsUnload = !!(vvn.cargoManifest && (vvn.cargoManifest as any).unloading);
@@ -302,6 +319,7 @@ export class DockOptimisationViewModel {
       });
       this.schedules$.next(schedules);
       this.vvnKeys$.next(keys);
+      this.imoToVvnIdMap$.next(imoToVvnIdMap);
       this.vvnLoaded$.next(true);
 
       // Also refresh docks when date changes
@@ -708,20 +726,6 @@ export class DockOptimisationViewModel {
     return out;
   }
 
-  formatHour(h: any): string {
-    if (h === null || typeof h === 'undefined') return '-';
-    const n = Number(h);
-    if (!Number.isFinite(n)) return String(h);
-    const hh = Math.max(0, Math.floor(n)) % 24;
-    return (hh < 10 ? '0' + hh : '' + hh) + ':00';
-  }
-
-  getApprovedDocksNames(): string {
-    const docks = this.approvedDocksOptions$.value;
-    if (!docks || docks.length === 0) return '';
-    return docks.map(d => d.name || d.id).join(', ');
-  }
-
   isScheduleComplete(s: any): boolean {
     if (!s) return false;
     return (
@@ -885,6 +889,7 @@ export class DockOptimisationViewModel {
     const table: any[] = [];
     const assignments = Array.isArray(respAny.assignments) ? respAny.assignments : [];
     const orderedSchedule = Array.isArray(respAny.orderedSchedule) ? respAny.orderedSchedule : [];
+    const imoToVvnIdMap = this.imoToVvnIdMap$.value;
 
     // Build table from orderedSchedule
     orderedSchedule.forEach((vessel: any) => {
@@ -893,8 +898,25 @@ export class DockOptimisationViewModel {
         String(a.vesselImo ?? '').trim() === String(vessel.vesselImo ?? '').trim()
       );
 
+      const vesselIMO = vessel.vesselImo;
+      const vesselIMOTrimmed = String(vesselIMO || '').trim();
+
+      // Try to find VVN ID with trimmed IMO
+      let vvnId = imoToVvnIdMap[vesselIMOTrimmed] || '';
+
+      // If not found, try without trimming (in case map has untrimmed keys)
+      if (!vvnId && vesselIMO) {
+        vvnId = imoToVvnIdMap[vesselIMO] || '';
+      }
+
+      // Debug: log if VVN ID not found
+      if (!vvnId) {
+        console.warn(`VVN ID not found for IMO: "${vesselIMO}" (trimmed: "${vesselIMOTrimmed}")`, 'Available mappings:', imoToVvnIdMap);
+      }
+
       const row = {
-        vesselIMO: vessel.vesselImo,
+        vesselIMO: vesselIMO,
+        vvnId: vvnId, // Add VVN ID to the row
         requestedArrivalHour: vessel.expectedArrivalHour,
         latestDepartureHour: vessel.expectedDepartureHour,
         actualArrivalHour: vessel.actualArrivalHour ?? vessel.expectedArrivalHour,
@@ -956,8 +978,13 @@ export class DockOptimisationViewModel {
       return;
     }
 
+    console.log('confirmRebalance - table before mapping:', table);
+    console.log('confirmRebalance - imoToVvnIdMap:', this.imoToVvnIdMap$.value);
+
     // Use mapper to build the DTO
     const payload = mapToConfirmRebalanceRequestDTO(officerId, table);
+
+    console.log('confirmRebalance - final payload:', payload);
 
     this.inProgress$.next(true);
     try {

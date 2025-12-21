@@ -97,7 +97,7 @@ export interface IRebalanceRequestDTO {
  * Reassignment DTO for confirm endpoint
  */
 export interface IReassignmentDTO {
-  vesselImo: string;
+  vesselVisitNotificationId: string;
   newDockId: string;
 }
 

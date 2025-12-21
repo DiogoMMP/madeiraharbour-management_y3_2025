@@ -335,12 +335,6 @@ export class OperationPlansGenerateSingleCraneViewModel extends OperationPlansGe
       this.vvnKeys$.next(keys);
       this.vvnLoaded$.next(true);
 
-      // notify if not configured
-      const configured = this.configuredCount;
-      if (keys.length > 0 && configured < keys.length) {
-         this.notificationService.info(this.t.translate('OPERATION_PLANS.PLEASE_CONFIGURE'));
-      }
-
       await this.fetchApprovedDocksForDate(dateForApi);
       this.saveFormState();
     } catch (e) {
