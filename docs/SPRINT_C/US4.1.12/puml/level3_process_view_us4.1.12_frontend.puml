@@ -1,0 +1,96 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+actor "Port Authority Officer" as User
+participant "View (HTML)" as View <<component>> <<container (C4)>>
+participant "Component" as Component <<component>> <<container (C4)>>
+participant "ViewModel" as ViewModel <<component>> <<view-model>>
+participant "Mapper" as Mapper <<component>> <<mapper>>
+participant "IncidentTypesService" as Service <<component>> <<service>>
+
+note over Service : Note: The concluding arrows refer to the\nlevel3_process_view_us4.1.12_backend diagram.
+
+== Phase 1: Catalogue Retrieval ==
+
+activate User
+User -> View : Accesses Incident Type Management
+activate View
+
+View -> Component : ngOnInit() / Initialise
+activate Component
+
+Component -> ViewModel : loadCatalogue()
+activate ViewModel
+
+ViewModel -> Service : getAllIncidentTypes()
+activate Service
+
+Service ->  : GET /api/incident_types
+
+Service <-- : Returns list of Incident Types
+
+Service --> ViewModel : Returns IncidentTypes list
+deactivate Service
+
+ViewModel -> ViewModel : Processes hierarchy and levels
+ViewModel --> Component : Notifies data binding change
+deactivate ViewModel
+
+Component --> View : Notifies data binding change
+deactivate Component
+
+View --> User : Displays hierarchical catalogue
+deactivate View
+
+== Phase 2: Management (Create/Update) ==
+
+opt User submits form
+  User -> View : Enters data and clicks "Save"
+  activate View
+
+  View -> Component : onSubmit()
+  activate Component
+
+  Component -> ViewModel : saveIncidentType(formData)
+  activate ViewModel
+
+  ViewModel -> Mapper : toDTO(formData)
+  activate Mapper
+
+  Mapper --> ViewModel : Returns IIncidentTypeDTO
+  deactivate Mapper
+
+  ViewModel -> Service : createOrUpdate(dto)
+  activate Service
+
+  Service ->  : POST/PUT /api/incident_types
+
+  Service <-- : Returns 201 Created / 200 OK
+
+  Service --> ViewModel : Returns success result
+  deactivate Service
+
+  ViewModel -> ViewModel : Updates local catalogue state
+
+  ViewModel --> Component : Notifies success
+  deactivate ViewModel
+
+  Component --> View : Notifies success
+  deactivate Component
+
+  View --> User : Displays success notification
+  deactivate View
+end
+
+deactivate User
+@enduml

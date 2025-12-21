@@ -1,0 +1,127 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+actor "Port Authority Officer" as User <<user (C4)>>
+participant "Routes" as Routes <<component (C4)>>
+participant "RoleGuard" as RoleGuard <<component (C4)>>
+participant "View (HTML)" as View <<component (C4)>>
+participant "IncidentTypeManagement\nComponent" as Component <<component (C4)>>
+participant "IncidentType\nViewModel" as ViewModel <<component (C4)>>
+participant "TranslationService" as TranslationService <<component (C4)>>
+participant "NotificationService" as NotificationService <<component (C4)>>
+participant "IncidentTypeMapper" as Mapper <<component (C4)>>
+participant "IncidentTypeService" as Service <<component (C4)>>
+participant "IIncidentTypeDTO" as DTO <<component (C4)>>
+participant "Backend API (OEM)" as BackendAPI <<component (C4)>>
+
+note over BackendAPI : Note: The concluding arrows refer to the\nlevel4_process_view_us4.1.12_backend diagram.
+
+activate User
+
+== Initialisation ==
+
+User -> Routes : Navigate to /management/incident-types
+activate Routes
+
+Routes -> RoleGuard : Verify user has PortAuthorityOfficer role
+activate RoleGuard
+
+RoleGuard -> RoleGuard : roleGuardCheck()
+RoleGuard --> Routes : Access granted
+deactivate RoleGuard
+
+Routes -> Component : Load IncidentTypeManagementComponent
+deactivate Routes
+activate Component
+
+Component -> ViewModel : Constructor / ngOnInit()
+activate ViewModel
+
+ViewModel -> TranslationService : Load translations for severity and labels
+activate TranslationService
+TranslationService --> ViewModel : Returns translation keys
+deactivate TranslationService
+
+ViewModel -> Service : getAll()
+activate Service
+
+Service -> BackendAPI : GET /api/incident_types
+activate BackendAPI
+BackendAPI --> Service : Returns list of types
+deactivate BackendAPI
+
+Service --> ViewModel : Observable<IIncidentTypeDTO[]>
+deactivate Service
+
+ViewModel -> ViewModel : Organise hierarchy and level depth
+ViewModel --> Component : Ready
+deactivate ViewModel
+
+Component --> View : Render hierarchy tree and management form
+activate View
+
+View --> User : Display current catalogue
+deactivate View
+deactivate Component
+
+== Management: Create or Update Incident Type ==
+
+User -> View : Enters data, clicks "Save"
+activate View
+
+View -> Component : (submit) event triggers save
+activate Component
+
+Component -> ViewModel : save(formData)
+activate ViewModel
+
+ViewModel -> Mapper : toDTO(formData)
+activate Mapper
+
+Mapper -> DTO : Create IIncidentTypeDTO
+activate DTO
+DTO --> Mapper : IIncidentTypeDTO instance
+deactivate DTO
+
+Mapper --> ViewModel : Returns IIncidentTypeDTO
+deactivate Mapper
+
+ViewModel -> Service : createOrUpdate(incidentTypeDTO)
+activate Service
+
+Service -> BackendAPI : POST/PUT /api/incident_types
+activate BackendAPI
+
+BackendAPI --> Service : Returns IIncidentTypeDTO (201 Created / 200 OK)
+deactivate BackendAPI
+
+Service --> ViewModel : Observable<success>
+deactivate Service
+
+ViewModel -> NotificationService : Show success: "Incident Type {code} saved"
+activate NotificationService
+NotificationService --> ViewModel : Notification displayed
+deactivate NotificationService
+
+ViewModel -> ViewModel : Update local hierarchy observable
+ViewModel --> Component : Notify completion
+deactivate ViewModel
+
+Component --> View : Update UI tree state
+deactivate Component
+
+View --> User : Display success confirmation
+deactivate View
+
+deactivate User
+@enduml
