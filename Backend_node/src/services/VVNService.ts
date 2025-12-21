@@ -90,25 +90,42 @@ export default class VVNService implements IVVNService {
                 const allVvns = await response.json() as any[];
                 this.logger.info('VVNService: Successfully fetched %d VVNs from main backend', allVvns.length);
 
-                // Helper function to convert ISO date string to IDateDTO
-                const toDateDTO = (dateString: string | undefined) => {
-                    if (!dateString) return undefined;
-                    const date = new Date(dateString);
-                    return {
-                        day: date.getDate(),
-                        month: date.getMonth() + 1,
-                        year: date.getFullYear()
-                    };
+                // Helper function to convert ISO date string OR date VO to IDateDTO
+                const toDateDTO = (dateInput: any) => {
+                    if (!dateInput) return undefined;
+                    
+                    // If it's already a date VO object with day, month, year
+                    if (typeof dateInput === 'object' && 'day' in dateInput && 'month' in dateInput && 'year' in dateInput) {
+                        return {
+                            day: dateInput.day,
+                            month: dateInput.month,
+                            year: dateInput.year
+                        };
+                    }
+                    
+                    // If it's an ISO string, parse it
+                    if (typeof dateInput === 'string') {
+                        const date = new Date(dateInput);
+                        return {
+                            day: date.getDate(),
+                            month: date.getMonth() + 1,
+                            year: date.getFullYear()
+                        };
+                    }
+                    
+                    return undefined;
                 };
 
                 // Map the response from the main backend to our DTO format
                 const vvnDTOs: IVVNDTO[] = allVvns.map(vvn => ({
                     vvnId: vvn.vesselVisitNotificationId ?? vvn.vvnId ?? vvn.id,
-                    imo: vvn.vessel?.imo ?? vvn.imo ?? vvn.imoNumber ?? vvn.vesselImo,
+                    // Try all possible IMO field names from C# backend
+                    imo: vvn.vesselIMO ?? vvn.vessel?.imo ?? vvn.imo ?? vvn.imoNumber ?? vvn.vesselImo,
                     vesselName: vvn.vessel?.name ?? vvn.vesselName,
-                    expectedArrivalDate: toDateDTO(vvn.expectedArrivalDate),
-                    expectedDepartureDate: toDateDTO(vvn.expectedDepartureDate),
-                    status: vvn.status ?? vvn.vvnStatus,
+                    // Try both dateArrival (C# VO) and expectedArrivalDate (ISO string)
+                    expectedArrivalDate: toDateDTO(vvn.dateArrival ?? vvn.expectedArrivalDate),
+                    expectedDepartureDate: toDateDTO(vvn.dateDeparture ?? vvn.expectedDepartureDate),
+                    status: vvn.vvnStatus ?? vvn.status,
                     ...vvn
                 }));
 
@@ -172,47 +189,67 @@ export default class VVNService implements IVVNService {
       const allVvns = await this.fetchAllVVNsFromMainBackend();
       this.logger.info('VVNService: Fetched %d VVNs', allVvns.length);
 
+      // DEBUG: Log first VVN structure
+      if (allVvns.length > 0) {
+        this.logger.info('VVNService: Sample VVN structure: %o', allVvns[0]);
+      }
+
       // Get all operation plans from repository
       const allPlans = await this.operationPlanRepo.findAll();
       this.logger.info('VVNService: Found %d operation plans', allPlans.length);
 
-      // Create a Set of composite keys (IMO + Date) for operation plans that exist
-      // Format: "IMO_YYYY-MM-DD"
-      const planKeys = new Set<string>();
-      allPlans.forEach((plan) => {
-        const dayVO = plan.day;
-        const key = `${plan.imo}_${dayVO.year}-${dayVO.month}-${dayVO.day}`;
-        planKeys.add(key);
-      });
+      // DEBUG: Log first operation plan structure
+      if (allPlans.length > 0) {
+        const samplePlan = allPlans[0];
+        if (samplePlan) {
+          this.logger.info('VVNService: Sample OperationPlan structure: { imo: %s, day: %o }', samplePlan.imo, samplePlan.day);
+        }
+      }
 
       // Filter VVNs that do NOT have a matching operation plan
       // A VVN has an operation plan if there exists a plan with matching IMO AND expectedArrivalDate
       const vvnIdsWithoutPlans: string[] = [];
+      let skippedCount = 0;
+      let matchedCount = 0;
       
       allVvns.forEach((vvn) => {
         // Skip VVNs without required data
         if (!vvn.imo || !vvn.vvnId || !vvn.expectedArrivalDate) {
-          this.logger.debug('VVNService: Skipping VVN %s - missing imo, vvnId, or expectedArrivalDate', vvn.vvnId || 'unknown');
+          skippedCount++;
+          this.logger.debug('VVNService: Skipping VVN %s - missing imo=%s, vvnId=%s, expectedArrivalDate=%o', 
+            vvn.vvnId || 'unknown', vvn.imo || 'null', vvn.vvnId || 'null', vvn.expectedArrivalDate);
           return;
         }
 
-        // Create the composite key for this VVN using expectedArrivalDate
-        const arrivalDate = vvn.expectedArrivalDate;
-        const key = `${vvn.imo}_${arrivalDate.year}-${arrivalDate.month}-${arrivalDate.day}`;
+        // Check if this VVN has a matching operation plan
+        let hasOperationPlan = false;
         
-        // If this VVN's key is NOT in the planKeys set, it doesn't have an operation plan
-        if (!planKeys.has(key)) {
+        for (const plan of allPlans) {
+          const dayVO = plan.day;
+          
+          // Compare IMO and expectedArrivalDate
+          if (vvn.imo === plan.imo && 
+              vvn.expectedArrivalDate.day === dayVO.day &&
+              vvn.expectedArrivalDate.month === dayVO.month &&
+              vvn.expectedArrivalDate.year === dayVO.year) {
+            hasOperationPlan = true;
+            matchedCount++;
+            this.logger.debug('VVNService: ✓ VVN %s (IMO: %s, Date: %d-%d-%d) HAS operation plan', 
+              vvn.vvnId, vvn.imo, vvn.expectedArrivalDate.year, vvn.expectedArrivalDate.month, vvn.expectedArrivalDate.day);
+            break;
+          }
+        }
+        
+        // If no matching operation plan was found, add to the list
+        if (!hasOperationPlan) {
           vvnIdsWithoutPlans.push(vvn.vvnId);
-          this.logger.debug('VVNService: VVN %s (IMO: %s, Date: %d-%d-%d) has NO operation plan', 
-            vvn.vvnId, vvn.imo, arrivalDate.year, arrivalDate.month, arrivalDate.day);
-        } else {
-          this.logger.debug('VVNService: VVN %s (IMO: %s, Date: %d-%d-%d) HAS operation plan', 
-            vvn.vvnId, vvn.imo, arrivalDate.year, arrivalDate.month, arrivalDate.day);
+          this.logger.info('VVNService: ✗ VVN %s (IMO: %s, Date: %d-%d-%d) has NO operation plan', 
+            vvn.vvnId, vvn.imo, vvn.expectedArrivalDate.year, vvn.expectedArrivalDate.month, vvn.expectedArrivalDate.day);
         }
       });
 
-      this.logger.info('VVNService: Found %d VVNs without operation plans (out of %d total VVNs)', 
-        vvnIdsWithoutPlans.length, allVvns.length);
+      this.logger.info('VVNService: Summary - Total VVNs: %d, Skipped: %d, With Plans: %d, Without Plans: %d', 
+        allVvns.length, skippedCount, matchedCount, vvnIdsWithoutPlans.length);
       return Result.ok<string[]>(vvnIdsWithoutPlans);
     } catch (e) {
       this.logger.error('VVNService: Error getting VVNs without operation plans: %o', e);
