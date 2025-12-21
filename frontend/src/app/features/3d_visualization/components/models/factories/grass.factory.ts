@@ -133,8 +133,25 @@ export async function createGrassPatch(ext: GrassExtension, models?: ModelLoader
         try { (grassMaterial as any).map.anisotropy = 32; } catch {}
       }
       try { (grassMaterial as any).needsUpdate = true; } catch {}
-      // FIX 3: Reverted logging property back to .encoding for compatibility with the block above
-      try { console.log('[3D][grass] grassMaterial.map.encoding applied', (grassMaterial as any).map && (grassMaterial as any).map.encoding); } catch {}
+      // If the color map contains alpha (e.g., PNG), use alphaTest (cutout) to discard transparent pixels
+      try {
+        const map: any = (grassMaterial as any).map;
+        let hasAlpha = false;
+        if (map && map.image) {
+          const src = String(map.image.currentSrc || map.image.src || '');
+          if (src.toLowerCase().endsWith('.png')) hasAlpha = true;
+        }
+        if (hasAlpha) {
+          // Use alphaTest for cutout transparency; keep depthWrite=true so shadows/occlusion remain correct
+          (grassMaterial as any).alphaTest = 0.5;
+          (grassMaterial as any).transparent = false; // keep as cutout, not blended
+        } else {
+          (grassMaterial as any).alphaTest = 0.0;
+          (grassMaterial as any).transparent = false;
+        }
+      } catch (e) { /* ignore */ }
+       // FIX 3: Reverted logging property back to .encoding for compatibility with the block above
+       try { console.log('[3D][grass] grassMaterial.map.encoding applied', (grassMaterial as any).map && (grassMaterial as any).map.encoding); } catch {}
     } catch {}
   } else {
     // Fallback material if no textures load
@@ -168,24 +185,18 @@ export async function createGrassPatch(ext: GrassExtension, models?: ModelLoader
     // Allow the grass plane to receive shadows cast by other objects (e.g., trees, buildings)
     planeMesh.receiveShadow = true;
     planeMesh.castShadow = false;
-    // Render above the ground top-plane which uses renderOrder 950
-    planeMesh.renderOrder = 951;
-    // Ensure the plane material can receive shadows: write depth and set shadowSide to cover both faces.
-    try {
-      (planeMesh.material as any).depthWrite = true; // allow depth writes so shadow map compares correctly
-      // `shadowSide` helps ensure shadows render on double-sided materials in some Three.js versions
-      (planeMesh.material as any).shadowSide = THREE.DoubleSide;
-      (planeMesh.material as any).needsUpdate = true;
-    } catch {}
+    // Use default render ordering (do not force renderOrder) so the depth buffer determines occlusion
+    // (previously set to 951 which could cause the grass plane to render after roads and create visual glitches)
 
-    // position the patch slightly above the surface to avoid z-fighting; increase offset to favor shadow rendering
-    const offset = Math.max(0.1, extHeight * 0.01);
+    // position the patch slightly above the surface to avoid z-fighting
+    // Position the grass plane slightly above the ground top surface to avoid exact coplanar z-fighting
+    const offset = 0.002; // 2 mm above the ground top
     planeMesh.position.set(x, surfaceY + offset, z);
 
+    // Avoid using polygonOffset which can artificially bias depth and cause the grass plane to render over nearby geometry.
+    // Rely on the small positional offset instead.
     try {
-      (planeMesh.material as any).polygonOffset = true;
-      (planeMesh.material as any).polygonOffsetFactor = 2;
-      (planeMesh.material as any).polygonOffsetUnits = 2;
+      (planeMesh.material as any).polygonOffset = false;
     } catch {}
     (planeMesh as any).userData = { kind: 'grass' };
 
@@ -198,19 +209,28 @@ export async function createGrassPatch(ext: GrassExtension, models?: ModelLoader
     try {
       groundMat.depthWrite = true;       // write to depth buffer
       groundMat.depthTest = true;        // test against depth buffer
-      groundMat.transparent = false;     // ensure not marked as transparent
-      groundMat.opacity = 1.0;           // fully opaque
-      groundMat.alphaTest = 0.0;         // don't discard fragments by alpha
-      (groundMat as any).premultipliedAlpha = false; // defensive
-      // Render both sides to avoid missing faces due to winding when clustered geometry
-      groundMat.side = THREE.DoubleSide;
-      groundMat.needsUpdate = true;
+      // Preserve alphaTest from cloned grassMaterial when present (for PNG cutouts)
+      try { if ((groundMat as any).alphaTest === undefined) (groundMat as any).alphaTest = 0.0; } catch {}
+      // If cloned material had alphaTest > 0, keep it as cutout behavior; otherwise ensure opaque
+      try {
+        const aTest = (groundMat as any).alphaTest || 0.0;
+        if (aTest > 0) {
+          groundMat.transparent = false; // cutout
+        } else {
+          groundMat.transparent = false;
+          groundMat.opacity = 1.0; // fully opaque
+        }
+      } catch {}
+       (groundMat as any).premultipliedAlpha = false; // defensive
+       // Render both sides to avoid missing faces due to winding when clustered geometry
+       groundMat.side = THREE.DoubleSide;
+       groundMat.needsUpdate = true;
     } catch {}
     const box = new THREE.Mesh(new THREE.BoxGeometry(width, extHeight, length), groundMat);
     box.position.set(x, surfaceY - extHeight / 2, z);
     box.receiveShadow = true;
     box.castShadow = true;
-    box.renderOrder = 949;
+    // Use default render order to let depth buffer decide occlusion
 
     group.add(box);
     group.add(planeMesh);
@@ -223,12 +243,10 @@ export async function createGrassPatch(ext: GrassExtension, models?: ModelLoader
       const shadowPlane = new THREE.Mesh(shadowGeo, shadowMat);
       shadowPlane.receiveShadow = true;
       shadowPlane.castShadow = false;
-      // Render after the textured plane so it overlays its shadow on top
-      shadowPlane.renderOrder = 952;
-      // Slightly above the textured plane to avoid z-fighting
-      shadowPlane.position.set(x, surfaceY + offset + 0.001, z);
-      group.add(shadowPlane);
-    } catch (e) { /* ShadowMaterial may not be available in some builds; ignore if fails */ }
+      // Avoid forcing renderOrder; set a very small epsilon so shadow plane sits just above the grass plane
+      shadowPlane.position.set(x, surfaceY + offset + 0.0001, z);
+       group.add(shadowPlane);
+     } catch (e) { /* ShadowMaterial may not be available in some builds; ignore if fails */ }
 
     try {
       const mat = planeMesh.material as any;
@@ -255,47 +273,59 @@ export async function createGrassPatch(ext: GrassExtension, models?: ModelLoader
       const roadsGroup = new THREE.Group();
       (roadsGroup as any).userData = { kind: 'roads' };
 
-      // For roads oriented across the grass width, the road 'length' (span) is the grass width (X axis)
-      const spanX = Math.max(width, 1); // how far the road spans along X
+      const spanX = Math.max(width, 1);
+      const MIN_BAND = 100;
+      const DEFAULT_BAND = 200;
 
-      // Road size defaults (ensure these are present and consistent)
-      const MIN_BAND = 100; // meters - minimum band thickness
-      const DEFAULT_BAND = 200; // meters - default band thickness
-
-      // helper to compute Y reference (top of the grass surface)
       const topYRefGlobal = () => planeMesh?.position.y ?? fallbackMesh?.position.y ?? (surfaceY + 0.5);
 
-      // Delegate road band creation to the shared model factory so logic is centralized.
-      // spanX is the full width of the grass patch along X.
-      // Delegate size decision to createRoadBand defaults; only provide position/topY and spacing
       const createSingleRoadAt = (centerZ: number) => {
         const top = topYRefGlobal();
-        // pass spanX so the road length matches the grass patch width
         const band = createRoadBand({ centerX: x, centerZ, spanX: spanX, topY: top, addTrees: true, treeSpacing: Math.max(8, Math.floor(spanX / 12)) });
         roadsGroup.add(band);
       };
 
       if (roads === 1) {
-        // single road band: modest thickness (handled by createRoadBand defaults)
         createSingleRoadAt(z);
       } else {
-        // Increase spacing significantly between bands as requested
         let spacingZ = Math.max(12, Math.floor(length * 0.18));
         spacingZ = Math.min(spacingZ, Math.floor(length * 0.4));
         let thicknessZ = Math.max(MIN_BAND, Math.floor((length - spacingZ) / 2));
         thicknessZ = Math.min(thicknessZ, DEFAULT_BAND);
         if (2 * thicknessZ + spacingZ > length) thicknessZ = Math.max(MIN_BAND, Math.floor((length - spacingZ) / 2));
         const delta = spacingZ / 2 + thicknessZ / 2;
-        const leftCenterZ = z - delta;
-        const rightCenterZ = z + delta;
-        createSingleRoadAt(leftCenterZ);
-        createSingleRoadAt(rightCenterZ);
+        createSingleRoadAt(z - delta);
+        createSingleRoadAt(z + delta);
       }
 
       group.add(roadsGroup);
+
+      // Diagnostics: check proximity and nudge bands if necessary
+      try {
+        if (!planeMesh) {
+          console.warn('[3D][diag] planeMesh is undefined - skipping diagnostics');
+        } else {
+          const planeBox = new THREE.Box3().setFromObject(planeMesh as THREE.Object3D);
+          for (const band of (roadsGroup.children || [])) {
+            try {
+              const bandBox = new THREE.Box3().setFromObject(band as THREE.Object3D);
+              const yGap = bandBox.min.y - planeBox.max.y;
+              if (yGap < 0.005) {
+                const desiredClearance = 0.01;
+                const delta = (planeBox.max.y + desiredClearance) - bandBox.min.y;
+                if (delta > 0) {
+                  band.position.y += delta;
+                  band.updateMatrixWorld(true);
+                  console.log('[3D][diag] nudged road band upward by', delta, 'm to avoid z-fighting');
+                }
+              }
+            } catch (bandErr) { /* ignore per-band errors */ }
+          }
+        }
+      } catch (diagErr) { console.warn('[3D][diag] failed to run grass/roads diagnostics', diagErr); }
     }
-  } catch (e) {
-    console.warn('[3D][grass] failed to add roads to grass patch', e);
+  } catch (routesErr) {
+    console.warn('[3D][grass] failed to add roads to grass patch', routesErr);
   }
 
   return group;

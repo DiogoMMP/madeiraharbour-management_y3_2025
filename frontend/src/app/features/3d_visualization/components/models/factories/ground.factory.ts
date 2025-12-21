@@ -137,93 +137,99 @@ export async function createGround(gw: number, gl: number, dockObjects?: THREE.O
   (groundMesh as any).userData = { kind: 'ground' };
   group.add(groundMesh);
 
-  // Create a top surface plane that follows the exact ground shape for better shadow receiving
-  // This plane sits slightly above the extruded mesh to provide a smooth shadow-receiving surface
-  try {
-    if (colorTexture) {
-      // Clone the ground shape to create a flat top surface
-      const topShape = new THREE.Shape();
-      topShape.moveTo(groundShapePoints[0][0], groundShapePoints[0][1]);
-      for (let i = 1; i < groundShapePoints.length; i++) {
-        topShape.lineTo(groundShapePoints[i][0], groundShapePoints[i][1]);
-      }
-
-      // Create a thin extruded surface (almost 2D) that matches the exact ground polygon
-      const topGeometry = new (THREE as any).ExtrudeGeometry(topShape, {
-        depth: 0.1,
-        bevelEnabled: false
-      });
-
-      // Compute UVs for the top surface matching the ground mesh approach
-      try {
-        topGeometry.computeBoundingBox();
-        const bb = topGeometry.boundingBox;
-        const sizeX = (bb.max.x - bb.min.x) || 1;
-        const sizeY = (bb.max.y - bb.min.y) || 1;
-        const posAttr = topGeometry.attributes['position'] as THREE.BufferAttribute;
-        const uvArray = new Float32Array(posAttr.count * 2);
-        for (let i = 0; i < posAttr.count; i++) {
-          const x = posAttr.getX(i);
-          const y = posAttr.getY(i);
-          const u = ((x - bb.min.x) / sizeX) * repeatX;
-          const v = ((y - bb.min.y) / sizeY) * repeatZ;
-          uvArray[2 * i] = u;
-          uvArray[2 * i + 1] = v;
+  // Top surface overlay disabled: creating an extra near-coplanar top plane can cause z-fighting with
+  // grass/road patches. If a smoother top surface is required later, re-enable this block carefully
+  // and ensure small vertical offsets or polygonOffset are used consistently.
+  const ENABLE_TOP_SURFACE = false;
+  if (ENABLE_TOP_SURFACE) {
+    // Create a top surface plane that follows the exact ground shape for better shadow receiving
+    // This plane sits slightly above the extruded mesh to provide a smooth shadow-receiving surface
+    try {
+      if (colorTexture) {
+        // Clone the ground shape to create a flat top surface
+        const topShape = new THREE.Shape();
+        topShape.moveTo(groundShapePoints[0][0], groundShapePoints[0][1]);
+        for (let i = 1; i < groundShapePoints.length; i++) {
+          topShape.lineTo(groundShapePoints[i][0], groundShapePoints[i][1]);
         }
-        topGeometry.setAttribute('uv', new THREE.BufferAttribute(uvArray, 2));
-      } catch (uvErr) {
-        console.warn('[3D][ground] failed to compute top surface UVs', uvErr);
+
+        // Create a thin extruded surface (almost 2D) that matches the exact ground polygon
+        const topGeometry = new (THREE as any).ExtrudeGeometry(topShape, {
+          depth: 0.1,
+          bevelEnabled: false
+        });
+
+        // Compute UVs for the top surface matching the ground mesh approach
+        try {
+          topGeometry.computeBoundingBox();
+          const bb = topGeometry.boundingBox;
+          const sizeX = (bb.max.x - bb.min.x) || 1;
+          const sizeY = (bb.max.y - bb.min.y) || 1;
+          const posAttr = topGeometry.attributes['position'] as THREE.BufferAttribute;
+          const uvArray = new Float32Array(posAttr.count * 2);
+          for (let i = 0; i < posAttr.count; i++) {
+            const x = posAttr.getX(i);
+            const y = posAttr.getY(i);
+            const u = ((x - bb.min.x) / sizeX) * repeatX;
+            const v = ((y - bb.min.y) / sizeY) * repeatZ;
+            uvArray[2 * i] = u;
+            uvArray[2 * i + 1] = v;
+          }
+          topGeometry.setAttribute('uv', new THREE.BufferAttribute(uvArray, 2));
+        } catch (uvErr) {
+          console.warn('[3D][ground] failed to compute top surface UVs', uvErr);
+        }
+
+        topGeometry.rotateX(-Math.PI / 2);
+
+        // Clone textures for the top surface
+        const topColorTex = colorTexture.clone();
+        topColorTex.wrapS = topColorTex.wrapT = THREE.RepeatWrapping;
+        topColorTex.repeat.set(repeatX, repeatZ);
+        topColorTex.needsUpdate = true;
+
+        let topNormalTex: THREE.Texture | undefined;
+        let topRoughnessTex: THREE.Texture | undefined;
+
+        if (normalTexture) {
+          topNormalTex = normalTexture.clone();
+          topNormalTex.wrapS = topNormalTex.wrapT = THREE.RepeatWrapping;
+          topNormalTex.repeat.set(repeatX, repeatZ);
+          topNormalTex.needsUpdate = true;
+        }
+
+        if (roughnessTexture) {
+          topRoughnessTex = roughnessTexture.clone();
+          topRoughnessTex.wrapS = topRoughnessTex.wrapT = THREE.RepeatWrapping;
+          topRoughnessTex.repeat.set(repeatX, repeatZ);
+          topRoughnessTex.needsUpdate = true;
+        }
+
+        const topMat = new THREE.MeshStandardMaterial({
+          map: topColorTex,
+          normalMap: topNormalTex || undefined,
+          roughnessMap: topRoughnessTex || undefined,
+          roughness: groundMaterialProps.roughness,
+          metalness: groundMaterialProps.metalness,
+          side: THREE.FrontSide,
+          depthWrite: true,
+          depthTest: true,
+          transparent: false
+        });
+
+        const topMesh = new THREE.Mesh(topGeometry, topMat);
+        topMesh.position.set(0, 0.5, 0);
+        topMesh.receiveShadow = true;
+        topMesh.castShadow = false;
+        // Use default render order and rely on depth buffer for occlusion (removed explicit renderOrder = 950)
+        (topMesh as any).userData = { kind: 'groundTop' };
+        group.add(topMesh);
+
+        console.log('[3D][ground] Top surface created following exact ground polygon shape');
       }
-
-      topGeometry.rotateX(-Math.PI / 2);
-
-      // Clone textures for the top surface
-      const topColorTex = colorTexture.clone();
-      topColorTex.wrapS = topColorTex.wrapT = THREE.RepeatWrapping;
-      topColorTex.repeat.set(repeatX, repeatZ);
-      topColorTex.needsUpdate = true;
-
-      let topNormalTex: THREE.Texture | undefined;
-      let topRoughnessTex: THREE.Texture | undefined;
-
-      if (normalTexture) {
-        topNormalTex = normalTexture.clone();
-        topNormalTex.wrapS = topNormalTex.wrapT = THREE.RepeatWrapping;
-        topNormalTex.repeat.set(repeatX, repeatZ);
-        topNormalTex.needsUpdate = true;
-      }
-
-      if (roughnessTexture) {
-        topRoughnessTex = roughnessTexture.clone();
-        topRoughnessTex.wrapS = topRoughnessTex.wrapT = THREE.RepeatWrapping;
-        topRoughnessTex.repeat.set(repeatX, repeatZ);
-        topRoughnessTex.needsUpdate = true;
-      }
-
-      const topMat = new THREE.MeshStandardMaterial({
-        map: topColorTex,
-        normalMap: topNormalTex || undefined,
-        roughnessMap: topRoughnessTex || undefined,
-        roughness: groundMaterialProps.roughness,
-        metalness: groundMaterialProps.metalness,
-        side: THREE.FrontSide,
-        depthWrite: true,
-        depthTest: true,
-        transparent: false
-      });
-
-      const topMesh = new THREE.Mesh(topGeometry, topMat);
-      topMesh.position.set(0, 0.5, 0);
-      topMesh.receiveShadow = true;
-      topMesh.castShadow = false;
-      topMesh.renderOrder = 950;
-      (topMesh as any).userData = { kind: 'groundTop' };
-      group.add(topMesh);
-
-      console.log('[3D][ground] Top surface created following exact ground polygon shape');
+    } catch (e) {
+      console.warn('[3D][ground] failed to add top surface', e);
     }
-  } catch (e) {
-    console.warn('[3D][ground] failed to add top surface', e);
   }
 
   // After ground has been created, create one or more extra grass patches if extensions are provided
