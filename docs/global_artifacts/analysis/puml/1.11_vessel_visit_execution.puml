@@ -115,11 +115,11 @@ package "ComplementaryTaskRecord " <<aggregate>> {
     }
 }
 
-package "IncidentTypeRecord " <<aggregate>> {
+package "IncidentType " <<aggregate>> {
 
     '==== Entities ====
 
-    class IncidentTypeRecord <<Entity>> <<root>>{
+    class IncidentType <<Entity>> <<root>>{
 
     }
 }
@@ -173,7 +173,7 @@ VesselVisitExecution "1" --> "1" LogisticOperator : created by
 VesselVisitExecution "1" --> "1" Dock : docked at
 VesselVisitExecution "1" --> "0..*" OperationPlan : executed plans
 VesselVisitExecution "1" --> "1" ComplementaryTaskRecord : tasks
-VesselVisitExecution "1" --> "1..*" IncidentTypeRecord : incidents
+VesselVisitExecution "1" --> "1..*" IncidentType : incidents
 VesselVisitExecution "1" --> "1" IncidentType: mainIncident
 
 'OperationPlan -> X

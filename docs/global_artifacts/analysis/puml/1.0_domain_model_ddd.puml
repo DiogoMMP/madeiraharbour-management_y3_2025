@@ -103,7 +103,7 @@ package "IncidentType " <<aggregate>> {
     
     }
     
-    class ParentIncidentTypeID <<Value Object>> {
+    class ParentIncidentType <<Value Object>> {
     
     }
     
@@ -123,22 +123,22 @@ package "IncidentType " <<aggregate>> {
     'IncidentTypes -> x
     IncidentType "1" --> "1" IncidentTypeID: incidentTypeID
     IncidentType "1" --> "1" IncidentTypeDescription: incidentTypeDescription
-    IncidentType "1" --> "0..1" ParentIncidentTypeID: parentIncidentTypeID
+    IncidentType "1" --> "0..1" ParentIncidentType: parentIncidentTypeID
     IncidentType "1" --> "1" SeverityLevel: severityLevel
     IncidentType "1" --> "1" IncidentName: incidentName
 }
 
-package "IncidentTypeRecord " <<aggregate>> {
+package "Incident " <<aggregate>> {
     
     '==== Entities ====
 
-    class IncidentTypeRecord <<Entity>> <<root>>{
+    class Incident <<Entity>> <<root>>{
 
     }
     
     '==== Value Objects ====
     
-    class IncidentRecordID <<Value Object>> {
+    class IncidentID <<Value Object>> {
     
     }
     
@@ -164,12 +164,12 @@ package "IncidentTypeRecord " <<aggregate>> {
 
     ' ==== Connections ====
     'IncidentTypeRecord -> x
-    IncidentTypeRecord "1" --> "1" IncidentRecordID: incidentRecordID
-    IncidentTypeRecord "1" --> "1" IncidentSeverety: incidentSeverety
-    IncidentTypeRecord "1" --> "1" IncidentStatus: incidentStatus
-    IncidentTypeRecord "1" --> "1" IncidentTypeStart: incidentTypeStart
-    IncidentTypeRecord "1" --> "0..1" IncidentTypeEnd: incidentType
-    IncidentTypeRecord "1" --> "1" IncidentDescription: incidentDescription
+    Incident "1" --> "1" IncidentID: incidentID
+    Incident "1" --> "1" IncidentSeverety: incidentSeverety
+    Incident "1" --> "1" IncidentStatus: incidentStatus
+    Incident "1" --> "1" IncidentTypeStart: incidentTypeStart
+    Incident "1" --> "0..1" IncidentTypeEnd: incidentType
+    Incident "1" --> "1" IncidentDescription: incidentDescription
     
 }
 
@@ -797,7 +797,7 @@ package "Shared" <<aggregate>> {
     VesselVisitNotification "1" --> "1" Date: date
     OperationPlan "1" --> "1" Date: date
     OperationPlan "1" --> "1" Date: creationDate
-    IncidentTypeRecord "1" --> "1" Date: date
+    Incident "1" --> "1" Date: date
 }
 
 ' ==== Inter-Package Connections ====
@@ -855,16 +855,16 @@ VesselVisitExecution "1" --> "1" LogisticOperator : created by
 VesselVisitExecution "1" --> "1" Dock : docked at
 VesselVisitExecution "1" --> "0..*" OperationPlan : executed plans
 VesselVisitExecution "1" --> "1" ComplementaryTaskRecord : tasks
-VesselVisitExecution "1" --> "1..*" IncidentTypeRecord : incidents
+VesselVisitExecution "1" --> "1..*" Incident : incidents
 VesselVisitExecution "1" --> "1" IncidentType: mainIncident
 
 'IncidentTypes -> x
 IncidentType "1" --> "0..*" OperationPlan : related to
 
 'IncidentTypeRecord -> x
-IncidentTypeRecord "1" --> "1" IncidentType : incidentType
-IncidentTypeRecord "1" --> "1..*" OperationPlan : related to
-IncidentTypeRecord "1" --> "1" LogisticOperator : created by
+Incident "1" --> "1" IncidentType : incidentType
+Incident "1" --> "1..*" OperationPlan : related to
+Incident "1" --> "1" LogisticOperator : created by
 
 'ComplementaryTaskCategory -> x
 
