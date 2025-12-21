@@ -18,7 +18,7 @@ export default interface IVVNService {
    * @param year - Year (e.g., 2025).
    * @returns Result containing array of VVN DTOs for that day.
    */
-  getVVNsByDay(day: number, month: number, year: number): Promise<Result<IVVNDTO[]>>;
+  getVVNsWithoutOpPlanByDay(day: number, month: number, year: number): Promise<Result<IVVNDTO[]>>;
 
   /**
    * Gets all VVN IDs that do NOT have an Operation Plan.

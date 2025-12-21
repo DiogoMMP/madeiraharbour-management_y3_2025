@@ -78,4 +78,20 @@ export default interface IOperationPlanService {
    * If groupId is not provided the service will request the repository to compute the next groupId.
    */
   createOperationPlans(plans: IOperationPlanDTO[], groupId?: string): Promise<Result<IOperationPlanDTO[]>>;
+
+  /**
+   * Regenerates all Operation Plans for a specific day (US 4.1.5).
+   * WARNING: This will DELETE all existing plans for that day and create new ones.
+   * @param day - The target day for plan regeneration.
+   * @param author - The user requesting the regeneration.
+   * @param algorithm - The algorithm to use for plan generation.
+   * @param cargoManifests - Array of cargo manifests for VVNs on that day.
+   * @returns Result containing the regenerated OperationPlan DTOs.
+   */
+  regeneratePlansForDay(
+    day: { day: number; month: number; year: number },
+    author: string,
+    algorithm: string,
+    cargoManifests: ICargoManifestDTO[]
+  ): Promise<Result<IOperationPlanDTO[]>>;
 }

@@ -158,25 +158,39 @@ export default class VVNService implements IVVNService {
         }
     }
 
-    public async getVVNsByDay(day: number, month: number, year: number): Promise<Result<IVVNDTO[]>> {
+    public async getVVNsWithoutOpPlanByDay(day: number, month: number, year: number): Promise<Result<IVVNDTO[]>> {
         try {
-            this.logger.silly('VVNService: Getting VVNs for day: %d-%d-%d', year, month, day);
+            this.logger.silly('VVNService: Getting VVNs without operation plans for day: %d-%d-%d', year, month, day);
 
+            // Get all VVNs without operation plans (reuse existing logic)
+            const vvnIdsWithoutPlansResult = await this.getVVNsWithoutOperationPlanByDay(day, month, year);
+            
+            if (vvnIdsWithoutPlansResult.isFailure) {
+                return Result.fail<IVVNDTO[]>(vvnIdsWithoutPlansResult.error);
+            }
+
+            const vvnIdsWithoutPlans = vvnIdsWithoutPlansResult.getValue();
+            
+            // If no VVNs without plans, return empty array
+            if (vvnIdsWithoutPlans.length === 0) {
+                this.logger.info('VVNService: No VVNs without operation plans for date %d-%d-%d', year, month, day);
+                return Result.ok<IVVNDTO[]>([]);
+            }
+
+            // Fetch all VVNs to get the full DTOs
             const allVvns = await this.fetchAllVVNsFromMainBackend();
 
-            const vvnsForDay = allVvns.filter(vvn => {
-                if (!vvn.expectedArrivalDate) return false;
-                const arrivalDate = vvn.expectedArrivalDate;
-                return arrivalDate.day === day &&
-                    arrivalDate.month === month &&
-                    arrivalDate.year === year;
-            });
+            // Filter to get full DTOs for VVNs that don't have operation plans
+            const vvnsWithoutPlans = allVvns.filter(vvn => 
+                vvnIdsWithoutPlans.includes(vvn.vvnId)
+            );
 
-            this.logger.info('VVNService: Retrieved %d VVNs for date %d-%d-%d', vvnsForDay.length, year, month, day);
-            return Result.ok<IVVNDTO[]>(vvnsForDay);
+            this.logger.info('VVNService: Retrieved %d VVNs without operation plans for date %d-%d-%d', 
+                vvnsWithoutPlans.length, year, month, day);
+            return Result.ok<IVVNDTO[]>(vvnsWithoutPlans);
         } catch (e) {
-            this.logger.error('VVNService: Error getting VVNs by day: %o', e);
-            const errorMessage = e instanceof Error ? e.message : 'Error getting VVNs by day';
+            this.logger.error('VVNService: Error getting VVNs without operation plans by day: %o', e);
+            const errorMessage = e instanceof Error ? e.message : 'Error getting VVNs without operation plans by day';
             return Result.fail<IVVNDTO[]>(errorMessage);
         }
     }

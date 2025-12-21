@@ -512,4 +512,74 @@ export default class OperationPlanService implements IOperationPlanService {
       return Result.fail<IOperationPlanDTO[]>(errorMessage);
     }
   }
+
+  /**
+   * Regenerates all Operation Plans for a specific day (US 4.1.5).
+   * WARNING: This will DELETE all existing plans for that day and create new ones.
+   * @param day - The target day for plan regeneration.
+   * @param author - The user requesting the regeneration.
+   * @param algorithm - The algorithm to use for plan generation.
+   * @param cargoManifests - Array of cargo manifests for VVNs on that day.
+   * @returns Result containing the regenerated OperationPlan DTOs.
+   */
+  public async regeneratePlansForDay(
+    day: { day: number; month: number; year: number },
+    author: string,
+    algorithm: string,
+    cargoManifests: ICargoManifestDTO[]
+  ): Promise<Result<IOperationPlanDTO[]>> {
+    try {
+      this.logger.info('Regenerating all operation plans for day %d-%d-%d', day.year, day.month, day.day);
+
+      // Step 1: Delete all existing plans for the specified day
+      const deletedCount = await this.operationPlanRepo.deleteByDay(day.day, day.month, day.year);
+      this.logger.info('Deleted %d existing operation plans for day %d-%d-%d', deletedCount, day.year, day.month, day.day);
+
+      // Step 2: Generate new plans from cargo manifests
+      const newPlans: IOperationPlanDTO[] = [];
+      
+      for (const cargoManifest of cargoManifests) {
+        const planResult = this.generateFromCargoManifest(cargoManifest);
+        
+        if (planResult.isFailure) {
+          this.logger.error('Failed to generate plan from cargo manifest for IMO %s: %s', 
+            cargoManifest.imo, planResult.error);
+          continue;
+        }
+
+        const generatedPlan = planResult.getValue();
+        
+        // Override author and algorithm with the provided values
+        generatedPlan.author = author;
+        generatedPlan.algorithm = algorithm;
+        
+        // Ensure the day matches the target day
+        generatedPlan.day = day;
+
+        newPlans.push(generatedPlan);
+      }
+
+      if (newPlans.length === 0) {
+        this.logger.warn('No plans could be generated from the provided cargo manifests');
+        return Result.ok<IOperationPlanDTO[]>([]);
+      }
+
+      // Step 3: Save all new plans as a batch with a shared groupId
+      const saveResult = await this.createOperationPlans(newPlans);
+      
+      if (saveResult.isFailure) {
+        return Result.fail<IOperationPlanDTO[]>(`Failed to save regenerated plans: ${saveResult.error}`);
+      }
+
+      const savedPlans = saveResult.getValue();
+      this.logger.info('Successfully regenerated %d operation plans for day %d-%d-%d', 
+        savedPlans.length, day.year, day.month, day.day);
+
+      return Result.ok<IOperationPlanDTO[]>(savedPlans);
+    } catch (e) {
+      this.logger.error('Error regenerating plans for day: %o', e);
+      const errorMessage = e instanceof Error ? e.message : 'Error regenerating plans for day';
+      return Result.fail<IOperationPlanDTO[]>(errorMessage);
+    }
+  }
 }

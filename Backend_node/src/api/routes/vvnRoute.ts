@@ -65,66 +65,6 @@ export default (app: Router) => {
 
   /**
    * @openapi
-   * /vvns/day:
-   *   get:
-   *     tags:
-   *       - VVNs
-   *     summary: Get VVNs for a specific day
-   *     description: |
-   *       Returns a list of Vessel Visit Notifications scheduled for a specific day.
-   *     security:
-   *       - bearerAuth: []
-   *     parameters:
-   *       - name: day
-   *         in: query
-   *         required: true
-   *         schema:
-   *           type: integer
-   *           minimum: 1
-   *           maximum: 31
-   *         example: 17
-   *       - name: month
-   *         in: query
-   *         required: true
-   *         schema:
-   *           type: integer
-   *           minimum: 1
-   *           maximum: 12
-   *         example: 12
-   *       - name: year
-   *         in: query
-   *         required: true
-   *         schema:
-   *           type: integer
-   *           minimum: 2025
-   *         example: 2025
-   *     responses:
-   *       200:
-   *         description: List of VVNs for the specified day
-   *         content:
-   *           application/json:
-   *             schema:
-   *               type: array
-   *               items:
-   *                 type: object
-   *       400:
-   *         description: Invalid request parameters
-   *       401:
-   *         description: Unauthorized
-   *       403:
-   *         description: Forbidden
-   *       500:
-   *         description: Internal server error
-   */
-  route.get(
-    '/day',
-    isAuth,
-    authorize([Role.LogisticsOperator, Role.Admin]),
-    (req, res, next) => ctrl.getVVNsByDay(req as AuthenticatedRequest, res, next)
-  );
-
-  /**
-   * @openapi
    * /vvns/without-plan:
    *   get:
    *     tags:
@@ -241,6 +181,112 @@ export default (app: Router) => {
     isAuth,
     authorize([Role.LogisticsOperator, Role.Admin]),
     (req, res, next) => ctrl.getVVNsWithoutOperationPlanByDay(req as AuthenticatedRequest, res, next)
+  );
+
+  /**
+   * @openapi
+   * /vvns/regenerate-plans:
+   *   post:
+   *     tags:
+   *       - VVNs
+   *     summary: Regenerate all Operation Plans for a specific day
+   *     description: |
+   *       Deletes all existing operation plans for the specified day and regenerates them
+   *       from the provided cargo manifests. This is used for US 4.1.5.
+   *       
+   *       **WARNING:** This will DELETE all existing plans for that day before creating new ones.
+   *     security:
+   *       - bearerAuth: []
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required:
+   *               - day
+   *               - month
+   *               - year
+   *               - author
+   *               - algorithm
+   *               - cargoManifests
+   *             properties:
+   *               day:
+   *                 type: integer
+   *                 minimum: 1
+   *                 maximum: 31
+   *                 example: 5
+   *               month:
+   *                 type: integer
+   *                 minimum: 1
+   *                 maximum: 12
+   *                 example: 1
+   *               year:
+   *                 type: integer
+   *                 minimum: 2025
+   *                 example: 2026
+   *               author:
+   *                 type: string
+   *                 example: "logistics-officer-123"
+   *               algorithm:
+   *                 type: string
+   *                 example: "genetic"
+   *               cargoManifests:
+   *                 type: array
+   *                 items:
+   *                   type: object
+   *                   properties:
+   *                     imo:
+   *                       type: string
+   *                       example: "1234567"
+   *                     loading:
+   *                       type: boolean
+   *                       example: true
+   *                     unloading:
+   *                       type: boolean
+   *                       example: false
+   *                     containers:
+   *                       type: array
+   *                       items:
+   *                         type: object
+   *     responses:
+   *       200:
+   *         description: Plans regenerated successfully
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 message:
+   *                   type: string
+   *                   example: "Plans regenerated successfully"
+   *                 day:
+   *                   type: integer
+   *                   example: 5
+   *                 month:
+   *                   type: integer
+   *                   example: 1
+   *                 year:
+   *                   type: integer
+   *                   example: 2026
+   *                 regeneratedPlans:
+   *                   type: array
+   *                   items:
+   *                     type: object
+   *       400:
+   *         description: Invalid request parameters
+   *       401:
+   *         description: Unauthorized
+   *       403:
+   *         description: Forbidden
+   *       500:
+   *         description: Internal server error
+   */
+  route.post(
+    '/regenerate-plans',
+    isAuth,
+    authorize([Role.LogisticsOperator, Role.Admin]),
+    (req, res, next) => ctrl.regeneratePlansForDay(req as AuthenticatedRequest, res, next)
   );
 };
 /**
