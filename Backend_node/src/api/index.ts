@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import oemRoute from './routes/oemRoute.js';
 import operationPlanRoute from './routes/operationPlanRoute.js';
+import vvnRoute from './routes/vvnRoute.js';
 
 export default () => {
 	const app = Router();
@@ -10,6 +11,9 @@ export default () => {
 
 	// Register OperationPlan routes with authentication
 	operationPlanRoute(app);
+
+	// Register VVN routes with authentication
+	vvnRoute(app);
 
 	return app
 }

@@ -74,4 +74,10 @@ export default interface IOperationPlanRepo {
    * If groupId is not provided, repository will compute the next incremental group id (GP-1, GP-2, ...).
    */
   saveManyWithGroup(operationPlans: OperationPlan[], groupId?: string): Promise<OperationPlan[]>;
+
+    /**
+     * Gets all distinct IMO numbers from all operation plans.
+     * @returns Array of unique IMO numbers that have operation plans.
+     */
+    findAllDistinctIMOs(): Promise<string[]>;
 }
