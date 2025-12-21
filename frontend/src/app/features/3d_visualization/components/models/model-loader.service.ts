@@ -55,28 +55,6 @@ export class ModelLoaderService {
         }
       }
     });
-    // Debug: summarize normalized materials to help troubleshooting in browser console
-    try {
-      const mats: any[] = [];
-      clone.traverse((n: any) => {
-        if (n.isMesh && n.material) {
-          const arr = Array.isArray(n.material) ? n.material : [n.material];
-          for (const m of arr) {
-            if (!m) continue;
-            mats.push({
-              uuid: (m as any).uuid,
-              name: (m as any).name || null,
-              transparent: (m as any).transparent,
-              alphaTest: (m as any).alphaTest,
-              depthTest: (m as any).depthTest,
-              depthWrite: (m as any).depthWrite,
-              mapSrc: m && m.map && m.map.image ? (m.map.image.currentSrc || m.map.image.src || null) : null
-            });
-          }
-        }
-      });
-      try { console.log('[3D][models] loadModel materials summary for', path, mats); } catch {}
-    } catch {}
     return clone;
   }
 
