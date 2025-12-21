@@ -1,4 +1,4 @@
-﻿import dotenv from 'dotenv';
+﻿﻿import dotenv from 'dotenv';
 
 // Set the NODE_ENV to 'development' by default
 process.env.NODE_ENV = process.env.NODE_ENV || 'development';
@@ -58,13 +58,24 @@ export default {
     operationPlan: {
       name: 'OperationPlanService',
       path: '../services/OperationPlanService.js'
-    }
+    },
+    // VVN Service does not have a repository because it fetches data from the main backend via API
+      vvnService: {
+          name: 'VVNService',
+          path: '../services/VVNService.js'
+      }
   },
 
   controllers: {
     operationPlan: {
       name: 'OperationPlanController',
       path: '../controllers/OperationPlanController.js'
+    },
+    vvn: {
+      name: 'VVNController',
+      path: '../controllers/VVNController.js'
     }
-  }
+  },
+
+ 
 };

@@ -30,19 +30,31 @@ export default async ({ expressApp }: { expressApp: Application }) => {
     path: config.services.operationPlan.path
   };
 
+  const vvnController = {
+    name: config.controllers.vvn.name,
+    path: config.controllers.vvn.path
+  };
+
+  const vvnService = {
+    name: config.services.vvnService.name,
+    path: config.services.vvnService.path
+  };
+
   await dependencyInjectorLoader({
     mongoConnection,
     schemas: [
       operationPlanSchema
     ],
     controllers: [
-      operationPlanController
-    ],
+      operationPlanController,
+      vvnController
+    ], 
     repos: [
       operationPlanRepo
     ],
     services: [
-      operationPlanService
+      operationPlanService,
+      vvnService
     ]
   });
   Logger.info('✌️ Schemas, Controllers, Repositories, Services, etc. loaded');

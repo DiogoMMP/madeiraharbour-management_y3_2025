@@ -54,26 +54,6 @@ export default interface IOperationPlanController {
   generateFromCargoManifest(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
 
   /**
-   * Gets OperationPlans for a specific day (US 4.1.5).
-   * Query params: day, month, year
-   */
-  getOperationPlansByDay(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
-
-  /**
-   * Gets VVNs (IMO numbers) that do not have an Operation Plan for a given day (US 4.1.5).
-   * Query params: day, month, year
-   * Body: { imos: string[] } - Array of all VVN IMO numbers for that day
-   */
-  getVvnsWithoutPlan(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
-
-  /**
-   * Regenerates all Operation Plans for a specific day (US 4.1.5).
-   * Body: { day, month, year, author, algorithm, cargoManifests: ICargoManifestDTO[] }
-   * WARNING: Deletes all existing plans for that day
-   */
-  regeneratePlansForDay(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
-
-  /**
    * Updates an existing OperationPlan by ID. (US 4.1.2)
    * Body contains the updated OperationPlan DTO.
    * PUT /api/operationplans/:id
