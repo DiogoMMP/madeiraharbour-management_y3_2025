@@ -211,6 +211,8 @@ displays a success notification to the operator.
 
 > **Note:** The concluding arrows refer to the `level3_process_view_us4.1.2_backend` diagram.
 
+![Level 3 Frontend](../../SPRINT_C/US4.1.2/images/level3_process_view_us4.1.2_frontend.svg)
+
 ### Level 3 – Process View Backend
 
 This level presents a precise, implementation-oriented view of how the Backend Node API handles the two-step
