@@ -30,4 +30,25 @@ export default {
   mainApi: {
     baseUrl: process.env.MAIN_API_URL || 'http://localhost:5137',
   },
+
+  repos: {
+    operationPlan: {
+      name: 'OperationPlanRepo',
+      path: '../repos/OperationPlanRepo.js'
+    }
+  },
+
+  services: {
+    operationPlan: {
+      name: 'OperationPlanService',
+      path: '../services/OperationPlanService.js'
+    }
+  },
+
+  controllers: {
+    operationPlan: {
+      name: 'OperationPlanController',
+      path: '../controllers/OperationPlanController.js'
+    }
+  }
 };

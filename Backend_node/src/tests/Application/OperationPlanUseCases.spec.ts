@@ -1,0 +1,443 @@
+/**
+ * Application/Use Case tests for OperationPlan
+ *
+ * Tests the complete flow from controller through service to domain.
+ * These tests focus on the application layer behavior without database.
+ */
+
+import { describe, it, expect, beforeEach, jest } from '@jest/globals';
+import OperationPlanController from '../../controllers/OperationPlanController.js';
+import OperationPlanService from '../../services/OperationPlanService.js';
+import type IOperationPlanRepo from '../../services/IRepos/IOperationPlanRepo.js';
+import { OperationPlan } from '../../domain/OperationPlan/Entities/OperationPlan.js';
+import { DateVO } from '../../domain/Shared/Date.js';
+import { AuthorID } from '../../domain/Shared/AuthorID.js';
+import { Algorithm } from '../../domain/OperationPlan/ValueObjects/Algorithm.js';
+import { Dock } from '../../domain/OperationPlan/ValueObjects/Dock.js';
+import { Resource } from '../../domain/OperationPlan/ValueObjects/Resource.js';
+import { Staff } from '../../domain/OperationPlan/ValueObjects/Staff.js';
+import { Operation } from '../../domain/OperationPlan/ValueObjects/Operation.js';
+import { TimeWindow } from '../../domain/OperationPlan/ValueObjects/TimeWindow.js';
+import { UniqueEntityID } from '../../core/domain/UniqueEntityID.js';
+import type { Request, Response, NextFunction } from 'express';
+import type IOperationPlanDTO from '../../dto/IOperationPlanDTO.js';
+
+describe('OperationPlan Application Tests', () => {
+  let controller: OperationPlanController;
+  let service: OperationPlanService;
+  let mockRepo: jest.Mocked<IOperationPlanRepo>;
+  let mockLogger: any;
+  let mockRequest: Partial<Request>;
+  let mockResponse: Partial<Response>;
+  let mockNext: NextFunction;
+
+  const validOperationPlanDTO = {
+    day: { day: 20, month: 12, year: 2025 },
+    author: 'user-123',
+    algorithm: 'Heuristic',
+    docks: [{ dockId: 'dock-1' }],
+    resources: [{ resourceId: 'crane-1', dockId: 'dock-1', assignedStaffId: 'staff-1' }],
+    staff: [{ staffId: 'staff-1', dockId: 'dock-1', assignedResourceId: 'crane-1' }],
+    operations: [{
+      imo: '1234567',
+      dockId: 'dock-1',
+      timeWindow: { startHour: 8, endHour: 12 },
+      assignedResourceId: 'crane-1',
+      assignedStaffId: 'staff-1'
+    }],
+    createdAt: { day: 15, month: 12, year: 2025 }
+  };
+
+  // Helper to create a valid domain OperationPlan
+  const createValidDomainPlan = (id: string = 'OP-1'): OperationPlan => {
+    const day = DateVO.createFromParts(20, 12, 2025).getValue();
+    const createdAt = DateVO.createFromParts(15, 12, 2025, true).getValue();
+    const author = AuthorID.create('user-123').getValue();
+    const algorithm = Algorithm.create('Heuristic').getValue();
+    const dock = Dock.create({ dockId: 'dock-1' }).getValue();
+    const resource = Resource.create({
+      resourceId: 'crane-1',
+      dockId: 'dock-1',
+      assignedStaffId: 'staff-1'
+    }).getValue();
+    const staff = Staff.create({
+      staffId: 'staff-1',
+      dockId: 'dock-1',
+      assignedResourceId: 'crane-1'
+    }).getValue();
+    const timeWindow = TimeWindow.create(8, 12).getValue();
+    const operation = Operation.create({
+      imo: '1234567',
+      dockId: 'dock-1',
+      timeWindow,
+      assignedResourceId: 'crane-1',
+      assignedStaffId: 'staff-1'
+    }).getValue();
+
+    return OperationPlan.create({
+      day,
+      author,
+      algorithm,
+      docks: [dock],
+      resources: [resource],
+      staff: [staff],
+      operations: [operation],
+      createdAt
+    }, new UniqueEntityID(id)).getValue();
+  };
+
+  // Helper to get response from mock
+  const getJsonResponse = (): IOperationPlanDTO | IOperationPlanDTO[] => {
+    const calls = (mockResponse.json as jest.Mock).mock.calls;
+    return calls[0]![0] as IOperationPlanDTO | IOperationPlanDTO[];
+  };
+
+  beforeEach(() => {
+    mockRepo = {
+      save: jest.fn(),
+      exists: jest.fn(),
+      findById: jest.fn(),
+      findAll: jest.fn(),
+    } as unknown as jest.Mocked<IOperationPlanRepo>;
+
+    mockLogger = {
+      debug: jest.fn(),
+      info: jest.fn(),
+      error: jest.fn(),
+      silly: jest.fn(),
+    };
+
+    service = new OperationPlanService(mockRepo, mockLogger);
+    controller = new OperationPlanController(service);
+
+    mockResponse = {
+      status: jest.fn().mockReturnThis() as any,
+      json: jest.fn().mockReturnThis() as any,
+    };
+
+    mockNext = jest.fn();
+  });
+
+  describe('Create OperationPlan Use Case', () => {
+    it('should successfully create operation plan with valid data', async () => {
+      const savedPlan = createValidDomainPlan('OP-1');
+      mockRepo.save.mockResolvedValueOnce(savedPlan);
+      mockRequest = { body: validOperationPlanDTO };
+
+      await controller.createOperationPlan(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(201);
+      expect(mockResponse.json).toHaveBeenCalled();
+      const response = getJsonResponse() as IOperationPlanDTO;
+      expect(response.id).toBe('OP-1');
+      expect(response.algorithm).toBe('Heuristic');
+      expect(response.docks).toHaveLength(1);
+      expect(response.resources).toHaveLength(1);
+      expect(response.staff).toHaveLength(1);
+      expect(response.operations).toHaveLength(1);
+    });
+
+    it('should validate that all operations reference valid docks', async () => {
+      mockRequest = {
+        body: {
+          ...validOperationPlanDTO,
+          operations: [{
+            imo: '1234567',
+            dockId: 'non-existent-dock',
+            timeWindow: { startHour: 8, endHour: 12 },
+            assignedResourceId: 'crane-1',
+            assignedStaffId: 'staff-1'
+          }]
+        }
+      };
+
+      await controller.createOperationPlan(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+    });
+
+    it('should validate that resource and staff are at the same dock as operation', async () => {
+      mockRequest = {
+        body: {
+          ...validOperationPlanDTO,
+          docks: [{ dockId: 'dock-1' }, { dockId: 'dock-2' }],
+          resources: [
+            { resourceId: 'crane-1', dockId: 'dock-1', assignedStaffId: 'staff-1' },
+            { resourceId: 'crane-2', dockId: 'dock-2', assignedStaffId: null }
+          ],
+          staff: [
+            { staffId: 'staff-1', dockId: 'dock-1', assignedResourceId: 'crane-1' },
+            { staffId: 'staff-2', dockId: 'dock-2', assignedResourceId: null }
+          ],
+          operations: [{
+            imo: '1234567',
+            dockId: 'dock-2',
+            timeWindow: { startHour: 8, endHour: 12 },
+            assignedResourceId: 'crane-1', // crane-1 is at dock-1, but operation is at dock-2
+            assignedStaffId: 'staff-2'
+          }]
+        }
+      };
+
+      await controller.createOperationPlan(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+    });
+
+    it('should validate algorithm is valid', async () => {
+      mockRequest = {
+        body: {
+          ...validOperationPlanDTO,
+          algorithm: 'InvalidAlgorithm'
+        }
+      };
+
+      await controller.createOperationPlan(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+    });
+
+    it('should validate at least one dock is present', async () => {
+      mockRequest = {
+        body: {
+          ...validOperationPlanDTO,
+          docks: []
+        }
+      };
+
+      await controller.createOperationPlan(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+    });
+
+    it('should validate at least one resource is present', async () => {
+      mockRequest = {
+        body: {
+          ...validOperationPlanDTO,
+          resources: []
+        }
+      };
+
+      await controller.createOperationPlan(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+    });
+
+    it('should validate at least one staff is present', async () => {
+      mockRequest = {
+        body: {
+          ...validOperationPlanDTO,
+          staff: []
+        }
+      };
+
+      await controller.createOperationPlan(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+    });
+  });
+
+  describe('Get OperationPlan by ID Use Case', () => {
+    it('should successfully retrieve operation plan by ID', async () => {
+      const plan = createValidDomainPlan('OP-1');
+      mockRepo.findById.mockResolvedValueOnce(plan);
+      mockRequest = { params: { id: 'OP-1' } };
+
+      await controller.getOperationPlanById(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      const response = getJsonResponse() as IOperationPlanDTO;
+      expect(response.id).toBe('OP-1');
+    });
+
+    it('should return 404 when operation plan not found', async () => {
+      mockRepo.findById.mockResolvedValueOnce(null);
+      mockRequest = { params: { id: 'OP-999' } };
+
+      await controller.getOperationPlanById(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(404);
+    });
+  });
+
+  describe('Get All OperationPlans Use Case', () => {
+    it('should successfully retrieve all operation plans', async () => {
+      const plans = [
+        createValidDomainPlan('OP-1'),
+        createValidDomainPlan('OP-2')
+      ];
+      mockRepo.findAll.mockResolvedValueOnce(plans);
+      mockRequest = {};
+
+      await controller.getAllOperationPlans(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      const response = getJsonResponse() as IOperationPlanDTO[];
+      expect(response).toHaveLength(2);
+    });
+
+    it('should return empty array when no plans exist', async () => {
+      mockRepo.findAll.mockResolvedValueOnce([]);
+      mockRequest = {};
+
+      await controller.getAllOperationPlans(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      const response = getJsonResponse() as IOperationPlanDTO[];
+      expect(response).toHaveLength(0);
+    });
+  });
+
+  describe('Multiple Operations on Same Dock', () => {
+    it('should allow multiple operations at the same dock', async () => {
+      const dto = {
+        ...validOperationPlanDTO,
+        operations: [
+          {
+            imo: '1234567',
+            dockId: 'dock-1',
+            timeWindow: { startHour: 8, endHour: 12 },
+            assignedResourceId: 'crane-1',
+            assignedStaffId: 'staff-1'
+          },
+          {
+            imo: '7654321',
+            dockId: 'dock-1',
+            timeWindow: { startHour: 13, endHour: 17 },
+            assignedResourceId: 'crane-1',
+            assignedStaffId: 'staff-1'
+          }
+        ]
+      };
+
+      const savedPlan = createValidDomainPlan('OP-1');
+      mockRepo.save.mockResolvedValueOnce(savedPlan);
+      mockRequest = { body: dto };
+
+      await controller.createOperationPlan(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(201);
+    });
+  });
+
+  describe('Multiple Docks with Different Resources', () => {
+    it('should allow multiple docks with different resources and staff', async () => {
+      const dto = {
+        ...validOperationPlanDTO,
+        docks: [{ dockId: 'dock-1' }, { dockId: 'dock-2' }],
+        resources: [
+          { resourceId: 'crane-1', dockId: 'dock-1', assignedStaffId: 'staff-1' },
+          { resourceId: 'crane-2', dockId: 'dock-2', assignedStaffId: 'staff-2' }
+        ],
+        staff: [
+          { staffId: 'staff-1', dockId: 'dock-1', assignedResourceId: 'crane-1' },
+          { staffId: 'staff-2', dockId: 'dock-2', assignedResourceId: 'crane-2' }
+        ],
+        operations: [
+          {
+            imo: '1234567',
+            dockId: 'dock-1',
+            timeWindow: { startHour: 8, endHour: 12 },
+            assignedResourceId: 'crane-1',
+            assignedStaffId: 'staff-1'
+          },
+          {
+            imo: '7654321',
+            dockId: 'dock-2',
+            timeWindow: { startHour: 8, endHour: 12 },
+            assignedResourceId: 'crane-2',
+            assignedStaffId: 'staff-2'
+          }
+        ]
+      };
+
+      // Create a valid domain plan with multiple docks
+      const day = DateVO.createFromParts(20, 12, 2025).getValue();
+      const createdAt = DateVO.createFromParts(15, 12, 2025, true).getValue();
+      const author = AuthorID.create('user-123').getValue();
+      const algorithm = Algorithm.create('Heuristic').getValue();
+      const dock1 = Dock.create({ dockId: 'dock-1' }).getValue();
+      const dock2 = Dock.create({ dockId: 'dock-2' }).getValue();
+      const resource1 = Resource.create({ resourceId: 'crane-1', dockId: 'dock-1', assignedStaffId: 'staff-1' }).getValue();
+      const resource2 = Resource.create({ resourceId: 'crane-2', dockId: 'dock-2', assignedStaffId: 'staff-2' }).getValue();
+      const staff1 = Staff.create({ staffId: 'staff-1', dockId: 'dock-1', assignedResourceId: 'crane-1' }).getValue();
+      const staff2 = Staff.create({ staffId: 'staff-2', dockId: 'dock-2', assignedResourceId: 'crane-2' }).getValue();
+      const timeWindow = TimeWindow.create(8, 12).getValue();
+      const operation1 = Operation.create({ imo: '1234567', dockId: 'dock-1', timeWindow, assignedResourceId: 'crane-1', assignedStaffId: 'staff-1' }).getValue();
+      const operation2 = Operation.create({ imo: '7654321', dockId: 'dock-2', timeWindow, assignedResourceId: 'crane-2', assignedStaffId: 'staff-2' }).getValue();
+
+      const savedPlan = OperationPlan.create({
+        day,
+        author,
+        algorithm,
+        docks: [dock1, dock2],
+        resources: [resource1, resource2],
+        staff: [staff1, staff2],
+        operations: [operation1, operation2],
+        createdAt
+      }, new UniqueEntityID('OP-1')).getValue();
+
+      mockRepo.save.mockResolvedValueOnce(savedPlan);
+      mockRequest = { body: dto };
+
+      await controller.createOperationPlan(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(201);
+      const response = getJsonResponse() as IOperationPlanDTO;
+      expect(response.docks).toHaveLength(2);
+      expect(response.operations).toHaveLength(2);
+    });
+  });
+});

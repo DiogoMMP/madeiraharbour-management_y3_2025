@@ -1,0 +1,59 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam database {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+actor "User" as User <<user (C4)>>
+participant "View" as View <<component (C4)>>
+participant "Model" as Model <<component (C4)>>
+participant "ViewModel" as ViewModel <<component (C4)>>
+participant "Service" as Service <<component (C4)>>
+participant "Dto" as Dto <<component (C4)>>
+participant "Backend API" as BackendAPI <<component (C4)>>
+activate User
+User -> View : Opens the application page
+activate View
+View -> User : Render the requested page
+deactivate View
+User -> View: Interacts with UI elements
+activate View
+View -> Model: Notify about user interaction
+activate Model
+Model --> View: Update state based on interaction
+deactivate Model
+View -> ViewModel: Notify about state change
+activate ViewModel
+ViewModel -> Service: Request data from backend
+activate Service
+alt If Dto is needed
+Service -> Dto: Creates a data transfer object
+activate Dto
+deactivate Dto
+end
+Service -> BackendAPI: Sends request to backend API
+activate BackendAPI
+Service <-- BackendAPI: Receives response from backend API
+deactivate BackendAPI
+Service -> Dto : Fetching data transfer object
+activate Dto
+deactivate Dto
+Service --> ViewModel : Provides data to ViewModel
+deactivate Service
+ViewModel --> View : Updates the view with new data
+deactivate ViewModel
+View --> User : Updates the UI based on new data
+deactivate View
+deactivate User
+@enduml

@@ -20,34 +20,30 @@ import { StaffService } from '../data/staff.service';
   host: { class: 'page-vessel-scheduling' }
 })
 export class VesselSchedulingMultiCraneComponent implements OnInit {
-  // translation helper used in template
+  // Translation service used to resolve UI labels and messages
   private tService = inject(TranslationService);
   t = this.tService;
 
-  // VVN service
+  // Service responsible for retrieving vessel visit notifications (VVNs)
   private vvnService: VesselVisitNotificationsService = inject(VesselVisitNotificationsService);
 
-  // inject new services
+  // Application services used by this component (notifications, scheduling, docks, physical resources and staff)
   private notificationService = inject(NotificationService);
   private dockingService = inject(VesselSchedulingService);
   private docksService = inject(DocksService);
   private physicalResourcesService = inject(PhysicalResourcesService);
   private staffService = inject(StaffService);
-  // change detector to force update before showing blocking notifications
   private cd = inject(ChangeDetectorRef);
 
-  // UI state
-  selectedDate: string | null = null; // YYYY-MM-DD
+  // Currently selected date in the filter (ISO format: YYYY-MM-DD)
+  selectedDate: string | null = null;
+  // List of VVNs loaded for the selected date
   vvnList: VesselVisitNotificationDTO[] = [];
 
-  // Filters to be sent with run
-  // allow selecting multiple cranes
+  // Globally selected dock identifier used as filter and assignment target
   filterDock: string | null = null;
-  // allow multiple staff selection
-  // filterStaff: string[] = [];
-  // (filterStaff not used; staff selection is stored per-crane in filterStaffByCrane)
 
-  // Per-IMO scheduling form model (removed preferredDockId - dock is global filter)
+  // Scheduling configuration per vessel IMO (or other unique key)
   schedules: {
     [imo: string]: {
       vesselIMO: string;
@@ -59,7 +55,7 @@ export class VesselSchedulingMultiCraneComponent implements OnInit {
     }
   } = {};
 
-  // editedSchedule type no longer has preferredDockId
+  // Temporary model bound to the modal dialog when configuring a single schedule entry
   editedSchedule: {
     vesselIMO?: string;
     requestedArrivalHour?: number | null;
@@ -68,58 +64,46 @@ export class VesselSchedulingMultiCraneComponent implements OnInit {
     loadHours?: number | null
   } = {};
 
-  // Modal state
-  showConfigModalFor: string | null = null; // IMO currently being configured
+  // Key of the schedule currently being edited in the modal; null when the modal is closed
+  showConfigModalFor: string | null = null;
 
-  // Modal validation state
+  // Indicates whether the configuration modal form was submitted at least once (for validation display)
   modalSubmitted = false;
 
-  // Keys aligned with vvnList to ensure uniqueness (use IMO if present, otherwise VVN id or index)
+  // List of unique keys representing vessels to be scheduled (usually vessel IMO)
   vvnKeys: string[] = [];
 
-  // Docks / Cranes / Staff options for the filters
-  // (we use approvedDocksOptions and dockCranesOptions declared elsewhere)
-
-  // single selected crane and staff (same UX as single-crane component)
-  // Support multi-crane selection and staff per crane
+  // Selected cranes to be used by the scheduling algorithm
   public filterCranes: string[] = [];
-  // selected staff per crane: map craneId -> selected staff ids
+  // For each crane, the list of selected staff member identifiers
   public filterStaffByCrane: { [craneId: string]: string[] } = {};
-  // staff options per crane id: map craneId -> array of staff (id + name)
+  // For each crane, the list of available staff options (id + display name)
   public staffOptionsByCrane: { [craneId: string]: { id: string; name?: string }[] } = {};
-  // per-crane loading/error state
+  // For each crane, whether staff is currently being loaded
   public staffLoadingByCrane: { [craneId: string]: boolean } = {};
+  // For each crane, the last error message produced while loading staff
   public staffErrorByCrane: { [craneId: string]: string | null } = {};
 
-  // Docks approved for selected date (from VesselVisitNotificationsService.getApprovedBySubmissionDateRangeGroupedByDock)
+  // Docks approved for the selected date, exposed as options in the dock selector
   approvedDocksLoading = false;
   approvedDocksError: string | null = null;
   approvedDocksOptions: { id: string; name: string }[] = [];
   selectedApprovedDock: string | null = null;
 
-  // Crane options when a dock is selected
+  // Crane options associated with the currently selected dock
   dockCranesLoading = false;
   dockCranesError: string | null = null;
-  dockCranesOptions: { id: string; desc: string }[] = []; // store id + description
+  dockCranesOptions: { id: string; desc: string }[] = [];
 
-  // Manual run override (useful when APIs for docks/cranes/staff are unauthorized during dev)
-  // forceRun = false;
-  // manualDock: string | null = null;
-  // manualCranesText = ''; // comma separated IDs
-  // manualStaffText = ''; // comma separated IDs
-
-  // persistent form state key (multi-crane specific)
+  // Storage key used to persist the form state for this multi-crane view
   private readonly formStateKey = 'vesselSchedulingFormState.multicrane';
 
-  // in-progress flag
+  // Indicates that a scheduling run is currently in progress
   inProgress = false;
-  // long running indicator
+  // Indicates that the current run has exceeded a small time threshold
   longRunningFlag = false;
 
-  // long request threshold (ms) to notify user that the run is taking long
-  // kept as a constant literal where needed
-
-  // schedule table rows derived from server response (sequenceTriplets)
+  // Rows displayed in the resulting schedule table
   scheduleTable: {
     vesselIMO: string;
     requestedArrivalHour?: any;
@@ -136,21 +120,21 @@ export class VesselSchedulingMultiCraneComponent implements OnInit {
   }[] = [];
   totalDelay: number | null = null;
 
-  // crane summary (per-crane usage) — declare here to avoid TS errors
+  // Per-crane utilization summary and total worked hours
   craneSummary: { craneId: string; workedHours: number; utilizationPercent?: number | null }[] = [];
   totalCraneHours: number | null = null;
 
-  // state flags
+  // Flags used to drive conditional UI (e.g., spinners and messages)
   vvnLoaded = false;
   runAttempted = false;
 
-  // Indicates whether all required inputs are present to enable running scheduling
+  // Computed property indicating whether the minimum inputs are present to run scheduling
   public get isReadyToRun(): boolean {
     const staffUnion = this.getSelectedStaffUnion();
     return !!this.selectedDate && !!(this.selectedApprovedDock || this.filterDock) && Array.isArray(this.filterCranes) && this.filterCranes.length > 0 && Array.isArray(staffUnion) && staffUnion.length > 0 && Array.isArray(this.vvnKeys) && this.vvnKeys.length > 0;
   }
 
-  // Number of schedules that are fully configured (used to show friendly message)
+  // Count of schedules that are fully configured (used for UI hints)
   public get configuredCount(): number {
     if (!Array.isArray(this.vvnKeys) || this.vvnKeys.length === 0) return 0;
     let cnt = 0;
@@ -158,49 +142,49 @@ export class VesselSchedulingMultiCraneComponent implements OnInit {
       try {
         if (this.isScheduleComplete(this.schedules[k])) cnt++;
       } catch {
-        // ignore
+        // ignore evaluation errors while counting
       }
     }
     return cnt;
   }
 
-  // flag to prevent saveFormState from persisting while we programmatically clear/reset state
+  // Optional flag to suppress persisting form state during programmatic resets (currently unused)
   // private suppressSave = false;
 
   ngOnInit(): void {
-    // If user agreed to lose current stored data once, clear legacy/old keys now.
+    // Clear legacy storage keys if the migration logic indicates they should be removed
     try { this.clearLegacyStorageIfNeeded(); } catch {}
+    // Restore previously saved table output and form state
     this.loadStoredOutput();
     this.loadFormState();
 
-    // Load filter option data (docks, cranes)
+    // Load filter option lists for docks and cranes
     this.refreshDocks();
     this.refreshCranes();
-    // staff should load after a crane is selected -> do not auto-load here
+    // Staff lists are loaded on demand after cranes are selected
 
-    // If a date was present in stored form state, refresh VVNs
+    // If a date was restored from storage, fetch the VVNs for that date
     if (this.selectedDate) {
       this.fetchVvnsForDate();
     }
 
-    // If we restored a selectedApprovedDock/filterCrane from storage, ensure the dependent option lists are loaded
+    // If dock/crane selections were restored, ensure dependent lists (cranes, staff) are loaded
     setTimeout(() => {
       if (this.selectedApprovedDock) {
-        // fire and forget — this will load dock cranes and persist state
+        // Trigger loading of dock-specific crane options and refresh staff for any restored crane selections
         this.onApprovedDockSelected(this.selectedApprovedDock).then(() => {
           if (Array.isArray(this.filterCranes) && this.filterCranes.length > 0) {
-            // load staff for restored crane selections
             this.refreshStaff(this.filterCranes);
           }
         }).catch(() => {
         });
       }
     }, 0);
-    // reference computed getter to avoid unused-property warning from static checker
+    // Force evaluation of computed property to avoid unused-property warnings
     void this.isReadyToRun;
   }
 
-  // helper to check localStorage availability (SSR safe)
+  // Check whether localStorage is available; safe for server-side rendering scenarios
   private hasLocalStorage(): boolean {
     try {
       return typeof window !== 'undefined' && !!window.localStorage;
@@ -209,12 +193,12 @@ export class VesselSchedulingMultiCraneComponent implements OnInit {
     }
   }
 
-  // Provide small stubs for methods referenced elsewhere but not defined in this component
+  // Placeholder for legacy storage cleanup logic
   private clearLegacyStorageIfNeeded(): void {
-    // kept intentionally simple: no-op for now
+    // no-op placeholder
   }
 
-  // Persist form state (date, schedules and filters)
+  // Persist the current form state (selected date, schedules and filters) to localStorage
   private saveFormState() {
     if (!this.hasLocalStorage()) return;
     const state = {
@@ -225,6 +209,7 @@ export class VesselSchedulingMultiCraneComponent implements OnInit {
     try { localStorage.setItem(this.formStateKey, JSON.stringify(state)); } catch { }
   }
 
+  // Load persisted form state from localStorage and restore component fields
   private loadFormState() {
     if (!this.hasLocalStorage()) return;
     try {
@@ -243,12 +228,13 @@ export class VesselSchedulingMultiCraneComponent implements OnInit {
     }
   }
 
-  // Persist the last schedule table
+  // Persist the last generated schedule table along with summaries to localStorage
   private saveFormTable() {
     if (!this.hasLocalStorage()) return;
     try { localStorage.setItem(this.formStateKey + '.table', JSON.stringify({ table: this.scheduleTable, totalDelay: this.totalDelay, craneSummary: this.craneSummary, totalCraneHours: this.totalCraneHours })); } catch { }
   }
 
+  // Load persisted schedule table and summaries from localStorage
   private loadStoredOutput() {
     if (!this.hasLocalStorage()) return;
     try {
@@ -262,28 +248,28 @@ export class VesselSchedulingMultiCraneComponent implements OnInit {
     } catch { }
   }
 
-  // Docks
+  // Fetch all docks for populating the dock filter options
   async refreshDocks() {
     try {
       const d: any = await firstValueFrom(this.docksService.getAll().pipe(catchError(err => { throw err; })));
-      // template binds approvedDocksOptions (declare it on the fly)
+      // Convert API dock objects into simple id/name option objects expected by the template
       (this as any).approvedDocksOptions = (d || []).map((x: any) => ({ id: x.dockId || x.dock || '', name: x.dockName || x.dockLabel || x.dock || '' }));
     } catch (e) {
-      // ignore; UI shows fallback
+      // Silent failure; UI will show fallback
     }
   }
 
-  // Cranes
+  // Fetch physical resources and extract crane entries for selection
   async refreshCranes() {
     try {
       const list: any = await this.physicalResourcesService.list();
       this.dockCranesOptions = (list || []).filter((r: any) => (r.PhysicalResourceType || '').toLowerCase().includes('crane')).map((r: any) => ({ id: r.PhysicalResourceId || '', desc: r.Description || r.PhysicalResourceId || '' }));
     } catch (e) {
-      // ignore
+      // Silent failure; UI will show fallback
     }
   }
 
-  // When an approved dock is chosen, propagate and load cranes
+  // Apply selected approved dock and load cranes assigned to that dock
   async onApprovedDockSelected(dockId: string | null) {
     const prevDock = this.filterDock;
     this.selectedApprovedDock = dockId;
@@ -291,27 +277,39 @@ export class VesselSchedulingMultiCraneComponent implements OnInit {
     this.onFiltersChange();
 
     this.dockCranesOptions = [];
-    // only clear crane/staff if the dock actually changed
+
+    // Reset selections when dock changes to avoid inconsistent state
     if (prevDock !== dockId) {
       this.filterCranes = [];
       this.staffOptionsByCrane = {};
+      this.filterStaffByCrane = {};
+      // Ensure the UI knows the checkboxes should disappear/reset immediately
+      try { this.cd.detectChanges(); } catch {}
     }
+
     if (dockId) {
       this.dockCranesLoading = true;
       this.dockCranesError = null;
+      try { this.cd.detectChanges(); } catch {}
+
       try {
-        // PhysicalResourcesService.getCranesByAssignedDock returns a Promise, await it directly
+        // Fetch cranes assigned to the selected dock
         const list: any = await this.physicalResourcesService.getCranesByAssignedDock(dockId);
+
         this.dockCranesOptions = (list || []).map((r: any) => ({
-          id: r.PhysicalResourceId ?? r.PhysicalResourceId ?? '',
+          id: r.PhysicalResourceId ?? '',
           desc: r.Description ?? r.PhysicalResourceId ?? ''
         })).filter((x: any) => !!x.id);
+
+        // Success: Force change detection so the checkboxes appear immediately
+        try { this.cd.detectChanges(); } catch {}
+
       } catch (e: any) {
         console.error('Failed to load cranes for dock', e);
-        if (e && (e as any).status === 401) this.dockCranesError = this.t.translate('COMMON.NOT_AUTHORIZED') || 'Not authorized';
-        else this.dockCranesError = this.t.translate('COMMON.LOAD_FAILED') || 'Failed to load cranes for dock';
+        this.dockCranesError = this.t.translate('COMMON.LOAD_FAILED') || 'Failed to load cranes';
       } finally {
         this.dockCranesLoading = false;
+        // Final UI sync to hide loading spinner
         try { this.cd.detectChanges(); } catch {}
       }
     } else {
@@ -321,7 +319,7 @@ export class VesselSchedulingMultiCraneComponent implements OnInit {
     }
   }
 
-  // Load staff for a given crane and store in staffOptionsByCrane
+  // Fetch staff assigned to a specific crane and store the results for per-crane selection
   public async loadStaffForCrane(craneId: string) {
     if (!craneId) return;
     this.staffLoadingByCrane[craneId] = true;
@@ -329,6 +327,16 @@ export class VesselSchedulingMultiCraneComponent implements OnInit {
     try {
       const users: any = await firstValueFrom(this.staffService.getStaffAssignedToPhysicalResource(craneId).pipe(catchError(err => { throw err; })));
       this.staffOptionsByCrane[craneId] = (users || []).map((u: any) => ({ id: (u.staffMemberId ?? u.StaffMemberId ?? u.userId ?? u.id ?? ''), name: (u.staffMemberName ?? u.StaffMemberName ?? u.name ?? u.email ?? (u.staffMemberId ?? u.StaffMemberId ?? '')) }));
+
+      // If there's exactly one staff member for this crane, auto-select them (makes the UI ready-to-run without extra clicks)
+      if (Array.isArray(this.staffOptionsByCrane[craneId]) && this.staffOptionsByCrane[craneId].length === 1) {
+        const only = this.staffOptionsByCrane[craneId][0].id;
+        if (!Array.isArray(this.filterStaffByCrane[craneId]) || this.filterStaffByCrane[craneId].length === 0) {
+          this.filterStaffByCrane[craneId] = [only];
+          this.saveFormState();
+        }
+      }
+
     } catch (e: any) {
       console.error('Failed to load staff for crane', craneId, e);
       if (e && (e as any).status === 401) this.staffErrorByCrane[craneId] = this.t.translate('COMMON.NOT_AUTHORIZED') || 'Not authorized';
@@ -339,42 +347,196 @@ export class VesselSchedulingMultiCraneComponent implements OnInit {
     }
   }
 
+  // Persist filters when they change
   onFiltersChange() { this.saveFormState(); }
 
-  // Refresh staff for provided crane IDs (or for currently selected filterCranes if none provided)
+  // Ensure staff options exist for each selected crane and trigger loading where necessary
   public refreshStaff(cranes?: string[] | null) {
     const ids = Array.isArray(cranes) ? cranes : this.filterCranes;
     for (const id of ids || []) {
-      // ensure containers exist
+      // Initialize per-crane containers before invoking the loader
       if (!this.staffOptionsByCrane[id]) this.staffOptionsByCrane[id] = [];
       if (typeof this.staffLoadingByCrane[id] === 'undefined') this.staffLoadingByCrane[id] = false;
       if (typeof this.staffErrorByCrane[id] === 'undefined') this.staffErrorByCrane[id] = null;
-      // load
+      // Trigger asynchronous loading of staff
       this.loadStaffForCrane(id).catch(() => {});
     }
-    // remove unselected
+    // Remove staff option entries for cranes that are no longer selected
     for (const k of Object.keys(this.staffOptionsByCrane)) if (!ids || !ids.includes(k)) delete this.staffOptionsByCrane[k];
     this.saveFormState();
   }
 
-  // Template-friendly aggregated staff loading/error indicators
-  public get staffLoading(): boolean {
-    return Object.values(this.staffLoadingByCrane || {}).some(v => !!v) || false;
+  // Toggle crane selection and manage related per-crane state and loading
+  public toggleCrane(id: string, ev?: Event) {
+    if (!this.filterCranes) this.filterCranes = [];
+
+    // 1. Determine if the crane was checked or unchecked
+    const checkbox = ev?.target as HTMLInputElement;
+    const isChecked = checkbox ? checkbox.checked : !this.filterCranes.includes(id);
+
+    if (isChecked) {
+      // Add to the list if not already present
+      if (!this.filterCranes.includes(id)) {
+        this.filterCranes.push(id);
+      }
+
+      // 2. IMPORTANT: Initialize the staff array as empty to prevent UI errors
+      if (!this.staffOptionsByCrane[id]) {
+        this.staffOptionsByCrane[id] = [];
+      }
+
+      // 3. Load staff immediately and force update when done
+      this.loadStaffForCrane(id).then(() => {
+        try { this.cd.detectChanges(); } catch {}
+      });
+
+    } else {
+      // Remove from the list
+      const idx = this.filterCranes.indexOf(id);
+      if (idx >= 0) this.filterCranes.splice(idx, 1);
+
+      // Clear data to free memory
+      delete this.staffOptionsByCrane[id];
+      delete this.staffLoadingByCrane[id];
+      delete this.staffErrorByCrane[id];
+      delete this.filterStaffByCrane[id];
+    }
+
+    this.onFiltersChange();
+
+    // 4. Force immediate update to reflect checkbox state and show loader if applicable
+    try { this.cd.detectChanges(); } catch {}
   }
 
-  public get staffError(): string | null {
-    const arr = Object.values(this.staffErrorByCrane || {}).filter(x => !!x);
-    return arr.length > 0 ? String(arr[0]) : null;
+  // Check whether a particular staff member is selected for a given crane
+  public isStaffSelected(craneId: string, staffId: string): boolean {
+    return Array.isArray(this.filterStaffByCrane[craneId]) && this.filterStaffByCrane[craneId].indexOf(staffId) >= 0;
   }
 
-  // Called when the date input changes
-  onDateChange(val: string | null) {
-    this.selectedDate = val;
+  // Toggle a staff member selection for a crane and persist the change
+  public toggleStaff(craneId: string, staffId: string, ev?: Event) {
+    if (!this.filterStaffByCrane[craneId]) this.filterStaffByCrane[craneId] = [];
+    const checked = ev ? ((ev.target as HTMLInputElement).checked) : (this.filterStaffByCrane[craneId].indexOf(staffId) < 0);
+    if (checked) {
+      if (!this.filterStaffByCrane[craneId].includes(staffId)) this.filterStaffByCrane[craneId].push(staffId);
+    } else {
+      const idx = this.filterStaffByCrane[craneId].indexOf(staffId);
+      if (idx >= 0) this.filterStaffByCrane[craneId].splice(idx, 1);
+    }
     this.saveFormState();
-    if (this.selectedDate) this.fetchVvnsForDate();
+    try { this.cd.detectChanges(); } catch {}
   }
 
-  // Format an hour (number) into HH:MM or return '-' for null/undefined
+  // Open the schedule configuration modal for a given schedule key and populate the editor model
+  public openConfigModal(key: string) {
+    const existing = this.schedules[key] || {
+      vesselIMO: key,
+      requestedArrivalHour: null,
+      latestDepartureHour: null,
+      unloadHours: null,
+      loadHours: null
+    };
+    this.editedSchedule = { ...existing };
+    this.showConfigModalFor = key;
+    this.modalSubmitted = false;
+    try { this.cd.detectChanges(); } catch {}
+  }
+
+  // Close the configuration modal and clear the editor model
+  public closeConfigModal() {
+    this.showConfigModalFor = null;
+    this.editedSchedule = {};
+    try { this.cd.detectChanges(); } catch {}
+  }
+
+  // Return true when required numeric fields are present for the given schedule
+  public isScheduleComplete(s: {
+    vesselIMO: string;
+    requestedArrivalHour: number | null;
+    latestDepartureHour: number | null;
+    unloadHours: number | null;
+    loadHours: number | null;
+    configured?: boolean
+  } | undefined): boolean {
+    if (!s) return false;
+    return (
+      s.requestedArrivalHour != null &&
+      s.latestDepartureHour != null &&
+      s.unloadHours != null &&
+      s.loadHours != null
+    );
+  }
+
+  // Validate and save the edited schedule from the modal into the schedules map
+  public saveConfigFromModal() {
+    if (!this.showConfigModalFor) return;
+    this.modalSubmitted = true;
+    const tempKey = this.showConfigModalFor;
+
+    // When creating a new schedule ensure a vessel IMO is provided
+    const isNew = tempKey.startsWith('new-');
+    if (isNew && (!this.editedSchedule.vesselIMO || this.editedSchedule.vesselIMO.trim().length === 0)) {
+      this.notificationService.info(this.t.translate('VESSEL_SCHEDULING.PLEASE_PROVIDE_VESSEL_IMO'));
+      try { this.cd.detectChanges(); } catch {}
+      return;
+    }
+
+    // Validate that all required fields are present
+    const valid = (this.editedSchedule.requestedArrivalHour != null) &&
+      (this.editedSchedule.latestDepartureHour != null) &&
+      (this.editedSchedule.unloadHours != null) &&
+      (this.editedSchedule.loadHours != null);
+
+    if (!valid) {
+      this.notificationService.info(this.t.translate('VESSEL_SCHEDULING.PLEASE_FILL_ALL_FIELDS_BEFORE_SAVING'));
+      try { this.cd.detectChanges(); } catch {}
+      return; // keep modal open for correction
+    }
+
+    const finalKey = isNew ? this.editedSchedule.vesselIMO!.trim() : tempKey;
+
+    // Prevent duplicate schedule keys
+    if (isNew && this.vvnKeys.includes(finalKey)) {
+      const msg = this.t.translate('VESSEL_SCHEDULING.SCHEDULE_ALREADY_EXISTS').replace('{vessel}', finalKey);
+      this.notificationService.info(msg);
+      try { this.cd.detectChanges(); } catch {}
+      return;
+    }
+
+    // Insert or update the schedule entry
+    this.schedules[finalKey] = {
+      vesselIMO: this.editedSchedule.vesselIMO || finalKey,
+      requestedArrivalHour: this.editedSchedule.requestedArrivalHour ?? null,
+      latestDepartureHour: this.editedSchedule.latestDepartureHour ?? null,
+      unloadHours: this.editedSchedule.unloadHours ?? null,
+      loadHours: this.editedSchedule.loadHours ?? null,
+      configured: true
+    };
+
+    // If this was a newly created schedule add its key to the key list
+    if (isNew) {
+      this.vvnKeys.push(finalKey);
+    }
+
+    this.closeConfigModal();
+    this.saveFormState();
+    try { this.cd.detectChanges(); } catch {}
+  }
+
+  // Return a deduplicated array of all selected staff ids across cranes
+  private getSelectedStaffUnion(): string[] {
+    const out: string[] = [];
+    const seen = new Set<string>();
+    for (const k of Object.keys(this.filterStaffByCrane || {})) {
+      for (const s of (this.filterStaffByCrane[k] || [])) {
+        if (!s) continue;
+        if (!seen.has(s)) { seen.add(s); out.push(s); }
+      }
+    }
+    return out;
+  }
+
+  // Format an hour (number) into HH:00 or return '-' for null/undefined
   formatHour(h: any): string {
     if (h === null || typeof h === 'undefined') return '-';
     const n = Number(h);
@@ -383,17 +545,287 @@ export class VesselSchedulingMultiCraneComponent implements OnInit {
     return (hh < 10 ? '0' + hh : '' + hh) + ':00';
   }
 
-  // Fetch VVNs for the chosen date using the existing service
+  // Find an assignment object that matches the provided IMO using normalization strategies
+  private findAssignmentForIMO(assignments: any[] | undefined, imo: string): any | null {
+    if (!Array.isArray(assignments) || !imo) return null;
+    const target = String(imo).trim();
+    for (const a of assignments) {
+      const cand = String(a.vesselImo ?? a.vesselIMO ?? a.vesselImo ?? '').trim();
+      if (!cand) continue;
+      if (cand === target) return a;
+      if (cand.replace(/^0+/, '') === target.replace(/^0+/, '')) return a;
+      const n1 = Number(cand);
+      const n2 = Number(target);
+      if (!isNaN(n1) && !isNaN(n2) && n1 === n2) return a;
+    }
+    return null;
+  }
+
+  // Prepare request payload and call the multi-crane scheduling API, then map the response to UI models
+  // algorithm: optional selector to choose which server algorithm to run. Accepted values: 'bruteforce' (default) or 'greedy'.
+  async run(algorithm?: 'bruteforce' | 'greedy') {
+    if (!this.selectedDate) { this.notificationService.info(this.t.translate('VESSEL_SCHEDULING.SELECT_DATE')); return; }
+    if (this.vvnKeys.length === 0) { this.notificationService.info(this.t.translate('VESSEL_SCHEDULING.NO_VESSELS_CONFIGURED')); return; }
+    if (this.configuredCount < this.vvnKeys.length) { this.notificationService.info(this.t.translate('VESSEL_SCHEDULING.PLEASE_CONFIGURE')); return; }
+
+    // Clear previous results and summaries immediately so the UI reflects the new run
+    this.scheduleTable = [];
+    this.totalDelay = null;
+    this.craneSummary = [];
+    this.totalCraneHours = null;
+    this.runAttempted = true; // mark attempt early so template updates (running state)
+    try { if (this.hasLocalStorage()) localStorage.removeItem(this.formStateKey + '.table'); } catch {}
+    try { this.cd.detectChanges(); } catch {}
+
+    const staffUnion = this.getSelectedStaffUnion();
+    let effectiveDock = this.filterDock ?? this.selectedApprovedDock ?? null;
+    let effectiveCranes = Array.isArray(this.filterCranes) ? this.filterCranes.slice() : [];
+    let effectiveStaff = Array.isArray(staffUnion) ? staffUnion.slice() : [];
+    if (!effectiveDock) { this.notificationService.info(this.t.translate('VESSEL_SCHEDULING.SELECT_DOCK')); return; }
+    if (!effectiveCranes || effectiveCranes.length === 0) { this.notificationService.info(this.t.translate('VESSEL_SCHEDULING.SELECT_AT_LEAST_ONE_CRANE')); return; }
+    if (!effectiveStaff || effectiveStaff.length === 0) { this.notificationService.info(this.t.translate('VESSEL_SCHEDULING.SELECT_STAFF')); return; }
+
+    const vesselsPayload = this.vvnKeys.map((k: string, idx: number) => {
+      const s = this.schedules[k];
+      return {
+        vesselImo: s?.vesselIMO ?? k,
+        unloadHours: Number(s?.unloadHours ?? 0),
+        loadHours: Number(s?.loadHours ?? 0),
+        assignedDockId: effectiveDock,
+        assignedStaffIds: this.getSelectedStaffUnion(),
+        assignedCraneIds: Array.isArray(this.filterCranes) ? this.filterCranes.slice() : [],
+        expectedArrivalHour: Number(s?.requestedArrivalHour ?? 0),
+        actualArrivalHour: Number(s?.requestedArrivalHour ?? 0),
+        expectedDepartureHour: Number(s?.latestDepartureHour ?? 0),
+        actualDepartureHour: Number(s?.latestDepartureHour ?? 0),
+        delayHours: 0,
+        sequenceOrder: idx + 1
+      };
+    });
+
+    const payload: any = {
+      vessels: vesselsPayload,
+      craneCount: Array.isArray(this.filterCranes) ? this.filterCranes.length : 0,
+      cranes: (Array.isArray(this.filterCranes) ? this.filterCranes : []).map((id: string) => ({ craneId: id, availableFromHour: 0, availableUntilHour: 23, maxConcurrentJobs: 1 })),
+      availableStaffCount: this.getSelectedStaffUnion().length,
+      maxHorizonHours: null
+    };
+
+    // Basic client-side validation before calling the API
+    if (!payload.craneCount || payload.craneCount <= 0) { this.notificationService.error('No cranes selected'); return; }
+    if (!payload.availableStaffCount || payload.availableStaffCount <= 0) { this.notificationService.error('No staff selected'); return; }
+
+    this.inProgress = true;
+    const longTimer = window.setTimeout(() => { this.notificationService.info(this.t.translate('VESSEL_SCHEDULING.SCHEDULING_TAKING_LONGER')); this.longRunningFlag = true; }, 3000);
+
+    try {
+      // Choose service method based on requested algorithm (default to bruteforce)
+      const algo = algorithm === 'greedy' ? 'greedy' : 'bruteforce';
+      let respAny: any;
+      if (algo === 'greedy') {
+        respAny = await firstValueFrom(this.dockingService.runMultiCraneGreedy(payload, effectiveDock).pipe(rxTimeout(120000)));
+      } else {
+        respAny = await firstValueFrom(this.dockingService.runMultiCraneBruteforce(payload, effectiveDock).pipe(rxTimeout(120000)));
+      }
+
+      window.clearTimeout(longTimer);
+      const resp = respAny || {};
+
+      // Combine ordered schedule and assignment entries to create table rows for display
+      const assignments = Array.isArray(resp.assignments) ? resp.assignments : [];
+      const ordered = Array.isArray(resp.orderedSchedule) ? resp.orderedSchedule : [];
+
+      const table: any[] = [];
+      // Build a reverse lookup from craneId to selected staff IDs for that crane
+      const staffByCrane: { [craneId: string]: string[] } = {};
+      for (const craneId of Object.keys(this.filterStaffByCrane || {})) {
+        const ids = this.filterStaffByCrane[craneId] || [];
+        staffByCrane[craneId] = Array.isArray(ids) ? ids.map(x => String(x)) : [];
+      }
+
+      for (const s of ordered) {
+        const vesselImo = String(s.vesselImo ?? s.vesselIMO ?? s.vesselImo ?? '');
+        const asg = this.findAssignmentForIMO(assignments, vesselImo) || null;
+
+        // Determine which crane(s) were effectively used for this vessel
+        const craneIdFromAssignment = asg && (asg.craneId || asg.crane) ? (asg.craneId ?? asg.crane) : null;
+        const craneIdsFromSchedule = Array.isArray(s.assignedCraneIds) ? s.assignedCraneIds : [];
+        const effectiveCraneIds: string[] = [];
+        if (craneIdFromAssignment) {
+          effectiveCraneIds.push(String(craneIdFromAssignment));
+        } else if (craneIdsFromSchedule.length > 0) {
+          effectiveCraneIds.push(...craneIdsFromSchedule.map((id: any) => String(id)));
+        } else if (Array.isArray(effectiveCranes) && effectiveCranes.length > 0) {
+          effectiveCraneIds.push(String(effectiveCranes[0]));
+        }
+
+        // Collect only the staff IDs assigned to the crane(s) used by this vessel
+        const staffIdsSet = new Set<string>();
+        for (const cid of effectiveCraneIds) {
+          const craneStaff = staffByCrane[cid] || [];
+          for (const sid of craneStaff) {
+            if (!sid) continue;
+            staffIdsSet.add(String(sid));
+          }
+        }
+        const staffIds: string[] = Array.from(staffIdsSet);
+        const staffStr = staffIds.join(', ');
+
+        const craneStr = effectiveCraneIds.length > 0
+          ? effectiveCraneIds[0]
+          : (Array.isArray(effectiveCranes) && effectiveCranes.length > 0 ? effectiveCranes[0] : null);
+        const delay = (typeof s.delayHours !== 'undefined' && s.delayHours !== null) ? Number(s.delayHours) : (asg && typeof asg.delayHours !== 'undefined' ? Number(asg.delayHours) : null);
+
+        table.push({
+          vesselIMO: vesselImo,
+          requestedArrivalHour: s.expectedArrivalHour ?? s.requestedArrivalHour ?? null,
+          latestDepartureHour: s.expectedDepartureHour ?? s.latestDepartureHour ?? null,
+          actualArrivalHour: asg?.assignedStartHour ?? s.actualArrivalHour ?? null,
+          estimatedDepartureHour: asg?.assignedEndHour ?? s.actualDepartureHour ?? null,
+          unloadHours: s.unloadHours ?? null,
+          loadHours: s.loadHours ?? null,
+          delay,
+          crane: craneStr,
+          dock: s.assignedDockId ?? effectiveDock,
+          staffIds,
+          staff: staffStr,
+          sequenceOrder: s.sequenceOrder ?? null
+        });
+      }
+
+      this.scheduleTable = table;
+      this.totalDelay = resp.totalDelayHours ?? resp.totalDelay ?? table.reduce((acc, r) => acc + (Number(r.delay) || 0), 0);
+      // Ensure template updates immediately after table is set
+      this.runAttempted = true;
+      try { this.cd.detectChanges(); } catch {}
+
+      // Build crane summary either from explicit craneUsages or derive from assignments
+      if (Array.isArray(resp.craneUsages) && resp.craneUsages.length > 0) {
+        this.craneSummary = resp.craneUsages.map((c: any) => {
+          const up = (c.utilizationPercent ?? c.utilization ?? c.utilPercent ?? null);
+          return { craneId: c.craneId ?? c.crane ?? 'Unknown', workedHours: Number(c.workedHours ?? c.worked ?? 0), utilizationPercent: up != null ? Number(up) : null };
+        });
+        this.totalCraneHours = this.craneSummary.reduce((acc, r) => acc + (Number(r.workedHours) || 0), 0);
+      } else if (assignments.length > 0) {
+        const map = new Map<string, number>();
+        for (const a of assignments) {
+          const cid = a.craneId ?? a.crane ?? 'Unknown';
+          const worked = (typeof a.unloadStartHour !== 'undefined' && typeof a.unloadEndHour !== 'undefined') ? (Number(a.unloadEndHour) - Number(a.unloadStartHour)) : ((a.unloadHours ?? 0) + (a.loadHours ?? 0));
+          map.set(cid, (map.get(cid) || 0) + Math.max(0, Number(worked) || 0));
+        }
+        this.craneSummary = Array.from(map.entries()).map(([k, v]) => ({ craneId: k, workedHours: v, utilizationPercent: null }));
+        this.totalCraneHours = this.craneSummary.reduce((acc, r) => acc + (Number(r.workedHours) || 0), 0);
+      } else {
+        this.craneSummary = [];
+        this.totalCraneHours = null;
+      }
+
+      // Ensure crane summary render updates immediately
+      try { this.cd.detectChanges(); } catch {}
+
+      this.saveFormTable();
+      this.saveFormState();
+      console.log('Scheduling completed.');
+    } catch (err: any) {
+      window.clearTimeout(longTimer);
+      console.error('Run error', err);
+      console.error('Scheduling request failed.');
+    } finally {
+      this.inProgress = false;
+      this.longRunningFlag = false;
+      this.runAttempted = true;
+      try { this.cd.detectChanges(); } catch {}
+    }
+  }
+
+  // Clear the schedule table and its persisted representation while retaining other summaries
+  clearOutput() {
+    this.scheduleTable = [];
+    this.totalDelay = null;
+    try {
+      if (this.hasLocalStorage()) localStorage.removeItem(this.formStateKey + '.table');
+    } catch (e) {
+      // ignore storage failures
+    }
+    try { this.cd.detectChanges(); } catch {}
+  }
+
+  // Reset all form state, selections and persisted data
+  clearAll() {
+    // Clear the in-memory table and persisted table data
+    this.clearOutput();
+
+    // Reset schedules and editor state
+    this.schedules = {};
+    this.editedSchedule = {};
+    this.showConfigModalFor = null;
+    this.modalSubmitted = false;
+
+    // Reset date and VVN-related lists
+    this.selectedDate = null;
+    this.vvnList = [];
+    this.vvnKeys = [];
+    this.vvnLoaded = false;
+
+    // Reset dock, crane and staff selections and cached option lists
+    this.selectedApprovedDock = null;
+    this.filterDock = null;
+    this.dockCranesOptions = [];
+    this.filterCranes = [];
+    this.filterStaffByCrane = {};
+    this.staffOptionsByCrane = {};
+    this.staffLoadingByCrane = {};
+    this.staffErrorByCrane = {};
+
+    // Reset summaries
+    this.craneSummary = [];
+    this.totalCraneHours = null;
+    try {
+      if (this.hasLocalStorage()) {
+        localStorage.removeItem(this.formStateKey);
+        localStorage.removeItem(this.formStateKey + '.table');
+      }
+    } catch (e) {
+      // ignore storage failures
+    }
+    this.runAttempted = false;
+    try { this.cd.detectChanges(); } catch {}
+  }
+
+  // Retrieve docks that are approved for the given submission date and map them to option objects
+  async fetchApprovedDocksForDate(dateDdMmYyyy: string) {
+    try {
+      const resp: any = await firstValueFrom(this.vvnService.getApprovedBySubmissionDateRangeGroupedByDock(dateDdMmYyyy, dateDdMmYyyy));
+      if (Array.isArray(resp)) {
+        (this as any).approvedDocksOptions = resp.map((g: any) => ({
+          id: g.dockId ?? g.dock ?? '',
+          name: g.dockName ?? g.dockLabel ?? (g.dockId ?? g.dock ?? '')
+        }));
+        // Restore previous dock selection if still valid
+        if (this.filterDock && (this as any).approvedDocksOptions.find((o: any) => o.id === this.filterDock)) {
+          this.selectedApprovedDock = this.filterDock;
+        }
+      } else {
+        (this as any).approvedDocksOptions = [];
+      }
+    } catch (e) {
+      (this as any).approvedDocksOptions = [];
+    } finally {
+      try { this.cd.detectChanges(); } catch {}
+    }
+  }
+
+  // Fetch vessel visit notifications for the selected date and prepare schedule models
   fetchVvnsForDate() {
     if (!this.selectedDate) {
-      this.notificationService.info('Select a date first');
+      this.notificationService.info(this.t.translate('VESSEL_SCHEDULING.SELECT_DATE_FIRST'));
       try { this.cd.detectChanges(); } catch {}
       return;
     }
 
     this.vvnLoaded = false;
 
-    // Convert YYYY-MM-DD to DD/MM/YYYY for backend
+    // Convert ISO date (YYYY-MM-DD) to backend expected format (DD/MM/YYYY)
     const parts = this.selectedDate.split('-');
     let date = this.selectedDate;
     if (parts.length === 3) {
@@ -422,12 +854,10 @@ export class VesselSchedulingMultiCraneComponent implements OnInit {
         }
         this.vvnLoaded = true;
         try { this.cd.detectChanges(); } catch {}
-        // Do NOT emit notifications here (user requested no notifications when configuring vessels)
-        // fetch approved docks for this date
-        this.fetchApprovedDocksForDate(date);
+        // Fetch approved docks for the selected date to populate dock options
+        this.fetchApprovedDocksForDate(date).catch(() => {});
       },
       error: (err: any) => {
-        // Log full error for debugging but do not show a toast/notification
         console.error('Failed to load VVNs:', err);
         this.vvnLoaded = true;
         try { this.cd.detectChanges(); } catch {}
@@ -435,363 +865,36 @@ export class VesselSchedulingMultiCraneComponent implements OnInit {
     });
   }
 
-  // Fetch docks approved for the submission date (grouped)
-  async fetchApprovedDocksForDate(dateDdMmYyyy: string) {
-    try {
-      const resp: any = await firstValueFrom(this.vvnService.getApprovedBySubmissionDateRangeGroupedByDock(dateDdMmYyyy, dateDdMmYyyy));
-      if (Array.isArray(resp)) {
-        (this as any).approvedDocksOptions = resp.map((g: any) => ({ id: g.dockId ?? g.dock ?? '', name: g.dockName ?? g.dockLabel ?? (g.dockId ?? g.dock ?? '') }));
-        if (this.filterDock && (this as any).approvedDocksOptions.find((o: any) => o.id === this.filterDock)) this.selectedApprovedDock = this.filterDock;
-      }
-    } catch (e) {
-      // ignore for now
-    }
+  // Aggregate loading state across all cranes to drive the global staff loading indicator in the template
+  public get staffLoading(): boolean {
+    return Object.values(this.staffLoadingByCrane || {}).some(v => v) || false;
   }
 
-  // Toggle crane selection (multi-select)
-  public isCraneSelected(id: string) {
+  // Aggregate the first non-empty staff loading error across cranes for display in the template
+  public get staffError(): string | null {
+    const arr = Object.values(this.staffErrorByCrane || {}).filter(x => !!x);
+    return arr.length > 0 ? String(arr[0]) : null;
+  }
+
+  // Handle changes to the date picker: persist the value and trigger loading of VVNs and approved docks
+  onDateChange(val: string | null) {
+    this.selectedDate = val;
+    this.saveFormState();
+    if (!this.selectedDate) return;
+
+    const parts = this.selectedDate.split('-');
+    let date = this.selectedDate;
+    if (parts.length === 3) {
+      const [year, month, day] = parts;
+      date = `${day}/${month}/${year}`;
+    }
+
+    this.fetchApprovedDocksForDate(date).catch(() => {});
+    this.fetchVvnsForDate();
+  }
+
+  // Determine whether a crane identifier is currently contained in the selected crane list
+  public isCraneSelected(id: string): boolean {
     return Array.isArray(this.filterCranes) && this.filterCranes.indexOf(id) >= 0;
-  }
-
-  public toggleCrane(id: string) {
-    if (!this.filterCranes) this.filterCranes = [];
-    const idx = this.filterCranes.indexOf(id);
-    if (idx >= 0) {
-      // deselect
-      this.filterCranes.splice(idx, 1);
-      delete this.staffOptionsByCrane[id];
-      delete this.staffLoadingByCrane[id];
-      delete this.staffErrorByCrane[id];
-      delete this.filterStaffByCrane[id];
-    } else {
-      this.filterCranes.push(id);
-      // load staff for this crane
-      this.filterStaffByCrane[id] = this.filterStaffByCrane[id] || [];
-      this.loadStaffForCrane(id).catch(() => {});
-    }
-    this.onFiltersChange();
-    try { this.cd.detectChanges(); } catch {}
-  }
-
-  // Staff selection helpers (per-crane)
-  public isStaffSelected(craneId: string, staffId: string): boolean {
-    return Array.isArray(this.filterStaffByCrane[craneId]) && this.filterStaffByCrane[craneId].indexOf(staffId) >= 0;
-  }
-
-  public toggleStaff(craneId: string, staffId: string) {
-    if (!this.filterStaffByCrane[craneId]) this.filterStaffByCrane[craneId] = [];
-    const idx = this.filterStaffByCrane[craneId].indexOf(staffId);
-    if (idx >= 0) this.filterStaffByCrane[craneId].splice(idx, 1);
-    else this.filterStaffByCrane[craneId].push(staffId);
-    this.saveFormState();
-    try { this.cd.detectChanges(); } catch {}
-  }
-
-  // Open per-IMO configuration modal
-  public openConfigModal(key: string) {
-    const existing = this.schedules[key] || {
-      vesselIMO: key,
-      requestedArrivalHour: null,
-      latestDepartureHour: null,
-      unloadHours: null,
-      loadHours: null
-    };
-    this.editedSchedule = { ...existing };
-    this.showConfigModalFor = key;
-    this.modalSubmitted = false;
-    try { this.cd.detectChanges(); } catch {}
-  }
-
-  public closeConfigModal() {
-    this.showConfigModalFor = null;
-    this.editedSchedule = {};
-    try { this.cd.detectChanges(); } catch {}
-  }
-
-  // Helper that checks if a schedule object is fully configured (no dock here)
-  public isScheduleComplete(s: {
-    vesselIMO: string;
-    requestedArrivalHour: number | null;
-    latestDepartureHour: number | null;
-    unloadHours: number | null;
-    loadHours: number | null;
-    configured?: boolean
-  } | undefined): boolean {
-    if (!s) return false;
-    return (
-      s.requestedArrivalHour != null &&
-      s.latestDepartureHour != null &&
-      s.unloadHours != null &&
-      s.loadHours != null
-    );
-  }
-
-  // Save from modal updated: remove preferredDockId handling
-  public saveConfigFromModal() {
-    if (!this.showConfigModalFor) return;
-    this.modalSubmitted = true;
-    const tempKey = this.showConfigModalFor;
-
-    // if adding new, ensure vesselIMO provided
-    const isNew = tempKey.startsWith('new-');
-    if (isNew && (!this.editedSchedule.vesselIMO || this.editedSchedule.vesselIMO.trim().length === 0)) {
-      this.notificationService.info('Please provide vessel IMO for the new schedule.');
-      try { this.cd.detectChanges(); } catch {}
-      return;
-    }
-
-    // simple validation: ensure all fields present (without dock)
-    const valid = (this.editedSchedule.requestedArrivalHour != null) &&
-      (this.editedSchedule.latestDepartureHour != null) &&
-      (this.editedSchedule.unloadHours != null) &&
-      (this.editedSchedule.loadHours != null);
-
-    if (!valid) {
-      this.notificationService.info('Please fill all fields before saving.');
-      try { this.cd.detectChanges(); } catch {}
-      return; // do not close modal
-    }
-
-    const finalKey = isNew ? this.editedSchedule.vesselIMO!.trim() : tempKey;
-
-    // If new, avoid duplicate
-    if (isNew && this.vvnKeys.includes(finalKey)) {
-      this.notificationService.info(`Schedule for '${finalKey}' already exists.`);
-      try { this.cd.detectChanges(); } catch {}
-      return;
-    }
-
-    // assign (no preferredDockId)
-    this.schedules[finalKey] = {
-      vesselIMO: this.editedSchedule.vesselIMO || finalKey,
-      requestedArrivalHour: this.editedSchedule.requestedArrivalHour ?? null,
-      latestDepartureHour: this.editedSchedule.latestDepartureHour ?? null,
-      unloadHours: this.editedSchedule.unloadHours ?? null,
-      loadHours: this.editedSchedule.loadHours ?? null,
-      configured: true
-    };
-
-    // if new, add to keys list
-    if (isNew) {
-      this.vvnKeys.push(finalKey);
-    }
-
-    this.closeConfigModal();
-    this.saveFormState();
-    try { this.cd.detectChanges(); } catch {}
-  }
-
-  // Utility: union of selected staff across cranes
-  private getSelectedStaffUnion(): string[] {
-    const out: string[] = [];
-    const seen = new Set<string>();
-    for (const k of Object.keys(this.filterStaffByCrane || {})) {
-      for (const s of (this.filterStaffByCrane[k] || [])) {
-        if (!s) continue;
-        if (!seen.has(s)) { seen.add(s); out.push(s); }
-      }
-    }
-    return out;
-  }
-
-  private findAssignmentForIMO(assignments: any[] | undefined, imo: string): any | null {
-    if (!Array.isArray(assignments) || !imo) return null;
-    const target = String(imo).trim();
-    for (const a of assignments) {
-      const cand = String(a.vesselImo ?? a.vesselIMO ?? a.vesselImo ?? '').trim();
-      if (!cand) continue;
-      if (cand === target) return a;
-      if (cand.replace(/^0+/, '') === target.replace(/^0+/, '')) return a;
-      const n1 = Number(cand);
-      const n2 = Number(target);
-      if (!isNaN(n1) && !isNaN(n2) && n1 === n2) return a;
-    }
-    return null;
-  }
-
-  // Main run for multi-crane
-  async run() {
-    if (!this.selectedDate) { this.notificationService.info('Select a date'); return; }
-    if (this.vvnKeys.length === 0) { this.notificationService.info('No vessels configured'); return; }
-    if (this.configuredCount < this.vvnKeys.length) { this.notificationService.info(this.t.translate('VESSEL_SCHEDULING.PLEASE_CONFIGURE')); return; }
-
-    this.scheduleTable = [];
-    this.totalDelay = null;
-    try { if (this.hasLocalStorage()) localStorage.removeItem(this.formStateKey + '.table'); } catch {}
-    try { this.cd.detectChanges(); } catch {}
-
-    const staffUnion = this.getSelectedStaffUnion();
-    let effectiveDock = this.filterDock ?? this.selectedApprovedDock ?? null;
-    let effectiveCranes = Array.isArray(this.filterCranes) ? this.filterCranes.slice() : [];
-    let effectiveStaff = Array.isArray(staffUnion) ? staffUnion.slice() : [];
-    if (!effectiveDock) { this.notificationService.info('Select a dock'); return; }
-    if (!effectiveCranes || effectiveCranes.length === 0) { this.notificationService.info('Select at least one crane'); return; }
-    if (!effectiveStaff || effectiveStaff.length === 0) { this.notificationService.info('Select staff'); return; }
-
-    const vesselsPayload = this.vvnKeys.map((k: string, idx: number) => {
-      const s = this.schedules[k];
-      return {
-        vesselImo: s?.vesselIMO ?? k,
-        unloadHours: Number(s?.unloadHours ?? 0),
-        loadHours: Number(s?.loadHours ?? 0),
-        assignedDockId: effectiveDock,
-        assignedStaffIds: this.getSelectedStaffUnion(),
-        assignedCraneIds: Array.isArray(this.filterCranes) ? this.filterCranes.slice() : [],
-        expectedArrivalHour: Number(s?.requestedArrivalHour ?? 0),
-        actualArrivalHour: Number(s?.requestedArrivalHour ?? 0),
-        expectedDepartureHour: Number(s?.latestDepartureHour ?? 0),
-        actualDepartureHour: Number(s?.latestDepartureHour ?? 0),
-        delayHours: 0,
-        sequenceOrder: idx + 1
-      };
-    });
-
-    const payload: any = {
-      vessels: vesselsPayload,
-      craneCount: Array.isArray(this.filterCranes) ? this.filterCranes.length : 0,
-      cranes: (Array.isArray(this.filterCranes) ? this.filterCranes : []).map((id: string) => ({ craneId: id, availableFromHour: 0, availableUntilHour: 23, maxConcurrentJobs: 1 })),
-      availableStaffCount: this.getSelectedStaffUnion().length,
-      maxHorizonHours: null
-    };
-
-    // basic validation
-    if (!payload.craneCount || payload.craneCount <= 0) { this.notificationService.error('No cranes selected'); return; }
-    if (!payload.availableStaffCount || payload.availableStaffCount <= 0) { this.notificationService.error('No staff selected'); return; }
-
-    this.inProgress = true;
-    const longTimer = window.setTimeout(() => { this.notificationService.info('Scheduling is taking longer than expected'); this.longRunningFlag = true; }, 3000);
-
-    try {
-      const respAny = await firstValueFrom(this.dockingService.runMultiCrane(payload, effectiveDock).pipe(rxTimeout(120000)));
-      window.clearTimeout(longTimer);
-      const resp = respAny || {};
-
-      // Build schedule table from orderedSchedule + assignments
-      const assignments = Array.isArray(resp.assignments) ? resp.assignments : [];
-      const ordered = Array.isArray(resp.orderedSchedule) ? resp.orderedSchedule : [];
-
-      const table: any[] = [];
-      for (const s of ordered) {
-        const vesselImo = String(s.vesselImo ?? s.vesselIMO ?? s.vesselImo ?? '');
-        const asg = this.findAssignmentForIMO(assignments, vesselImo) || null;
-        // Use assignedStaffIds from orderedSchedule when present (these are the IDs per API contract).
-        // Fallback to assignments' assignedStaffIds, then to the union of selected staff.
-        let staffIds: any[] = [];
-        if (Array.isArray(s.assignedStaffIds) && s.assignedStaffIds.length > 0) staffIds = s.assignedStaffIds;
-        else if (Array.isArray(asg?.assignedStaffIds) && asg.assignedStaffIds.length > 0) staffIds = asg.assignedStaffIds;
-        else staffIds = this.getSelectedStaffUnion();
-        const staffStr = Array.isArray(staffIds) ? staffIds.map(x => String(x)).join(', ') : '';
-
-        const craneStr = (asg && (asg.craneId || asg.crane)) ? (asg.craneId ?? asg.crane) : (Array.isArray(s.assignedCraneIds) && s.assignedCraneIds.length > 0 ? s.assignedCraneIds[0] : (Array.isArray(effectiveCranes) ? effectiveCranes[0] : null));
-        const delay = (typeof s.delayHours !== 'undefined' && s.delayHours !== null) ? Number(s.delayHours) : (asg && typeof asg.delayHours !== 'undefined' ? Number(asg.delayHours) : null);
-
-        table.push({
-          vesselIMO: vesselImo,
-          requestedArrivalHour: s.expectedArrivalHour ?? s.requestedArrivalHour ?? null,
-          latestDepartureHour: s.expectedDepartureHour ?? s.latestDepartureHour ?? null,
-          actualArrivalHour: asg?.assignedStartHour ?? s.actualArrivalHour ?? null,
-          estimatedDepartureHour: asg?.assignedEndHour ?? s.actualDepartureHour ?? null,
-          unloadHours: s.unloadHours ?? null,
-          loadHours: s.loadHours ?? null,
-          delay,
-          crane: craneStr,
-          dock: s.assignedDockId ?? effectiveDock,
-          staffIds: Array.isArray(staffIds) ? staffIds.map(x => String(x)) : [],
-          staff: staffStr,
-          sequenceOrder: s.sequenceOrder ?? null
-        });
-      }
-
-      this.scheduleTable = table;
-      this.totalDelay = resp.totalDelayHours ?? resp.totalDelay ?? table.reduce((acc, r) => acc + (Number(r.delay) || 0), 0);
-
-      // crane summary
-      if (Array.isArray(resp.craneUsages) && resp.craneUsages.length > 0) {
-        this.craneSummary = resp.craneUsages.map((c: any) => {
-          const up = (c.utilizationPercent ?? c.utilization ?? c.utilPercent ?? null);
-          return { craneId: c.craneId ?? c.crane ?? 'Unknown', workedHours: Number(c.workedHours ?? c.worked ?? 0), utilizationPercent: up != null ? Number(up) : null };
-        });
-        this.totalCraneHours = this.craneSummary.reduce((acc, r) => acc + (Number(r.workedHours) || 0), 0);
-      } else if (assignments.length > 0) {
-        const map = new Map<string, number>();
-        for (const a of assignments) {
-          const cid = a.craneId ?? a.crane ?? 'Unknown';
-          const worked = (typeof a.unloadStartHour !== 'undefined' && typeof a.unloadEndHour !== 'undefined') ? (Number(a.unloadEndHour) - Number(a.unloadStartHour)) : ((a.unloadHours ?? 0) + (a.loadHours ?? 0));
-          map.set(cid, (map.get(cid) || 0) + Math.max(0, Number(worked) || 0));
-        }
-        this.craneSummary = Array.from(map.entries()).map(([k, v]) => ({ craneId: k, workedHours: v, utilizationPercent: null }));
-        this.totalCraneHours = this.craneSummary.reduce((acc, r) => acc + (Number(r.workedHours) || 0), 0);
-      } else {
-        this.craneSummary = [];
-        this.totalCraneHours = null;
-      }
-
-      this.saveFormTable();
-      this.saveFormState();
-      console.log('Scheduling completed.');
-    } catch (err: any) {
-      window.clearTimeout(longTimer);
-      console.error('Run error', err);
-      console.error('Scheduling request failed.');
-    } finally {
-      this.inProgress = false;
-      this.longRunningFlag = false;
-      this.runAttempted = true;
-      try { this.cd.detectChanges(); } catch {}
-    }
-  }
-
-  // Clear output table but keep craneSummary until Clear All is pressed by user
-  clearOutput() {
-    this.scheduleTable = [];
-    this.totalDelay = null;
-    try {
-      if (this.hasLocalStorage()) localStorage.removeItem(this.formStateKey + '.table');
-    } catch (e) {
-      // ignore storage failures
-    }
-    try { this.cd.detectChanges(); } catch {}
-  }
-
-  // Clear everything
-  clearAll() {
-    // Clear output and persisted table
-    this.clearOutput();
-
-    // Reset form state and UI selections
-    this.schedules = {};
-    this.editedSchedule = {};
-    this.showConfigModalFor = null;
-    this.modalSubmitted = false;
-
-    // Clear date and VVNs
-    this.selectedDate = null;
-    this.vvnList = [];
-    this.vvnKeys = [];
-    this.vvnLoaded = false;
-
-    // Clear dock/crane/staff filters and options
-    this.selectedApprovedDock = null;
-    this.filterDock = null;
-    this.dockCranesOptions = [];
-    this.filterCranes = [];
-    this.filterStaffByCrane = {};
-    this.staffOptionsByCrane = {};
-    this.staffLoadingByCrane = {};
-    this.staffErrorByCrane = {};
-
-    // Clear summaries
-    this.craneSummary = [];
-    this.totalCraneHours = null;
-    try {
-      if (this.hasLocalStorage()) {
-        localStorage.removeItem(this.formStateKey);
-        localStorage.removeItem(this.formStateKey + '.table');
-      }
-    } catch (e) {
-      // ignore
-    }
-    this.runAttempted = false;
-    try { this.cd.detectChanges(); } catch {}
   }
 }

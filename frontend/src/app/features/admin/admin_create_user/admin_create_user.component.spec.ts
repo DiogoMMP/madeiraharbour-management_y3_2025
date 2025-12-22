@@ -1,6 +1,6 @@
 ﻿import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AdminCreateUserComponent } from './admin_create_user.component';
-import { UsersService } from '../data/users.service';
+import { UsersService } from '../../../services/user/users.service';
 import { NotificationService } from '../../../services/notification/notification.service';
 import { TranslationService } from '../../../services/translation/translation.service';
 import { Router, ActivatedRoute } from '@angular/router';

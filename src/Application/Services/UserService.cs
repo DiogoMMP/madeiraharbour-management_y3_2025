@@ -1,4 +1,5 @@
 ﻿using DataModel.DTO;
+using Domain.Model.User.ValueObjects;
 using Domain.Repository;
 
 namespace Application.Services;
@@ -7,9 +8,15 @@ public class UserService
 {
     private readonly IUserRepository _userRepository;
     
-    public UserService(IUserRepository userRepository)
+    private readonly IPortAuthorityOfficerRepository _portAuthorityOfficerRepository;
+    private readonly IShippingAgentRepresentativeRepository _shippingAgentRepresentativeRepository;
+    
+    public UserService(IUserRepository userRepository, IPortAuthorityOfficerRepository portAuthorityOfficerRepository,
+        IShippingAgentRepresentativeRepository shippingAgentRepresentativeRepository)
     {
         _userRepository = userRepository;
+        _portAuthorityOfficerRepository = portAuthorityOfficerRepository;
+        _shippingAgentRepresentativeRepository = shippingAgentRepresentativeRepository; 
     }
     
     /// <summary>
@@ -35,7 +42,7 @@ public class UserService
         if (user == null)
             return AuthResult<AuthUserDto>.Unauthorized();
 
-        var isActive = user.GetStatus() == Domain.Model.User.ValueObjects.Status.Active;
+        var isActive = user.GetStatus() == Status.Active;
         var roleStr = isActive ? user.GetRole().ToString() : "Guest";
 
         var dto = new AuthUserDto
@@ -77,7 +84,7 @@ public class UserService
         if (existingByEmail != null)
             return AuthResult<AuthUserDto>.Conflict(new { Message = "A user with this email already exists." });
 
-        var newUser = new Domain.Model.User.Entities.User(userId, req.Name, emailNormalized, Domain.Model.User.ValueObjects.Role.Pending);
+        var newUser = new Domain.Model.User.Entities.User(userId, req.Name, emailNormalized, Role.Pending);
         var created = await _userRepository.AddAsync(newUser);
 
         var dto = new AuthUserDto
@@ -107,7 +114,9 @@ public class UserService
             Name = u.GetName(),
             Role = u.GetRole().ToString(),
             Status = u.GetStatus().ToString(),
-            IsActive = u.GetStatus() == Domain.Model.User.ValueObjects.Status.Active
+            IsActive = u.GetStatus() == Status.Active,
+            Picture = u.GetPictureOptOut() ? null : u.GetPictureUrl(),
+            PictureOptOut = u.GetPictureOptOut()
         });
     }
 
@@ -137,7 +146,7 @@ public class UserService
             return false;
         }
 
-        if (!Enum.TryParse<Domain.Model.User.ValueObjects.Role>(role, true, out var parsedRole))
+        if (!Enum.TryParse<Role>(role, true, out var parsedRole))
         {
             return false;
         }
@@ -167,7 +176,9 @@ public class UserService
             Name = user.GetName(),
             Role = user.GetRole().ToString(),
             Status = user.GetStatus().ToString(),
-            IsActive = user.GetStatus() == Domain.Model.User.ValueObjects.Status.Active
+            IsActive = user.GetStatus() == Status.Active,
+            Picture = user.GetPictureOptOut() ? null : user.GetPictureUrl(),
+            PictureOptOut = user.GetPictureOptOut()
         };
     }
 
@@ -185,9 +196,110 @@ public class UserService
         if (string.IsNullOrWhiteSpace(userId)) return false;
         var existing = await _userRepository.GetByUserIdAsync(userId);
         if (existing == null) return false;
-        if (existing.GetStatus() == Domain.Model.User.ValueObjects.Status.Active) return true;
+        if (existing.GetStatus() == Status.Active) return true;
 
-        var updated = await _userRepository.UpdateStatusAsync(userId, Domain.Model.User.ValueObjects.Status.Active);
+        var updated = await _userRepository.UpdateStatusAsync(userId, Status.Active);
         return updated != null;
+    }
+    
+    /// <summary>
+    /// Updates the name of a user and the corresponding entity based on their role.
+    /// </summary>
+    /// <param name="userId">
+    /// The ID of the user to update.
+    /// </param>
+    /// <param name="newName">
+    /// The new name to set for the user.
+    /// </param>
+    /// <returns>
+    /// True if the user's name was successfully updated; otherwise, false.
+    /// </returns>
+    public async Task<bool> UpdateUserNameAsync(string userId, string newName)
+    {
+        if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(newName)) return false;
+        var existing = await _userRepository.GetByUserIdAsync(userId);
+        if (existing == null) return false;
+
+        
+        if (existing.Role.Equals(Role.PortAuthority) || existing.Role.Equals(Role.Admin))
+        {
+            await _portAuthorityOfficerRepository.UpdateNameAsync(userId, newName);
+        }
+        else if (existing.Role.Equals(Role.ShippingAgentRepresentative) || existing.Role.Equals(Role.Admin))
+        {
+            await _shippingAgentRepresentativeRepository.UpdateNameAsync(userId, newName);
+        }
+
+        var updated = await _userRepository.UpdateNameAsync(userId, newName);
+        return updated;
+    }
+    
+    /// <summary>
+    /// Deletes a user and the corresponding entity based on their role.
+    /// </summary>
+    /// <param name="userId">
+    /// The ID of the user to delete.
+    /// </param>
+    /// <returns>
+    /// True if the user was successfully deleted; otherwise, false.
+    /// </returns>
+    public async Task<bool> DeleteUserAsync(string userId)
+    {
+        if (string.IsNullOrWhiteSpace(userId)) return false;
+        var existing = await _userRepository.GetByUserIdAsync(userId);
+        if (existing == null) return false;
+
+        
+        if (existing.Role.Equals(Role.PortAuthority) || existing.Role.Equals(Role.Admin))
+        {
+            await _portAuthorityOfficerRepository.DeleteAsync(userId);
+        }
+        else if (existing.Role.Equals(Role.ShippingAgentRepresentative) || existing.Role.Equals(Role.Admin))
+        {
+            await _shippingAgentRepresentativeRepository.DeleteAsync(userId);
+        }
+        
+        var deleted = await _userRepository.DeleteAsync(userId);
+        return deleted;
+    }
+
+    /// <summary>
+    /// Deletes a user's profile picture by setting it to null.
+    /// </summary>
+    /// <param name="userId">
+    /// The ID of the user whose profile picture will be deleted.
+    /// </param>
+    /// <returns>
+    /// True if the profile picture was successfully deleted; otherwise, false.
+    /// </returns>
+    public async Task<bool> DeleteUserProfilePictureAsync(string userId)
+    {
+        if (string.IsNullOrWhiteSpace(userId)) return false;
+        var existing = await _userRepository.GetByUserIdAsync(userId);
+        if (existing == null) return false;
+
+        // Remove picture and set opt-out so we don't fetch it automatically again
+        var updatedPicture = await _userRepository.UpdatePictureAsync(userId, null);
+        var updatedOptOut = await _userRepository.UpdatePictureOptOutAsync(userId, true);
+        return updatedPicture != null && updatedOptOut != null;
+    }
+    
+    /// <summary>
+    /// Deletes a user's name by setting it to an empty string.
+    /// </summary>
+    /// <param name="userId">
+    /// The ID of the user whose name will be deleted.
+    /// </param>
+    /// <returns>
+    /// True if the name was successfully deleted; otherwise, false.
+    /// </returns>
+    public async Task<bool> DeleteUserNameAsync(string userId)
+    {
+        if (string.IsNullOrWhiteSpace(userId)) return false;
+        var existing = await _userRepository.GetByUserIdAsync(userId);
+        if (existing == null) return false;
+
+        var updated = await _userRepository.UpdateNameAsync(userId, string.Empty);
+        return updated;
     }
 }

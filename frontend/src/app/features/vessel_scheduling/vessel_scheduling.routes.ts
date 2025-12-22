@@ -15,6 +15,11 @@ export const routes: Routes = [
   {
     path: 'multi-crane',
     loadComponent: () => import('./multi-crane/vessel_scheduling-multi-crane.component').then(m => m.VesselSchedulingMultiCraneComponent)
+  },
+
+  {
+    path: 'adaptive-schedule',
+    loadComponent: () => import('./adaptive-schedule/vessel_scheduling-adaptive-schedule.component').then(m => m.VesselSchedulingAdaptiveScheduleComponent)
   }
 
 ];

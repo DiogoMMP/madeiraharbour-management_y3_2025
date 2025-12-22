@@ -10,4 +10,6 @@ public class GooglePayloadDto
     public string Subject { get; set; } = string.Empty;
     public bool EmailVerified { get; set; }
     public string? Locale { get; set; }
+    // URL to profile picture provided by the external identity provider (e.g., Google)
+    public string? Picture { get; set; }
 }

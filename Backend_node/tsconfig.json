@@ -35,6 +35,16 @@
     "sourceMap": true,
     "declaration": true
   },
-  "include": ["src"],
-  "exclude": ["node_modules", "dist"]
+  "include": ["src/**/*.ts"],
+  "exclude": [
+    "node_modules",
+    "node_modules/**",
+    "dist",
+    "dist/**",
+    "coverage",
+    "coverage/**",
+    "coverage/**/*",
+    "**/*.spec.ts",
+    "**/*.test.ts"
+  ]
 }

@@ -10,8 +10,10 @@ using Api.Security;
 using Api.Middleware;
 using System.Security.Claims;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.HttpOverrides;
+using System.Net;
 
 // If the run script set FORCE_STAGING=1, set ASPNETCORE_ENVIRONMENT to Staging immediately so CreateBuilder uses it
 if (Environment.GetEnvironmentVariable("FORCE_STAGING") == "1")
@@ -379,18 +381,22 @@ if (app.Environment.IsDevelopment())
         // For API calls kicked off from the Swagger UI page, inject a dev principal with broad roles
         if (!IsSwaggerAsset(context) && (IsFromSwaggerReferer(context) || context.Request.Cookies.ContainsKey("from-swagger")))
         {
-            // Always replace the current principal for Swagger-initiated requests in Development so "Try it out" works
-            var claims = new[]
+            var identity = context.User?.Identity;
+            var isAuth = identity != null && identity.IsAuthenticated;
+            if (!isAuth)
             {
-                new Claim(ClaimTypes.NameIdentifier, "swagger-dev"),
-                new Claim(ClaimTypes.Name, "Swagger Dev"),
-                // Add common roles to satisfy [Authorize(Roles=...)] across controllers
-                new Claim(ClaimTypes.Role, "Admin"),
-                new Claim(ClaimTypes.Role, "LogisticsOperator"),
-                new Claim(ClaimTypes.Role, "PortAuthority"),
-                new Claim(ClaimTypes.Role, "ShippingAgentRepresentative")
-            };
-            context.User = new ClaimsPrincipal(new ClaimsIdentity(claims, "SwaggerDev"));
+                var claims = new[]
+                {
+                    new Claim(ClaimTypes.NameIdentifier, "swagger-dev"),
+                    new Claim(ClaimTypes.Name, "Swagger Dev"),
+                    // Add common roles to satisfy [Authorize(Roles=...)] across controllers
+                    new Claim(ClaimTypes.Role, "Admin"),
+                    new Claim(ClaimTypes.Role, "LogisticsOperator"),
+                    new Claim(ClaimTypes.Role, "PortAuthority"),
+                    new Claim(ClaimTypes.Role, "ShippingAgentRepresentative")
+                };
+                context.User = new ClaimsPrincipal(new ClaimsIdentity(claims, "SwaggerDev"));
+            }
         }
         await next();
     });
@@ -419,7 +425,7 @@ void EnsurePublicFolderPaths(IServiceProvider services)
     if (!string.IsNullOrWhiteSpace(logDir))
     {
         var ensuredLogDir = EnsureWritableDirectory(logDir, "AuditLogPath");
-        var logFile = Path.GetFileName(options.AuditLogPath);
+        var logFile = Path.GetFileName(options.AuditLogPath) ?? "port_public_access.log";
         options.AuditLogPath = Path.Combine(ensuredLogDir, logFile);
     }
 }

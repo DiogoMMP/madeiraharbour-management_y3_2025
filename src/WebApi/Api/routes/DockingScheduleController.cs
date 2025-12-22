@@ -66,13 +66,49 @@ public class DockingScheduleController : ControllerBase
     }
 
     /// <summary>
-    /// Run the multi-crane scheduling heuristic which assigns vessels to multiple cranes and returns detailed assignments.
+    /// Run the multi-crane scheduling bruteforce which assigns vessels to multiple cranes and returns detailed assignments.
     /// </summary>
-    [HttpPost("run/multicrane")]
-    public async Task<ActionResult<MultiCraneScheduleResponseDto>> RunMultiCraneSchedule([FromQuery] string dockId, [FromQuery] List<string>? staffIds, [FromQuery] List<string>? craneIds, [FromBody] MultiCraneScheduleRequestDto request)
+    [HttpPost("run/multicrane/bruteforce")]
+    public async Task<ActionResult<MultiCraneScheduleResponseDto>> RunMultiCraneScheduleBruteforce([FromQuery] string dockId, [FromQuery] List<string>? staffIds, [FromQuery] List<string>? craneIds, [FromBody] MultiCraneScheduleRequestDto request)
     {
-        var res = await _scheduleService.RunMultiCraneScheduleAsync(dockId, staffIds, craneIds, request);
+        string method = "bruteforce"; // This line is just to illustrate the difference; the service method remains the same.
+        var res = await _scheduleService.RunMultiCraneScheduleAsync(dockId, staffIds, craneIds,method, request);
         return Ok(res);
     }
+    
+    /// <summary>
+    /// Run the multi-crane scheduling  which assigns vessels to multiple cranes and returns detailed assignments.
+    /// </summary>
+    [HttpPost("run/multicrane/greedy")]
+    public async Task<ActionResult<MultiCraneScheduleResponseDto>> RunMultiCraneScheduleGreedy([FromQuery] string dockId, [FromQuery] List<string>? staffIds, [FromQuery] List<string>? craneIds, [FromBody] MultiCraneScheduleRequestDto request)
+    {
+        string method = "greedy"; // This line is just to illustrate the difference; the service method remains the same.
+        var res = await _scheduleService.RunMultiCraneScheduleAsync(dockId, staffIds, craneIds,method, request);
+        return Ok(res);
+    }
+    
+    /// <summary>
+    /// Run the genetic algorithm scheduling which uses evolutionary computation to optimize vessel scheduling.
+    /// Accepts genetic algorithm parameters: popSize (population size), maxGen (maximum generations), and timeLimit (seconds).
+    /// </summary>
+    [HttpPost("run/multicrane/genetic")]
+    public async Task<ActionResult<MultiCraneScheduleResponseDto>> RunMultiCraneScheduleGenetic(
+        [FromQuery] string dockId, 
+        [FromQuery] List<string>? staffIds, 
+        [FromQuery] List<string>? craneIds, 
+        [FromQuery] int popSize,
+        [FromQuery] int maxGen,
+        [FromQuery] double timeLimit,
+        [FromBody] MultiCraneScheduleRequestDto request)
+    {
+        // Use default values if not provided
+        int actualPopSize = popSize;
+        int actualMaxGen = maxGen ;
+        double actualTimeLimit = timeLimit;
+        
+        var res = await _scheduleService.RunScheduleGeneticAsync(dockId, staffIds, craneIds, actualPopSize, actualMaxGen, actualTimeLimit, request);
+        return Ok(res);
+    }
+    
     
 }

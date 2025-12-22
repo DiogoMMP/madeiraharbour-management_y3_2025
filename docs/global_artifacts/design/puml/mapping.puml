@@ -28,423 +28,513 @@ skinparam interface {
 interface "UI Port Authority Officer" as Officer
 interface "UI Shipping Agent Representative" as Representative
 interface "UI Logistics Operator" as Operator
+interface "UI Admin" as Admin
+interface "Non User" as NonUser
 interface "Backend API" as Backend_API
 
-' --- Level 2: Implementation View ---
+'Level 2 Implementation View
+folder "System APRAM" {
+    folder "UI" as UI_LV2I
+    folder "Backend_Dotnet" as Backend1_LV2I
+    folder "OAUTH2" as OAUTH2_LV2I
+    folder "Docking Schedule" as DockingSchedule_LV2I
+    folder "3D Visualization" as Visualization_LV2I
+    folder "Backend_Express" as Backend2_LV2I
 
-folder "System APRAM" as system_apram_I1 {
-    folder "UI" as UI_I1
-    folder "Backend" as Backend_I1
-    folder "OAUTH2" as OAUTH2_I1
+    UI_LV2I ..> Backend1_LV2I
+    UI_LV2I ..> OAUTH2_LV2I
+    UI_LV2I ..> DockingSchedule_LV2I
+    UI_LV2I ..> Visualization_LV2I
+    UI_LV2I ..> Backend2_LV2I
+    Backend1_LV2I <.. DockingSchedule_LV2I
+    Backend1_LV2I <.. Visualization_LV2I
+    Backend1_LV2I ..> OAUTH2_LV2I
+    Backend2_LV2I ..> Backend1_LV2I
+}
 
-    UI_I1 ..> Backend_I1
-    UI_I1 ..> OAUTH2_I1
-    Backend_I1 ..> OAUTH2_I1
+'Level 2 Logic View
+
+component "System APRAM" as System_LV2L <<component>> <<system (C4)>> {
+    port " " as p1_LV2L
+
+    component "Visualization (UI)" as UI_LV2L <<component>> <<container (C4)>> {
+        port " " as pUI1_LV2L
+        port " " as pUI2_LV2L
+        port " " as pUI3_LV2L
+        port " " as pUI4_LV2L
+        port " " as pUI5_LV2L
+        port " " as pUI6_LV2L
+    }
+
+    component "Backend_Dotnet" as Backend1_LV2L <<component>> <<container (C4)>> {
+        port " " as pB1_LV2L
+        port " " as pB2_LV2L
+        port " " as pB3_LV2L
+        port " " as pB4_LV2L
+    }
+
+    component "Backend_Express" as Backend2_LV2L <<component>> <<container (C4)>> {
+        port " " as pBE1_LV2L
+        port " " as pBE2_LV2L
+    }
+
+
+    component "OAuth2 " as OAuth2_LV2L <<component>> <<container (C4)>> {
+        port " " as pO1_LV2L
+    }
+
+    component "Docking Schedule" as DockingSchedule_LV2L <<component>> <<container (C4)>>{
+        port " " as pDS1_LV2L
+    }
+    component "3D Visualization" as Visualization3D_LV2L <<component>> <<container (C4)>>{
+        port " " as p3D1_LV2L
+    }
+    interface "Backend_Dotnet API" as API_LV2L
+    interface "OAuth2 Provider" as OAuth2API_LV2L
+    interface "Docking Schedule API" as DockingScheduleAPI_LV2L
+    interface "3D Visualization API" as Visualization3DAPI_LV2L
+    interface "Backend_Express API" as ExpressAPI_LV2L
+
+    pUI2_LV2L --( API_LV2L
+    pB1_LV2L -- API_LV2L
+    pUI1_LV2L -- p1_LV2L
+    pB2_LV2L --( OAuth2API_LV2L
+    pO1_LV2L -- OAuth2API_LV2L
+    pUI3_LV2L --( OAuth2API_LV2L
+    pB3_LV2L --( DockingScheduleAPI_LV2L
+    pDS1_LV2L --- DockingScheduleAPI_LV2L
+    pUI4_LV2L --( DockingScheduleAPI_LV2L
+    pB4_LV2L --( Visualization3DAPI_LV2L
+    p3D1_LV2L --- Visualization3DAPI_LV2L
+    pUI5_LV2L ---( Visualization3DAPI_LV2L
+    pBE1_LV2L -- ExpressAPI_LV2L
+    pUI6_LV2L --( ExpressAPI_LV2L
+    pBE2_LV2L --( API_LV2L
+}
+
+
+Officer -- p1_LV2L
+Representative -- p1_LV2L
+Operator -- p1_LV2L
+Admin -- p1_LV2L
+NonUser -- p1_LV2L
+
+' Level 2 Physical View
+
+node "localhost:??" as localhost_LV2P {
+    component "Browser" as browser_LV2P{
+        [UI] as ui_LV2P
+    }
+
+    ui_LV2P -down-> localhost_LV2P : "http://vs354.dei.isep.ipp.pt"
+
 
 }
 
-' --- Level 2: Logical View  ---
+node "System APRAM:WEB API (Frontend)" as system_apram_frontend_LV2P {
+    component "UI" as UI_LV2P <<component>>
+    system_apram_frontend_LV2P -down-> UI_LV2P : "port 4200"
+}
 
+node "System APRAM:WEB API (Backend_dotnet)" as system_apram_backend_dotnet_LV2P {
+    component "Backend_dotnet" as Backend_dotnet_LV2P <<component>>
+    component "3D Visualization" as Visualization3D_LV2P <<component>>
+    component "Docking Schedule" as DockingSchedule_LV2P <<component>>
 
- 
-component "System APRAM" as System <<component>> <<system (C4)>> {
-    port " " as p1_L1
+    Backend_dotnet_LV2P -down-> Visualization3D_LV2P : "3D Visualization API"
+    Backend_dotnet_LV2P -down-> DockingSchedule_LV2P : "Docking Schedule API"
+}
 
-    component "Visualization (UI)" as UIL1 <<component>> <<container (C4)>> {
-        port " " as pUI1_L1
-        port " " as pUI2_L1
-        port " " as pUI3_L1
-    }
+node "System APRAM:WEB API (Backend_express)" as system_apram_backend_express_LV2P {
 
-    component "Backend" as BackendL1 <<component>> <<container (C4)>> {
-        port " " as pB1_L1
-        port " " as pB2_L1
-    }
-
-    component "OAuth2 " as OAuth2L1 <<component>> <<container (C4)>> {
-        port " " as pO1_L1
-    }
-    interface "Backend API" as API_L1
-    interface "OAuth2 Provider" as OAuth2API_L1
-
-    pUI2_L1 --( API_L1
-    pB1_L1 -- API_L1
-    pUI1_L1 -- p1_L1
-    pB2_L1 --( OAuth2API_L1
-    pO1_L1 -- OAuth2API_L1
-    pUI3_L1 --( OAuth2API_L1
+    component "Backend_express" as Backend_express_LV2P <<component>>
 
 }
 
+node "Database Server SQL" as sql_database_server_LV2P {
+    database "PostgreSQL Database" as postgresql_db_LV2P
+}
 
-Officer -- p1_L1
-Representative -- p1_L1
-Operator -- p1_L1
+node "Database Server NOSQL" as nosql_database_server_LV2P {
+    database "Mongo Database" as mongo_db_LV2P
+}
 
-' --- Level 2: Physical View  ---
+node "OAUTH2 provider" as system_apram_http_LV2P {
 
-node "localhost:??" as localhost_P1 {
-    component "Browser" as browser{
-        [UI] as ui
+    folder "GOOGLE" as google_LV2P
+
+
+    localhost_LV2P -down- system_apram_http_LV2P : "redirect"
+}
+
+system_apram_frontend_LV2P ---> system_apram_http_LV2P : "autorization"
+    localhost_LV2P -down-> system_apram_frontend_LV2P : "http/s ports 80,443"
+system_apram_frontend_LV2P -down-> system_apram_backend_dotnet_LV2P : "ports 5137,7166"
+system_apram_frontend_LV2P -down-> system_apram_backend_express_LV2P : "port 3000"
+system_apram_backend_express_LV2P -down-> nosql_database_server_LV2P : "port 27017"
+system_apram_backend_express_LV2P -down--> system_apram_backend_dotnet_LV2P : "ports 5137,7166"
+system_apram_backend_dotnet_LV2P -down-> system_apram_http_LV2P : "autorization"
+system_apram_backend_dotnet_LV2P -down-> sql_database_server_LV2P : "port 5432"
+
+'Level 3 Backend Implementation View
+
+folder "Backend" as System_LV3IB {
+
+    folder "Infrastructure" as Infrastructure_LV3IB {
+        folder "Routes" as Routes_LV3IB {
+
+        }
+
+        folder "Persistence" as Persistence_LV3IB {
+
+        }
+    }
+
+    folder "Interface Adapters" as Interface_Adapters_LV3IB {
+        folder "Controllers" as Controllers_LV3IB {
+
+        }
+
+        folder "Repositories" as Repositories_LV3IB {
+
+        }
+    }
+
+    folder "Application Services/Use Case Services" as Application_Services_LV3IB {
+        folder "App Services" as App_Services_LV3IB {
+
+        }
+    }
+
+    folder "Entities/Core/Domain" as Domain_LV3IB {
+        folder "Aggregates" as Aggregates_LV3IB {
+
+        }
+
+        folder "Value Objects" as Value_Objects_LV3IB {
+
+        }
+
+    }
+
+    Routes_LV3IB .down.> Controllers_LV3IB
+    Controllers_LV3IB .down.> App_Services_LV3IB
+    App_Services_LV3IB .down.> Value_Objects_LV3IB
+    App_Services_LV3IB .down.> Aggregates_LV3IB
+    Repositories_LV3IB .down.> App_Services_LV3IB
+    Repositories_LV3IB .up.> Persistence_LV3IB
+}
+
+' Level 3 Frontend Implementation View
+
+folder "UI" as UI_LV3IUI {
+
+    folder "Views/Pages" as Views_Pages_LV3IUI {
+
     }
 
 
+
+    folder "UI Services" as UI_Controllers_LV3IUI {
+
+    }
+
+    folder "View Models" as View_Models_Presenters_LV3IUI {
+
+    }
+    folder "Models" as Models_LV3IUI {
+
+    }
+
+    folder "DTOs" as DTOs_LV3IUI {
+
+    }
+
+
+    Models_LV3IUI .up. Views_Pages_LV3IUI
+    Models_LV3IUI .up. View_Models_Presenters_LV3IUI
+    Views_Pages_LV3IUI .down. View_Models_Presenters_LV3IUI
+    View_Models_Presenters_LV3IUI .down. UI_Controllers_LV3IUI
+   UI_Controllers_LV3IUI .up. DTOs_LV3IUI
 
 }
 
-node "System APRAM:WEB API" as system_apram_P1 {
+' Level 3 Backend Logic View
 
-    component "UI" as UI_P1 <<component>>
-    component "Backend" as Backend_P1 <<component>>
-
-
-    UI_P1 -- Backend_P1
-
-
-    localhost_P1 -down-> system_apram_P1 : "http/s"
-}
-
-node "OAUTH2 provider" as system_apram_http_P1 {
-
-    folder "GOOGLE" as google_P1
-
-
-    localhost_P1 -down- system_apram_http_P1 : "redirect"
-}
-
-system_apram_P1 ---> system_apram_http_P1 : "autorization"
-
-' --- Level 3: Implementation View (UI)  ---
-
-folder "UI" as UI_IUI {
-  folder "Interface Grafica" as UI_Interface_IUI {
-    folder "Pages" as HTML_Pages_IUI {
-
-    }
-  }
-
-  folder "Services" as UI_Services_IUI {
-    folder "UI Services" as UI_App_Services_IUI {
-
-    }
-  }
-
-  folder "Components" as UI_Components_IUI {
-    folder "Models" as Models_IUI {
-
-    }
-
-    folder "Actions" as ActionsUI_IUI {
-
-    }
-  }
-
-  HTML_Pages_IUI .down.> Models_IUI
-  Models_IUI <.right. ActionsUI_IUI
-   ActionsUI_IUI .up.> UI_App_Services_IUI
-   HTML_Pages_IUI <.right. UI_App_Services_IUI
-}
-
-' --- Level 3: Logical View (UI) ---
-
-component "UI" as System_logic_LUI <<component>> <<container (C4)>> {
-
-
-      package "Interface Gráfica" {
-        component "Pages" as HTML_Pages_LUI <<component>>{
-
-        }
-      }
-
-      package "Services" as UI_Services {
-        component "UI Services" as UI_App_Services_LUI {
-
-        }
-      }
-
-      package "Components" as UI_Components_LUI {
-        component "Models" as Models_LUI {
-
-        }
-
-        component "Actions" as ActionsUI_LUI {
-
-        }
-      }
-
-      HTML_Pages_LUI .down.> Models_LUI
-        Models_LUI .right.> ActionsUI_LUI
-         ActionsUI_LUI .up.> UI_App_Services_LUI
-         HTML_Pages_LUI <.right. UI_App_Services_LUI
-
-      UI_App_Services_LUI -up-> Backend_API
-      Officer -- HTML_Pages_LUI
-        Representative -- HTML_Pages_LUI
-        Operator -- HTML_Pages_LUI
-
-}
-
-' --- Level 3: Physical View (UI) ---
-
-node "System APRAM:WEB API (UI)" as system_apram_UI_PUI {
-
-    component "User Interface Layer\n(Pages)" as ui_pages_PUI
-    component "UI Components\n(Models, Actions)" as ui_components_PUI
-    component "UI Services\n(Application Services)" as ui_services_PUI
-    
-    ui_pages_PUI -down-> ui_components_PUI
-    ui_components_PUI -down-> ui_services_PUI
-    ui_services_PUI -down-> ui_pages_PUI
-}
-
-' --- Level 3: Implementation View (Backend)  ---
-
-folder "Backend" as System_IB {
-
-    folder "Infrastructure" as Infrastructure_IB {
-        folder "Routes" as Routes_IB {
-            
-        }
-
-        folder "Persistence" as Persistence_IB {
-            
-        }
-    }
-
-    folder "Interface Adapters" as Interface_Adapters_IB {
-        folder "Controllers" as Controllers_IB {
-            
-        }
-
-        folder "Repositories" as Repositories_IB {
-            
-        }
-    }
-
-    folder "Application Services/Use Case Services" as Application_Services_IB {
-        folder "App Services" as App_Services_IB {
-            
-        }
-    }
-
-    folder "Entities/Core/Domain" as Domain_IB {
-        folder "Aggregates" as Aggregates_IB {
-            
-        }
-
-        folder "Value Objects" as Value_Objects_IB {
-            
-        }
-        
-    }
-
-    Routes_IB .down.> Controllers_IB
-    Controllers_IB .down.> App_Services_IB
-    App_Services_IB .down.> Value_Objects_IB
-    App_Services_IB .down.> Aggregates_IB
-    Repositories_IB .down.> App_Services_IB
-    Repositories_IB .up.> Persistence_IB
-}
-
-' --- Level 3: Logical View (Backend) ---
-
-component "Backend" as System_LB <<component>> <<container (C4)>> {
-  port " " as p1_LB
+component "Backend" as System_LV3LB <<component>> <<container (C4)>> {
+  port " " as p1_LV3LB
 
   package "Frameworks and Persistence Layer" #43f3f9ff {
-    component "Routing" as Routing_LB <<component>> {
-        
+    component "Routing" as Routing_LV3LB <<component>> {
+
     }
 
-    component "Persistence" as Persistence_LB <<component>> {
+    component "Persistence" as Persistence_LV3LB <<component>> {
 
     }
 
   }
 
-  Interface "Controller API" as ControllerAPI_LB
+  Interface "Controller API" as ControllerAPI_LV3LB
 
-  component "Data Model" as DataModel_LB <<component>> {
+  component "Data Model" as DataModel_LV3LB <<component>> {
   }
 
-  Interface "Data Model API" as DataModelAPI_LB
+  Interface "Data Model API" as DataModelAPI_LV3LB
 
-  Interface "Persistence API" as PersistenceAPI_LB
+  Interface "Persistence API" as PersistenceAPI_LV3LB
 
 
   package "Interface Adapters Layer" #67f943ff{
-    component "Controller" as Controller_LB <<component>> {
+    component "Controller" as Controller_LV3LB <<component>> {
     }
 
-    component "Repository" as Repository_LB <<component>> {
+    component "Repository" as Repository_LV3LB <<component>> {
     }
 
-   
+
   }
 
-  Interface "App Service API" as AppServiceAPI_LB
+  Interface "App Service API" as AppServiceAPI_LV3LB
 
-  Interface "DTO API" as DTOAPI_LB
+  Interface "DTO API" as DTOAPI_LV3LB
 
-  component "DTO " as DTO_LB <<component>> {
+  component "DTO " as DTO_LV3LB <<component>> {
   }
 
-  Interface "Repo API" as RepoAPI_LB
+  Interface "Repo API" as RepoAPI_LV3LB
 
 
 
   package "Application Business Rules Layer" #f94f43ff{
-    component "Application Service" as ApplicationService_LB <<component>> {
+    component "Application Service" as ApplicationService_LV3LB <<component>> {
     }
   }
 
-  Interface "Model API" as ModelAPI_LB
+  Interface "Model API" as ModelAPI
 
   package "Enterprise Business Rules Layer" #f9d143ff{
-    component "Domain Model" as DomainModel_LB <<component>> {
+    component "Domain Model" as DomainModel_LV3LB <<component>> {
     }
   }
 
-  Routing_LB -down-( ControllerAPI_LB
-  p1_LB --down- Routing_LB
-  Persistence_LB -down- PersistenceAPI_LB
-  Persistence_LB -down-( DataModelAPI_LB
-  DataModel_LB -left- DataModelAPI_LB
-  Controller_LB -up- ControllerAPI_LB
-  Controller_LB -down-( AppServiceAPI_LB
-  Controller_LB -down-( DTOAPI_LB
-  Repository_LB -down- RepoAPI_LB
-  Repository_LB -up-( DataModelAPI_LB
-  Repository_LB -up-( PersistenceAPI_LB
-  Repository_LB -down-( ModelAPI_LB
-  DTO_LB -left- DTOAPI_LB
-  ApplicationService_LB -up- AppServiceAPI_LB
-  ApplicationService_LB -up-( DTOAPI_LB
-  ApplicationService_LB -down-( ModelAPI_LB
-  ApplicationService_LB -up-( RepoAPI_LB
-  DomainModel_LB -up- ModelAPI_LB
+  Routing_LV3LB -down-( ControllerAPI_LV3LB
+  p1_LV3LB --down- Routing_LV3LB
+  Persistence_LV3LB -down- PersistenceAPI_LV3LB
+  Persistence_LV3LB -down-( DataModelAPI_LV3LB
+  DataModel_LV3LB -left- DataModelAPI_LV3LB
+  Controller_LV3LB -up- ControllerAPI_LV3LB
+  Controller_LV3LB -down-( AppServiceAPI_LV3LB
+  Controller_LV3LB -down-( DTOAPI_LV3LB
+  Repository_LV3LB -down- RepoAPI_LV3LB
+  Repository_LV3LB -up-( DataModelAPI_LV3LB
+  Repository_LV3LB -up-( PersistenceAPI_LV3LB
+  Repository_LV3LB -down-( ModelAPI
+  DTO_LV3LB -left- DTOAPI_LV3LB
+  ApplicationService_LV3LB -up- AppServiceAPI_LV3LB
+  ApplicationService_LV3LB -up-( DTOAPI_LV3LB
+  ApplicationService_LV3LB -down-( ModelAPI
+  ApplicationService_LV3LB -up-( RepoAPI_LV3LB
+  DomainModel_LV3LB -up- ModelAPI
 
 }
 
-Backend_API -- p1_LB
+Backend_API -- p1_LV3LB
 
-' --- Level 3: Physical View (Backend) ---
 
-node "System APRAM:WEB API" as system_apram_PB {
+'Level 3 Frontend Logic View
 
-    component "Web API Process\n(Kestrel HTTP Server)" as webapi_PB
-    component "Application Layer\n(Use Cases / Services)" as app_PB
-    component "Domain Layer\n(Aggregates, Entities, Value Objects)" as domain_PB
-    component "Infrastructure Layer\n(Persistence, Repositories, EF Context)" as infra_PB
-    database "SQL Database\n(PostgreSQL)" as db_PB
+component "UI" as System_logic_LV3LUI <<component>> <<container (C4)>> {
 
-    webapi_PB -down-> app_PB
-    app_PB -down-> domain_PB
-    app_PB -down-> infra_PB
-    infra_PB -down-> db_PB
 
+      package "Interface Gráfica" {
+        component "Views/Pages" as HTML_Pages_LV3LUI <<component>>{
+
+        }
+      }
+
+      package "Services" as UI_Services_LV3LUI {
+        component "UI Services" as UI_App_Services_LV3LUI {
+
+        }
+      }
+
+      package "Components" as UI_Components_LV3LUI {
+        component "View Models" as View_Models_Presenters {
+
+            }
+            component "Models" as Models_LV3LUI {
+
+            }
+
+            component "DTOs" as DTOs_LV3LUI {
+
+            }
+
+      }
+
+         HTML_Pages_LV3LUI .right. UI_App_Services_LV3LUI
+         Models_LV3LUI .up. HTML_Pages_LV3LUI
+             Models_LV3LUI .up. View_Models_Presenters
+             HTML_Pages_LV3LUI .down. View_Models_Presenters
+             View_Models_Presenters .down. UI_App_Services_LV3LUI
+            UI_App_Services_LV3LUI .up. DTOs_LV3LUI
+
+      UI_App_Services_LV3LUI -up-( Backend_API
+      Officer -- HTML_Pages_LV3LUI
+        Representative -- HTML_Pages_LV3LUI
+        Operator -- HTML_Pages_LV3LUI
+        Admin -- HTML_Pages_LV3LUI
+        NonUser -- HTML_Pages_LV3LUI
 
 }
 
-' --- Connections between views ---
-' Level 2 Connections
+' Level 3 Backend Physical View
 
-' Implementation -- Logical Connections
-UI_I1 -- UIL1
-Backend_I1 -- BackendL1
-OAUTH2_I1 -- OAuth2API_L1
+node "System APRAM:WEB API" as system_apram_LV3PB {
 
-' Implementation -- Physical Connections
-UI_I1 -- UI_P1
-UI_I1 -- localhost_P1
-Backend_I1 -- Backend_P1
-OAUTH2_I1 -- system_apram_http_P1
+    component "Web API Process\n(Kestrel HTTP Server)" as webapi_LV3PB
+    component "Application Layer\n(Use Cases / Services)" as app_LV3PB
+    component "Domain Layer\n(Aggregates, Entities, Value Objects)" as domain_LV3PB
+    component "Infrastructure Layer\n(Persistence, Repositories, EF Context)" as infra_LV3PB
 
-' Logical -- Physical Connections
-UIL1 -- UI_P1
-UIL1 -- localhost_P1 
-BackendL1 -- Backend_P1
-OAuth2L1 -- system_apram_http_P1
+    webapi_LV3PB -down-> app_LV3PB
+    app_LV3PB -down-> domain_LV3PB
+    app_LV3PB -down-> infra_LV3PB
 
-' Level 2 to 3 Connections
+}
 
-' Level 2 Implementation -- Level 3 Implementation Connections
-UI_I1 -- UI_IUI
-Backend_I1 -- System_IB
+' Level 3 Frontend Physical View
 
-' Level 2 Implementation -- Level 3 Physical Connections
-UI_I1 -- system_apram_UI_PUI
-Backend_I1 -- system_apram_PB
+node "System APRAM:WEB API (UI)" as system_apram_UI_PUI_LV3PUI {
 
-' Level 2 Implementation -- Level 3 Logical Connections
-UI_I1 -- System_logic_LUI
-Backend_I1 -- System_LB
+    component "User Interface Layer\n(Pages)" as ui_pages_PUI_LV3PUI
+    component "UI Components\n(ViewModels)" as ui_components_PUI_LV3PUI
+    component "Ui Models\n(Models)" as ui_models_dtos_PUI_LV3PUI
+    component "UI Services\n(Application Services)" as ui_services_PUI_LV3PUI
+    component "Data Transfer Objects\n(DTOs)" as ui_dtos_PUI_LV3PUI
 
-' Level 2 Logical -- Level 3 Logical Connections
-UIL1 -- System_logic_LUI
-BackendL1 -- System_LB
+    ui_pages_PUI_LV3PUI -down-> ui_components_PUI_LV3PUI
+    ui_models_dtos_PUI_LV3PUI -up-> ui_pages_PUI_LV3PUI
+    ui_components_PUI_LV3PUI -down-> ui_services_PUI_LV3PUI
+    ui_services_PUI_LV3PUI -up-> ui_dtos_PUI_LV3PUI
+    ui_models_dtos_PUI_LV3PUI -left-> ui_components_PUI_LV3PUI
+    ui_services_PUI_LV3PUI -up-> system_apram_UI_PUI_LV3PUI : "port 4200"
+    }
 
-' Level 2 Logical -- Level 3 Implementation Connections
-UIL1 -- UI_IUI
-BackendL1 -- System_IB
+' Mapping between Level 2
 
-' Level 2 Logical -- Level 3 Physical Connections
-UIL1 -- system_apram_UI_PUI
-BackendL1 -- system_apram_PB
+' Mapping between Level 2 Implementation View and Level 2 Logic View
 
-' Level 2 Physical -- Level 3 Physical Connections
-UI_P1 -- system_apram_UI_PUI
-Backend_P1 -- system_apram_PB
+UI_LV2I -- UI_LV2L
+Backend1_LV2I --- Backend1_LV2L
+Backend2_LV2I --- Backend2_LV2L
+OAUTH2_LV2I --- OAuth2_LV2L
+DockingSchedule_LV2I --- DockingSchedule_LV2L
+Visualization_LV2I --- Visualization3D_LV2L
 
-' Level 3 Connections
 
-' Implementation -- Logical Connections UI
+' Mapping between Level 2 Logic View and Level 2 Physical View
 
-UI_Interface_IUI -- HTML_Pages_LUI
-UI_Services_IUI -- UI_App_Services_LUI
-Models_IUI -- Models_LUI
-ActionsUI_IUI -- ActionsUI_LUI
+UI_LV2L -- ui_LV2P
+UI_LV2L -- UI_LV2P
+Backend1_LV2L -- Backend_dotnet_LV2P
+Backend2_LV2L -- Backend_express_LV2P
+OAUTH2_LV2L -- system_apram_http_LV2P
+DockingSchedule_LV2L -- DockingSchedule_LV2P
+Visualization3D_LV2L -- Visualization3D_LV2P
 
-' Implementation -- Logical Connections Backend
+' Mapping between Level 2 Physical View and Level 2 Implementation View
 
-Routes_IB -- Routing_LB
-Persistence_IB -- Persistence_LB
-Controllers_IB -- Controller_LB
-Repositories_IB -- Repository_LB
-Application_Services_IB -- ApplicationService_LB
-Domain_IB -- DomainModel_LB
+ui_LV2P -- UI_LV2I
+UI_LV2P -- UI_LV2I
+Backend_dotnet_LV2P -- Backend1_LV2I
+Backend_express_LV2P -- Backend2_LV2I
+system_apram_http_LV2P -- OAUTH2_LV2I
+DockingSchedule_LV2P -- DockingSchedule_LV2I
+Visualization3D_LV2P -- Visualization_LV2I
 
-' Implementation -- Physical Connections UI
+' Mapping between Level 2 and Level 3
 
-HTML_Pages_IUI -- ui_pages_PUI
-UI_Components_IUI -- ui_components_PUI
-UI_App_Services_IUI -- ui_services_PUI
+ui_LV2P -- system_apram_UI_PUI_LV3PUI
+UI_LV2P -- system_apram_UI_PUI_LV3PUI
+ui_LV2P -- System_logic_LV3LUI
+UI_LV2P -- System_logic_LV3LUI
+ui_LV2P -- UI_LV3IUI
+UI_LV2P -- UI_LV3IUI
+UI_LV2L -- System_logic_LV3LUI
+UI_LV2L -- UI_LV3IUI
+UI_LV2L -- system_apram_UI_PUI_LV3PUI
+UI_LV2I -- UI_LV3IUI
+UI_LV2I -- System_logic_LV3LUI
+UI_LV2I -- system_apram_UI_PUI_LV3PUI
+Backend1_LV2P -- system_apram_LV3PB
+Backend1_LV2P -- System_LV3LB
+Backend1_LV2P -- System_LV3IB
+Backend1_LV2L -- system_apram_LV3PB
+Backend1_LV2L -- System_LV3LB
+Backend1_LV2L -- System_LV3IB
+Backend1_LV2I -- system_apram_LV3PB
+Backend1_LV2I -- System_LV3IB
+Backend1_LV2I -- System_LV3LB
+Backend2_LV2P -- system_apram_LV3PB
+Backend2_LV2P -- System_LV3LB
+Backend2_LV2P -- System_LV3IB
+Backend2_LV2L -- system_apram_LV3PB
+Backend2_LV2L -- System_LV3LB
+Backend2_LV2L -- System_LV3IB
+Backend2_LV2I -- system_apram_LV3PB
+Backend2_LV2I -- System_LV3IB
+Backend2_LV2I -- System_LV3LB
 
-' Implementation -- Physical Connections Backend
+' Mapping between Level 3
 
-Routes_IB -- webapi_PB
-Persistence_IB -- infra_PB
-Controllers_IB -- webapi_PB
-Repositories_IB -- infra_PB
-Application_Services_IB -- app_PB
-Domain_IB -- domain_PB
-Persistence_IB -- db_PB
+' Mapping between Level 3 Implementation View and Level 3 Logic View
 
-' Logical -- Physical Connections UI
+Routes_LV3IB -- Routing_LV3LB
+Persistence_LV3IB -- Persistence_LV3LB
+Controllers_LV3IB -- Controller_LV3LB
+Repositories_LV3IB -- Repository_LV3LB
+App_Services_LV3IB -- ApplicationService_LV3LB
+Aggregates_LV3IB -- DomainModel_LV3LB
+Value_Objects_LV3IB -- DomainModel_LV3LB
+UI_Controllers_LV3IUI -- UI_App_Services_LV3LUI
+Views_Pages_LV3IUI -- HTML_Pages_LV3LUI
+View_Models_Presenters_LV3IUI -- View_Models_Presenters
+Models_LV3IUI -- Models_LV3LUI
+DTOs_LV3IUI -- DTOs_LV3LUI
 
-HTML_Pages_LUI -- ui_pages_PUI
-Models_LUI -- ui_components_PUI
-ActionsUI_LUI -- ui_components_PUI
-UI_App_Services_LUI -- ui_services_PUI
 
-' Logical -- Physical Connections Backend
-Routing_LB -- webapi_PB
-Persistence_LB -- infra_PB
-Controller_LB -- webapi_PB
-Repository_LB -- infra_PB
-ApplicationService_LB -- app_PB
-DomainModel_LB -- domain_PB
-Persistence_LB -- db_PB
+' Mapping between Level 3 Logic View and Level 3 Physical View
 
+HTML_Pages_LV3LUI -- ui_pages_PUI_LV3PUI
+UI_App_Services_LV3LUI -- ui_services_PUI_LV3PUI
+View_Models_Presenters -- ui_components_PUI_LV3PUI
+Models_LV3LUI -- ui_models_dtos_PUI_LV3PUI
+DTOs_LV3LUI -- ui_dtos_PUI_LV3PUI
+Backend_API -- webapi_LV3PB
+System_LV3LB -- system_apram_LV3PB
+Routing_LV3LB -- webapi_LV3PB
+Persistence_LV3LB -- infra_LV3PB
+Controller_LV3LB -- webapi_LV3PB
+Repository_LV3LB -- infra_LV3PB
+ApplicationService_LV3LB -- app_LV3PB
+DomainModel_LV3LB -- domain_LV3PB
+
+' Mapping between Level 3 Physical View and Level 3 Implementation View
+
+ui_components_PUI_LV3PUI -- UI_Controllers_LV3IUI
+ui_pages_PUI_LV3PUI -- Views_Pages_LV3IUI
+ui_models_dtos_PUI_LV3PUI -- Models_LV3IUI
+ui_services_PUI_LV3PUI -- UI_Controllers_LV3IUI
+ui_dtos_PUI_LV3PUI -- DTOs_LV3IUI
+webapi_LV3PB -- Backend_API
+system_apram_LV3PB -- System_LV3IB
+Routing_LV3PB -- Routes_LV3IB
+Persistence_LV3PB -- Persistence_LV3IB
+Controller_LV3PB -- Controllers_LV3IB
+Repository_LV3PB -- Repositories_LV3IB
+ApplicationService_LV3PB -- App_Services_LV3IB
+domain_LV3PB -- Domain_LV3IB
 
 @enduml

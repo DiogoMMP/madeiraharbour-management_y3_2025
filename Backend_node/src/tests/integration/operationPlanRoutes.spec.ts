@@ -1,0 +1,339 @@
+/**
+ * Integration tests for OperationPlan Routes
+ *
+ * Tests the OperationPlan endpoints:
+ * - POST /api/operationplans (create)
+ * - GET /api/operationplans (list all)
+ * - GET /api/operationplans/:id (get by ID)
+ */
+
+import { describe, it, expect, beforeEach, jest } from '@jest/globals';
+import * as express from 'express';
+import type { Application } from 'express';
+import * as request from 'supertest';
+import * as cookieParser from 'cookie-parser';
+import { Container } from 'typedi';
+
+// Mock fetch for authentication
+const mockFetch = jest.fn<typeof fetch>();
+global.fetch = mockFetch;
+
+// Mock logger
+const mockLogger = {
+  debug: jest.fn(),
+  info: jest.fn(),
+  error: jest.fn(),
+  silly: jest.fn(),
+};
+
+jest.mock('../../loaders/logger.js', () => ({
+  default: mockLogger
+}));
+
+// Mock config
+jest.mock('../../config/index.js', () => ({
+  default: {
+    mainApi: {
+      baseUrl: 'http://localhost:5137'
+    },
+    api: {
+      prefix: '/api'
+    }
+  }
+}));
+
+// Mock OperationPlanService
+const mockOperationPlanService = {
+  createOperationPlan: jest.fn<any>(),
+  getOperationPlanById: jest.fn<any>(),
+  getAllOperationPlans: jest.fn<any>(),
+};
+
+import operationPlanRoute from '../../api/routes/operationPlanRoute.js';
+import OperationPlanController from '../../controllers/OperationPlanController.js';
+
+describe('OperationPlan Routes Integration', () => {
+  let app: Application;
+
+  const validOperationPlanDTO = {
+    day: { day: 20, month: 12, year: 2025 },
+    author: 'user-123',
+    algorithm: 'Heuristic',
+    docks: [{ dockId: 'dock-1' }],
+    resources: [{ resourceId: 'crane-1', dockId: 'dock-1', assignedStaffId: 'staff-1' }],
+    staff: [{ staffId: 'staff-1', dockId: 'dock-1', assignedResourceId: 'crane-1' }],
+    operations: [{
+      imo: '1234567',
+      dockId: 'dock-1',
+      timeWindow: { startHour: 8, endHour: 12 },
+      assignedResourceId: 'crane-1',
+      assignedStaffId: 'staff-1'
+    }],
+    createdAt: { day: 15, month: 12, year: 2025 }
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+
+    // Reset Container and register mock service
+    Container.reset();
+    Container.set('OperationPlanService', mockOperationPlanService);
+    Container.set('logger', mockLogger);
+
+    // Create fresh controller with mocked service
+    const controller = new OperationPlanController(mockOperationPlanService as any);
+    Container.set(OperationPlanController, controller);
+
+    app = (express as any).default();
+    app.use((express as any).default.json());
+    app.use((cookieParser as any).default());
+
+    const router = (express as any).default.Router();
+    operationPlanRoute(router);
+    app.use('/api', router);
+  });
+
+  /**
+   * Helper to mock authenticated user with Admin role
+   */
+  const mockAuthenticatedAdmin = () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        id: 'user-123',
+        name: 'Admin User',
+        role: 'Admin',
+        isActive: true
+      })
+    } as globalThis.Response);
+  };
+
+  /**
+   * Helper to mock authenticated user with LogisticsOperator role
+   */
+  const mockAuthenticatedLogisticsOperator = () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        id: 'user-456',
+        name: 'Logistics User',
+        role: 'LogisticsOperator',
+        isActive: true
+      })
+    } as globalThis.Response);
+  };
+
+  /**
+   * Helper to mock authenticated user with unauthorized role
+   */
+  const mockAuthenticatedGuest = () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        id: 'user-789',
+        name: 'Guest User',
+        role: 'Guest',
+        isActive: true
+      })
+    } as globalThis.Response);
+  };
+
+  describe('POST /api/operationplans', () => {
+    it('should return 401 when not authenticated', async () => {
+      const response = await (request as any).default(app)
+        .post('/api/operationplans')
+        .send(validOperationPlanDTO)
+        .expect(401);
+
+      expect(response.body.error).toBe('Unauthorized');
+    });
+
+    it('should return 403 when user role is not authorized', async () => {
+      mockAuthenticatedGuest();
+
+      const response = await (request as any).default(app)
+        .post('/api/operationplans')
+        .set('Cookie', 'user-id=user-789')
+        .send(validOperationPlanDTO)
+        .expect(403);
+
+      expect(response.body.error).toBe('Forbidden');
+    });
+
+    it('should create operation plan when authenticated as Admin', async () => {
+      mockAuthenticatedAdmin();
+
+      const createdPlan = { ...validOperationPlanDTO, id: 'OP-1' };
+      mockOperationPlanService.createOperationPlan.mockResolvedValueOnce({
+        isFailure: false,
+        isSuccess: true,
+        getValue: () => createdPlan
+      });
+
+      const response = await (request as any).default(app)
+        .post('/api/operationplans')
+        .set('Cookie', 'user-id=user-123')
+        .send(validOperationPlanDTO)
+        .expect(201);
+
+      expect(response.body.id).toBe('OP-1');
+      expect(mockOperationPlanService.createOperationPlan).toHaveBeenCalledWith(validOperationPlanDTO);
+    });
+
+    it('should create operation plan when authenticated as LogisticsOperator', async () => {
+      mockAuthenticatedLogisticsOperator();
+
+      const createdPlan = { ...validOperationPlanDTO, id: 'OP-2' };
+      mockOperationPlanService.createOperationPlan.mockResolvedValueOnce({
+        isFailure: false,
+        isSuccess: true,
+        getValue: () => createdPlan
+      });
+
+      const response = await (request as any).default(app)
+        .post('/api/operationplans')
+        .set('Cookie', 'user-id=user-456')
+        .send(validOperationPlanDTO)
+        .expect(201);
+
+      expect(response.body.id).toBe('OP-2');
+    });
+
+    it('should return 400 when service returns failure', async () => {
+      mockAuthenticatedAdmin();
+
+      mockOperationPlanService.createOperationPlan.mockResolvedValueOnce({
+        isFailure: true,
+        isSuccess: false,
+        error: 'Operation plan must include at least one dock'
+      });
+
+      const response = await (request as any).default(app)
+        .post('/api/operationplans')
+        .set('Cookie', 'user-id=user-123')
+        .send({ ...validOperationPlanDTO, docks: [] })
+        .expect(400);
+
+      expect(response.body.error).toBe('Operation plan must include at least one dock');
+    });
+  });
+
+  describe('GET /api/operationplans', () => {
+    it('should return 401 when not authenticated', async () => {
+      const response = await (request as any).default(app)
+        .get('/api/operationplans')
+        .expect(401);
+
+      expect(response.body.error).toBe('Unauthorized');
+    });
+
+    it('should return 403 when user role is not authorized', async () => {
+      mockAuthenticatedGuest();
+
+      const response = await (request as any).default(app)
+        .get('/api/operationplans')
+        .set('Cookie', 'user-id=user-789')
+        .expect(403);
+
+      expect(response.body.error).toBe('Forbidden');
+    });
+
+    it('should return all operation plans when authenticated', async () => {
+      mockAuthenticatedAdmin();
+
+      const plans = [
+        { ...validOperationPlanDTO, id: 'OP-1' },
+        { ...validOperationPlanDTO, id: 'OP-2' }
+      ];
+      mockOperationPlanService.getAllOperationPlans.mockResolvedValueOnce({
+        isFailure: false,
+        isSuccess: true,
+        getValue: () => plans
+      });
+
+      const response = await (request as any).default(app)
+        .get('/api/operationplans')
+        .set('Cookie', 'user-id=user-123')
+        .expect(200);
+
+      expect(response.body).toHaveLength(2);
+      expect(response.body[0].id).toBe('OP-1');
+      expect(response.body[1].id).toBe('OP-2');
+    });
+
+    it('should return empty array when no plans exist', async () => {
+      mockAuthenticatedAdmin();
+
+      mockOperationPlanService.getAllOperationPlans.mockResolvedValueOnce({
+        isFailure: false,
+        isSuccess: true,
+        getValue: () => []
+      });
+
+      const response = await (request as any).default(app)
+        .get('/api/operationplans')
+        .set('Cookie', 'user-id=user-123')
+        .expect(200);
+
+      expect(response.body).toHaveLength(0);
+    });
+  });
+
+  describe('GET /api/operationplans/:id', () => {
+    it('should return 401 when not authenticated', async () => {
+      const response = await (request as any).default(app)
+        .get('/api/operationplans/OP-1')
+        .expect(401);
+
+      expect(response.body.error).toBe('Unauthorized');
+    });
+
+    it('should return 403 when user role is not authorized', async () => {
+      mockAuthenticatedGuest();
+
+      const response = await (request as any).default(app)
+        .get('/api/operationplans/OP-1')
+        .set('Cookie', 'user-id=user-789')
+        .expect(403);
+
+      expect(response.body.error).toBe('Forbidden');
+    });
+
+    it('should return operation plan when found', async () => {
+      mockAuthenticatedAdmin();
+
+      const plan = { ...validOperationPlanDTO, id: 'OP-1' };
+      mockOperationPlanService.getOperationPlanById.mockResolvedValueOnce({
+        isFailure: false,
+        isSuccess: true,
+        getValue: () => plan
+      });
+
+      const response = await (request as any).default(app)
+        .get('/api/operationplans/OP-1')
+        .set('Cookie', 'user-id=user-123')
+        .expect(200);
+
+      expect(response.body.id).toBe('OP-1');
+      expect(mockOperationPlanService.getOperationPlanById).toHaveBeenCalledWith('OP-1');
+    });
+
+    it('should return 404 when operation plan not found', async () => {
+      mockAuthenticatedAdmin();
+
+      mockOperationPlanService.getOperationPlanById.mockResolvedValueOnce({
+        isFailure: true,
+        isSuccess: false,
+        error: 'OperationPlan not found with id=OP-999'
+      });
+
+      const response = await (request as any).default(app)
+        .get('/api/operationplans/OP-999')
+        .set('Cookie', 'user-id=user-123')
+        .expect(404);
+
+      expect(response.body.error).toBe('OperationPlan not found with id=OP-999');
+    });
+  });
+});
+

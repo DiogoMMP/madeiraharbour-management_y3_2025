@@ -10,7 +10,6 @@ import { UniqueEntityID } from '../../UniqueEntityID.js';
 
 let social: MockPostToSocial | null;
 let job: MockJobAggregateRoot | null;
-let spy: sinon.SinonSpy | null;
 
 describe('Domain Events', () => {
 
@@ -18,7 +17,6 @@ describe('Domain Events', () => {
     social = null;
     DomainEvents.clearHandlers();
     DomainEvents.clearMarkedAggregates();
-    spy = null;
     job = null;
   })
 
@@ -52,7 +50,8 @@ describe('Domain Events', () => {
       social = new MockPostToSocial();
       social.setupSubscriptions();
 
-      var domainEventsAggregateSpy = sinon.spy(DomainEvents, "markAggregateForDispatch");
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const _domainEventsAggregateSpy = sinon.spy(DomainEvents, "markAggregateForDispatch");
 
       // setTimeout(() => {
       //   expect(domainEventsAggregateSpy.calledOnce).toBeTruthy();
@@ -66,8 +65,10 @@ describe('Domain Events', () => {
       social = new MockPostToSocial();
       social.setupSubscriptions();
 
-      var jobCreatedEventSpy = sinon.spy(social, "handleJobCreatedEvent");
-      var jobDeletedEventSpy = sinon.spy(social, "handleDeletedEvent");
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const _jobCreatedEventSpy = sinon.spy(social, "handleJobCreatedEvent");
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const _jobDeletedEventSpy = sinon.spy(social, "handleDeletedEvent");
 
       // Create the event, mark the aggregate
       job = MockJobAggregateRoot.createJob({}, MockJobAggregateRootId);
