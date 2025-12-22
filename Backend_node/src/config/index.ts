@@ -1,81 +1,97 @@
-﻿﻿import dotenv from 'dotenv';
+﻿import dotenv from 'dotenv';
 
 // Set the NODE_ENV to 'development' by default
 process.env.NODE_ENV = process.env.NODE_ENV || 'development';
 
 const envFound = dotenv.config();
 if (envFound.error) {
-  // This error should crash whole process
+    // This error should crash whole process
 
-  throw new Error("⚠️  Couldn't find .env file  ⚠️");
+    throw new Error("⚠️  Couldn't find .env file  ⚠️");
 }
 
 export default {
-  port: parseInt(process.env.PORT || '3000', 10),
+    port: parseInt(process.env.PORT || '3000', 10),
 
-  // You can add your database URI, JWT secret, etc here
-  databaseURL: process.env.MONGODB_URI,
-  logs: {
-    level: process.env.LOG_LEVEL || 'silly',
-  },
-  api: {
-    prefix: '/api',
-  },
-
-  /**
-   * ID generation configuration.
-   * IDs follow the format: PREFIX-YEAR-NNNNN (e.g., OP-2025-00001)
-   */
-  idGeneration: {
-    operationPlan: {
-      prefix: process.env.OPERATION_PLAN_ID_PREFIX || 'OP',
+    // You can add your database URI, JWT secret, etc here
+    databaseURL: process.env.MONGODB_URI,
+    logs: {
+        level: process.env.LOG_LEVEL || 'silly',
     },
-    complementaryTask: {
-      prefix: process.env.COMPLEMENTARY_TASK_ID_PREFIX || 'CT',
+    api: {
+        prefix: '/api',
     },
-    incident: {
-      prefix: process.env.INCIDENT_ID_PREFIX || 'INC',
+
+    /**
+     * ID generation configuration.
+     * IDs follow the format: PREFIX-YEAR-NNNNN (e.g., OP-2025-00001)
+     */
+    idGeneration: {
+        operationPlan: {
+            prefix: process.env.OPERATION_PLAN_ID_PREFIX || 'OP',
+        },
+        complementaryTask: {
+            prefix: process.env.COMPLEMENTARY_TASK_ID_PREFIX || 'CT',
+        },
+        incident: {
+            prefix: process.env.INCIDENT_ID_PREFIX || 'INC',
+        },
+        incidentType: {
+            prefix: process.env.INCIDENT_TYPE_ID_PREFIX || 'T-INC',
+        }
     },
-  },
 
-  /**
-   * Main API configuration for inter-module communication.
-   * The OEM module communicates with the main C# backend via REST API calls
-   * for authentication and authorization (IAM-based, RBAC/ABAC approach).
-   */
-  mainApi: {
-    baseUrl: process.env.MAIN_API_URL || 'http://localhost:5137',
-  },
-
-  repos: {
-    operationPlan: {
-      name: 'OperationPlanRepo',
-      path: '../repos/OperationPlanRepo.js'
-    }
-  },
-
-  services: {
-    operationPlan: {
-      name: 'OperationPlanService',
-      path: '../services/OperationPlanService.js'
+    /**
+     * Main API configuration for inter-module communication.
+     * The OEM module communicates with the main C# backend via REST API calls
+     * for authentication and authorization (IAM-based, RBAC/ABAC approach).
+     */
+    mainApi: {
+        baseUrl: process.env.MAIN_API_URL || 'http://localhost:5137',
     },
-    // VVN Service does not have a repository because it fetches data from the main backend via API
-      vvnService: {
-          name: 'VVNService',
-          path: '../services/VVNService.js'
-      }
-  },
 
-  controllers: {
-    operationPlan: {
-      name: 'OperationPlanController',
-      path: '../controllers/OperationPlanController.js'
+    repos: {
+        operationPlan: {
+            name: 'OperationPlanRepo',
+            path: '../repos/OperationPlanRepo.js'
+        },
+        incidentType: {
+            name: 'IncidentTypeRepo',
+            path: '../repos/IncidentTypeRepo.js'
+        }
     },
-    vvn: {
-      name: 'VVNController',
-      path: '../controllers/VVNController.js'
-    }
-  },
 
- 
+    services: {
+        operationPlan: {
+            name: 'OperationPlanService',
+            path: '../services/OperationPlanService.js'
+        },
+        incidentType: {
+            name: 'IncidentTypeService',
+            path: '../services/IncidentTypeService.js'
+        },
+        // VVN Service does not have a repository because it fetches data from the main backend via API
+        vvnService: {
+            name: 'VVNService',
+            path: '../services/VVNService.js'
+        }
+    },
+
+    controllers: {
+        operationPlan: {
+            name: 'OperationPlanController',
+            path: '../controllers/OperationPlanController.js'
+        },
+        incidentType: {
+            name: 'IncidentTypeController',
+            path: '../controllers/IncidentTypeController.js'
+        },
+
+        vvn: {
+            name: 'VVNController',
+            path: '../controllers/VVNController.js'
+        }
+    },
+
+
 };

@@ -21,6 +21,11 @@ export const routes: Routes = [
     path: 'activation',
     loadComponent: () => import('./features/activation/activation.component').then(m => m.ActivationComponent)
   },
+  // Privacy Policy page (public, no guards - accessible to all users)
+  {
+    path: 'privacy-policy',
+    loadComponent: () => import('./features/privacy-policy/privacy-policy.component').then(m => m.PrivacyPolicyComponent)
+  },
   {
     path: '',
     component: AppLayoutComponent,

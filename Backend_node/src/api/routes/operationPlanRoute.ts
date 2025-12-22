@@ -122,6 +122,32 @@ const route = Router();
  *             $ref: '#/components/schemas/Operation'
  *         createdAt:
  *           $ref: '#/components/schemas/DateVO'
+ *     OperationPlanUpdate:
+ *       type: object
+ *       required: [changeReason]
+ *       properties:
+ *         changeReason:
+ *           type: string
+ *           description: Reason for the change (audit trail)
+ *           example: "Crane-1 unavailable, reassigned to Crane-2"
+ *         day:
+ *           $ref: '#/components/schemas/DateVO'
+ *         docks:
+ *           type: array
+ *           items:
+ *             $ref: '#/components/schemas/Dock'
+ *         resources:
+ *           type: array
+ *           items:
+ *             $ref: '#/components/schemas/Resource'
+ *         staff:
+ *           type: array
+ *           items:
+ *             $ref: '#/components/schemas/Staff'
+ *         operations:
+ *           type: array
+ *           items:
+ *             $ref: '#/components/schemas/Operation'
  */
 
 export default (app: Router) => {
@@ -351,8 +377,8 @@ export default (app: Router) => {
      *         required: true
      *         schema:
      *           type: string
-     *         description: The Operation Plan ID (e.g., "OP-1")
-     *         example: "OP-1"
+     *         description: The Operation Plan ID (e.g., "OP-2025-00001")
+     *         example: "OP-2025-00001"
      *     responses:
      *       200:
      *         description: The Operation Plan
@@ -807,57 +833,114 @@ export default (app: Router) => {
      *     tags:
      *       - OperationPlans
      *     summary: Update an existing Operation Plan
+     *     description: Update one or more mutable fields of an existing operation plan. The path parameter `id` is required.
+     *     security:
+     *       - bearerAuth: []
+     *     parameters:
+     *       - in: path
+     *         name: id
+     *         required: true
+     *         schema:
+     *           type: string
+     *         description: The Operation Plan ID to update (e.g., "OP-2025-00001").
+     *         example: "OP-2025-00001"
      *     requestBody:
      *       required: true
      *       content:
      *         application/json:
      *           schema:
-     *             type: object
-     *             required: [changeReason]
-     *             properties:
-     *               changeReason:
-     *                 type: string
-     *                 example: "Crane-1 unavailable, reassigned to Crane-2"
-     *               day:
-     *                 $ref: '#/components/schemas/DateVO'
-     *               docks:
-     *                 type: array
-     *                 items:
-     *                   $ref: '#/components/schemas/Dock'
-     *               resources:
-     *                 type: array
-     *                 items:
-     *                   $ref: '#/components/schemas/Resource'
-     *               staff:
-     *                 type: array
-     *                 items:
-     *                   $ref: '#/components/schemas/Staff'
-     *               operations:
-     *                 type: array
-     *                 items:
-     *                   $ref: '#/components/schemas/Operation'
+     *             $ref: '#/components/schemas/OperationPlanUpdate'
      *           example:
      *             changeReason: "Crane-1 unavailable, reassigned to Crane-2"
      *             day:
-     *               day: 19
+     *               day: 30
      *               month: 12
      *               year: 2025
      *             docks:
      *               - dockId: "dock-1"
      *             resources:
-     *               - resourceId: "crane-2"
+     *               - resourceId: "crane-1"
      *                 dockId: "dock-1"
-     *                 assignedStaffId: null
+     *                 assignedStaffId: "staff-1"
      *             staff:
      *               - staffId: "staff-1"
      *                 dockId: "dock-1"
-     *                 assignedResourceId: "crane-2"
+     *                 assignedResourceId: "crane-1"
+     *             operations:
+     *               - imo: "1234567"
+     *                 operationType: "Preparing"
+     *                 dockId: "dock-1"
+     *                 timeWindow:
+     *                   startHour: 8
+     *                   endHour: 12
+     *                 assignedResourceId: "crane-1"
+     *                 assignedStaffId: "staff-1"
+     *     responses:
+     *       200:
+     *         description: Operation Plan updated successfully
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/OperationPlan'
+     *             example:
+     *               id: "OP-2025-00001"
+     *               imo: "1234567"
+     *               day:
+     *                 day: 19
+     *                 month: 12
+     *                 year: 2025
+     *               author: "original-author"
+     *               algorithm: "Heuristic"
+     *               docks:
+     *                 - dockId: "dock-1"
+     *               resources:
+     *                 - resourceId: "crane-2"
+     *                   dockId: "dock-1"
+     *                   assignedStaffId: "staff-1"
+     *               staff:
+     *                 - staffId: "staff-1"
+     *                   dockId: "dock-1"
+     *                   assignedResourceId: "crane-2"
+     *               operations:
+     *                 - imo: "1234567"
+     *                   operationType: "Loading"
+     *                   dockId: "dock-1"
+     *                   timeWindow:
+     *                     startHour: 10
+     *                     endHour: 14
+     *                   assignedResourceId: "crane-2"
+     *                   assignedStaffId: "staff-1"
+     *               createdAt:
+     *                 day: 15
+     *                 month: 12
+     *                 year: 2025
+     *               changeLogs:
+     *                 - date:
+     *                     day: 17
+     *                     month: 12
+     *                     year: 2025
+     *                   author: "user-123"
+     *                   reason: "Crane reassignment"
+     *       400:
+     *         description: Invalid input or validation failure
+     *         content:
+     *           application/json:
+     *             schema:
+     *               type: object
+     *               properties:
+     *                 error:
+     *                   type: string
+     *                   example: "Change reason is required for updates"
+     *       401:
+     *         description: Unauthorized - authentication required
+     *       403:
+     *         description: Forbidden - insufficient permissions
      */
-    route.put(
-        '/update/:id',
-        isAuth,
-        authorize([Role.LogisticsOperator, Role.Admin]),
-        (req, res, next) => ctrl.updateOperationPlan(req as AuthenticatedRequest, res, next)
-    );
-};
+     route.put(
+         '/update/:id',
+         isAuth,
+         authorize([Role.LogisticsOperator, Role.Admin]),
+         (req, res, next) => ctrl.updateOperationPlan(req as AuthenticatedRequest, res, next)
+     );
+ };
 

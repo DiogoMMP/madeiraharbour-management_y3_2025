@@ -15,9 +15,19 @@ export default async ({ expressApp }: { expressApp: Application }) => {
     schema: '../persistence/schemas/operationPlanSchema.js',
   };
 
+  const incidentTypeSchema = {
+    name: 'incidentTypeSchema',
+    schema: '../persistence/schemas/incidentTypeSchema.js',
+  };
+
   const operationPlanController = {
     name: config.controllers.operationPlan.name,
     path: config.controllers.operationPlan.path
+  };
+
+  const incidentTypeController = {
+    name: config.controllers.incidentType.name,
+    path: config.controllers.incidentType.path
   };
 
   const operationPlanRepo = {
@@ -25,9 +35,19 @@ export default async ({ expressApp }: { expressApp: Application }) => {
     path: config.repos.operationPlan.path
   };
 
+  const incidentTypeRepo = {
+    name: config.repos.incidentType.name,
+    path: config.repos.incidentType.path
+  };
+
   const operationPlanService = {
     name: config.services.operationPlan.name,
     path: config.services.operationPlan.path
+  };
+
+  const incidentTypeService = {
+    name: config.services.incidentType.name,
+    path: config.services.incidentType.path
   };
 
   const vvnController = {
@@ -43,17 +63,21 @@ export default async ({ expressApp }: { expressApp: Application }) => {
   await dependencyInjectorLoader({
     mongoConnection,
     schemas: [
-      operationPlanSchema
+      operationPlanSchema,
+      incidentTypeSchema
     ],
     controllers: [
       operationPlanController,
+      incidentTypeController,
       vvnController
     ], 
     repos: [
-      operationPlanRepo
+      operationPlanRepo,
+      incidentTypeRepo
     ],
     services: [
       operationPlanService,
+      incidentTypeService,
       vvnService
     ]
   });

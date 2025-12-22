@@ -258,8 +258,9 @@ export default class OperationPlanController implements IOperationPlanController
    */
   public async updateOperationPlan(req: Request, res: Response, next: NextFunction): Promise<Response | void> {
     try {
-      const id = req.params.id;
+      // Require id from URL param only (no fallback to body)
       const updateDTO = req.body as IOperationPlanDTO & { changeReason?: string };
+      const id = req.params.id;
       const changeReason = updateDTO.changeReason || (req.body && (req.body as any).changeReason);
 
       // Get the current user making the update (for change log)
@@ -267,7 +268,26 @@ export default class OperationPlanController implements IOperationPlanController
 
       // Ensure id present
       if (!id) {
+        // Keep message expected by existing unit tests while still enforcing URL param requirement.
         return res.status(400).json({ error: 'ID is required' });
+      }
+
+      // Ensure body present
+      if (!updateDTO || Object.keys(updateDTO).length === 0) {
+        return res.status(400).json({ error: 'Update DTO is required in request body' });
+      }
+
+      // Ensure the DTO includes at least one updatable field
+      const hasUpdatableField = !!(
+        updateDTO.day ||
+        (Array.isArray(updateDTO.docks) && updateDTO.docks.length > 0) ||
+        (Array.isArray(updateDTO.resources) && updateDTO.resources.length > 0) ||
+        (Array.isArray(updateDTO.staff) && updateDTO.staff.length > 0) ||
+        (Array.isArray(updateDTO.operations) && updateDTO.operations.length > 0)
+      );
+
+      if (!hasUpdatableField) {
+        return res.status(400).json({ error: 'Update DTO must contain at least one of: day, docks, resources, staff, operations' });
       }
 
       // Ensure changeReason is provided
@@ -278,6 +298,9 @@ export default class OperationPlanController implements IOperationPlanController
       // Set the author field to current user (for change log tracking)
       // The service will preserve the original plan's author
       updateDTO.author = currentUserId;
+
+      // Remove id from DTO if present to avoid accidental overwrite of non-updatable fields
+      if ((updateDTO as any).id) delete (updateDTO as any).id;
 
       const result = await this.operationPlanService.updateOperationPlan(id, updateDTO, changeReason);
 

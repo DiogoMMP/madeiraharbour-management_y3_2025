@@ -9,8 +9,7 @@ import type IVVNService from '../services/IServices/IVVNService.js';
 @Service()
 export default class VVNController implements IVVNController {
     constructor(
-        @Inject('VVNService') private vvnService: IVVNService,
-        @Inject('OperationPlanService') private operationPlanService: any
+        @Inject('VVNService') private vvnService: IVVNService
     ) {
     }
 
@@ -89,13 +88,14 @@ export default class VVNController implements IVVNController {
 
     /**
      * POST /api/vvns/regenerate-plans
-     * Body: { day: number, month: number, year: number, author: string, algorithm: string, cargoManifests: ICargoManifestDTO[] }
+     * Body: { day: number, month: number, year: number, author: string, algorithm: string, dockId?: string, craneCount?: number, availableStaffCount?: number }
      * Regenerates all Operation Plans for a specific day (US 4.1.5).
      * WARNING: This will DELETE all existing plans for that day and create new ones.
+     * Automatically fetches all VVNs for the specified day.
      */
     public async regeneratePlansForDay(req: Request, res: Response, next: NextFunction): Promise<Response | void> {
         try {
-            const {day, month, year, author, algorithm, cargoManifests} = req.body;
+            const {day, month, year, author, algorithm, dockId, craneCount, availableStaffCount} = req.body;
 
             // Validation
             if (typeof day !== 'number' || typeof month !== 'number' || typeof year !== 'number') {
@@ -114,15 +114,26 @@ export default class VVNController implements IVVNController {
                 return res.status(400).json({error: 'algorithm is required and must be a non-empty string'});
             }
 
-            if (!Array.isArray(cargoManifests) || cargoManifests.length === 0) {
-                return res.status(400).json({error: 'cargoManifests must be a non-empty array'});
+            // Optional validations
+            if (dockId !== undefined && (typeof dockId !== 'string' || dockId.trim().length === 0)) {
+                return res.status(400).json({error: 'dockId must be a non-empty string if provided'});
             }
 
-            const result = await this.operationPlanService.regeneratePlansForDay(
+            if (craneCount !== undefined && (typeof craneCount !== 'number' || craneCount < 1)) {
+                return res.status(400).json({error: 'craneCount must be a positive number if provided'});
+            }
+
+            if (availableStaffCount !== undefined && (typeof availableStaffCount !== 'number' || availableStaffCount < 1)) {
+                return res.status(400).json({error: 'availableStaffCount must be a positive number if provided'});
+            }
+
+            const result = await this.vvnService.regeneratePlansForDay(
                 {day, month, year},
                 author,
                 algorithm,
-                cargoManifests
+                dockId,
+                craneCount,
+                availableStaffCount
             );
 
             if (result.isFailure) {

@@ -1,4 +1,4 @@
-﻿import { Router } from 'express';
+﻿﻿import { Router } from 'express';
 import { Container } from 'typedi';
 import { isAuth, authorize, Role } from '../middlewares/index.js';
 import type { AuthenticatedRequest } from '../middlewares/index.js';
@@ -192,9 +192,18 @@ export default (app: Router) => {
    *     summary: Regenerate all Operation Plans for a specific day
    *     description: |
    *       Deletes all existing operation plans for the specified day and regenerates them
-   *       from the provided cargo manifests. This is used for US 4.1.5.
+   *       by calling the DockingSchedule API with the selected algorithm. This is used for US 4.1.5.
+   *       
+   *       Automatically fetches all VVNs scheduled for the specified day and generates
+   *       optimized operation plans for them.
    *       
    *       **WARNING:** This will DELETE all existing plans for that day before creating new ones.
+   *       
+   *       Supported algorithms:
+   *       - **greedy**: Fast heuristic algorithm
+   *       - **bruteforce**: Exhaustive search (optimal but slow, only for small instances)
+   *       - **genetic**: Genetic algorithm with evolutionary computation
+   *       - **auto**: Automatically selects the best algorithm based on problem size
    *     security:
    *       - bearerAuth: []
    *     requestBody:
@@ -209,7 +218,6 @@ export default (app: Router) => {
    *               - year
    *               - author
    *               - algorithm
-   *               - cargoManifests
    *             properties:
    *               day:
    *                 type: integer
@@ -230,25 +238,22 @@ export default (app: Router) => {
    *                 example: "logistics-officer-123"
    *               algorithm:
    *                 type: string
-   *                 example: "genetic"
-   *               cargoManifests:
-   *                 type: array
-   *                 items:
-   *                   type: object
-   *                   properties:
-   *                     imo:
-   *                       type: string
-   *                       example: "1234567"
-   *                     loading:
-   *                       type: boolean
-   *                       example: true
-   *                     unloading:
-   *                       type: boolean
-   *                       example: false
-   *                     containers:
-   *                       type: array
-   *                       items:
-   *                         type: object
+   *                 enum: [greedy, bruteforce, genetic, auto]
+   *                 example: "auto"
+   *               dockId:
+   *                 type: string
+   *                 description: Optional dock ID to use (defaults to 'D00001')
+   *                 example: "D00001"
+   *               craneCount:
+   *                 type: integer
+   *                 minimum: 1
+   *                 description: Optional number of cranes available (defaults to 2)
+   *                 example: 2
+   *               availableStaffCount:
+   *                 type: integer
+   *                 minimum: 1
+   *                 description: Optional number of staff available (defaults to 2)
+   *                 example: 2
    *     responses:
    *       200:
    *         description: Plans regenerated successfully

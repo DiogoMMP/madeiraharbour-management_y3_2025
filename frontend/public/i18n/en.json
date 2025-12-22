@@ -75,7 +75,8 @@
   },
 
   "FOOTER": {
-    "RIGHTS": "All rights reserved."
+    "RIGHTS": "All rights reserved.",
+    "PRIVACY_POLICY": "Privacy Policy"
   },
 
   "COMMON": {
@@ -826,5 +827,22 @@
     "WEEKDAYS_ONLY_8_17": "Weekdays Only (8-17h)",
 
     "YES": "Yes"
+  },
+
+  "PRIVACY_POLICY": {
+    "TITLE": "Privacy Policy",
+    "SUBTITLE": "Your privacy and data protection are our priority",
+    "CURRENT_VERSION": "Current Privacy Policy",
+    "VERSION": "Version",
+    "CURRENT": "Current",
+    "PUBLISHED_ON": "Published on",
+    "VIEW": "View",
+    "DOWNLOAD": "Download",
+    "HISTORY": "Policy History",
+    "HISTORY_INTRO": "Below you can access previous versions of our privacy policy for reference and transparency.",
+    "PDF_VIEWER_TITLE": "Privacy Policy PDF Viewer",
+    "BACK_TO_HOME": "Back to Home",
+
+    "NEW_VERSION_NOTIFICATION": "A new Privacy Policy version (v{version}) is available."
   }
 }

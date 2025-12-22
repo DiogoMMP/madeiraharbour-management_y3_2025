@@ -66,9 +66,14 @@ import OperationPlanController from '../../controllers/OperationPlanController.j
 describe('OperationPlan Routes Integration', () => {
   let app: Application;
 
+  // Use dynamic dates to avoid test failures
+  const futureDate = new Date();
+  futureDate.setDate(futureDate.getDate() + 3);
+  const today = new Date();
+
   const validOperationPlanDTO = {
     imo: '1234567',
-    day: { day: 20, month: 12, year: 2025 },
+    day: { day: futureDate.getDate(), month: futureDate.getMonth() + 1, year: futureDate.getFullYear() },
     author: 'user-123',
     algorithm: 'Heuristic',
     docks: [{ dockId: 'dock-1' }],
@@ -82,7 +87,6 @@ describe('OperationPlan Routes Integration', () => {
       assignedResourceId: 'crane-1',
       assignedStaffId: 'staff-1'
     }],
-    createdAt: { day: 15, month: 12, year: 2025 }
   };
 
   beforeEach(() => {
@@ -394,7 +398,7 @@ describe('OperationPlan Routes Integration', () => {
           assignedStaffId: 'staff-1'
         }],
         changeLogs: [{
-          date: { day: 17, month: 12, year: 2025 },
+          date: { day: today.getDate(), month: today.getMonth() + 1, year: today.getFullYear() },
           author: 'user-123',
           reason: 'Crane reassignment'
         }]
@@ -428,7 +432,7 @@ describe('OperationPlan Routes Integration', () => {
         ...validOperationPlanDTO,
         id: 'OP-2025-00001',
         changeLogs: [{
-          date: { day: 17, month: 12, year: 2025 },
+          date: { day: today.getDate(), month: today.getMonth() + 1, year: today.getFullYear() },
           author: 'user-456',
           reason: 'Time window adjustment'
         }]
@@ -527,9 +531,9 @@ describe('OperationPlan Routes Integration', () => {
         id: 'OP-2025-00001',
         author: 'original-author', // Preserved
         algorithm: 'Heuristic', // Preserved
-        createdAt: { day: 10, month: 12, year: 2025 }, // Preserved
+        createdAt: { day: today.getDate(), month: today.getMonth() + 1, year: today.getFullYear() }, // Preserved
         changeLogs: [{
-          date: { day: 17, month: 12, year: 2025 },
+          date: { day: today.getDate(), month: today.getMonth() + 1, year: today.getFullYear() },
           author: 'user-123',
           reason: 'Time adjustment'
         }]
@@ -555,7 +559,7 @@ describe('OperationPlan Routes Integration', () => {
 
       expect(response.body.author).toBe('original-author');
       expect(response.body.algorithm).toBe('Heuristic');
-      expect(response.body.createdAt.day).toBe(10);
+      expect(response.body.createdAt.day).toBe(today.getDate());
     });
 
     it('should include change logs in response for audit trail', async () => {
@@ -566,12 +570,12 @@ describe('OperationPlan Routes Integration', () => {
         id: 'OP-2025-00001',
         changeLogs: [
           {
-            date: { day: 15, month: 12, year: 2025 },
+            date: { day: today.getDate(), month: today.getMonth() + 1, year: today.getFullYear() },
             author: 'first-user',
             reason: 'Initial adjustment'
           },
           {
-            date: { day: 17, month: 12, year: 2025 },
+            date: { day: today.getDate(), month: today.getMonth() + 1, year: today.getFullYear() },
             author: 'user-123',
             reason: 'Second adjustment'
           }
@@ -626,9 +630,9 @@ describe('OperationPlan Routes Integration', () => {
     it('should return 200 and operation plans within date range', async () => {
       mockAuthenticatedAdmin();
 
-      const plan1 = { ...validOperationPlanDTO, id: 'OP-2025-00001', day: { day: 17, month: 12, year: 2025 } };
-      const plan2 = { ...validOperationPlanDTO, id: 'OP-2025-00002', day: { day: 18, month: 12, year: 2025 } };
-      const plan3 = { ...validOperationPlanDTO, id: 'OP-2025-00003', day: { day: 20, month: 12, year: 2025 } };
+      const plan1 = { ...validOperationPlanDTO, id: 'OP-2025-00001', day: { day: futureDate.getDate(), month: futureDate.getMonth() + 1, year: futureDate.getFullYear() } };
+      const plan2 = { ...validOperationPlanDTO, id: 'OP-2025-00002', day: { day: futureDate.getDate(), month: futureDate.getMonth() + 1, year: futureDate.getFullYear() } };
+      const plan3 = { ...validOperationPlanDTO, id: 'OP-2025-00003', day: { day: futureDate.getDate(), month: futureDate.getMonth() + 1, year: futureDate.getFullYear() } };
 
       (mockOperationPlanService as any).getOperationPlansByDateRange.mockResolvedValueOnce({
         isFailure: false,
@@ -649,7 +653,7 @@ describe('OperationPlan Routes Integration', () => {
     it('should return plans for single day when endDate not provided', async () => {
       mockAuthenticatedAdmin();
 
-      const plan = { ...validOperationPlanDTO, id: 'OP-2025-00001', day: { day: 17, month: 12, year: 2025 } };
+      const plan = { ...validOperationPlanDTO, id: 'OP-2025-00001', day: { day: futureDate.getDate(), month: futureDate.getMonth() + 1, year: futureDate.getFullYear() } };
 
       (mockOperationPlanService as any).getOperationPlansByDateRange.mockResolvedValueOnce({
         isFailure: false,
@@ -813,8 +817,8 @@ describe('OperationPlan Routes Integration', () => {
       mockAuthenticatedAdmin();
 
       const imo1 = '1234567';
-      const plan1 = { ...validOperationPlanDTO, id: 'OP-2025-00001', imo: imo1, day: { day: 17, month: 12, year: 2025 } };
-      const plan2 = { ...validOperationPlanDTO, id: 'OP-2025-00002', imo: imo1, day: { day: 18, month: 12, year: 2025 } };
+      const plan1 = { ...validOperationPlanDTO, id: 'OP-2025-00001', imo: imo1, day: { day: futureDate.getDate(), month: futureDate.getMonth() + 1, year: futureDate.getFullYear() } };
+      const plan2 = { ...validOperationPlanDTO, id: 'OP-2025-00002', imo: imo1, day: { day: futureDate.getDate(), month: futureDate.getMonth() + 1, year: futureDate.getFullYear() } };
 
       (mockOperationPlanService as any).getOperationPlansByDateAndVvnImo.mockResolvedValueOnce({
         isFailure: false,
@@ -840,7 +844,7 @@ describe('OperationPlan Routes Integration', () => {
       mockAuthenticatedAdmin();
 
       const imo = '1234567';
-      const plan1 = { ...validOperationPlanDTO, id: 'OP-2025-00001', imo, day: { day: 17, month: 12, year: 2025 } };
+      const plan1 = { ...validOperationPlanDTO, id: 'OP-2025-00001', imo, day: { day: futureDate.getDate(), month: futureDate.getMonth() + 1, year: futureDate.getFullYear() } };
 
       (mockOperationPlanService as any).getOperationPlansByDateAndVvnImo.mockResolvedValueOnce({
         isFailure: false,

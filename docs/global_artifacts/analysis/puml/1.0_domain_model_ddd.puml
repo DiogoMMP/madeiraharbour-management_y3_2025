@@ -115,7 +115,7 @@ package "IncidentType " <<aggregate>> {
     
     }
     
-    class IncidentName <<Value Object>> {
+    class IncidentTypeName <<Value Object>> {
     
     }
     
@@ -125,7 +125,7 @@ package "IncidentType " <<aggregate>> {
     IncidentType "1" --> "1" IncidentTypeDescription: incidentTypeDescription
     IncidentType "1" --> "0..1" ParentIncidentType: parentIncidentTypeID
     IncidentType "1" --> "1" SeverityLevel: severityLevel
-    IncidentType "1" --> "1" IncidentName: incidentName
+    IncidentType "1" --> "1" IncidentTypeName: incidentTypeName
 }
 
 package "Incident " <<aggregate>> {
@@ -845,7 +845,7 @@ CargoManifest "1" --> "1..*" Container: containers
 StorageArea "1" --> "0..*" Container: containers
 
 'DockDistance -> x
-DockDistance "1" --> "1" Dock: dock
+DockDistance "1" -> "1" Dock: dock
 DockDistance "1" --> "1" StorageArea: storageArea
 
 'VesselVisitExecution -> x
@@ -857,9 +857,6 @@ VesselVisitExecution "1" --> "0..*" OperationPlan : executed plans
 VesselVisitExecution "1" --> "1" ComplementaryTaskRecord : tasks
 VesselVisitExecution "1" --> "1..*" Incident : incidents
 VesselVisitExecution "1" --> "1" IncidentType: mainIncident
-
-'IncidentTypes -> x
-IncidentType "1" --> "0..*" OperationPlan : related to
 
 'IncidentTypeRecord -> x
 Incident "1" --> "1" IncidentType : incidentType

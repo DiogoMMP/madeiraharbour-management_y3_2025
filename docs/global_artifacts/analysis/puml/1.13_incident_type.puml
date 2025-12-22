@@ -144,8 +144,6 @@ package "Shared" <<aggregate>> {
 
 ' ==== Inter-Package Connections ====
 
-'IncidentTypes -> x
-IncidentType "1" --> "0..*" OperationalPlan : related to
 
 'IncidentTypeRecord -> x
 Incident "1" --> "1" IncidentType : incidentType
