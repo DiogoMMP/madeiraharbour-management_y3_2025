@@ -24,9 +24,10 @@ export default interface IVVNController {
 
   /**
    * POST /api/vvns/regenerate-plans
-   * Body: { day: number, month: number, year: number, author: string, algorithm: string, cargoManifests: ICargoManifestDTO[] }
+   * Body: { day: number, month: number, year: number, author: string, algorithm: string }
    * Regenerates all Operation Plans for a specific day (US 4.1.5).
    * WARNING: This will DELETE all existing plans for that day and create new ones.
+   * Automatically fetches all VVNs for the specified day.
    */
   regeneratePlansForDay(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
 }

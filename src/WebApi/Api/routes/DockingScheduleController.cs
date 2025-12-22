@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Mvc;
 using Application.Services;
 using DataModel.DTO;
 using Microsoft.AspNetCore.Authorization; // added
+using Microsoft.Extensions.Configuration; // added
+using Microsoft.Extensions.Logging; // added
 
 namespace Api.routes;
 
@@ -17,14 +19,23 @@ public class DockingScheduleController : ControllerBase
     /// Service for docking schedule operations
     /// </summary>
     private readonly DockingScheduleService _scheduleService;
+    private readonly IConfiguration? _configuration;
+    private readonly ILogger<DockingScheduleController> _logger;
 
     /// <summary>
     /// Constructor to initialize the controller with the docking schedule service
     /// </summary>
     /// <param name="scheduleService">The docking schedule service</param>
-    public DockingScheduleController(DockingScheduleService scheduleService)
+    /// <param name="configuration">Configuration for API keys</param>
+    /// <param name="logger">Logger instance</param>
+    public DockingScheduleController(
+        DockingScheduleService scheduleService,
+        IConfiguration configuration,
+        ILogger<DockingScheduleController> logger)
     {
         _scheduleService = scheduleService;
+        _configuration = configuration;
+        _logger = logger;
     }
     
     /// <summary>
@@ -182,5 +193,71 @@ public class DockingScheduleController : ControllerBase
         }
 
         return Ok(new { message = "Rebalancing confirmed and logged successfully." });
+    }
+
+    /// <summary>
+    /// INTERNAL USE ONLY - For OEM Module Backend-to-Backend Communication.
+    /// Runs scheduling algorithm based on the specified algorithm type.
+    /// This endpoint is protected by API Key validation (X-Internal-Api-Key header).
+    /// Only the OEM (Operation Execution Management) module should have access to this endpoint.
+    /// - greedy: Fast heuristic algorithm
+    /// - bruteforce: Exhaustive search (optimal but slow)
+    /// - genetic: Genetic algorithm with evolutionary computation
+    /// - auto: Automatically selects best algorithm based on problem scale
+    /// </summary>
+    [AllowAnonymous]
+    [HttpPost("internal/run/multicrane/{algorithm}")]
+    public async Task<ActionResult<MultiCraneScheduleResponseDto>> RunScheduleInternal(
+        string algorithm,
+        [FromBody] MultiCraneScheduleRequestDto request,
+        [FromQuery] string dockId,
+        [FromQuery] List<string>? staffIds,
+        [FromQuery] List<string>? craneIds,
+        [FromQuery] int popSize = 20,
+        [FromQuery] int maxGen = 100,
+        [FromQuery] double timeLimit = 5)
+    {
+        // Validate internal API key for backend-to-backend communication
+        var configuredKey = _configuration?["InternalApiKey"];
+        if (string.IsNullOrWhiteSpace(configuredKey))
+        {
+            _logger.LogError("InternalApiKey not configured - internal endpoint is not secure!");
+            return StatusCode(500, new { error = "Internal API configuration error" });
+        }
+
+        if (!Request.Headers.TryGetValue("X-Internal-Api-Key", out var providedKey) || providedKey != configuredKey)
+        {
+            _logger.LogWarning("Unauthorized access attempt to internal DockingSchedule endpoint from {IP}", HttpContext.Connection.RemoteIpAddress);
+            return Unauthorized(new { error = "Invalid or missing internal API key" });
+        }
+
+        _logger.LogInformation("Internal API call: Running {Algorithm} scheduling algorithm for OEM module from {IP}", 
+            algorithm, HttpContext.Connection.RemoteIpAddress);
+
+        // Validate algorithm
+        var alg = algorithm.ToLower();
+        if (alg != "greedy" && alg != "bruteforce" && alg != "genetic" && alg != "auto")
+        {
+            return BadRequest(new { error = $"Unknown algorithm: {algorithm}. Valid options: greedy, bruteforce, genetic, auto" });
+        }
+
+        // Route to the appropriate algorithm
+        MultiCraneScheduleResponseDto res;
+        
+        if (alg == "genetic")
+        {
+            res = await _scheduleService.RunScheduleGeneticAsync(dockId, staffIds, craneIds, popSize, maxGen, timeLimit, request);
+        }
+        else if (alg == "auto")
+        {
+            res = await _scheduleService.RunScheduleAutoAsync(dockId, staffIds, craneIds, popSize, maxGen, timeLimit, request);
+        }
+        else
+        {
+            // For greedy and bruteforce, use the generic method
+            res = await _scheduleService.RunMultiCraneScheduleAsync(dockId, staffIds, craneIds, alg, request);
+        }
+
+        return Ok(res);
     }
 }
