@@ -1,64 +1,121 @@
-# US 3.2.5
+# US 4.1.12
 
 ## 1. Context
 
-The purpose of this task is to enable **Administrators** to assign or update internal authorization roles for users authenticated via the external IAM provider.  
-This ensures that each user can only access features appropriate to their responsibilities and reinforces the system's role-based access control (RBAC) model.  
-This task belongs to **Sprint B** and builds upon the authentication features introduced in Sprint B (US 3.2.1 → US 3.2.4).
+As a **Port Authority Officer**, I need to manage a standardised catalogue of **Incident Types**. This catalogue serves 
+as the foundation for reporting operational disruptions within the port, ensuring that all events are classified 
+consistently and hierarchically.
+
+The system must allow for the creation of a taxonomy where incidents can be grouped (e.g., "Fog" as a subtype of 
+"Environmental Conditions"). This distinction is crucial to separate actual operational failures or external 
+disruptions from "Complementary Tasks" (managed in US 4.1.14), which are planned non-cargo activities.
+
+Each incident type requires a unique alphanumeric code, a descriptive name, and a severity classification (Minor, 
+Major, Critical) to assist in future risk assessment and operational impact analysis.
+
+This user story is part of **Sprint C** and is integrated into the **Operations & Execution Management (OEM)** module. 
 
 ### 1.1 List of issues
 
-Analysis: ✅ Done  
-Design: ✅ Done  
-Implement: ✅ Done  
-Test: ✅ Done  
+Analysis: ✅ Done
+
+Design: ✅ Done
+
+Implement: 📝 To Do
+
+Test: 📝 To Do
 
 ---
 
 ## 2. Requirements
 
-**As** an Administrator,  
-**I want** to assign (or update) the internal role(s) of a given user,  
-**So that** they can access only the features appropriate to their responsibilities.  
+**As** a Port Authority Officer,
+
+**I want** to manage the catalogue of Incident Types,
+
+**So that** the classification of operational disruptions remains standardised, hierarchical, and clearly distinct from 
+complementary tasks.
 
 ### Acceptance Criteria
 
-* ***AC01***  Users are identified by IAM-provided attributes (`userId`, `email`, `name`).  
-* ***AC02***  When authorizing a user for the first time, a unique activation link must be sent to their email.  
-* ***AC03***  By default, new users are set to a "deactivated" status until the Administrator explicitly assigns a role.  
-* ***AC04***  Internal roles determine system access level (e.g., Admin, PortAuthority, LogisticsOperator, ShippingAgentRepresentative).  
-* ***AC05***  Role assignments and updates must be traceable and auditable.  
+* ***AC01*** – **Hierarchical Structure:** The system must support a hierarchical organisation of incident types (e.g., 
+"Fog" is a subtype of "Environmental Conditions"), allowing for grouping and filtering by parent type.
+* ***AC02*** – **CRUD Operations:** Create, Read, Update, and Delete operations for Incident Types must be available 
+via a REST API.
+* ***AC03*** – **SPA Interface:** The Single Page Application must provide an intuitive interface for listing, 
+filtering, and managing this hierarchy.
+* ***AC04*** – **Attributes:** Each Incident Type must include:
+  * A unique code (e.g., T-INC001).
+  * A name (e.g., Equipment Failure).
+  * A detailed description.
+  * A severity classification (e.g., Minor, Major, Critical).
+* ***AC05*** – **Standard Categories:** The system should accommodate types such as Environmental Conditions (Fog, 
+Strong Winds), Operational Failures (Crane Malfunction), and Safety/Security Events.
 
 ### Dependencies
 
-* **US 3.2.1 – Authenticate using IAM provider** (creates the link between IAM identity and internal system user).  
-* **US 3.2.2 – Load internal authorization role after authentication** (consumes the role assigned here).  
-* **US 3.2.3 – Maintain secure session** (ensures session validity for role-based access).  
-* **US 3.2.4 – Restrict access to actions/features based on role** (depends on assigned roles).  
-* **US 3.2.6 – User first access activation link** (utilizes activation status and role data set here).  
+* **US 4.1.1 – OEM Module:** Provides the independent back-end service, REST API patterns, and database persistence 
+(MongoDB) for the incident catalogue.
+
+### Client Clarifications
+
+> **[Topic: Incident types](https://moodle.isep.ipp.pt/mod/forum/discuss.php?d=2274)**
+> 
+> According to the client, the Port Authority Officer is permitted to update any field of an Incident Type after its
+> creation, with the exception of the unique code.
+
+> **[Topic: Incident and Incident Type](https://moodle.isep.ipp.pt/mod/forum/discuss.php?d=2287)**
+> 
+> The client clarifies that the severity classification defined in the Incident Type acts as a predefined value.
+> However, the system must allow this severity to be adjusted in specific Incident Records (US 4.1.13) by the
+> responsible user to reflect the real, contextualised impact of a particular occurrence.
+
+> **[Topic: Tipos de Incidente](https://moodle.isep.ipp.pt/mod/forum/discuss.php?d=2388)**
+> 
+> The client confirms that specific events like "Fog" are indeed Incident Types. These specific types are typically
+> recorded as subtypes of broader categories, such as "Environmental Conditions," as specified in the hierarchical
+> requirement.
+
+> **[Topic: Manage the catalog of Incident Types](https://moodle.isep.ipp.pt/mod/forum/discuss.php?d=2543)**
+>
+> According to the client, the depth of the hierarchy should not be limited by the system. Users should have the
+> flexibility to define any number of nesting levels (e.g., 1, 2, 3, or more levels) based on their organisational needs.
 
 ---
 
 ## 3. Analysis
 
-This user story manages the **authorization layer** of the system by allowing administrators to control user access through role assignment.  
-After a user authenticates through the IAM (US 3.2.1), the system retrieves their internal record and determines permissions based on the assigned role.  
+This User Story focuses on the structural definition and management of the **IncidentType** aggregate within the OEM 
+module. The purpose of this section is to describe the internal composition of the aggregate and its hierarchical 
+mechanics, which provide the Port Authority with a standardised framework for categorising disruptions.
+The `IncidentType` aggregate serves as a domain template. It does not represent a specific event but rather the 
+classification logic that governs how disruptions are reported and analysed.
 
-Key concerns include:  
+Primary elements of the **IncidentType** aggregate:
 
-* **User Identification**: Linking IAM identity (email, userId) to internal user records.  
-* **Role Assignment**: Associating users with specific roles that grant access to features.  
-* **Activation Status**: New users remain inactive until explicitly activated by an administrator.  
-* **Activation Link**: First-time activation generates a unique link sent to the user's email.  
-* **Audit Trail**: All role assignments and changes must be logged with timestamp and admin identity.  
+* **IncidentTypeID**: A unique alphanumeric code that identifies the type (e.g., T-INC001).  Following client 
+clarifications, this code is the only field that remains immutable once the type is created.
+* **IncidentName**: A standardised name for the disruption, such as "Fog" or "Crane Malfunction".
+* **IncidentTypeDescription**: A detailed text field providing the necessary context and definition for the specific 
+disruption type.
+* **SeverityLevel**: A value object representing the default severity (Minor, Major, or Critical). This value acts as 
+a predefined baseline that can be contextually adjusted by operators when recording a specific incident instance.
+* **ParentIncidentType**: A specialised value object used to construct the hierarchy. It stores two critical pieces of 
+information: 
+  * **ParentIncidentTypeID**: facilitating the recursive relationship.
+  * **hierarchyLevel**: an integer representing the depth of the type within the tree, such as level 0 for root categories.  
+This structure supports the requirement for unlimited nesting levels.
 
-The main domain entities are:  
+Relevant relationships (summary):
 
-* **User** – aggregate root containing IAM identity data (`userId`, `email`, `name`), role assignment, and activation status.  
-* **Role** – value object defining authorization scope (Admin, PortAuthority, LogisticsOperator, ShippingAgentRepresentative, Guest).  
-* **ActivationToken** – unique token generated for first-time user activation.  
-* **UserRoleAssignment** – audit record capturing who assigned the role, when, and previous/new values.  
+* **Recursive Hierarchy**: Each `IncidentType` can point to a parent, enabling the grouping of specific events (e.g., 
+"Heavy Rain") under broader categories (e.g., "Environmental Conditions").
+* **Operational Integration**: The `IncidentType` aggregate is linked to `OperationalPlan`s to help stakeholders 
+understand which categories of issues typically impact specific vessel visit sequences.
 
+The diagram visually represents these relationships and should be used as the technical reference for implementation:
+
+![Domain Model - Incident Type Aggregate](../../global_artifacts/analysis/images/1.13_incident_type.svg)
 
 ---
 
@@ -66,370 +123,203 @@ The main domain entities are:
 
 ### Level 1 – Process View
 
-This functionality allows administrators to manage user permissions by assigning roles to users identified through IAM authentication.  
-The process starts when an administrator accesses the **User Management** interface in the admin panel.  
+This functionality allows the **Port Authority Officer** to maintain a standardised and hierarchical classification of 
+disruptions within the port. The process ensures that all incident types are consistently recorded with their mandatory 
+attributes—such as the unique code, name, and severity—while allowing for complex nesting to reflect the organisational 
+needs of the port.
 
-Process steps:  
+The workflow begins when the Port Authority Officer requests to manage the incident type catalogue through the system 
+interface. The system responds by displaying the current hierarchy of types and providing the tools necessary for CRUD 
+(Create, Read, Update, Delete) operations.
 
-1. Administrator authenticates and navigates to User Management.  
-2. System displays list of users (authenticated via IAM but potentially not yet assigned roles).  
-3. Administrator selects a user and assigns/updates their role.  
-4. System validates the role, updates the user record, generates activation link if first-time, and logs the change.  
-5. If first activation, system sends email with activation link.  
-6. User can now authenticate and access features according to their assigned role.  
+The officer then provides the data for a new type or modifies an existing one, specifying its name, description, default 
+severity level, and its position within the hierarchy (by selecting a parent type, if applicable). The system validates 
+the input—ensuring the unique code is valid and that hierarchy levels are correctly assigned—before persisting the 
+information to the **Operations & Execution Management (OEM)** module. Finally, the system provides a confirmation to 
+the officer that the catalogue has been successfully updated.
 
-
----
+![Level 1 - Process View US4.1.12](images/level1_process_view_us4.1.12.svg)
 
 ### Level 2 – Process View
 
-Detailed interaction flows:
+This detailed process view illustrates the interaction between the **Port Authority Officer**, the system's 
+**Visualization (UI)** component, and the **Information Management (OEM)** backend module for managing the incident 
+type catalogue.
 
-**List Users Flow**  
-1. Admin clicks "User Management" in admin panel.  
-2. Frontend calls `GET /api/user` or `GET /api/user?status=all`.  
-3. Backend retrieves all users (from User repository).  
-4. Returns list with userId, email, name, current role, activation status.  
-5. Frontend displays user table.  
+The workflow focuses on the **Operations & Execution Management (OEM)** module, which serves as the independent service 
+responsible for the persistence and validation of business concepts related to port disruptions. Unlike scheduling 
+workflows, this process primarily involves the management of master data that will later be consumed by other functional 
+areas. The separation of concerns ensures that the hierarchical logic and validation of unique codes are handled by the 
+dedicated backend module while the UI manages the complex rendering of nested levels.
 
-**Assign Role Flow (First Time)**  
-1. Admin selects user from list → clicks "Assign Role".  
-2. Frontend displays role selection form (Admin, PortAuthority, LogisticsOperator, ShippingAgentRepresentative).  
-3. Admin selects role → submits form.  
-4. Frontend calls `POST /api/user/{userId}/role` with payload:  
-   ```json
-   {
-     "role": "PortAuthority",
-     "adminEmail": "admin@system.com"
-   }
-   ```  
-5. Backend validates:  
-   - User exists  
-   - Role is valid  
-   - Admin has permission  
-   - User is not already active  
-6. Backend generates unique activation token.  
-7. Backend updates user: `role = PortAuthority`, `status = Inactive`, `activationToken = <generated>`.  
-8. Backend creates audit log entry.  
-9. Backend triggers email service to send activation link: `https://system.com/activate?token=<generated>`.  
-10. Backend returns `200 OK` with success message.  
-11. Frontend displays success notification.  
+![Level 2 - Process View US4.1.12](images/level2_process_view_us4.1.12.svg)
 
-**Update Role Flow (Already Active)**  
-1. Admin selects active user → clicks "Update Role".  
-2. Frontend shows current role and new role selector.  
-3. Admin changes role → submits.  
-4. Frontend calls `PUT /api/user/{userId}/role` with payload:  
-   ```json
-   {
-     "role": "LogisticsOperator",
-     "adminEmail": "admin@system.com"
-   }
-   ```  
-5. Backend validates change.  
-6. Backend updates user role.  
-7. Backend creates audit log entry with old/new role.  
-8. Backend returns `200 OK`.  
-9. User's next login will load new role (US 3.2.2).  
+### Level 3 – Process View Frontend
 
-**View User Role Flow**  
-1. Admin clicks user details.  
-2. Frontend calls `GET /api/user/{userId}`.  
-3. Backend returns user data including current role and activation status.  
-4. Frontend displays user profile with role and status.  
+This process view details the interaction between the **Port Authority Officer** and the **Single Page Application 
+(SPA)** to manage the hierarchical catalogue of incident types. The workflow is designed to provide a dynamic view of 
+the existing taxonomy and an efficient way to persist modifications or new entries to the **Operations & Execution 
+Management (OEM)** module.
 
-**Postconditions**  
+#### Phase 1: Catalogue Retrieval and Hierarchy Loading
 
-* Role assignment is stored and becomes effective on next user login.  
-* Audit record created with timestamp, admin identity, and role change details.  
-* Activation email sent for first-time role assignments.  
-* User status updated accordingly.  
+* **Initialisation**: When the officer accesses the Incident Type management section, the **View** triggers an 
+initialisation event.
+* **Data Fetching**: The **Component** requests the full catalogue from the **ViewModel**, which invokes the `getAll()` 
+method in the **IncidentTypesService**.
+* **API Call**: The service sends a `GET` request to the `/api/incident_types` endpoint of the OEM backend.
+* **Rendering**: The returned list is processed by the **ViewModel** to establish the parent-child relationships based 
+on the stored hierarchy levels. The **View** then renders the interactive tree or table reflecting the standardised 
+classification.
 
----
+#### Phase 2: Creation or Update of Incident Types
 
-### Level 3 – Process View
+* **Data Entry**: The officer fills in the management form, specifying the name, description, severity (Minor, Major, 
+Critical), and selecting a parent type if creating a subtype.
+* **Transformation**: Upon submission, the **ViewModel** uses a **Mapper** to transform the form data into an 
+`IIncidentTypeDTO`. This ensures the unique code and hierarchy level are correctly formatted before transmission.
+* **Persistence**:
+  * For new types, the **Service** sends a `POST` request to `/api/incident_types`.
+  * For updates, a `PUT` request is sent (excluding the unique code, which is immutable).
+* **Feedback**: Once the backend confirms the operation, the **ViewModel** updates the local state and the **View** 
+displays a success notification.
 
-Internal components and implementation details:
+> **Note:** The concluding arrows refer to the `level3_process_view_us4.1.12_backend` diagram.
 
-**Frontend Components**  
+![Level 3 - Frontend](images/level3_process_view_us4.1.12_frontend.svg)
 
-1. **AdminUserManagement Component** (`admin-user-management.component.ts`)  
-   - Lists all users from the system.  
-   - Displays user email, name, current role, activation status.  
-   - Provides actions: "Assign Role", "Update Role", "View Details".  
+### Level 3 – Process View Backend
 
-2. **AssignRoleDialog Component** (`assign-role-dialog.component.ts`)  
-   - Modal/dialog for role selection.  
-   - Dropdown with available roles (Admin, PortAuthority, LogisticsOperator, ShippingAgentRepresentative).  
-   - Submit button triggers API call.  
+This level provides a detailed, implementation-oriented view of how the **Operations & Execution Management (OEM)** 
+backend handles both the retrieval and the creation of Incident Types. The backend architecture ensures that the 
+hierarchical catalogue is served efficiently and that new entries are validated against business rules before 
+persistence.
 
-3. **UserService** (`user.service.ts`)  
-   - Methods: `getUsers()`, `getUserById(userId)`, `assignRole(userId, role)`, `updateRole(userId, role)`.  
-   - Handles HTTP requests to backend user API.  
+The backend implementation exposes two primary responsibilities via the `IncidentTypeController`:
 
-**Backend Components**  
+1. **Retrieval (Get All)**: Fetches the entire collection of incident types to allow the frontend to reconstruct the 
+hierarchical tree.
+2. **Persistence (Create)**: Validates and stores a new incident type, ensuring unique code integrity and correct 
+parent-child linkage.
 
-1. **UserController** (`src/WebApi/Api/routes/UserController.cs`)  
-   - `GET /api/user` → list all users.  
-   - `GET /api/user/{userId}` → get user details.  
-   - `POST /api/user/{userId}/role` → assign role (first time).  
-   - `PUT /api/user/{userId}/role` → update existing role.  
-   - Validates admin permissions via `[Authorize(Roles = "Admin")]` attribute.  
+#### Detailed Flow
 
-2. **UserService** (`src/Application/Services/UserService.cs`)  
-   - `GetUsersAsync()` → retrieves all users from repository.  
-   - `GetUserByIdAsync(userId)` → retrieves specific user.  
-   - `AssignRoleAsync(userId, role, adminEmail)` → business logic for first-time assignment:  
-     * Validates role exists  
-     * Generates activation token  
-     * Updates user record  
-     * Triggers email service  
-     * Creates audit log  
-   - `UpdateRoleAsync(userId, role, adminEmail)` → business logic for role updates:  
-     * Validates user is active  
-     * Updates role  
-     * Creates audit log  
+**Phase 1 — Retrieval (Get All Incident Types)**
 
-3. **UserRepository** (`src/DataModel/Repository/UserRepository.cs`)  
-   - `GetAllAsync()` → fetches all users from database.  
-   - `GetByUserIdAsync(userId)` → fetches user by IAM userId.  
-   - `GetByEmailAsync(email)` → fetches user by email.  
-   - `UpdateAsync(user)` → persists user changes.  
+1. The **Backend API** receives a `GET /api/incident_types` request.
+2. The **Controller** invokes `IncidentTypeService.getIncidentTypes()`.
+3. The **Service** delegates to the **Repository**, which queries **MongoDB** using `find()`.
+4. The **Repository** maps the persistence documents back to domain entities using the **Mapper**.
+5. The **Service** converts the list of domain entities into a collection of `IIncidentTypeDTO` objects.
+6. The **Controller** returns `200 OK` with the complete list.
 
-4. **EmailService** (`src/Application/Services/EmailService.cs`)  
-   - `SendActivationEmailAsync(email, activationToken)` → composes and sends activation email.  
-   - Email template includes activation link with token.  
+**Phase 2 — Persistence (Create Incident Type)**
 
-5. **AuditService** (`src/Application/Services/AuditService.cs`)  
-   - `LogRoleAssignmentAsync(userId, role, adminEmail, timestamp)` → creates audit entry.  
-   - `LogRoleUpdateAsync(userId, oldRole, newRole, adminEmail, timestamp)` → logs role changes.  
+1. The **Backend API** receives a `POST /api/incidenttypes` request with the `IIncidentTypeDTO`.
+2. The **Service** validates the existence of the **ParentID** (if provided) and calculates the **Hierarchy Level** 
+(Level = Parent Level + 1).
+3. The **Mapper** creates the domain entity, enforcing that the **Unique Code** remains immutable and the **Severity** 
+matches allowed values (Minor, Major, Critical).
+4. The **Repository** saves the document to the database.
+5. The **Controller** responds with `201 Created` and the persisted DTO.
 
-**Domain Models**  
+![Level 3 Backend](images/level3_process_view_us4.1.12_backend.svg)
 
-```csharp
-// User aggregate root
-public class User {
-    public string UserId { get; set; } // IAM userId
-    public string Email { get; set; }
-    public string Name { get; set; }
-    public Role Role { get; set; } // Admin, PortAuthority, etc.
-    public Status Status { get; set; } // Active, Inactive
-    public string? ActivationToken { get; set; }
-    public DateTime? ActivatedAt { get; set; }
-}
+### Level 4 – Process View Frontend
 
-// Role value object (enum)
-public enum Role {
-    Admin,
-    PortAuthority,
-    LogisticsOperator,
-    ShippingAgentRepresentative,
-    Guest
-}
+This level provides a detailed, implementation-oriented view of the frontend flow for managing the **Incident Type** 
+catalogue. It illustrates how the Angular SPA orchestrates user interactions, data transformations, and API calls to 
+maintain a standardised, hierarchical classification of operational disruptions.
 
-// Status value object (enum)
-public enum Status {
-    Active,
-    Inactive
-}
+The frontend architecture follows a strictly decoupled approach:
 
-// Audit log
-public class UserRoleAudit {
-    public Guid Id { get; set; }
-    public string UserId { get; set; }
-    public string AdminEmail { get; set; }
-    public Role? OldRole { get; set; }
-    public Role NewRole { get; set; }
-    public DateTime Timestamp { get; set; }
-}
-```
+* **Routes & RoleGuard**: Ensure that only users with the **Port Authority Officer** role can access the management 
+interface.
+* **IncidentTypeManagementComponent**: Acts as the presentation controller, handling lifecycle events and user gestures.
+* **IncidentTypeViewModel**: Manages the local state of the catalogue, including the logic for rendering nested 
+hierarchical levels.
+* **IncidentTypeService**: Encapsulates the communication with the **OEM backend module**.
+* **NotificationService**: Provides immediate feedback to the officer regarding the success or failure of catalogue 
+updates.
 
-**Postconditions**  
+#### Detailed Flow
 
-* User role stored in database.  
-* Activation token generated and stored for first-time assignments.  
-* Email sent with activation link.  
-* Audit trail entry created.  
-* User can authenticate and role is loaded (US 3.2.2).  
+**1. Initialisation and Retrieval**
 
----
+* The officer navigates to the Incident Type section; the **RoleGuard** validates the session and role.
+* The **ViewModel** loads translation keys (e.g., severity levels: Minor, Major, Critical) to support multilingual 
+operation.
+* The system performs a `GET` request to retrieve the full catalogue. The **ViewModel** then organises the flat list 
+into a tree structure based on the **ParentID** and **Hierarchy Level**.
 
-### Level 4 – Process View
+**2. Creation and Update**
 
-Runtime/deployment considerations:
+* The user provides the required attributes (Unique Code, Name, Description, Severity).
+* For subtypes, the user selects a parent, and the **ViewModel** calculates the next depth level.
+* The **Mapper** prepares the `IIncidentTypeDTO`, which is sent to the backend via `POST` (for new types) or `PUT` (
+for updates).
+* As per client clarifications, the system prevents modifications to the **Unique Code** during updates.
 
-* **Frontend (Angular SPA)**  
-  - Admin panel accessible only to users with Admin role (route guard).  
-  - Components: `AdminUserManagementComponent`, `AssignRoleDialogComponent`.  
-  - Services: `UserService` for API communication.  
-  - Routes: `/admin/users`, `/admin/users/:id`.  
+![Level 4 Frontend](images/level4_process_view_us4.1.12_frontend.svg)
 
-* **Backend (ASP.NET Core WebAPI)**  
-  - Controller: `UserController` with admin authorization.  
-  - Service layer: `UserService`, `EmailService`, `AuditService`.  
-  - Repository layer: `UserRepository` using EF Core.  
-  - Database tables: `Users`, `UserRoleAudits`.  
+### Level 4 – Process View Backend
 
-* **Security**  
-  - Admin endpoints protected with `[Authorize(Roles = "Admin")]`.  
-  - Activation tokens are cryptographically secure (GUID or JWT).  
-  - Activation links expire after configured time (e.g., 24 hours).  
-  - HTTPS required for all communication.  
+This level details the domain-driven design (DDD) flow within the **OEM module**:
 
-* **Email Service**  
-  - Uses SMTP or cloud email service (SendGrid, AWS SES).  
-  - Configuration in `appsettings.json`:  
-    ```json
-    {
-      "Email": {
-        "SmtpServer": "smtp.gmail.com",
-        "Port": 587,
-        "From": "noreply@system.com",
-        "Username": "...",
-        "Password": "..."
-      }
-    }
-    ```  
-  - Activation email template includes:  
-    * Welcome message  
-    * Assigned role information  
-    * Activation link: `https://system.com/activate?token={token}`  
-    * Link expiration notice  
+* **Request Validation**: The `IncidentTypeController` receives the DTO and invokes the `isAuth` and `authorize` 
+middlewares to enforce security policies.
+* **Hierarchy Logic**: The `IncidentTypeService` retrieves the parent entity (if any) to determine the depth of the 
+new type. It enforces the rule that there is no limit to the nesting levels.
+* **Domain Invariants**: The `IncidentType` entity factory validates that the **Unique Code** is alphanumeric and does 
+not exceed 10 characters.
+* **Atomic Persistence**: The `IncidentTypeRepo` interacts with MongoDB. It uses a `findOne` query to ensure no 
+duplicate codes exist before executing the `insertOne` or `findOneAndUpdate` operation. The unique code is excluded 
+from the update payload to maintain its immutability.
 
-* **Audit Trail**  
-  - All role assignments and updates logged in `UserRoleAudits` table.  
-  - Includes: userId, adminEmail, oldRole, newRole, timestamp.  
-  - Audit logs retained according to compliance requirements (e.g., GDPR).  
-  - Admin dashboard can display audit history.
-
-![Level 4 – Process View US 3.2.5](images/level4_process_view_us3.2.5.svg)
+![Level 4 Backend](images/level4_process_view_us4.1.12_backend.svg)
 
 ---
 
 ## 5. Implementation
 
-The implementation follows the layered architecture pattern (Domain / Application / DataModel / WebApi / Frontend):
-
-**Error Handling**  
-- 400 Bad Request – invalid role name or missing required fields.  
-- 404 Not Found – user does not exist in the system.  
-- 409 Conflict – user already has a role (should use update endpoint).  
-- 401 Unauthorized – admin not authenticated.  
-- 403 Forbidden – user does not have admin role.  
-- 500 Internal Server Error – unexpected error (logged for debugging).  
+Todo
 
 ---
 
-## 6. Integration / Demonstration
+## 6. Observations
 
-**End-to-End Flow:**
+### **Back-end Technology Stack**
 
-1. **User Authenticates via IAM (US 3.2.1)**  
-   - User logs in with Google → system creates user record with Guest role and Inactive status.  
+* **Architectures:**
+* The primary back-end follows **Onion Architecture** principles to ensure a decoupled and testable system.
+* The second back-end (**OEM module**) is implemented as an independent and modular service.
 
-2. **Administrator Assigns Role**  
-   - Admin logs in → navigates to `/admin/users`.  
-   - Admin sees list of users including new user with Guest role.  
-   - Admin clicks "Assign Role" for the user.  
-   - Admin selects "PortAuthority" from dropdown → clicks "Submit".  
+* **Frameworks & Libraries:**
+* **ASP.NET Core (Web API):** Used for developing the main **RESTful APIs**.
+* **Node.js & TypeScript:** Utilised for the **OEM back-end module** to ensure a scalable and type-safe environment.
+* **Entity Framework Core:** The **ORM** for the main module, supporting relational providers and **InMemory** databases.
+* **Mongoose:** Employed in the **OEM module** for object modelling and data persistence.
+* **Domain-Driven Design (DDD):** Implementation of lightweight **DDD patterns**, including **Entities**,
+  **Value Objects**, and **Repositories**.
 
-3. **Backend Processing**  
-   ```bash
-   POST /api/user/a1b2c3d4/role
-   Body: { "role": "PortAuthority", "adminEmail": "admin@system.com" }
-   
-   Response: 200 OK
-   {
-     "message": "Role assigned successfully. Activation email sent.",
-     "activationToken": "8f3d2a1b-c4e5-6789-0abc-def123456789"
-   }
-   ```
+* **Databases:**
+* A relational database (e.g. SQL Server) for core business logic.
+* **MongoDB:** A NoSQL database used exclusively by the **OEM module** to store operational execution data and logs.
 
-4. **User Receives Email (Can be changed)**  
-   ```
-   Subject: Activate Your Account
-   
-   Welcome to the System!
-   
-   Your account has been created and you have been assigned the role: Port Authority.
-   
-   Please click the link below to activate your account:
-   https://system.com/activate?token=8f3d2a1b-c4e5-6789-0abc-def123456789
-   
-   This link will expire in 24 hours.
-   ```
+### **Front-end Technology Stack**
 
-5. **User Activates Account (US 3.2.6)**  
-   - User clicks activation link.  
-   - System validates token → sets user status to Active.  
-   - User can now log in.  
+* **Architecture:** A **modular and feature-based structure** designed for scalability, following Angular best practices.
+* **Frameworks & Libraries:**
+* **Angular:** The primary framework for the **Single Page Application (SPA)**.
+* **Angular Router:** Manages navigation within the application.
+* **Angular HttpClient:** Handles communication with both back-end **REST APIs**.
 
-6. **User Logs In with Full Access**  
-   - User authenticates → system loads PortAuthority role (US 3.2.2).  
-   - Session maintained (US 3.2.3).  
-   - UI shows menus appropriate for PortAuthority role (US 3.1.3).  
-   - User can only access PortAuthority features (US 3.2.4).  
+* **Design & UI:** **Angular Material** is used to provide a consistent and responsive interface based on **Material
+  Design** guidelines.
+* **Internationalisation (i18n):** **ngx-translate** provides multilingual support for **English**, **Portuguese**,
+  and **Spanish**.
+* **Development Setup:**
+* **Node.js & npm:** For dependency management and build automation.
+* **Angular CLI:** Used for project generation and development tasks.
 
-**Update Role Scenario:**
-
-1. Admin navigates to user who already has LogisticsOperator role.  
-2. Admin clicks "Update Role" → selects "Admin".  
-3. System updates role without sending activation email (user already active).  
-4. User's next login will load new Admin role.  
-
-**Testing Examples:**
-
-```typescript
-// Frontend test
-it('should assign role to user', async () => {
-    const userId = 'user123';
-    const role = 'PortAuthority';
-    
-    await userService.assignRole(userId, role);
-    
-    const req = httpMock.expectOne(`/api/user/${userId}/role`);
-    expect(req.request.method).toBe('POST');
-    expect(req.request.body.role).toBe(role);
-    req.flush({ message: 'Success' });
-});
-```
-
-```csharp
-// Backend test
-[Fact]
-public async Task AssignRole_NewUser_SendsActivationEmail()
-{
-    var userId = "user123";
-    var role = "PortAuthority";
-    var adminEmail = "admin@system.com";
-    
-    var result = await _userService.AssignRoleAsync(userId, role, adminEmail);
-    
-    Assert.Equal(AuthResultStatus.Ok, result.Status);
-    _emailServiceMock.Verify(x => 
-        x.SendActivationEmailAsync(It.IsAny<string>(), It.IsAny<string>()), 
-        Times.Once);
-}
-```
-
----
-
-## 7. Observations
-
-* **Security**: Only administrators can assign/update roles; endpoints protected with `[Authorize(Roles = "Admin")]`.  
-* **Audit Trail**: All role changes are logged with admin email, timestamp, and old/new role values for compliance and traceability.  
-* **Activation Flow**: New users cannot access the system until they activate via email link, ensuring valid email addresses.  
-* **User Experience**: Clear notifications for admins when role assignment succeeds; users receive welcoming email with clear instructions.  
-* **Architecture Alignment**: Follows existing patterns (layered architecture, repository pattern, DTO mapping) for consistency.  
-* **Integration**: Works seamlessly with IAM authentication (US 3.2.1), role loading (US 3.2.2), session management (US 3.2.3), and access control (US 3.2.4).  
-* **Scalability**: Audit logs can grow large; consider archiving strategy or separate audit database for long-term compliance.  
-* **Future Enhancements**:  
-  - Support for multiple roles per user (e.g., user can be both PortAuthority and LogisticsOperator).  
-  - Role templates with predefined permission sets.  
-  - Self-service role request workflow (user requests role → admin approves).  
-  - Temporary role assignments with expiration dates.  
-  - Bulk role assignment for onboarding multiple users.  
-* **Testing**: Comprehensive unit tests for UserService; integration tests for API endpoints; E2E tests for admin UI workflow.  
-* **Email Configuration**: Ensure SMTP credentials are stored securely (Azure Key Vault, AWS Secrets Manager, or environment variables).  
-* **Dependencies**: Requires email service configuration and activation link endpoint (US 3.2.6) to be fully functional.
-
+* **Coding Standards:** **TypeScript strict mode** and **ESLint** are adopted to ensure code quality and robustness.

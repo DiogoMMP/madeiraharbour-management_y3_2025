@@ -31,4 +31,53 @@ export default interface IOperationPlanRepo {
    * @returns Array of all OperationPlans.
    */
   findAll(): Promise<OperationPlan[]>;
+
+  /**
+   * Finds OperationPlans within a specific date range.
+   * @param startDate - The start date of the range.
+   * @param endDate - The end date of the range (optional).
+   * @returns Array of OperationPlans within the date range.
+   */
+  findByDateRange(
+    startDate: Date,
+    endDate?: Date
+  ): Promise<OperationPlan[]>;
+
+  /**
+   * Finds OperationPlans for a specific VVN (IMO number).
+   * @param vvnImo - The VVN's IMO number.
+   * @returns Array of OperationPlans for that VVN.
+   */
+  findByIMO(vvnImo: string): Promise<OperationPlan[]>;
+
+  /**
+   * Finds OperationPlans for a specific day (US 4.1.5).
+   * @param day - Day of month (1-31).
+   * @param month - Month (1-12).
+   * @param year - Year (e.g., 2025).
+   * @returns Array of OperationPlans for that day.
+   */
+  findByDay(day: number, month: number, year: number): Promise<OperationPlan[]>;
+
+  /**
+   * Deletes all OperationPlans for a specific day (US 4.1.5).
+   * Used when regenerating plans for a day.
+   * @param day - Day of month (1-31).
+   * @param month - Month (1-12).
+   * @param year - Year (e.g., 2025).
+   * @returns Number of deleted plans.
+   */
+  deleteByDay(day: number, month: number, year: number): Promise<number>;
+
+  /**
+   * Saves multiple OperationPlans and assigns them a shared groupId.
+   * If groupId is not provided, repository will compute the next incremental group id (GP-1, GP-2, ...).
+   */
+  saveManyWithGroup(operationPlans: OperationPlan[], groupId?: string): Promise<OperationPlan[]>;
+
+    /**
+     * Gets all distinct IMO numbers from all operation plans.
+     * @returns Array of unique IMO numbers that have operation plans.
+     */
+    findAllDistinctIMOs(): Promise<string[]>;
 }

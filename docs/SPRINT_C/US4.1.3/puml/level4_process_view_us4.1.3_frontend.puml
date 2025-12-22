@@ -1,0 +1,131 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+actor "Logistics Operator" as User <<user (C4)>>
+participant "Routes" as Routes <<component (C4)>>
+participant "RoleGuard" as RoleGuard <<component (C4)>>
+participant "View (HTML)" as View <<component (C4)>>
+participant "OperationPlansList\nComponent" as Component <<component (C4)>>
+participant "OperationPlansList\nViewModel" as ViewModel <<component (C4)>>
+participant "TranslationService" as TranslationService <<component (C4)>>
+participant "NotificationService" as NotificationService <<component (C4)>>
+participant "OperationPlansService" as Service <<component (C4)>>
+participant "IOperationPlanDTO" as DTO <<component (C4)>>
+participant "Backend API\n(OEM Module)" as BackendAPI <<component (C4)>>
+
+note over BackendAPI : Note: The concluding arrows refer to the\nlevel3_process_view_us4.1.3_backend diagram.
+
+activate User
+
+== Initialization ==
+
+User -> Routes : Navigate to /operation-plans/list
+activate Routes
+
+Routes -> RoleGuard : Verify user permissions
+activate RoleGuard
+
+RoleGuard -> RoleGuard : roleGuardCheck()
+RoleGuard --> Routes : Access granted (LogisticsOperator)
+deactivate RoleGuard
+
+Routes -> Component : Load OperationPlansListComponent
+deactivate Routes
+activate Component
+
+Component -> ViewModel : Constructor / ngOnInit()
+activate ViewModel
+
+ViewModel -> TranslationService : Load translations for table headers and labels
+activate TranslationService
+TranslationService --> ViewModel : Returns translation keys
+deactivate TranslationService
+
+ViewModel -> ViewModel : Initialize observables: operationPlans$, searchCriteria$
+
+ViewModel --> Component : Ready
+deactivate ViewModel
+
+Component --> View : Render search filters and empty table
+activate View
+
+View --> User : Display date range picker and vessel IMO input
+deactivate View
+deactivate Component
+
+== Phase 1: Search and Data Retrieval ==
+
+User -> View : Enters search criteria (e.g., date range), clicks "Search"
+activate View
+
+View -> Component : (click) event triggers search
+activate Component
+
+Component -> ViewModel : search(criteria)
+activate ViewModel
+
+ViewModel -> ViewModel : Update searchCriteria$ observable
+
+' Logic chooses the endpoint based on criteria
+ViewModel -> Service : getOperationPlansByDate(startDate, endDate?)
+activate Service
+
+Service -> BackendAPI : GET /api/operationplans/byDate?startDate=...&endDate=...
+activate BackendAPI
+
+BackendAPI --> Service : Returns IOperationPlanDTO[] (200 OK)
+deactivate BackendAPI
+
+Service --> ViewModel : Observable<IOperationPlanDTO[]>
+deactivate Service
+
+ViewModel -> ViewModel : Updates operationPlans$ observable
+
+ViewModel -> NotificationService : Show success: "Data retrieved successfully"
+activate NotificationService
+NotificationService --> ViewModel : Notification displayed
+deactivate NotificationService
+
+ViewModel --> Component : Notify data change
+deactivate ViewModel
+
+Component --> View : Update table binding (async pipe)
+deactivate Component
+
+View --> User : Displays populated list of Operation Plans
+deactivate View
+
+== Phase 2: Sorting ==
+
+User -> View : Clicks on table header (e.g., "Start Time")
+activate View
+
+View -> Component : (click) event triggers sort
+activate Component
+
+Component -> ViewModel : sortBy(property)
+activate ViewModel
+
+ViewModel -> ViewModel : Reorders operationPlans$ list in-memory
+
+ViewModel --> Component : Notify sorting complete
+deactivate ViewModel
+
+Component --> View : Update table display
+deactivate Component
+
+View --> User : Displays sorted table
+deactivate View
+
+deactivate User
+@enduml

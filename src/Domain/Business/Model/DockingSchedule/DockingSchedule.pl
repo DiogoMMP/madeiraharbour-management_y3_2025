@@ -884,3 +884,242 @@ solve_with_best_algorithm(Dock, StaffList, CraneList, TimeLimit, PopSize, MaxGen
         format('Nota: Parametros AG (Pop=~w, Gen=~w) ignorados.~n', [PopSize, MaxGen]),
         start_analysis_greedy(Dock, StaffList, CraneList)
     ).
+
+% ==============================================================================
+% US 4.3.3 - REBALANCEAMENTO OTIMIZADO (VERSÃO FINAL COMPLETA)
+% ==============================================================================
+
+% us_4_3_3_rebalance_optimized(+DocksList, +TimeLimit, +PopSize, +MaxGen)
+us_4_3_3_rebalance_optimized(DocksList, TimeLimit, PopSize, MaxGen) :-
+    writeln('======================================================='), nl,
+    writeln(' US 4.3.3 - REBALANCEAMENTO (COM UTILIZACAO DOCA)      '), nl,
+    writeln('======================================================='), nl,
+
+    % 1. Preparar Navios
+    findall(V, vessel(V, _, _, _, _), AllVessels),
+    findall(TIn-V, (member(V, AllVessels), vessel(V, TIn, _, _, _)), Pairs),
+    keysort(Pairs, SortedPairs),
+    findall(V, member(_-V, SortedPairs), SortedVessels),
+    
+    length(SortedVessels, NumV),
+    format('Navios a distribuir: ~w~n', [NumV]),
+
+    % 2. Inicializar Cais
+    init_docks_auto(DocksList, InitialDockStates),
+
+    % 3. Executar Distribuicao
+    get_time(Ti),
+    distribute_vessels_auto(SortedVessels, InitialDockStates, FinalState, TimeLimit, PopSize, MaxGen),
+    get_time(Tf),
+    T is Tf - Ti,
+
+    % 4. Calcular Atraso Global REAL
+    sum_final_delays(FinalState, TotalDelay),
+
+    % 5. Apresentar Resultados Detalhados
+    nl, writeln('--- RESULTADO FINAL DO REBALANCEAMENTO ---'),
+    output_auto_results_detailed(FinalState),
+    
+    nl, writeln('--- RESUMO GLOBAL ---'),
+    format('Tempo de computacao: ~3f segundos~n', [T]),
+    format('Atraso Global Total (Soma real dos navios agendados): ~2f horas~n', [TotalDelay]),
+    writeln('======================================================='), nl.
+
+% Inicializa estados
+init_docks_auto([], []).
+init_docks_auto([dock(ID, CraneList, StaffList)|T], [dock_state(ID, CraneList, StaffList, 0, [], 'N/A')|T2]) :-
+    init_docks_auto(T, T2).
+
+% --- CICLO DE DISTRIBUIÇÃO ---
+distribute_vessels_auto([], DocksState, DocksState, _, _, _).
+distribute_vessels_auto([V|Vs], CurrentDocks, FinalDocks, TimeLimit, PopSize, MaxGen) :-
+    find_best_dock_auto(V, CurrentDocks, BestIndex, NewDockState, TimeLimit, PopSize, MaxGen),
+    update_dock_list_auto(CurrentDocks, BestIndex, NewDockState, UpdatedDocks),
+    write('.'), flush_output,
+    distribute_vessels_auto(Vs, UpdatedDocks, FinalDocks, TimeLimit, PopSize, MaxGen).
+
+% --- LÓGICA DE DECISÃO ---
+find_best_dock_auto(V, Docks, BestIndex, BestState, TimeLimit, PopSize, MaxGen) :-
+    findall(
+        Score-Index-NewState,
+        (
+            nth1(Index, Docks, State),
+            simulate_assignment_auto(V, State, NewState, Score, TimeLimit, PopSize, MaxGen)
+        ),
+        Candidates
+    ),
+    keysort(Candidates, [BestScore-BestIndex-BestState|_]),
+    (BestScore >= 99999 -> write('!') ; true).
+
+% --- SIMULAÇÃO ---
+simulate_assignment_auto(V, dock_state(ID, CraneList, StaffList, _, VList, _), 
+                            dock_state(ID, CraneList, StaffList, ScorePenalizado, NewVList, AlgTag), Score, TimeLimit, PopSize, MaxGen) :-
+    NewVList = [V|VList], 
+    length(NewVList, NumVessels),
+    
+    (
+        NumVessels =< 5 ->
+        AlgTag = 'BruteForce',
+        calc_delay_subset_bruteforce(NewVList, CraneList, StaffList, ScorePenalizado)
+    ;
+        NumVessels =< 10 ->
+        AlgTag = 'Greedy',
+        calc_delay_subset_greedy(NewVList, CraneList, StaffList, ScorePenalizado)
+    ;
+        AlgTag = 'Genetic',
+        calc_delay_subset_genetic(NewVList, CraneList, StaffList, TimeLimit, PopSize, MaxGen, ScorePenalizado)
+    ),
+    Score is ScorePenalizado.
+
+% --- ADAPTADORES ---
+
+calc_delay_subset_bruteforce(VesselList, CraneList, StaffList, BestScore) :-
+    findall(SeqScore, (
+        permutation(VesselList, Seq),
+        calculate_score_with_penalty(Seq, CraneList, StaffList, SeqScore, _)
+    ), Scores),
+    (Scores \= [] -> min_list(Scores, BestScore) ; BestScore = 99999).
+
+calc_delay_subset_greedy(VesselList, CraneList, StaffList, Score) :-
+    findall(TIn-V, (member(V, VesselList), vessel(V, TIn, _, _, _)), Pairs),
+    keysort(Pairs, SortedPairs),
+    findall(V, member(_-V, SortedPairs), SortedList),
+    calculate_score_with_penalty(SortedList, CraneList, StaffList, Score, _).
+
+calc_delay_subset_genetic(VesselList, CraneList, StaffList, TimeLimit, PopSize, MaxGen, Score) :-
+    retractall(ga_conf(_,_,_,_,_)),
+    assert(ga_conf(PopSize, 0.7, 0.1, MaxGen, TimeLimit)),
+    generate_initial_population_subset(PopSize, VesselList, Population),
+    
+    % Avaliação constrained para o AG local
+    evaluate_population_constrained(Population, StaffList, CraneList, PopEvaluated),
+    get_time(StartTime),
+    
+    (   evolve_constrained(1, MaxGen, Population, PopEvaluated, StaffList, CraneList, 0.7, 0.1, StartTime, TimeLimit, _, BestVal)
+    ->  Score = BestVal
+    ;   Score = 99999
+    ).
+
+% ==============================================================================
+%  PREDICADO CRÍTICO QUE FALTAVA (MOTOR DE AGENDAMENTO CONSTRAINED)
+% ==============================================================================
+
+generate_schedule_constrained(VesselSequence, CraneList, StaffList, FinalSchedule, TotalDelay, FinalAllocation) :-
+    length(CraneList, NumCranes),
+    length(StaffList, NumStaff),
+    
+    % --- CORREÇÃO CRÍTICA ---
+    % Limita a capacidade ao menor recurso disponível.
+    AvailableResources is min(NumCranes, NumStaff),
+    
+    length(Timelines, AvailableResources),
+    maplist(=(0), Timelines),
+    
+    % Reutiliza o schedule_vessels existente no seu ficheiro
+    schedule_vessels(VesselSequence, Timelines, [], TempSchedule, [], TempAllocation),
+    
+    reverse(TempSchedule, FinalSchedule),
+    reverse(TempAllocation, FinalAllocation),
+    sum_delays(FinalSchedule, TotalDelay).
+
+% ==============================================================================
+%  HELPERS DA US 4.3.3
+% ==============================================================================
+
+check_sequence_metrics(Sequence, CraneList, StaffList, RealDelay, NumDropped) :-
+    generate_schedule_constrained(Sequence, CraneList, StaffList, Schedule, RealDelay, _),
+    length(Sequence, TotalRequested),
+    length(Schedule, TotalScheduled),
+    NumDropped is TotalRequested - TotalScheduled.
+
+calculate_score_with_penalty(Sequence, CraneList, StaffList, Score, RealDelay) :-
+    check_sequence_metrics(Sequence, CraneList, StaffList, RealDelay, NumDropped),
+    Penalty is NumDropped * 10000,
+    Score is RealDelay + Penalty.
+
+generate_initial_population_subset(0, _, []) :- !.
+generate_initial_population_subset(N, List, [Ind|Rest]) :-
+    N > 0, random_permutation(List, Ind), N1 is N - 1,
+    generate_initial_population_subset(N1, List, Rest).
+
+update_dock_list_auto([_|T], 1, NewElem, [NewElem|T]) :- !.
+update_dock_list_auto([H|T], I, NewElem, [H|R]) :- 
+    I > 1, I1 is I - 1, update_dock_list_auto(T, I1, NewElem, R).
+
+sum_final_delays([], 0).
+sum_final_delays([dock_state(_, CList, SList, _, VList, _)|T], Total) :-
+    reverse(VList, OrderedVList),
+    check_sequence_metrics(OrderedVList, CList, SList, RealDelay, _),
+    sum_final_delays(T, Rest), 
+    Total is RealDelay + Rest.
+
+% --- VERSÕES CONSTRAINED PARA O GENÉTICO LOCAL ---
+evaluate_population_constrained([], _, _, []).
+evaluate_population_constrained([Ind|Rest], StaffList, CraneList, [Ind*TotalScore|RestEvaluated]) :-
+    generate_schedule_constrained(Ind, CraneList, StaffList, FinalSchedule, ScheduleDelay, _),
+    length(Ind, TotalVessels),
+    length(FinalSchedule, ScheduledVessels),
+    MissedCount is TotalVessels - ScheduledVessels,
+    Penalty is MissedCount * 10000,
+    TotalScore is ScheduleDelay + Penalty,
+    evaluate_population_constrained(Rest, StaffList, CraneList, RestEvaluated).
+
+evolve_constrained(Gen, MaxGen, Population, PopEvaluated, StaffList, CraneList, ProbCross, ProbMut, StartTime, TimeLimit, BestInd, BestVal) :-
+    random_permutation(Population, ShuffledPop),
+    crossover_population(ShuffledPop, ProbCross, Offspring),
+    mutate_population(Offspring, ProbMut, MutatedOffspring),
+    evaluate_population_constrained(MutatedOffspring, StaffList, CraneList, OffspringEvaluated),
+    length(Population, PopSize),
+    select_survivors(PopEvaluated, OffspringEvaluated, PopSize, NextGenPop),
+    
+    sort(2, @=<, OffspringEvaluated, [GenBestInd*GenBestVal|_]),
+    get_time(Now), Elapsed is Now - StartTime,
+    ( (Gen >= MaxGen ; Elapsed > TimeLimit) ->
+        BestInd = GenBestInd, BestVal = GenBestVal
+    ;
+        NextGen is Gen + 1,
+        evolve_constrained(NextGen, MaxGen, NextGenPop, _, StaffList, CraneList, ProbCross, ProbMut, StartTime, TimeLimit, BestInd, BestVal)
+    ).
+
+% --- OUTPUT DETALHADO ---
+
+output_auto_results_detailed([]).
+output_auto_results_detailed([dock_state(ID, CList, SList, _ScorePenalizado, VList, AlgTag)|T]) :-
+    length(VList, Count),
+    reverse(VList, OrderedVList),
+    length(CList, NumCranes),
+    length(SList, NumStaff),
+    
+    generate_schedule_constrained(OrderedVList, CList, SList, Schedule, RealDelay, Allocations),
+    
+    findall(ScheduledV, member((ScheduledV, _, _), Schedule), ScheduledList),
+    subtract(OrderedVList, ScheduledList, SkippedVessels),
+
+    calculate_dock_utilization(Schedule, NumCranes, NumStaff, UtilPercent, TotalHoursWorked, ActiveResources),
+    
+    writeln('-------------------------------------------------------'),
+    format('>> CAIS ~w (Gruas: ~w | Staff: ~w)~n', [ID, CList, SList]),
+    format('   - Metodo Otimizacao: ~w~n', [AlgTag]),
+    format('   - Navios Candidatos: ~w (Total: ~w)~n', [OrderedVList, Count]),
+    
+    (SkippedVessels \= [] ->
+        format('   - [!] NAVIOS NAO AGENDADOS (Excedem 24h): ~w~n', [SkippedVessels])
+    ;
+        writeln('   - Todos os navios foram agendados com sucesso.')
+    ),
+
+    format('   - Atraso Acumulado (Agendados): ~2f horas~n', [RealDelay]),
+    format('   - RECURSOS ATIVOS: ~w (Minimo entre ~w Gruas e ~w Staff)~n', [ActiveResources, NumCranes, NumStaff]),
+    format('   - UTILIZACAO EFETIVA: ~2f% (Trabalho: ~2f / Cap. Real: ~w h)~n', 
+           [UtilPercent, TotalHoursWorked, ActiveResources*24]),
+    nl,
+    show_crane_timeline_and_utilization(Schedule, Allocations),
+    nl,
+    output_auto_results_detailed(T).
+
+calculate_dock_utilization(Schedule, NumCranes, NumStaff, Percent, TotalHours, ActiveResources) :-
+    findall(Dur, (member((V, _, _), Schedule), vessel(V, _, _, U, L), Dur is U + L), Durations),
+    sum_list(Durations, TotalHours),
+    ActiveResources is min(NumCranes, NumStaff),
+    TotalCapacity is ActiveResources * 24,
+    (TotalCapacity > 0 -> Percent is (TotalHours / TotalCapacity) * 100 ; Percent is 0).

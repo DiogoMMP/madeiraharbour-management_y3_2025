@@ -4,6 +4,7 @@ import { DateVO } from "../domain/Shared/Date.js";
 import { AuthorID } from "../domain/Shared/AuthorID.js";
 import { Algorithm } from "../domain/OperationPlan/ValueObjects/Algorithm.js";
 import { Operation } from "../domain/OperationPlan/ValueObjects/Operation.js";
+import { OperationType } from "../domain/OperationPlan/ValueObjects/OperationType.js";
 import { TimeWindow } from "../domain/OperationPlan/ValueObjects/TimeWindow.js";
 import { Resource } from "../domain/OperationPlan/ValueObjects/Resource.js";
 import { Staff } from "../domain/OperationPlan/ValueObjects/Staff.js";
@@ -70,6 +71,16 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
       staff.push(staffMember);
     }
 
+    // Convert changeLogs if present
+    const changeLogs: { date: DateVO; author: AuthorID; reason: string }[] = [];
+    for (const clRaw of raw.changeLogs || []) {
+      const dateResult = DateVO.createFromParts(clRaw.date.day, clRaw.date.month, clRaw.date.year, true);
+      if (dateResult.isFailure) return null;
+      const authorResult = AuthorID.create(clRaw.author);
+      if (authorResult.isFailure) return null;
+      changeLogs.push({ date: dateResult.getValue(), author: authorResult.getValue(), reason: clRaw.reason });
+    }
+
     // Convert operations
     const operations: Operation[] = [];
     for (const opRaw of raw.operations || []) {
@@ -81,6 +92,7 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
     // Create OperationPlan aggregate
     const operationPlanResult = OperationPlan.create(
       {
+        imo: raw.imo,
         day: dayResult.getValue(),
         author: authorResult.getValue(),
         algorithm: algorithmResult.getValue(),
@@ -88,7 +100,8 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
         resources,
         staff,
         operations,
-        createdAt: createdAtResult.getValue()
+        createdAt: createdAtResult.getValue(),
+        groupId: raw.groupId
       },
       new UniqueEntityID(raw.domainId)
     );
@@ -97,7 +110,12 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
       console.log(operationPlanResult.error);
     }
 
-    return operationPlanResult.isSuccess ? operationPlanResult.getValue() : null;
+    const opPlan = operationPlanResult.isSuccess ? operationPlanResult.getValue() : null;
+    if (opPlan && changeLogs.length > 0) {
+      (opPlan as any).props.changeLogs = changeLogs;
+    }
+
+    return opPlan;
   }
 
   /**
@@ -139,6 +157,9 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
    * Converts a raw operation persistence object to an Operation value object.
    */
   private static operationToDomain(raw: IOperationPersistence): Operation | null {
+    const operationTypeResult = OperationType.create(raw.operationType);
+    if (operationTypeResult.isFailure) return null;
+
     const timeWindowResult = TimeWindow.create(
       raw.timeWindow.startHour,
       raw.timeWindow.endHour
@@ -147,6 +168,7 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
 
     const operationResult = Operation.create({
       imo: raw.imo,
+      operationType: operationTypeResult.getValue(),
       dockId: raw.dockId,
       timeWindow: timeWindowResult.getValue(),
       assignedResourceId: raw.assignedResourceId,
@@ -166,6 +188,7 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
   public static toPersistence(operationPlan: OperationPlan): any {
     return {
       domainId: operationPlan.id.toString(),
+      imo: operationPlan.imo,
       day: {
         day: operationPlan.day.day,
         month: operationPlan.day.month,
@@ -188,6 +211,7 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
       })),
       operations: operationPlan.operations.map(op => ({
         imo: op.imo,
+        operationType: op.operationType.value,
         dockId: op.dockId,
         timeWindow: {
           startHour: op.timeWindow.startHour,
@@ -200,7 +224,13 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
         day: operationPlan.createdAt.day,
         month: operationPlan.createdAt.month,
         year: operationPlan.createdAt.year
-      }
+      },
+      changeLogs: operationPlan.changeLogs.map(cl => ({
+        date: { day: cl.date.day, month: cl.date.month, year: cl.date.year },
+        author: cl.author.value,
+        reason: cl.reason
+      })),
+      groupId: operationPlan.groupId
     };
   }
 
@@ -212,6 +242,7 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
   public static toDTO(operationPlan: OperationPlan): IOperationPlanDTO {
     return {
       id: operationPlan.id.toString(),
+      imo: operationPlan.imo,
       day: {
         day: operationPlan.day.day,
         month: operationPlan.day.month,
@@ -234,6 +265,7 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
       })),
       operations: operationPlan.operations.map(op => ({
         imo: op.imo,
+        operationType: op.operationType.value,
         dockId: op.dockId,
         timeWindow: {
           startHour: op.timeWindow.startHour,
@@ -246,7 +278,13 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
         day: operationPlan.createdAt.day,
         month: operationPlan.createdAt.month,
         year: operationPlan.createdAt.year
-      }
+      },
+      changeLogs: operationPlan.changeLogs.map(cl => ({
+        date: { day: cl.date.day, month: cl.date.month, year: cl.date.year },
+        author: cl.author.value,
+        reason: cl.reason
+      })),
+      groupId: operationPlan.groupId
     };
   }
 
@@ -301,6 +339,43 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
       docks.push(dock);
     }
 
+    // Pre-validate cross-references: ensure resources/staff/operations reference known docks
+    const dockIds = new Set(docks.map(d => d.dockId));
+
+    // Validate resources reference existing docks
+    for (const resDto of dto.resources || []) {
+      if (!dockIds.has(resDto.dockId)) {
+        console.error(`[OperationPlanMap] Resource '${resDto.resourceId}' references unknown dock ID: ${resDto.dockId}`);
+        return null;
+      }
+    }
+
+    // Validate staff reference existing docks
+    for (const staffDto of dto.staff || []) {
+      if (!dockIds.has(staffDto.dockId)) {
+        console.error(`[OperationPlanMap] Staff '${staffDto.staffId}' references unknown dock ID: ${staffDto.dockId}`);
+        return null;
+      }
+    }
+
+    // Validate operations reference existing docks and resources/staff (by ID presence in DTO arrays)
+    const resourceIds = new Set((dto.resources || []).map(r => r.resourceId));
+    const staffIds = new Set((dto.staff || []).map(s => s.staffId));
+    for (const opDto of dto.operations || []) {
+      if (!dockIds.has(opDto.dockId)) {
+        console.error(`[OperationPlanMap] Operation for imo '${opDto.imo}' references unknown dock ID: ${opDto.dockId}`);
+        return null;
+      }
+      if (opDto.assignedResourceId && !resourceIds.has(opDto.assignedResourceId)) {
+        console.error(`[OperationPlanMap] Operation for imo '${opDto.imo}' references unknown resource ID: ${opDto.assignedResourceId}`);
+        return null;
+      }
+      if (opDto.assignedStaffId && !staffIds.has(opDto.assignedStaffId)) {
+        console.error(`[OperationPlanMap] Operation for imo '${opDto.imo}' references unknown staff ID: ${opDto.assignedStaffId}`);
+        return null;
+      }
+    }
+
     // Convert resources
     const resources: Resource[] = [];
     for (const resDto of dto.resources || []) {
@@ -334,9 +409,26 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
       operations.push(operation);
     }
 
+    // Convert changeLogs DTOs if present
+    const changeLogs: { date: DateVO; author: AuthorID; reason: string }[] = [];
+    for (const clDto of (dto.changeLogs || [])) {
+      const dateResult = DateVO.createFromParts(clDto.date.day, clDto.date.month, clDto.date.year, true);
+      if (dateResult.isFailure) {
+        console.error('[OperationPlanMap] Failed to create ChangeLog date VO:', dateResult.error);
+        return null;
+      }
+      const authorResult = AuthorID.create(clDto.author);
+      if (authorResult.isFailure) {
+        console.error('[OperationPlanMap] Failed to create ChangeLog author:', authorResult.error);
+        return null;
+      }
+      changeLogs.push({ date: dateResult.getValue(), author: authorResult.getValue(), reason: clDto.reason });
+    }
+
     // Create OperationPlan aggregate
     const operationPlanResult = OperationPlan.create(
       {
+        imo: dto.imo,
         day: dayResult.getValue(),
         author: authorResult.getValue(),
         algorithm: algorithmResult.getValue(),
@@ -344,7 +436,8 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
         resources,
         staff,
         operations,
-        createdAt: createdAtResult.getValue()
+        createdAt: createdAtResult.getValue(),
+        groupId: dto.groupId
       },
       id ? new UniqueEntityID(id) : undefined
     );
@@ -353,7 +446,13 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
       console.error('[OperationPlanMap] Failed to create OperationPlan:', operationPlanResult.error);
       return null;
     }
-    return operationPlanResult.getValue();
+    const operationPlan = operationPlanResult.getValue();
+    if (changeLogs.length > 0) {
+      // append the parsed change logs into the created operation plan
+      // the aggregate stores changeLogs in props directly
+      (operationPlan as any).props.changeLogs = changeLogs;
+    }
+    return operationPlan;
   }
 
   /**
@@ -404,7 +503,16 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
    * Converts an operation DTO to an Operation value object.
    */
   private static operationDTOToDomain(dto: IOperationDTO): Operation | null {
-    const timeWindowResult = TimeWindow.create(dto.timeWindow.startHour, dto.timeWindow.endHour);
+    const operationTypeResult = OperationType.create(dto.operationType);
+    if (operationTypeResult.isFailure) {
+      console.error('[OperationPlanMap] Failed to create OperationType:', operationTypeResult.error);
+      return null;
+    }
+
+    const timeWindowResult = TimeWindow.create(
+      dto.timeWindow.startHour,
+      dto.timeWindow.endHour
+    );
     if (timeWindowResult.isFailure) {
       console.error('[OperationPlanMap] Failed to create TimeWindow:', timeWindowResult.error);
       return null;
@@ -412,6 +520,7 @@ export class OperationPlanMap implements Mapper<OperationPlan> {
 
     const operationResult = Operation.create({
       imo: dto.imo,
+      operationType: operationTypeResult.getValue(),
       dockId: dto.dockId,
       timeWindow: timeWindowResult.getValue(),
       assignedResourceId: dto.assignedResourceId,

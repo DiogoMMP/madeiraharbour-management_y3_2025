@@ -110,5 +110,77 @@ public class DockingScheduleController : ControllerBase
         return Ok(res);
     }
     
+    /// <summary>
+    /// Automatically selects and runs the best scheduling algorithm based on problem scale.
+    /// - Small instances (&lt;= 5 vessels): Brute Force (optimal)
+    /// - Medium instances (6-10 vessels): Greedy heuristic
+    /// - Large instances (&gt; 10 vessels): Genetic Algorithm
+    /// Accepts GA parameters: popSize (population size), maxGen (maximum generations), and timeLimit (seconds).
+    /// GA parameters are only used when the genetic algorithm is selected. Default values: popSize=20, maxGen=100, timeLimit=5.
+    /// </summary>
+    [HttpPost("run/multicrane/auto")]
+    public async Task<ActionResult<MultiCraneScheduleResponseDto>> RunMultiCraneScheduleAuto(
+        [FromQuery] string dockId, 
+        [FromQuery] List<string>? staffIds, 
+        [FromQuery] List<string>? craneIds, 
+        [FromQuery] int popSize,
+        [FromQuery] int maxGen,
+        [FromQuery] double timeLimit,
+        [FromBody] MultiCraneScheduleRequestDto request)
+    {
+        // Use default values if not provided
+        int actualPopSize = popSize;
+        int actualMaxGen = maxGen;
+        double actualTimeLimit = timeLimit;
+        
+        var res = await _scheduleService.RunScheduleAutoAsync(dockId, staffIds, craneIds, actualPopSize, actualMaxGen, actualTimeLimit, request);
+        return Ok(res);
+    }
     
+    /// <summary>
+    /// Run the Multi-Dock Rebalancing optimization (US 4.3.3).
+    /// Accepts a definition of multiple docks with specific resources and a list of vessels.
+    /// Returns the distribution of vessels per dock, local schedules, and global metrics.
+    /// </summary>
+    [HttpPost("run/multidock/rebalance")]
+    public async Task<ActionResult<MultiDockResponseDto>> RunMultiDockRebalance([FromBody] MultiDockRequestDto request)
+    {
+        // Basic validation
+        if (request == null || !request.Docks.Any())
+        {
+            return BadRequest(new { message = "Invalid request: At least one dock must be defined." });
+        }
+        
+        if (!request.Vessels.Any())
+        {
+            return BadRequest(new { message = "Invalid request: Vessel list cannot be empty." });
+        }
+
+        var res = await _scheduleService.RunMultiDockRebalanceAsync(request);
+        return Ok(res);
+    }
+    
+    /// <summary>
+    /// Confirms and applies the rebalanced dock assignments.
+    /// Logs the changes with the Officer ID and timestamps as per US 4.3.3.
+    /// </summary>
+    /// <param name="request">The confirmation details containing the Officer ID and list of changes.</param>
+    /// <returns>Success status.</returns>
+    [HttpPost("run/multidock/confirm")]
+    public async Task<ActionResult> ConfirmRebalance([FromBody] ConfirmRebalanceRequestDto request)
+    {
+        if (request == null || string.IsNullOrWhiteSpace(request.OfficerId) || !request.Reassignments.Any())
+        {
+            return BadRequest("Invalid request: OfficerId and Reassignments are required.");
+        }
+
+        var success = await _scheduleService.ConfirmRebalanceAsync(request);
+        
+        if (!success)
+        {
+            return StatusCode(500, "One or more updates failed. Check server logs.");
+        }
+
+        return Ok(new { message = "Rebalancing confirmed and logged successfully." });
+    }
 }

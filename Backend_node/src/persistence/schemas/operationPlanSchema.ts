@@ -28,6 +28,7 @@ const StaffSchema = new Schema({
 
 /**
  * Mongoose sub-schema for time window within an operation.
+ * Hours in range 1-24.
  */
 const TimeWindowSchema = new Schema({
   startHour: { type: Number, required: true, min: 1, max: 24 },
@@ -36,9 +37,15 @@ const TimeWindowSchema = new Schema({
 
 /**
  * Mongoose sub-schema for a single operation.
+ * Operations are ordered: Preparing -> Unloading -> Loading
  */
 const OperationSchema = new Schema({
   imo: { type: String, required: true },
+  operationType: {
+    type: String,
+    required: true,
+    enum: ['Preparing', 'Unloading', 'Loading']
+  },
   dockId: { type: String, required: true },
   timeWindow: { type: TimeWindowSchema, required: true },
   assignedResourceId: { type: String, required: true },
@@ -55,6 +62,15 @@ const DateVOSchema = new Schema({
 }, { _id: false });
 
 /**
+ * Mongoose sub-schema for a change log entry (audit trail).
+ */
+const ChangeLogSchema = new Schema({
+  date: { type: DateVOSchema, required: true },
+  author: { type: String, required: true },
+  reason: { type: String, required: true }
+}, { _id: false });
+
+/**
  * Mongoose schema for OperationPlan aggregate.
  */
 const OperationPlanSchema = new Schema(
@@ -64,6 +80,12 @@ const OperationPlanSchema = new Schema(
       unique: true,
       required: true,
       index: true
+    },
+    imo: {
+      type: String,
+      required: true,
+      index: true,
+      match: /^\d{7}$/  // 7 digit IMO number
     },
     day: {
       type: DateVOSchema,
@@ -104,6 +126,16 @@ const OperationPlanSchema = new Schema(
     createdAt: {
       type: DateVOSchema,
       required: true
+    },
+    changeLogs: {
+      type: [ChangeLogSchema],
+      required: false,
+      default: []
+    },
+    groupId: {
+      type: String,
+      required: false,
+      index: true
     }
   },
   {
@@ -114,7 +146,10 @@ const OperationPlanSchema = new Schema(
 // Compound index for querying plans by target day
 OperationPlanSchema.index({ 'day.year': 1, 'day.month': 1, 'day.day': 1 });
 
-export default mongoose.model<IOperationPlanPersistence & Document>(
+const OperationPlanModel = mongoose.model<IOperationPlanPersistence & Document>(
   'OperationPlan',
   OperationPlanSchema
 );
+
+export { OperationPlanModel };
+export default OperationPlanModel;

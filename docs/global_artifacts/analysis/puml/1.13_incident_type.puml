@@ -14,7 +14,7 @@ package "IncidentType " <<aggregate>> {
     
     }
     
-    class ParentIncidentTypeID <<Value Object>> {
+    class ParentIncidentType <<Value Object>> {
     
     }
     
@@ -34,22 +34,22 @@ package "IncidentType " <<aggregate>> {
     'IncidentTypes -> x
     IncidentType "1" --> "1" IncidentTypeID: incidentTypeID
     IncidentType "1" --> "1" IncidentTypeDescription: incidentTypeDescription
-    IncidentType "1" --> "0..1" ParentIncidentTypeID: parentIncidentTypeID
+    IncidentType "1" --> "0..1" ParentIncidentType: parentIncidentTypeID
     IncidentType "1" --> "1" SeverityLevel: severityLevel
     IncidentType "1" --> "1" IncidentName: incidentName
 }
 
-package "IncidentTypeRecord " <<aggregate>> {
+package "Incident " <<aggregate>> {
     
     '==== Entities ====
 
-    class IncidentTypeRecord <<Entity>> <<root>>{
+    class Incident <<Entity>> <<root>>{
 
     }
     
     '==== Value Objects ====
     
-    class IncidentRecordID <<Value Object>> {
+    class IncidentID <<Value Object>> {
     
     }
     
@@ -75,12 +75,12 @@ package "IncidentTypeRecord " <<aggregate>> {
 
     ' ==== Connections ====
     'IncidentTypeRecord -> x
-    IncidentTypeRecord "1" --> "1" IncidentRecordID: incidentRecordID
-    IncidentTypeRecord "1" --> "1" IncidentSeverety: incidentSeverety
-    IncidentTypeRecord "1" --> "1" IncidentStatus: incidentStatus
-    IncidentTypeRecord "1" --> "1" IncidentTypeStart: incidentTypeStart
-    IncidentTypeRecord "1" --> "0..1" IncidentTypeEnd: incidentType
-    IncidentTypeRecord "1" --> "1" IncidentDescription: incidentDescription
+    Incident "1" --> "1" IncidentID: incidentRecordID
+    Incident "1" --> "1" IncidentSeverety: incidentSeverety
+    Incident "1" --> "1" IncidentStatus: incidentStatus
+    Incident "1" --> "1" IncidentTypeStart: incidentTypeStart
+    Incident "1" --> "0..1" IncidentTypeEnd: incidentType
+    Incident "1" --> "1" IncidentDescription: incidentDescription
     
 }
 
@@ -139,7 +139,7 @@ package "Shared" <<aggregate>> {
     ' ==== Connections ====
     
     'x -> Date
-    IncidentTypeRecord "1" --> "1" Date: date
+    Incident "1" --> "1" Date: date
 }
 
 ' ==== Inter-Package Connections ====
@@ -148,7 +148,7 @@ package "Shared" <<aggregate>> {
 IncidentType "1" --> "0..*" OperationalPlan : related to
 
 'IncidentTypeRecord -> x
-IncidentTypeRecord "1" --> "1" IncidentType : incidentType
-IncidentTypeRecord "1" --> "1..*" OperationalPlan : related to
-IncidentTypeRecord "1" --> "1" LogisticOperator : created by
+Incident "1" --> "1" IncidentType : incidentType
+Incident "1" --> "1..*" OperationalPlan : related to
+Incident "1" --> "1" LogisticOperator : created by
 @enduml

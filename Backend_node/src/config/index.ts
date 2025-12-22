@@ -1,4 +1,4 @@
-﻿import dotenv from 'dotenv';
+﻿﻿import dotenv from 'dotenv';
 
 // Set the NODE_ENV to 'development' by default
 process.env.NODE_ENV = process.env.NODE_ENV || 'development';
@@ -23,6 +23,22 @@ export default {
   },
 
   /**
+   * ID generation configuration.
+   * IDs follow the format: PREFIX-YEAR-NNNNN (e.g., OP-2025-00001)
+   */
+  idGeneration: {
+    operationPlan: {
+      prefix: process.env.OPERATION_PLAN_ID_PREFIX || 'OP',
+    },
+    complementaryTask: {
+      prefix: process.env.COMPLEMENTARY_TASK_ID_PREFIX || 'CT',
+    },
+    incident: {
+      prefix: process.env.INCIDENT_ID_PREFIX || 'INC',
+    },
+  },
+
+  /**
    * Main API configuration for inter-module communication.
    * The OEM module communicates with the main C# backend via REST API calls
    * for authentication and authorization (IAM-based, RBAC/ABAC approach).
@@ -42,13 +58,24 @@ export default {
     operationPlan: {
       name: 'OperationPlanService',
       path: '../services/OperationPlanService.js'
-    }
+    },
+    // VVN Service does not have a repository because it fetches data from the main backend via API
+      vvnService: {
+          name: 'VVNService',
+          path: '../services/VVNService.js'
+      }
   },
 
   controllers: {
     operationPlan: {
       name: 'OperationPlanController',
       path: '../controllers/OperationPlanController.js'
+    },
+    vvn: {
+      name: 'VVNController',
+      path: '../controllers/VVNController.js'
     }
-  }
+  },
+
+ 
 };

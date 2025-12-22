@@ -103,29 +103,25 @@ export class MenuService {
       ]
     },
 
-    // Vessel Scheduling
+    // Dock Optimisation
     {
-      id: 'vessel_scheduling',
-      labelKey: 'MENU.VESSEL_SCHEDULING',
-      route: '/vessel-scheduling',
+      id: 'dock_optimisation',
+      labelKey: 'MENU.DOCK_OPTIMISATION',
+      route: '/dock-optimisation',
+      roles: ['Admin', 'PortAuthority']
+    },
+
+    // Operation Plans
+    {
+      id: 'operation_plans',
+      labelKey: 'MENU.OPERATION_PLAN',
+      route: '/operation_plans',
       roles: ['Admin', 'LogisticsOperator'],
       children: [
         {
-          id: 'vessel_scheduling.singlecrane',
-          labelKey: 'MENU.SCHEDULING_SINGLE_CRANE',
-          route: '/vessel-scheduling/single-crane',
-          roles: ['Admin', 'LogisticsOperator']
-        },
-        {
-          id: 'vessel_scheduling.multicrane',
-          labelKey: 'MENU.SCHEDULING_MULTI_CRANE',
-          route: '/vessel-scheduling/multi-crane',
-          roles: ['Admin', 'LogisticsOperator']
-        },
-        {
-          id: 'vessel_scheduling.adaptive',
-          labelKey: 'MENU.ADAPTIVE_SCHEDULING',
-          route: '/vessel-scheduling/adaptive-schedule',
+          id: 'operation_plans.generate',
+          labelKey: 'MENU.OPERATION_PLAN_GENERATE',
+          route: '/operation-plans/generate',
           roles: ['Admin', 'LogisticsOperator']
         }
       ]

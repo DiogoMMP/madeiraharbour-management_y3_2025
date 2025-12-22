@@ -851,10 +851,61 @@ form .secondary-btn:hover { background:#455A64; }
 .page-admin-access-log .filters.pager { align-items: center; }
 .page-admin-access-log .filters.pager span { display: inline-flex; align-items: center; line-height: 1; }
 
-/* Vessel Scheduling table tweaks: avoid clipping while keeping global table visuals */
-.vessel_scheduling .schedule-table { overflow: auto; }
-.vessel_scheduling .schedule-table table {
+/* Operation Plans table tweaks: avoid clipping while keeping global table visuals */
+.operation_plans .schedule-table { overflow: auto; }
+.operation_plans .schedule-table table {
   margin-bottom: 1rem;
 }
 
+/* Basic dimmed style for fields that are disabled by design (load/unload not allowed) */
+.dimmed {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
 /* End of responsive blocks */
+
+/* styles for Operation Plans Save buttons
+   NOTE: This block is appended only and does not modify existing rules. */
+.operation_plans .action-group,
+.dock-optimisation .action-group {
+  position: relative; /* enable absolutely positioned children (save-actions) without altering centering of other items */
+}
+
+.operation_plans .action-group .save-actions,
+.dock-optimisation .action-group .save-actions {
+  /* remove from normal flow so the other buttons remain centered via existing .action-group centering */
+  margin-left: 0;
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.operation_plans .action-group .save-btn,
+.dock-optimisation .action-group .save-btn {
+  background-color: #2e7d32 !important; /* green */
+  color: #ffffff !important;
+  border-radius: 20px;
+  padding: 0.45em 0.9em;
+  border: none;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background-color .12s ease, transform .06s ease;
+}
+
+.operation_plans .action-group .save-btn:hover,
+.dock-optimisation .action-group .save-btn:hover {
+  background-color: #276027 !important;
+}
+
+.operation_plans .action-group .save-btn[disabled],
+.dock-optimisation .action-group .save-btn[disabled] {
+  opacity: 0.65 !important;
+  cursor: not-allowed !important;
+  filter: grayscale(30%);
+}
+

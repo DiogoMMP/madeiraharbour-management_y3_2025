@@ -29,7 +29,7 @@ package "Dock " <<aggregate>> {
 }
 
 package "VesselVisitExecution " <<aggregate>> {
-    
+
     '==== Entities ====
 
     class VesselVisitExecution <<Entity>> <<root>>{
@@ -62,11 +62,11 @@ package "VesselVisitExecution " <<aggregate>> {
     VesselVisitExecution "1" --> "0..*" VesselVisitExecutionLog: executionLogs
 }
 
-package "OperationalPlan " <<aggregate>> {
+package "OperationPlan " <<aggregate>> {
     '==== Entities ====
 
     
-    class OperationalPlan <<Entity>> <<root>>{
+    class OperationPlan <<Entity>> <<root>>{
 
     }
 
@@ -84,17 +84,17 @@ package "OperationalPlan " <<aggregate>> {
 
     }
 
-    class OperationalPlanStatus <<Value Object>> {
+    class OperationPlanStatus <<Value Object>> {
 
     }
 
     '==== Connections ====
-    'OperationalPlan -> x
+    'OperationPlan -> x
 
-    OperationalPlan "1" --> "1..*" Operation: operations
-    OperationalPlan "1" --> "1" Algorithm: usedAlgorithm
-    OperationalPlan "1" --> "1" TimeWindow : timeWindow
-    OperationalPlan "1" --> "1" OperationalPlanStatus: status
+    OperationPlan "1" --> "1..*" Operation: operations
+    OperationPlan "1" --> "1" Algorithm: usedAlgorithm
+    OperationPlan "1" --> "1" TimeWindow : timeWindow
+    OperationPlan "1" --> "1" OperationPlanStatus: status
 }
 
 package "IncidentType " <<aggregate>> {
@@ -115,11 +115,11 @@ package "ComplementaryTaskRecord " <<aggregate>> {
     }
 }
 
-package "IncidentTypeRecord " <<aggregate>> {
+package "IncidentType " <<aggregate>> {
 
     '==== Entities ====
 
-    class IncidentTypeRecord <<Entity>> <<root>>{
+    class IncidentType <<Entity>> <<root>>{
 
     }
 }
@@ -133,6 +133,37 @@ package "LogisticOperator " <<aggregate>> {
     }
 }
 
+package "PhysicalResource " <<aggregate>> {
+
+    '==== Entities ====
+
+    class PhysicalResource <<Entity>> <<root>>{
+
+    }
+}
+
+package "Staff " <<aggregate>> {
+
+    '==== Entities ====
+
+    class Staff <<Entity>> <<root>>{
+
+    }
+}
+
+package "Shared" <<aggregate>> {
+
+    ' ==== Value Objects ====
+
+    class Date <<Value Object>> {
+
+    }
+
+    'x -> Date
+    OperationPlan "1" --> "1" Date: date
+    OperationPlan "1" --> "1" Date: creationDate
+}
+
 ' ==== Inter-Package Connections ====
 
 'VesselVisitExecution -> x
@@ -140,8 +171,13 @@ VesselVisitExecution "1" --> "1" VesselVisitNotification: vesselVisitNotificatio
 VesselVisitExecution "1" --> "1" Vessel : vessel
 VesselVisitExecution "1" --> "1" LogisticOperator : created by
 VesselVisitExecution "1" --> "1" Dock : docked at
-VesselVisitExecution "1" --> "0..*" OperationalPlan : executed plans
+VesselVisitExecution "1" --> "0..*" OperationPlan : executed plans
 VesselVisitExecution "1" --> "1" ComplementaryTaskRecord : tasks
-VesselVisitExecution "1" --> "1..*" IncidentTypeRecord : incidents
+VesselVisitExecution "1" --> "1..*" IncidentType : incidents
 VesselVisitExecution "1" --> "1" IncidentType: mainIncident
+
+'OperationPlan -> X
+OperationPlan "1" --> "1..*" PhysicalResource: assigned to
+OperationPlan "1" --> "1..*" Staff: assigned to
+
 @enduml

@@ -14,6 +14,8 @@ import { Dock } from "../ValueObjects/Dock.js";
  * Properties required to create an OperationPlan aggregate.
  */
 interface OperationPlanProps {
+  /** Vessel IMO number - the vessel this operation plan is for */
+  imo: string;
   /** Target day for which the plan is generated */
   day: DateVO;
   /** Author/creator of the plan */
@@ -30,6 +32,10 @@ interface OperationPlanProps {
   operations: Operation[];
   /** Creation timestamp (date-only VO) */
   createdAt: DateVO;
+  /** Manual change logs for edit history */
+  changeLogs?: { date: DateVO; author: AuthorID; reason: string }[];
+  /** Optional group id for batch created plans (e.g., GP-1) */
+  groupId?: string;
 }
 
 /**
@@ -37,6 +43,7 @@ interface OperationPlanProps {
  * for a given target day, including assigned resources and planned time windows.
  */
 export class OperationPlan extends AggregateRoot<OperationPlanProps> {
+  get imo(): string { return this.props.imo; }
   get day(): DateVO { return this.props.day; }
   get author(): AuthorID { return this.props.author; }
   get algorithm(): Algorithm { return this.props.algorithm; }
@@ -45,6 +52,8 @@ export class OperationPlan extends AggregateRoot<OperationPlanProps> {
   get staff(): Staff[] { return this.props.staff; }
   get operations(): Operation[] { return this.props.operations; }
   get createdAt(): DateVO { return this.props.createdAt; }
+  get changeLogs(): { date: DateVO; author: AuthorID; reason: string }[] { return this.props.changeLogs ?? []; }
+  get groupId(): string | undefined { return this.props.groupId; }
 
   private constructor(props: OperationPlanProps, id?: UniqueEntityID) {
     super(props, id);
@@ -54,6 +63,7 @@ export class OperationPlan extends AggregateRoot<OperationPlanProps> {
    * Factory to create an OperationPlan aggregate
    */
   public static create(props: {
+    imo: string;
     day: DateVO;
     author: AuthorID;
     algorithm: Algorithm;
@@ -62,8 +72,11 @@ export class OperationPlan extends AggregateRoot<OperationPlanProps> {
     staff: Staff[];
     operations: Operation[];
     createdAt: DateVO;
+    changeLogs?: { date: DateVO; author: AuthorID; reason: string }[];
+    groupId?: string;
   }, id?: UniqueEntityID): Result<OperationPlan> {
     const guardedProps = [
+      { argument: props.imo, argumentName: "imo" },
       { argument: props.day, argumentName: "day" },
       { argument: props.author, argumentName: "author" },
       { argument: props.algorithm, argumentName: "algorithm" },
@@ -77,6 +90,12 @@ export class OperationPlan extends AggregateRoot<OperationPlanProps> {
     const guardResult = Guard.againstNullOrUndefinedBulk(guardedProps);
     if (!guardResult.succeeded) {
       return Result.fail<OperationPlan>(guardResult.message);
+    }
+
+    // Validate IMO format: 7 digits
+    const imo = props.imo.trim();
+    if (!/^\d{7}$/.test(imo)) {
+      return Result.fail<OperationPlan>("Invalid IMO format. Expected 7 digits.");
     }
 
     if (!Array.isArray(props.docks)) {
@@ -184,6 +203,19 @@ export class OperationPlan extends AggregateRoot<OperationPlanProps> {
     }, id);
 
     return Result.ok<OperationPlan>(operationPlan);
+  }
+
+  /**
+   * Appends a change log entry to the operation plan.
+   */
+  public addChangeLog(author: AuthorID, date: DateVO, reason: string): Result<void> {
+    if (!reason || reason.trim().length === 0) {
+      return Result.fail<void>('Change reason is required');
+    }
+    const logs = this.props.changeLogs ?? [];
+    logs.push({ date, author, reason });
+    this.props.changeLogs = logs;
+    return Result.ok<void>();
   }
 
   /**
