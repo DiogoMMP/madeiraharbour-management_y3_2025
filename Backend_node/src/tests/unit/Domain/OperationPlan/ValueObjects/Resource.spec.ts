@@ -1,4 +1,4 @@
-import { Resource } from '../../../domain/OperationPlan/ValueObjects/Resource.js';
+import { Resource } from '../../../../../domain/OperationPlan/ValueObjects/Resource.js';
 
 describe('Resource', () => {
   it('should create valid resource with dock and assigned staff', () => {

@@ -1,4 +1,4 @@
-import { Algorithm } from "../../../domain/OperationPlan/ValueObjects/Algorithm.js";
+import { Algorithm } from "../../../../../domain/OperationPlan/ValueObjects/Algorithm.js";
 
 describe("Algorithm", () => {
   test("supports all known algorithms", () => {

@@ -1,4 +1,4 @@
-import { OperationPlanId } from "../../../domain/OperationPlan/ValueObjects/OperationPlanId.js";
+import { OperationPlanId } from "../../../../../domain/OperationPlan/ValueObjects/OperationPlanId.js";
 
 describe("OperationPlanId", () => {
   test("extends Entity and exposes id getter", () => {

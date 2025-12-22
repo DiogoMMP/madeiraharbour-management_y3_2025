@@ -1,4 +1,4 @@
-import { Staff } from '../../../domain/OperationPlan/ValueObjects/Staff.js';
+import { Staff } from '../../../../../domain/OperationPlan/ValueObjects/Staff.js';
 
 describe('Staff', () => {
   it('should create valid staff with dock and assigned resource', () => {

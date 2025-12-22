@@ -1,13 +1,13 @@
-import { OperationPlan } from '../../../domain/OperationPlan/Entities/OperationPlan.js';
-import { DateVO } from '../../../domain/Shared/Date.js';
-import { AuthorID } from '../../../domain/Shared/AuthorID.js';
-import { Algorithm } from '../../../domain/OperationPlan/ValueObjects/Algorithm.js';
-import { Operation } from '../../../domain/OperationPlan/ValueObjects/Operation.js';
-import { OperationType } from '../../../domain/OperationPlan/ValueObjects/OperationType.js';
-import { TimeWindow } from '../../../domain/OperationPlan/ValueObjects/TimeWindow.js';
-import { Resource } from '../../../domain/OperationPlan/ValueObjects/Resource.js';
-import { Staff } from '../../../domain/OperationPlan/ValueObjects/Staff.js';
-import { Dock } from '../../../domain/OperationPlan/ValueObjects/Dock.js';
+import { OperationPlan } from '../../../../../domain/OperationPlan/Entities/OperationPlan.js';
+import { DateVO } from '../../../../../domain/Shared/Date.js';
+import { AuthorID } from '../../../../../domain/Shared/AuthorID.js';
+import { Algorithm } from '../../../../../domain/OperationPlan/ValueObjects/Algorithm.js';
+import { Operation } from '../../../../../domain/OperationPlan/ValueObjects/Operation.js';
+import { OperationType } from '../../../../../domain/OperationPlan/ValueObjects/OperationType.js';
+import { TimeWindow } from '../../../../../domain/OperationPlan/ValueObjects/TimeWindow.js';
+import { Resource } from '../../../../../domain/OperationPlan/ValueObjects/Resource.js';
+import { Staff } from '../../../../../domain/OperationPlan/ValueObjects/Staff.js';
+import { Dock } from '../../../../../domain/OperationPlan/ValueObjects/Dock.js';
 
 describe('OperationPlan Entity', () => {
   let validDay: DateVO;

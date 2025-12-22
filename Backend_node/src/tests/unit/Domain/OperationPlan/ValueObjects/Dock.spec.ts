@@ -1,4 +1,4 @@
-import { Dock } from '../../../domain/OperationPlan/ValueObjects/Dock.js';
+import { Dock } from '../../../../../domain/OperationPlan/ValueObjects/Dock.js';
 
 describe('Dock', () => {
   it('should create valid dock', () => {

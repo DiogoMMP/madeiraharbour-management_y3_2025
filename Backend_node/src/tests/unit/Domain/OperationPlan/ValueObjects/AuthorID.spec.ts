@@ -1,4 +1,4 @@
-import { AuthorID } from "../../../domain/Shared/AuthorID.js";
+import { AuthorID } from "../../../../../domain/Shared/AuthorID.js";
 
 describe("AuthorID", () => {
   test("creates with valid string", () => {

@@ -1,6 +1,6 @@
-import { Operation } from '../../../domain/OperationPlan/ValueObjects/Operation.js';
-import { TimeWindow } from '../../../domain/OperationPlan/ValueObjects/TimeWindow.js';
-import { OperationType } from '../../../domain/OperationPlan/ValueObjects/OperationType.js';
+import { Operation } from '../../../../../domain/OperationPlan/ValueObjects/Operation.js';
+import { TimeWindow } from '../../../../../domain/OperationPlan/ValueObjects/TimeWindow.js';
+import { OperationType } from '../../../../../domain/OperationPlan/ValueObjects/OperationType.js';
 
 describe('Operation', () => {
   let validTimeWindow: TimeWindow;

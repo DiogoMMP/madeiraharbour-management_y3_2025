@@ -1,4 +1,4 @@
-import { TimeWindow } from '../../../domain/OperationPlan/ValueObjects/TimeWindow.js';
+import { TimeWindow } from '../../../../../domain/OperationPlan/ValueObjects/TimeWindow.js';
 
 describe('TimeWindow', () => {
   it('create valid range (hours 1..24)', () => {

@@ -1,4 +1,4 @@
-import { DateVO } from '../../../domain/Shared/Date.js';
+import { DateVO } from '../../../../../domain/Shared/Date.js';
 
 describe('DateVO - OperationPlan Date Validation', () => {
   describe('createFromParts - Future dates (for operation day)', () => {

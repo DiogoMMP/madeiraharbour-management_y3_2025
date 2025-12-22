@@ -1,4 +1,4 @@
-import { DateVO } from "../../../domain/Shared/Date.js";
+import { DateVO } from "../../../../../domain/Shared/Date.js";
 import { describe, it, expect } from '@jest/globals';
 
 describe('Date Value Object', () => {

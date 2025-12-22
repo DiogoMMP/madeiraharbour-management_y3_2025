@@ -1,4 +1,4 @@
-﻿import { OperationType, OperationTypeEnum, OPERATION_TYPE_ORDER } from '../../../domain/OperationPlan/ValueObjects/OperationType.js';
+﻿import { OperationType, OperationTypeEnum, OPERATION_TYPE_ORDER } from '../../../../../domain/OperationPlan/ValueObjects/OperationType.js';
 
 describe('OperationType', () => {
   describe('create', () => {
