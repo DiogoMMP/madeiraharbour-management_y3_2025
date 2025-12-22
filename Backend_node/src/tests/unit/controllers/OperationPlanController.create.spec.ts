@@ -17,9 +17,14 @@ describe('OperationPlanController Unit Tests', () => {
   let mockResponse: Partial<Response>;
   let mockNext: NextFunction;
 
+  // Use dynamic dates to avoid test failures
+  const futureDate = new Date();
+  futureDate.setDate(futureDate.getDate() + 3);
+  const today = new Date();
+
   const validOperationPlanDTO = {
     imo: '1234567',
-    day: { day: 20, month: 12, year: 2025 },
+    day: { day: futureDate.getDate(), month: futureDate.getMonth() + 1, year: futureDate.getFullYear() },
     author: 'user-123',
     algorithm: 'Heuristic',
     docks: [{ dockId: 'dock-1' }],
@@ -33,7 +38,7 @@ describe('OperationPlanController Unit Tests', () => {
       assignedResourceId: 'crane-1',
       assignedStaffId: 'staff-1'
     }],
-    createdAt: { day: 15, month: 12, year: 2025 }
+    createdAt: { day: today.getDate(), month: today.getMonth() + 1, year: today.getFullYear() }
   };
 
   beforeEach(() => {
@@ -275,9 +280,12 @@ describe('OperationPlanController Unit Tests', () => {
   });
 
   describe('generateFromCargoManifest', () => {
+    const futureDate = new Date();
+    futureDate.setDate(futureDate.getDate() + 3);
+
     const validCargoManifestDTO = {
       imo: '1234567',
-      day: { day: 20, month: 12, year: 2025 },
+      day: { day: futureDate.getDate(), month: futureDate.getMonth() + 1, year: futureDate.getFullYear() },
       author: 'user-123',
       algorithm: 'Heuristic',
       dockId: 'dock-1',

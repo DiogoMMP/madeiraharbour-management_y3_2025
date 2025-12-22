@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Unit tests for OperationPlanMap
  *
  * Tests the mapper methods for converting between domain objects, DTOs, and persistence.
@@ -19,10 +19,15 @@ import { TimeWindow } from '../../../domain/OperationPlan/ValueObjects/TimeWindo
 import { UniqueEntityID } from '../../../core/domain/UniqueEntityID.js';
 
 describe('OperationPlanMap', () => {
+  // Use dynamic dates to avoid test failures
+  const futureDate = new Date();
+  futureDate.setDate(futureDate.getDate() + 3);
+  const today = new Date();
+
   // Helper to create a valid domain OperationPlan
   const createValidDomainPlan = (id: string = 'OP-2025-00001'): OperationPlan => {
-    const day = DateVO.createFromParts(20, 12, 2025).getValue();
-    const createdAt = DateVO.createFromParts(15, 12, 2025, true).getValue();
+    const day = DateVO.createFromParts(futureDate.getDate(), futureDate.getMonth() + 1, futureDate.getFullYear()).getValue();
+    const createdAt = DateVO.createFromParts(today.getDate(), today.getMonth() + 1, today.getFullYear(), true).getValue();
     const author = AuthorID.create('user-123').getValue();
     const algorithm = Algorithm.create('Heuristic').getValue();
     const dock = Dock.create({ dockId: 'dock-1' }).getValue();
@@ -62,7 +67,7 @@ describe('OperationPlanMap', () => {
 
   const validDTO = {
     imo: '1234567',
-    day: { day: 20, month: 12, year: 2025 },
+    day: { day: futureDate.getDate(), month: futureDate.getMonth() + 1, year: futureDate.getFullYear() },
     author: 'user-123',
     algorithm: 'Heuristic',
     docks: [{ dockId: 'dock-1' }],
@@ -76,7 +81,7 @@ describe('OperationPlanMap', () => {
       assignedResourceId: 'crane-1',
       assignedStaffId: 'staff-1'
     }],
-    createdAt: { day: 15, month: 12, year: 2025 }
+    createdAt: { day: today.getDate(), month: today.getMonth() + 1, year: today.getFullYear() }
   };
 
   describe('toDTO', () => {
@@ -87,7 +92,7 @@ describe('OperationPlanMap', () => {
 
       expect(dto.id).toBe('OP-2025-00001');
       expect(dto.imo).toBe('1234567');
-      expect(dto.day).toEqual({ day: 20, month: 12, year: 2025 });
+      expect(dto.day).toEqual({ day: futureDate.getDate(), month: futureDate.getMonth() + 1, year: futureDate.getFullYear() });
       expect(dto.author).toBe('user-123');
       expect(dto.algorithm).toBe('Heuristic');
       expect(dto.docks).toHaveLength(1);
@@ -119,7 +124,7 @@ describe('OperationPlanMap', () => {
 
       expect(domainPlan).not.toBeNull();
       expect(domainPlan!.imo).toBe('1234567');
-      expect(domainPlan!.day.day).toBe(20);
+      expect(domainPlan!.day.day).toBe(futureDate.getDate());
       expect(domainPlan!.author.value).toBe('user-123');
       expect(domainPlan!.algorithm.value).toBe('Heuristic');
     });
@@ -198,7 +203,7 @@ describe('OperationPlanMap', () => {
 
       expect(persistence.domainId).toBe('OP-2025-00001');
       expect(persistence.imo).toBe('1234567');
-      expect(persistence.day.day).toBe(20);
+      expect(persistence.day.day).toBe(futureDate.getDate());
       expect(persistence.author).toBe('user-123');
       expect(persistence.algorithm).toBe('Heuristic');
       expect(persistence.docks).toHaveLength(1);
@@ -228,7 +233,7 @@ describe('OperationPlanMap', () => {
       const persistence = {
         domainId: 'OP-2025-00001',
         imo: '1234567',
-        day: { day: 20, month: 12, year: 2025 },
+        day: { day: futureDate.getDate(), month: futureDate.getMonth() + 1, year: futureDate.getFullYear() },
         author: 'user-123',
         algorithm: 'Heuristic',
         docks: [{ dockId: 'dock-1' }],
@@ -242,7 +247,7 @@ describe('OperationPlanMap', () => {
           assignedResourceId: 'crane-1',
           assignedStaffId: 'staff-1'
         }],
-        createdAt: { day: 15, month: 12, year: 2025 }
+        createdAt: { day: today.getDate(), month: today.getMonth() + 1, year: today.getFullYear() }
       };
 
       const domainPlan = await OperationPlanMap.toDomain(persistence);
@@ -257,14 +262,14 @@ describe('OperationPlanMap', () => {
       const invalidPersistence = {
         domainId: 'OP-2025-00001',
         imo: '1234567',
-        day: { day: 20, month: 12, year: 2025 },
+        day: { day: futureDate.getDate(), month: futureDate.getMonth() + 1, year: futureDate.getFullYear() },
         author: 'user-123',
         algorithm: 'InvalidAlgorithm', // Invalid
         docks: [{ dockId: 'dock-1' }],
         resources: [{ resourceId: 'crane-1', dockId: 'dock-1', assignedStaffId: 'staff-1' }],
         staff: [{ staffId: 'staff-1', dockId: 'dock-1', assignedResourceId: 'crane-1' }],
         operations: [],
-        createdAt: { day: 15, month: 12, year: 2025 }
+        createdAt: { day: today.getDate(), month: today.getMonth() + 1, year: today.getFullYear() }
       };
 
       const domainPlan = await OperationPlanMap.toDomain(invalidPersistence);

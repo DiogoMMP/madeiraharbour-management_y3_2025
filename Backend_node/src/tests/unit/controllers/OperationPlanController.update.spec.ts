@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Unit tests for OperationPlanController - Update Operations
  *
  * Tests the updateOperationPlan controller method in isolation with mocked service.
@@ -17,9 +17,14 @@ describe('OperationPlanController Update Unit Tests', () => {
   let mockResponse: Partial<Response>;
   let mockNext: NextFunction;
 
-  const validOperationPlanDTO = {
+  // Use dynamic dates to avoid test failures
+  const futureDate = new Date();
+  futureDate.setDate(futureDate.getDate() + 3);
+  const today = new Date();
+
+  const validUpdateDTO = {
     imo: '1234567',
-    day: { day: 20, month: 12, year: 2025 },
+    day: { day: futureDate.getDate(), month: futureDate.getMonth() + 1, year: futureDate.getFullYear() },
     author: 'user-123',
     algorithm: 'Heuristic',
     docks: [{ dockId: 'dock-1' }],
@@ -33,7 +38,7 @@ describe('OperationPlanController Update Unit Tests', () => {
       assignedResourceId: 'crane-1',
       assignedStaffId: 'staff-1'
     }],
-    createdAt: { day: 15, month: 12, year: 2025 }
+    createdAt: { day: today.getDate(), month: today.getMonth() + 1, year: today.getFullYear() }
   };
 
   beforeEach(() => {
@@ -60,11 +65,11 @@ describe('OperationPlanController Update Unit Tests', () => {
 
   describe('updateOperationPlan', () => {
     it('should return 200 with updated plan on success', async () => {
-      const updatedPlan = { ...validOperationPlanDTO, id: 'OP-1' };
+      const updatedPlan = { ...validUpdateDTO, id: 'OP-1' };
       mockRequest = {
         params: { id: 'OP-1' },
         body: {
-          ...validOperationPlanDTO,
+          ...validUpdateDTO,
           changeReason: 'Correcting dock assignment'
         },
         currentUser: { id: 'current-user-456' }
@@ -96,7 +101,7 @@ describe('OperationPlanController Update Unit Tests', () => {
       mockRequest = {
         params: {},
         body: {
-          ...validOperationPlanDTO,
+          ...validUpdateDTO,
           changeReason: 'Some reason'
         }
       };
@@ -116,7 +121,7 @@ describe('OperationPlanController Update Unit Tests', () => {
       mockRequest = {
         params: { id: 'OP-1' },
         body: {
-          ...validOperationPlanDTO
+          ...validUpdateDTO
           // No changeReason
         }
       };
@@ -136,7 +141,7 @@ describe('OperationPlanController Update Unit Tests', () => {
       mockRequest = {
         params: { id: 'OP-1' },
         body: {
-          ...validOperationPlanDTO,
+          ...validUpdateDTO,
           changeReason: '   '
         }
       };
@@ -156,7 +161,7 @@ describe('OperationPlanController Update Unit Tests', () => {
       mockRequest = {
         params: { id: 'OP-1' },
         body: {
-          ...validOperationPlanDTO,
+          ...validUpdateDTO,
           docks: [], // Invalid - no docks
           changeReason: 'Testing validation'
         }
@@ -185,7 +190,7 @@ describe('OperationPlanController Update Unit Tests', () => {
       mockRequest = {
         params: { id: 'OP-999' },
         body: {
-          ...validOperationPlanDTO,
+          ...validUpdateDTO,
           changeReason: 'Updating non-existent plan'
         }
       };
@@ -213,7 +218,7 @@ describe('OperationPlanController Update Unit Tests', () => {
       mockRequest = {
         params: { id: 'OP-1' },
         body: {
-          ...validOperationPlanDTO,
+          ...validUpdateDTO,
           changeReason: 'Testing conflict detection'
         }
       };
@@ -238,11 +243,11 @@ describe('OperationPlanController Update Unit Tests', () => {
     });
 
     it('should use currentUser.id as author when available', async () => {
-      const updatedPlan = { ...validOperationPlanDTO, id: 'OP-1' };
+      const updatedPlan = { ...validUpdateDTO, id: 'OP-1' };
       mockRequest = {
         params: { id: 'OP-1' },
         body: {
-          ...validOperationPlanDTO,
+          ...validUpdateDTO,
           changeReason: 'Testing currentUser'
         },
         currentUser: { id: 'current-user-456' }
@@ -269,11 +274,11 @@ describe('OperationPlanController Update Unit Tests', () => {
     });
 
     it('should use unknown as author when currentUser is not available', async () => {
-      const updatedPlan = { ...validOperationPlanDTO, id: 'OP-1' };
+      const updatedPlan = { ...validUpdateDTO, id: 'OP-1' };
       mockRequest = {
         params: { id: 'OP-1' },
         body: {
-          ...validOperationPlanDTO,
+          ...validUpdateDTO,
           changeReason: 'Testing without currentUser'
         }
         // No currentUser
@@ -303,7 +308,7 @@ describe('OperationPlanController Update Unit Tests', () => {
       mockRequest = {
         params: { id: 'OP-1' },
         body: {
-          ...validOperationPlanDTO,
+          ...validUpdateDTO,
           changeReason: 'Testing exception'
         }
       };
@@ -330,7 +335,7 @@ describe('OperationPlanController Update Unit Tests', () => {
         assignedStaffId: 'staff-1'
       }];
       const updatedPlan = {
-        ...validOperationPlanDTO,
+        ...validUpdateDTO,
         id: 'OP-1',
         operations: updatedOperations
       };
@@ -338,7 +343,7 @@ describe('OperationPlanController Update Unit Tests', () => {
       mockRequest = {
         params: { id: 'OP-1' },
         body: {
-          ...validOperationPlanDTO,
+          ...validUpdateDTO,
           operations: updatedOperations,
           changeReason: 'Rescheduling operations'
         }
@@ -366,9 +371,9 @@ describe('OperationPlanController Update Unit Tests', () => {
     });
 
     it('should update day field', async () => {
-      const newDay = { day: 25, month: 12, year: 2025 };
+      const newDay = { day: futureDate.getDate() + 2, month: futureDate.getMonth() + 1, year: futureDate.getFullYear() };
       const updatedPlan = {
-        ...validOperationPlanDTO,
+        ...validUpdateDTO,
         id: 'OP-1',
         day: newDay
       };
@@ -376,7 +381,7 @@ describe('OperationPlanController Update Unit Tests', () => {
       mockRequest = {
         params: { id: 'OP-1' },
         body: {
-          ...validOperationPlanDTO,
+          ...validUpdateDTO,
           day: newDay,
           changeReason: 'Moving plan to different day'
         }
@@ -404,7 +409,7 @@ describe('OperationPlanController Update Unit Tests', () => {
     it('should update staff assignments', async () => {
       const newStaff = [{ staffId: 'staff-2', dockId: 'dock-1', assignedResourceId: 'crane-1' }];
       const updatedPlan = {
-        ...validOperationPlanDTO,
+        ...validUpdateDTO,
         id: 'OP-1',
         staff: newStaff
       };
@@ -412,7 +417,7 @@ describe('OperationPlanController Update Unit Tests', () => {
       mockRequest = {
         params: { id: 'OP-1' },
         body: {
-          ...validOperationPlanDTO,
+          ...validUpdateDTO,
           staff: newStaff,
           changeReason: 'Changing staff assignment'
         }
@@ -440,7 +445,7 @@ describe('OperationPlanController Update Unit Tests', () => {
     it('should update resource assignments', async () => {
       const newResources = [{ resourceId: 'crane-2', dockId: 'dock-1', assignedStaffId: 'staff-1' }];
       const updatedPlan = {
-        ...validOperationPlanDTO,
+        ...validUpdateDTO,
         id: 'OP-1',
         resources: newResources
       };
@@ -448,7 +453,7 @@ describe('OperationPlanController Update Unit Tests', () => {
       mockRequest = {
         params: { id: 'OP-1' },
         body: {
-          ...validOperationPlanDTO,
+          ...validUpdateDTO,
           resources: newResources,
           changeReason: 'Changing resource assignment'
         }

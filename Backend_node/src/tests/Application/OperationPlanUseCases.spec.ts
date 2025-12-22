@@ -32,9 +32,14 @@ describe('OperationPlan Application Tests', () => {
   let mockResponse: Partial<Response>;
   let mockNext: NextFunction;
 
+  // Use dynamic dates to avoid test failures
+  const futureDate = new Date();
+  futureDate.setDate(futureDate.getDate() + 3);
+  const today = new Date();
+
   const validOperationPlanDTO = {
     imo: '1234567',
-    day: { day: 20, month: 12, year: 2025 },
+    day: { day: futureDate.getDate(), month: futureDate.getMonth() + 1, year: futureDate.getFullYear() },
     author: 'user-123',
     algorithm: 'Heuristic',
     docks: [{ dockId: 'dock-1' }],
@@ -48,13 +53,13 @@ describe('OperationPlan Application Tests', () => {
       assignedResourceId: 'crane-1',
       assignedStaffId: 'staff-1'
     }],
-    createdAt: { day: 15, month: 12, year: 2025 }
+    createdAt: { day: today.getDate(), month: today.getMonth() + 1, year: today.getFullYear() }
   };
 
   // Helper to create a valid domain OperationPlan
   const createValidDomainPlan = (id: string = 'OP-2025-00001'): OperationPlan => {
-    const day = DateVO.createFromParts(20, 12, 2025).getValue();
-    const createdAt = DateVO.createFromParts(15, 12, 2025, true).getValue();
+    const day = DateVO.createFromParts(futureDate.getDate(), futureDate.getMonth() + 1, futureDate.getFullYear()).getValue();
+    const createdAt = DateVO.createFromParts(today.getDate(), today.getMonth() + 1, today.getFullYear(), true).getValue();
     const author = AuthorID.create('user-123').getValue();
     const algorithm = Algorithm.create('Heuristic').getValue();
     const dock = Dock.create({ dockId: 'dock-1' }).getValue();
@@ -412,9 +417,9 @@ describe('OperationPlan Application Tests', () => {
         ]
       };
 
-      // Create a valid domain plan with multiple docks
-      const day = DateVO.createFromParts(20, 12, 2025).getValue();
-      const createdAt = DateVO.createFromParts(15, 12, 2025, true).getValue();
+      // Create a valid domain plan with multiple docks using dynamic dates
+      const day = DateVO.createFromParts(futureDate.getDate(), futureDate.getMonth() + 1, futureDate.getFullYear()).getValue();
+      const createdAt = DateVO.createFromParts(today.getDate(), today.getMonth() + 1, today.getFullYear(), true).getValue();
       const author = AuthorID.create('user-123').getValue();
       const algorithm = Algorithm.create('Heuristic').getValue();
       const dock1 = Dock.create({ dockId: 'dock-1' }).getValue();

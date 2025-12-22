@@ -97,11 +97,11 @@ package "OperationPlan " <<aggregate>> {
     OperationPlan "1" --> "1" OperationPlanStatus: status
 }
 
-package "IncidentType " <<aggregate>> {
+package "Incident " <<aggregate>> {
 
     '==== Entities ====
 
-    class IncidentType <<Entity>> <<root>>{
+    class Incident <<Entity>> <<root>>{
 
     }
 }
@@ -111,15 +111,6 @@ package "ComplementaryTaskRecord " <<aggregate>> {
     '==== Entities ====
 
     class ComplementaryTaskRecord <<Entity>> <<root>>{
-
-    }
-}
-
-package "IncidentType " <<aggregate>> {
-
-    '==== Entities ====
-
-    class IncidentType <<Entity>> <<root>>{
 
     }
 }
@@ -173,8 +164,7 @@ VesselVisitExecution "1" --> "1" LogisticOperator : created by
 VesselVisitExecution "1" --> "1" Dock : docked at
 VesselVisitExecution "1" --> "0..*" OperationPlan : executed plans
 VesselVisitExecution "1" --> "1" ComplementaryTaskRecord : tasks
-VesselVisitExecution "1" --> "1..*" IncidentType : incidents
-VesselVisitExecution "1" --> "1" IncidentType: mainIncident
+VesselVisitExecution "1" --> "1..*" Incident : incidents
 
 'OperationPlan -> X
 OperationPlan "1" --> "1..*" PhysicalResource: assigned to

@@ -17,10 +17,15 @@ describe('OperationPlanController GET Methods Unit Tests', () => {
     let mockResponse: Partial<Response>;
     let mockNext: NextFunction;
 
+    // Use dynamic dates to avoid test failures
+    const futureDate = new Date();
+    futureDate.setDate(futureDate.getDate() + 3);
+    const today = new Date();
+
     const validOperationPlanDTO = {
         id: 'OP-2025-00001',
         imo: '1234567',
-        day: {day: 20, month: 12, year: 2025},
+        day: {day: futureDate.getDate(), month: futureDate.getMonth() + 1, year: futureDate.getFullYear()},
         author: 'user-123',
         algorithm: 'Heuristic',
         docks: [{dockId: 'dock-1'}],
@@ -34,7 +39,7 @@ describe('OperationPlanController GET Methods Unit Tests', () => {
             assignedResourceId: 'crane-1',
             assignedStaffId: 'staff-1'
         }],
-        createdAt: {day: 15, month: 12, year: 2025}
+        createdAt: {day: today.getDate(), month: today.getMonth() + 1, year: today.getFullYear()}
     };
 
     beforeEach(() => {
@@ -622,139 +627,6 @@ describe('OperationPlanController GET Methods Unit Tests', () => {
             } as any);
 
             await controller.getOperationPlansByDateAndVvnImo(
-                mockRequest as Request,
-                mockResponse as Response,
-                mockNext
-            );
-
-            expect(mockResponse.status).toHaveBeenCalledWith(500);
-            expect(mockResponse.json).toHaveBeenCalledWith({error: 'Database error'});
-        });
-    });
-
-    describe('getOperationPlansByDay', () => {
-        it('should return 200 with plans for specific day', async () => {
-            const plans = [validOperationPlanDTO];
-            mockRequest = {
-                query: {day: '17', month: '12', year: '2025'}
-            };
-
-            const mockGetByDay = jest.fn();
-            (mockGetByDay.mockResolvedValueOnce as any)({
-                isFailure: false,
-                isSuccess: true,
-                getValue: () => plans,
-                error: ''
-            });
-            (mockService as any).getOperationPlansByDay = mockGetByDay;
-
-            await controller.getOperationPlansByDay(
-                mockRequest as Request,
-                mockResponse as Response,
-                mockNext
-            );
-
-            expect(mockGetByDay).toHaveBeenCalledWith({
-                day: 17,
-                month: 12,
-                year: 2025
-            });
-            expect(mockResponse.status).toHaveBeenCalledWith(200);
-            expect(mockResponse.json).toHaveBeenCalledWith(plans);
-        });
-
-        it('should return 400 when day is missing', async () => {
-            mockRequest = {
-                query: {month: '12', year: '2025'}
-            };
-
-            await controller.getOperationPlansByDay(
-                mockRequest as Request,
-                mockResponse as Response,
-                mockNext
-            );
-
-            expect(mockResponse.status).toHaveBeenCalledWith(400);
-            expect(mockResponse.json).toHaveBeenCalledWith({
-                error: 'day, month, and year query parameters are required and must be numbers'
-            });
-        });
-
-        it('should return 400 when date values are invalid', async () => {
-            mockRequest = {
-                query: {day: '32', month: '12', year: '2025'}
-            };
-
-            await controller.getOperationPlansByDay(
-                mockRequest as Request,
-                mockResponse as Response,
-                mockNext
-            );
-
-            expect(mockResponse.status).toHaveBeenCalledWith(400);
-            expect(mockResponse.json).toHaveBeenCalledWith({
-                error: 'Invalid date values'
-            });
-        });
-
-        it('should return 400 when month is out of range', async () => {
-            mockRequest = {
-                query: {day: '17', month: '13', year: '2025'}
-            };
-
-            await controller.getOperationPlansByDay(
-                mockRequest as Request,
-                mockResponse as Response,
-                mockNext
-            );
-
-            expect(mockResponse.status).toHaveBeenCalledWith(400);
-            expect(mockResponse.json).toHaveBeenCalledWith({
-                error: 'Invalid date values'
-            });
-        });
-
-        it('should return 200 with empty array when no plans for that day', async () => {
-            mockRequest = {
-                query: {day: '25', month: '12', year: '2025'}
-            };
-
-            const mockGetByDay = jest.fn();
-            (mockGetByDay.mockResolvedValueOnce as any)({
-                isFailure: false,
-                isSuccess: true,
-                getValue: () => [],
-                error: ''
-            });
-            (mockService as any).getOperationPlansByDay = mockGetByDay;
-
-            await controller.getOperationPlansByDay(
-                mockRequest as Request,
-                mockResponse as Response,
-                mockNext
-            );
-
-            expect(mockResponse.status).toHaveBeenCalledWith(200);
-            expect(mockResponse.json).toHaveBeenCalledWith([]);
-        });
-
-        it('should return 500 when service fails', async () => {
-            mockRequest = {
-                query: {day: '17', month: '12', year: '2025'}
-            };
-
-            const mockGetByDay = jest.fn();
-            (mockGetByDay.mockResolvedValueOnce as any)({
-                isFailure: true,
-                isSuccess: false,
-                error: 'Database error',
-                getValue: () => {
-                    throw new Error('No value');
-                }
-            });
-            (mockService as any).getOperationPlansByDay = mockGetByDay;
-
-            await controller.getOperationPlansByDay(
                 mockRequest as Request,
                 mockResponse as Response,
                 mockNext

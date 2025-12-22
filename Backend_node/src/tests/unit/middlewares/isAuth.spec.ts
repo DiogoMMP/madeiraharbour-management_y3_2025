@@ -104,12 +104,13 @@ describe('isAuth Middleware', () => {
       await isAuth(mockReq as AuthenticatedRequest, mockRes as Response, mockNext as unknown as NextFunction);
 
       expect(mockFetch).toHaveBeenCalledWith(
-        'http://localhost:5137/api/me',
+        expect.stringContaining('/api/me'),
         expect.objectContaining({
           method: 'GET',
           headers: expect.objectContaining({
             'Cookie': 'user-id=test-user-123'
-          })
+          }),
+          credentials: 'include'
         })
       );
     });

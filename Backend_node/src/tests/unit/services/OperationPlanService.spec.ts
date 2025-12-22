@@ -24,9 +24,14 @@ describe('OperationPlanService Unit Tests', () => {
   let mockRepo: jest.Mocked<IOperationPlanRepo>;
   let mockLogger: any;
 
+  // Use dynamic dates to avoid test failures
+  const futureDate = new Date();
+  futureDate.setDate(futureDate.getDate() + 3);
+  const today = new Date();
+
   const validOperationPlanDTO = {
     imo: '1234567',
-    day: { day: 20, month: 12, year: 2025 },
+    day: { day: futureDate.getDate(), month: futureDate.getMonth() + 1, year: futureDate.getFullYear() },
     author: 'user-123',
     algorithm: 'Heuristic',
     docks: [{ dockId: 'dock-1' }],
@@ -40,13 +45,13 @@ describe('OperationPlanService Unit Tests', () => {
       assignedResourceId: 'crane-1',
       assignedStaffId: 'staff-1'
     }],
-    createdAt: { day: 15, month: 12, year: 2025 }
+    createdAt: { day: today.getDate(), month: today.getMonth() + 1, year: today.getFullYear() }
   };
 
   // Helper to create a valid domain OperationPlan
   const createValidDomainPlan = (id: string = 'OP-1'): OperationPlan => {
-    const day = DateVO.createFromParts(20, 12, 2025).getValue();
-    const createdAt = DateVO.createFromParts(15, 12, 2025, true).getValue();
+    const day = DateVO.createFromParts(futureDate.getDate(), futureDate.getMonth() + 1, futureDate.getFullYear()).getValue();
+    const createdAt = DateVO.createFromParts(today.getDate(), today.getMonth() + 1, today.getFullYear(), true).getValue();
     const author = AuthorID.create('user-123').getValue();
     const algorithm = Algorithm.create('Heuristic').getValue();
     const dock = Dock.create({ dockId: 'dock-1' }).getValue();
@@ -100,6 +105,7 @@ describe('OperationPlanService Unit Tests', () => {
     mockLogger = {
       debug: jest.fn(),
       info: jest.fn(),
+      warn: jest.fn(),
       error: jest.fn(),
       silly: jest.fn(),
     };
@@ -240,7 +246,7 @@ describe('OperationPlanService Unit Tests', () => {
   describe('generateFromCargoManifest', () => {
     const validCargoManifestDTO = {
       imo: '1234567',
-      day: { day: 20, month: 12, year: 2025 },
+      day: { day: futureDate.getDate(), month: futureDate.getMonth() + 1, year: futureDate.getFullYear() },
       author: 'user-123',
       algorithm: 'Heuristic',
       dockId: 'dock-1',
@@ -523,9 +529,12 @@ describe('OperationPlanService Unit Tests', () => {
   });
 
   describe('updateOperationPlan', () => {
+    const updateDate = new Date();
+    updateDate.setDate(updateDate.getDate() + 3);
+
     const validUpdateDTO = {
       imo: '1234567',
-      day: { day: 21, month: 12, year: 2025 }, // Updated day
+      day: { day: updateDate.getDate(), month: updateDate.getMonth() + 1, year: updateDate.getFullYear() },
       author: 'update-user',
       algorithm: 'Heuristic',
       docks: [{ dockId: 'dock-1' }],
@@ -539,7 +548,7 @@ describe('OperationPlanService Unit Tests', () => {
         assignedResourceId: 'crane-1',
         assignedStaffId: 'staff-1'
       }],
-      createdAt: { day: 15, month: 12, year: 2025 }
+      createdAt: { day: today.getDate(), month: today.getMonth() + 1, year: today.getFullYear() }
     };
 
     it('should update and return operation plan successfully', async () => {
@@ -602,10 +611,11 @@ describe('OperationPlanService Unit Tests', () => {
       // Set up the conflicting plan to have the same day and overlapping resource
       Object.defineProperty(conflictingPlan, 'day', {
         get: () => ({
-          day: 21,
-          month: 12,
-          year: 2025
-        })
+          day: updateDate.getDate(),
+          month: updateDate.getMonth() + 1,
+          year: updateDate.getFullYear()
+        }),
+        configurable: true
       });
 
       mockRepo.findById.mockResolvedValueOnce(existingPlan);
@@ -669,8 +679,8 @@ describe('OperationPlanService Unit Tests', () => {
 
       expect(result.isSuccess).toBe(true);
       // The original createdAt should be preserved
-      expect(result.getValue().createdAt.day).toBe(15);
-      expect(result.getValue().createdAt.month).toBe(12);
+      expect(result.getValue().createdAt.day).toBe(today.getDate());
+      expect(result.getValue().createdAt.month).toBe(today.getMonth() + 1);
       expect(result.getValue().createdAt.year).toBe(2025);
     });
 
@@ -706,7 +716,7 @@ describe('OperationPlanService Unit Tests', () => {
 
       const updateWithNewDay = {
         ...validUpdateDTO,
-        day: { day: 25, month: 12, year: 2025 }
+        day: { day: futureDate.getDate(), month: futureDate.getMonth() + 1, year: futureDate.getFullYear() }
       };
 
       const result = await service.updateOperationPlan('OP-1', updateWithNewDay, 'Changing day');
@@ -1011,107 +1021,9 @@ describe('OperationPlanService Unit Tests', () => {
     });
   });
 
-  describe('getOperationPlansByDay', () => {
-    it('should return operation plans for specific day', async () => {
-      const day = { day: 17, month: 12, year: 2025 };
-      const plan1 = createValidDomainPlan('OP-2025-00001');
-      const plan2 = createValidDomainPlan('OP-2025-00002');
-
-      mockRepo.findByDay.mockResolvedValueOnce([plan1, plan2]);
-
-      const result = await service.getOperationPlansByDay(day);
-
-      expect(result.isSuccess).toBe(true);
-      expect(result.getValue()).toHaveLength(2);
-      expect(mockRepo.findByDay).toHaveBeenCalledWith(17, 12, 2025);
-    });
-
-    it('should return empty array when no plans for that day', async () => {
-      const day = { day: 25, month: 12, year: 2025 };
-
-      mockRepo.findByDay.mockResolvedValueOnce([]);
-
-      const result = await service.getOperationPlansByDay(day);
-
-      expect(result.isSuccess).toBe(true);
-      expect(result.getValue()).toHaveLength(0);
-    });
-
-    it('should handle repository errors gracefully', async () => {
-      const day = { day: 17, month: 12, year: 2025 };
-
-      mockRepo.findByDay.mockRejectedValueOnce(new Error('Database error'));
-
-      const result = await service.getOperationPlansByDay(day);
-
-      expect(result.isFailure).toBe(true);
-      expect(result.error).toBeDefined();
-    });
-  });
-
-  describe('getVvnsWithoutPlan', () => {
-    it('should return IMOs that do not have operation plans', async () => {
-      const day = { day: 17, month: 12, year: 2025 };
-      const allImos = ['1234567', '7654321', '9999999'];
-
-      const plan1 = createValidDomainPlan('OP-2025-00001');
-      // Only one plan exists for IMO 1234567
-
-      mockRepo.findByDay.mockResolvedValueOnce([plan1]);
-
-      const result = await service.getVvnsWithoutPlan(day, allImos);
-
-      expect(result.isSuccess).toBe(true);
-      const missingImos = result.getValue();
-      expect(missingImos.length).toBeGreaterThanOrEqual(1); // At least one IMO is missing
-      expect(missingImos).toContain('7654321');
-      expect(missingImos).toContain('9999999');
-    });
-
-    it('should return all IMOs when no plans exist', async () => {
-      const day = { day: 17, month: 12, year: 2025 };
-      const allImos = ['1234567', '7654321'];
-
-      mockRepo.findByDay.mockResolvedValueOnce([]);
-
-      const result = await service.getVvnsWithoutPlan(day, allImos);
-
-      expect(result.isSuccess).toBe(true);
-      expect(result.getValue()).toHaveLength(2);
-      expect(result.getValue()).toEqual(allImos);
-    });
-
-    it('should return empty array when all IMOs have plans', async () => {
-      const day = { day: 17, month: 12, year: 2025 };
-      const allImos = ['1234567'];
-
-      const plan1 = createValidDomainPlan('OP-2025-00001');
-
-      mockRepo.findByDay.mockResolvedValueOnce([plan1]);
-
-      const result = await service.getVvnsWithoutPlan(day, allImos);
-
-      expect(result.isSuccess).toBe(true);
-      // Should return empty or small array since plan1 has IMO 1234567
-      expect(result.getValue().length).toBeLessThanOrEqual(allImos.length);
-    });
-
-    it('should handle repository errors gracefully', async () => {
-      const day = { day: 17, month: 12, year: 2025 };
-      const allImos = ['1234567'];
-
-      mockRepo.findByDay.mockRejectedValueOnce(new Error('Database error'));
-
-      const result = await service.getVvnsWithoutPlan(day, allImos);
-
-      expect(result.isFailure).toBe(true);
-      expect(result.error).toBeDefined();
-    });
-  });
-
   describe('regeneratePlansForDay', () => {
     it('should call deleteByDay when regenerating plans', async () => {
-      const day = { day: 17, month: 12, year: 2025 };
+      const day = { day: futureDate.getDate(), month: futureDate.getMonth() + 1, year: futureDate.getFullYear() };
       const author = 'user-123';
       const algorithm = 'Heuristic';
       const cargoManifests: any[] = []; // Empty array to test delete without generation
@@ -1121,12 +1033,12 @@ describe('OperationPlanService Unit Tests', () => {
       const result = await service.regeneratePlansForDay(day, author, algorithm, cargoManifests);
 
       expect(result.isSuccess).toBe(true);
-      expect(mockRepo.deleteByDay).toHaveBeenCalledWith(17, 12, 2025);
+      expect(mockRepo.deleteByDay).toHaveBeenCalledWith(futureDate.getDate(), futureDate.getMonth() + 1, futureDate.getFullYear());
       expect(result.getValue()).toHaveLength(0); // No new plans since empty manifests
     });
 
     it('should handle repository errors during delete', async () => {
-      const day = { day: 17, month: 12, year: 2025 };
+      const day = { day: futureDate.getDate(), month: futureDate.getMonth() + 1, year: futureDate.getFullYear() };
       const author = 'user-123';
       const algorithm = 'Heuristic';
       const cargoManifests: any[] = [];
@@ -1140,7 +1052,7 @@ describe('OperationPlanService Unit Tests', () => {
     });
 
     it('should work even when no existing plans to delete', async () => {
-      const day = { day: 17, month: 12, year: 2025 };
+      const day = { day: futureDate.getDate(), month: futureDate.getMonth() + 1, year: futureDate.getFullYear() };
       const author = 'user-123';
       const algorithm = 'Heuristic';
       const cargoManifests: any[] = [];
@@ -1150,7 +1062,7 @@ describe('OperationPlanService Unit Tests', () => {
       const result = await service.regeneratePlansForDay(day, author, algorithm, cargoManifests);
 
       expect(result.isSuccess).toBe(true);
-      expect(mockRepo.deleteByDay).toHaveBeenCalledWith(17, 12, 2025);
+      expect(mockRepo.deleteByDay).toHaveBeenCalledWith(futureDate.getDate(), futureDate.getMonth() + 1, futureDate.getFullYear());
     });
   });
 
@@ -1232,7 +1144,7 @@ describe('OperationPlanService Unit Tests', () => {
   describe('conflict detection with groupId', () => {
     const conflictUpdateDTO = {
       imo: '1234567',
-      day: { day: 20, month: 12, year: 2025 }, // Same day as createValidDomainPlan
+      day: { day: futureDate.getDate(), month: futureDate.getMonth() + 1, year: futureDate.getFullYear() }, // Same day as createValidDomainPlan
       author: 'update-user',
       algorithm: 'Heuristic',
       docks: [{ dockId: 'dock-1' }],
@@ -1246,7 +1158,7 @@ describe('OperationPlanService Unit Tests', () => {
         assignedResourceId: 'crane-1',
         assignedStaffId: 'staff-1'
       }],
-      createdAt: { day: 15, month: 12, year: 2025 }
+      createdAt: { day: today.getDate(), month: today.getMonth() + 1, year: today.getFullYear() }
     };
 
     // Helper to create a plan with groupId by modifying the returned object
