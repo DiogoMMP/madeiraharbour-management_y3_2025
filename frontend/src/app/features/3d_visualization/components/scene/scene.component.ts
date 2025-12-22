@@ -125,6 +125,30 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
   private focusedObject: THREE.Object3D | null = null;
 
   /**
+   * Spotlight that points from camera to selected object
+   * @private
+   */
+  private selectionSpotlight: THREE.SpotLight | null = null;
+
+  /**
+   * Array to store all scene lights for dimming/restoring
+   * @private
+   */
+  private sceneLights: THREE.Light[] = [];
+
+  /**
+   * Map to store original light intensities
+   * @private
+   */
+  private originalLightIntensities = new Map<THREE.Light, number>();
+
+  /**
+   * Flag to track if ambient lighting is currently dimmed
+   * @private
+   */
+  private isAmbientDimmed = false;
+
+  /**
    * OrbitControls for camera interaction.
    * @private
    */
@@ -358,7 +382,13 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     this.controls.addEventListener('start', () => (this.controlsDragging = true));
     this.controls.addEventListener('end', () => (this.controlsDragging = false));
 
-    this.lighting.addDefaultLights(this.scene);
+    // Add default lights and store references for dimming
+    this.sceneLights = this.lighting.addDefaultLights(this.scene);
+    // Store original intensities
+    this.sceneLights.forEach(light => {
+      this.originalLightIntensities.set(light, light.intensity);
+    });
+    console.log('💡 [3D] Stored', this.sceneLights.length, 'scene lights for intensity control');
 
     this.scene.add(this.rootGroup);
 
@@ -441,6 +471,18 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     // Destroy GUI if present
     try {
       this.gui?.destroy();
+    } catch {
+    }
+
+    // Remove selection spotlight if present (also restores lighting)
+    try {
+      this.removeSelectionSpotlight();
+    } catch {
+    }
+
+    // Ensure ambient lighting is restored even if spotlight removal failed
+    try {
+      this.restoreAmbientLighting();
     } catch {
     }
 
@@ -1214,6 +1256,12 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
         } catch (e) { /* ignore */
         }
 
+        // Update selection spotlight position to follow camera
+        try {
+          this.updateSelectionSpotlight();
+        } catch (e) { /* ignore */
+        }
+
         // Animate water waves by shifting normal map offset over time
         // SAFETY: Add error handling and null checks
         try {
@@ -1585,6 +1633,9 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
     // clear focusedObject when label is cleared
     this.focusedObject = null;
 
+    // Remove selection spotlight
+    this.removeSelectionSpotlight();
+
     // Clear highlighting when deselecting
     try {
       this.objectPicker.clearSelection();
@@ -1652,9 +1703,187 @@ export class SceneComponent implements OnInit, AfterViewInit, OnDestroy {
       } catch (e) {
         // ignore highlighting errors
       }
+
+      // Create spotlight pointing from camera to selected object
+      this.createSelectionSpotlight(obj);
     } else {
       // If object has no label, clear any existing visible label
       this.clearVisibleLabel();
+    }
+  }
+
+  /**
+   * Create or update a spotlight that points from the camera to the selected object.
+   * @param obj The selected object to point the spotlight at.
+   * @private
+   */
+  private createSelectionSpotlight(obj: THREE.Object3D) {
+    try {
+      // Remove existing spotlight if present
+      this.removeSelectionSpotlight();
+
+      // Dim ambient lighting for dramatic effect!
+      this.dimAmbientLighting();
+
+      // Get object position and size for adaptive spotlight
+      const objectPosition = new THREE.Vector3();
+      const bbox = new THREE.Box3().setFromObject(obj);
+      let objectSize = 50; // default size
+
+      if (!bbox.isEmpty()) {
+        bbox.getCenter(objectPosition);
+        // Calculate object size (diagonal of bounding box)
+        const size = new THREE.Vector3();
+        bbox.getSize(size);
+        objectSize = Math.max(size.x, size.y, size.z);
+      } else {
+        obj.getWorldPosition(objectPosition);
+      }
+
+      // Calculate distance from camera to object
+      const distanceToObject = this.camera.position.distanceTo(objectPosition);
+
+      // Calculate adaptive spotlight angle based on object size and distance
+      // Smaller angle for smaller objects or greater distances
+      const baseAngle = Math.atan2(objectSize * 1.2, distanceToObject); // 1.2 = margin multiplier
+      const spotlightAngle = Math.max(Math.PI / 12, Math.min(baseAngle, Math.PI / 6)); // Clamp between 15° and 30°
+
+      // Create spotlight with adaptive properties
+      const spotlight = new THREE.SpotLight(0xffffff, 2500); // Extremely bright white with intensity 2500
+      spotlight.angle = spotlightAngle; // Adaptive angle based on object size
+      spotlight.penumbra = 0.8; // Medium soft edges
+      spotlight.decay = 1; // Natural decay
+      spotlight.distance = distanceToObject * 2; // Adaptive distance
+      spotlight.castShadow = true;
+
+      // Configure shadow properties for better quality
+      spotlight.shadow.mapSize.width = 2048;
+      spotlight.shadow.mapSize.height = 2048;
+      spotlight.shadow.camera.near = 0.5;
+      spotlight.shadow.camera.far = 1000;
+
+      // Position spotlight at camera position
+      spotlight.position.copy(this.camera.position);
+
+      // Create a target object for the spotlight
+      const target = new THREE.Object3D();
+      target.position.copy(objectPosition);
+      this.scene.add(target);
+      spotlight.target = target;
+
+      // Add spotlight to scene
+      this.scene.add(spotlight);
+      this.selectionSpotlight = spotlight;
+
+      const angleDegrees = (spotlightAngle * 180 / Math.PI).toFixed(1);
+      console.log('🔦 [3D] SELECTION SPOTLIGHT CREATED (ADAPTIVE)!');
+      console.log('   - Color: BRIGHT WHITE (0xffffff)');
+      console.log('   - Intensity: 2500');
+      console.log('   - Angle:', angleDegrees, 'degrees (adaptive)');
+      console.log('   - Object size:', objectSize.toFixed(1));
+      console.log('   - Distance to object:', distanceToObject.toFixed(1));
+      console.log('   - Ambient lighting: DIMMED to 20%');
+      console.log('   - Position:', spotlight.position);
+      console.log('   - Target:', target.position);
+    } catch (e) {
+      console.warn('[3D] Failed to create selection spotlight', e);
+    }
+  }
+
+  /**
+   * Update the selection spotlight position to match camera position.
+   * Should be called during the render loop if a spotlight is active.
+   * @private
+   */
+  private updateSelectionSpotlight() {
+    if (!this.selectionSpotlight || !this.focusedObject) return;
+
+    try {
+      // Update spotlight position to match camera
+      this.selectionSpotlight.position.copy(this.camera.position);
+
+      // Update target position to match focused object center
+      if (this.selectionSpotlight.target) {
+        const objectPosition = new THREE.Vector3();
+        const bbox = new THREE.Box3().setFromObject(this.focusedObject);
+        if (!bbox.isEmpty()) {
+          bbox.getCenter(objectPosition);
+        } else {
+          this.focusedObject.getWorldPosition(objectPosition);
+        }
+        this.selectionSpotlight.target.position.copy(objectPosition);
+      }
+    } catch (e) {
+      // Ignore errors during update
+    }
+  }
+
+  /**
+   * Dim the ambient scene lighting to make the spotlight more visible.
+   * Reduces all scene lights to 20% of their original intensity.
+   * @private
+   */
+  private dimAmbientLighting() {
+    if (this.isAmbientDimmed) return; // Already dimmed
+
+    try {
+      this.sceneLights.forEach(light => {
+        // Dim to 20% of original intensity for dramatic effect
+        light.intensity = (this.originalLightIntensities.get(light) || light.intensity) * 0.2;
+      });
+      this.isAmbientDimmed = true;
+      console.log('🔅 [3D] Ambient lighting DIMMED to 20%');
+    } catch (e) {
+      console.warn('[3D] Failed to dim ambient lighting', e);
+    }
+  }
+
+  /**
+   * Restore the ambient scene lighting to original intensities.
+   * @private
+   */
+  private restoreAmbientLighting() {
+    if (!this.isAmbientDimmed) return; // Already at normal levels
+
+    try {
+      this.sceneLights.forEach(light => {
+        const originalIntensity = this.originalLightIntensities.get(light);
+        if (originalIntensity !== undefined) {
+          light.intensity = originalIntensity;
+        }
+      });
+      this.isAmbientDimmed = false;
+      console.log('🔆 [3D] Ambient lighting RESTORED to 100%');
+    } catch (e) {
+      console.warn('[3D] Failed to restore ambient lighting', e);
+    }
+  }
+
+  /**
+   * Remove the selection spotlight from the scene.
+   * @private
+   */
+  private removeSelectionSpotlight() {
+    if (this.selectionSpotlight) {
+      try {
+        // Remove spotlight target from scene
+        if (this.selectionSpotlight.target) {
+          this.scene.remove(this.selectionSpotlight.target);
+        }
+        // Remove spotlight from scene
+        this.scene.remove(this.selectionSpotlight);
+        // Dispose spotlight resources
+        this.selectionSpotlight.dispose();
+        this.selectionSpotlight = null;
+
+        // Restore ambient lighting to normal
+        this.restoreAmbientLighting();
+
+        console.log('🔦 [3D] Selection spotlight REMOVED');
+      } catch (e) {
+        console.warn('[3D] Failed to remove selection spotlight', e);
+        this.selectionSpotlight = null;
+      }
     }
   }
 
