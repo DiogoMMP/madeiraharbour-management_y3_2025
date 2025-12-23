@@ -26,4 +26,8 @@ export class IncidentTypesListComponent implements OnInit {
   toggleExpand(item: IncidentTypeModel) {
     item.isExpanded = !item.isExpanded;
   }
+
+  setFilterLevel(value: any) {
+    this.vm.setFilterLevel(value);
+  }
 }

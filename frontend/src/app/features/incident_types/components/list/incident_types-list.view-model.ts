@@ -194,4 +194,24 @@ export class IncidentTypesListViewModel {
     this.filterSeverity$.next('');
     this.filterParentId$.next('');
   }
+
+  // Ensure level filter from the UI never goes below 1. Empty or invalid input clears the filter (null).
+  setFilterLevel(value: any): void {
+    if (value === null || value === undefined || value === '') {
+      // user cleared the field -> no filter
+      this.filterLevel$.next(null);
+      return;
+    }
+
+    // Parse numeric input. If not a number, clear filter.
+    const n = Number(value);
+    if (Number.isNaN(n)) {
+      this.filterLevel$.next(null);
+      return;
+    }
+
+    // Use integer truncation and clamp to minimum 1
+    const intVal = Math.trunc(n);
+    this.filterLevel$.next(intVal < 1 ? 1 : intVal);
+  }
 }

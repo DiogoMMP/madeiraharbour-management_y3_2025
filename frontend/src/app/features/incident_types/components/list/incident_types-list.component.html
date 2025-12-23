@@ -15,7 +15,7 @@
   <div class="filters-row">
     <div class="filters-bar filters">
       <input type="text" placeholder="{{ t.translate('INCIDENT_TYPES.FILTER_BY_NAME') }}" [ngModel]="vm.filterName$ | async" (ngModelChange)="vm.filterName$.next($event)" class="form-control" />
-      <input type="number" placeholder="{{ t.translate('INCIDENT_TYPES.FILTER_BY_LEVEL') }}" [ngModel]="vm.filterLevel$ | async" (ngModelChange)="vm.filterLevel$.next($event)" class="form-control small" />
+      <input type="number" min="1" placeholder="{{ t.translate('INCIDENT_TYPES.FILTER_BY_LEVEL') }}" [ngModel]="vm.filterLevel$ | async" (ngModelChange)="setFilterLevel($event)" class="form-control small" />
       <input type="text" placeholder="{{ t.translate('COMMON.ID') }}" [ngModel]="vm.filterId$ | async" (ngModelChange)="vm.filterId$.next($event)" class="form-control small" />
       <select class="form-control small" [ngModel]="vm.filterSeverity$ | async" (ngModelChange)="vm.filterSeverity$.next($event)">
         <option value="">{{ t.translate('COMMON.ALL') }}</option>
