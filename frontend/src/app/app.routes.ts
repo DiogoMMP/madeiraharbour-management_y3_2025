@@ -21,11 +21,6 @@ export const routes: Routes = [
     path: 'activation',
     loadComponent: () => import('./features/activation/activation.component').then(m => m.ActivationComponent)
   },
-  // Privacy Policy page (public, no guards - accessible to all users)
-  {
-    path: 'privacy-policy',
-    loadComponent: () => import('./features/privacy-policy/privacy-policy.component').then(m => m.PrivacyPolicyComponent)
-  },
   {
     path: '',
     component: AppLayoutComponent,
@@ -35,6 +30,12 @@ export const routes: Routes = [
       { path: 'home', loadChildren: () => import('./features/home/home.component').then(m => m.routes), data: { allowedRoles: ['Admin','Guest','PortAuthority','LogisticsOperator','ShippingAgentRepresentative'] } },
 
       { path: 'profile', loadChildren: () => import('./features/profile/profile.routes').then(m => m.routes), data: { allowedRoles: ['Admin','PortAuthority','LogisticsOperator','ShippingAgentRepresentative'] } },
+
+      // Privacy Policy page
+      {
+        path: 'privacy-policy',
+        loadChildren: () => import('./features/privacy-policy/privacy-policy.component').then(m => m.routes), data: { allowedRoles: ['Admin','Guest','PortAuthority','LogisticsOperator','ShippingAgentRepresentative'] }
+      },
 
       // Additional feature routes can be added here
       { path: 'docks', loadChildren: () => import('./features/docks/docks.routes').then(m => m.routes), data: { allowedRoles: ['Admin','PortAuthority'] } },

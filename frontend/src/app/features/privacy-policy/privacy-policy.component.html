@@ -1,22 +1,15 @@
-@if (translationsReady()) {
-<div class="privacy-policy-container">
-
-  <div class="back-nav">
-    <button class="btn-back" (click)="goHome()" type="button">
-      <span class="icon-back">←</span>
-      {{ t.translate('PRIVACY_POLICY.BACK_TO_HOME') }}
-    </button>
-  </div>
-
-  <div class="privacy-header">
-    <h1>{{ t.translate('PRIVACY_POLICY.TITLE') }}</h1>
-    <p class="subtitle">{{ t.translate('PRIVACY_POLICY.SUBTITLE') }}</p>
-  </div>
+<section class="privacy-policy">
+  <div class="card">
+    <header class="card-header">
+      <div class="header-text">
+        <h1 class="title">{{ t.translate('PRIVACY_POLICY.TITLE') }}</h1>
+        <p class="subtitle">{{ t.translate('PRIVACY_POLICY.SUBTITLE') }}</p>
+      </div>
+    </header>
 
   <!-- Current Policy Section -->
   @if (currentPolicy()) {
     <div class="current-policy-section">
-      <h2>{{ t.translate('PRIVACY_POLICY.CURRENT_VERSION') }}</h2>
       <div class="policy-card current">
         <div class="policy-info">
           <div class="policy-version">
@@ -34,7 +27,7 @@
             <i class="icon-eye"></i>
             {{ t.translate('PRIVACY_POLICY.VIEW') }}
           </button>
-          <button class="btn btn-secondary" (click)="downloadPolicy(currentPolicy()!)">
+          <button class="btn btn-download" (click)="downloadPolicy(currentPolicy()!)">
             <i class="icon-download"></i>
             {{ t.translate('PRIVACY_POLICY.DOWNLOAD') }}
           </button>
@@ -47,7 +40,7 @@
   @if (getArchivedPolicies().length > 0) {
     <div class="policy-history-section">
       <div class="history-header" (click)="toggleHistory()">
-        <h2>{{ t.translate('PRIVACY_POLICY.HISTORY') }}</h2>
+        <h4>{{ t.translate('PRIVACY_POLICY.HISTORY') }}</h4>
         <button class="btn-toggle">
           <span>{{ showHistory() ? '−' : '+' }}</span>
         </button>
@@ -91,7 +84,7 @@
     <div class="pdf-viewer-overlay" (click)="closeViewer()">
       <div class="pdf-viewer-container" (click)="$event.stopPropagation()">
         <div class="viewer-header">
-          <h3>{{ selectedPolicy()?.filename }}</h3>
+          <p>{{ selectedPolicy()?.filename }}</p>
           <button class="btn-close" (click)="closeViewer()">×</button>
         </div>
         <iframe
@@ -103,6 +96,4 @@
     </div>
   }
 </div>
-} @else {
-  <div class="privacy-policy-loading">Loading...</div>
-}
+</section>

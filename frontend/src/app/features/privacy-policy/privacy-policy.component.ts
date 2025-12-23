@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { RouterModule, Router } from '@angular/router';
+import {RouterModule, Router, Routes} from '@angular/router';
 import { TranslationService } from '../../services/translation/translation.service';
 import { PrivacyPolicyService, PrivacyPolicyVersion } from '../../services/privacy-policy/privacy-policy.service';
 
@@ -126,3 +126,10 @@ export class PrivacyPolicyComponent implements OnInit {
     });
   }
 }
+
+/**
+ * Routes for the Privacy Policy feature module.
+ */
+export const routes: Routes = [
+  { path: '', component: PrivacyPolicyComponent }
+];

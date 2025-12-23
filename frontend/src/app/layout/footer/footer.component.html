@@ -1,10 +1,12 @@
 <footer class="app-footer" role="contentinfo">
-    <div class="footer-content">
-        <small class="copyright">© {{ year }} APRAM & Byte Masters: Fourth Coming. {{t.translate('FOOTER.RIGHTS')}}</small>
-        <nav class="footer-links">
-            <a routerLink="/privacy-policy" class="footer-link">
-                {{t.translate('FOOTER.PRIVACY_POLICY')}}
-            </a>
-        </nav>
-    </div>
+  <div class="footer-content">
+    <nav class="footer-links">
+      <a routerLink="/privacy-policy" class="footer-link">
+        {{ t.translate('FOOTER.PRIVACY_POLICY') }}
+      </a>
+    </nav>
+    <small class="copyright">
+      © {{ year }} APRAM & Byte Masters: Fourth Coming. {{ t.translate('FOOTER.RIGHTS') }}
+    </small>
+  </div>
 </footer>

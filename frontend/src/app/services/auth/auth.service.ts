@@ -146,14 +146,8 @@ export class AuthService {
       if (!current) return;
       const lastSeen = this.privacyPolicyService.getLastSeenVersion(user.id);
       if (lastSeen !== current.version) {
-        // Compose a message (use translation if available) and replace {version}
-        const title = this.t.translate('PRIVACY_POLICY.TITLE') || 'Privacy Policy';
-        let template = this.t.translate('PRIVACY_POLICY.NEW_VERSION_NOTIFICATION');
-        if (!template || template === 'PRIVACY_POLICY.NEW_VERSION_NOTIFICATION') {
-          template = `A new ${title} (v{version}) is available.`;
-        }
-        const msg = template.replace('{version}', String(current.version));
-        const message = `${msg} ${window.location.origin}/privacy-policy`;
+        const msg = this.t.translate('PRIVACY_POLICY.NEW_VERSION_NOTIFICATION').replace('{version}', String(current.version));
+        const message = `${msg}\n${window.location.origin}/privacy-policy`;
         // show persistent notification
         this.notification.info(message, 0);
         // persist that the user has been notified (so it won't repeat)
