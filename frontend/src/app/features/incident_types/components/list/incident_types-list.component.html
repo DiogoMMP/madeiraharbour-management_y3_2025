@@ -1,0 +1,115 @@
+<div class="card">
+  <header class="card-header">
+    <div class="header-text">
+      <h2 class="title">{{ t.translate('INCIDENT_TYPES.TITLE') }}</h2>
+    </div>
+    <div class="header-actions">
+      <button type="button" [routerLink]="['/incident-types/create']" class="add-btn">
+        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M11 11V5h2v6h6v2h-6v6h-2v-6H5v-2h6z" fill="currentColor"/></svg>
+        <span class="label">{{ t.translate('INCIDENT_TYPES.CREATE_BUTTON') }}</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Filters row placed below the header title to match other UIs -->
+  <div class="filters-row">
+    <div class="filters-bar filters">
+      <input type="text" placeholder="{{ t.translate('INCIDENT_TYPES.FILTER_BY_NAME') }}" [ngModel]="vm.filterName$ | async" (ngModelChange)="vm.filterName$.next($event)" class="form-control" />
+      <input type="number" placeholder="{{ t.translate('INCIDENT_TYPES.FILTER_BY_LEVEL') }}" [ngModel]="vm.filterLevel$ | async" (ngModelChange)="vm.filterLevel$.next($event)" class="form-control small" />
+      <input type="text" placeholder="{{ t.translate('COMMON.ID') }}" [ngModel]="vm.filterId$ | async" (ngModelChange)="vm.filterId$.next($event)" class="form-control small" />
+      <select class="form-control small" [ngModel]="vm.filterSeverity$ | async" (ngModelChange)="vm.filterSeverity$.next($event)">
+        <option value="">{{ t.translate('COMMON.ALL') }}</option>
+        <option *ngFor="let s of severities" [value]="s">{{ t.translate('SEVERITY.' + s.toUpperCase()) }}</option>
+      </select>
+      <input type="text" placeholder="{{ t.translate('INCIDENT_TYPES.PARENT_LABEL') }}" class="form-control small" [ngModel]="vm.filterParentId$ | async" (ngModelChange)="vm.filterParentId$.next($event)" />
+      <select class="form-control small" [ngModel]="vm.viewMode$ | async" (ngModelChange)="vm.viewMode$.next($event)">
+        <option value="tree">{{ 'Tree' }}</option>
+        <option value="flat">{{ 'Table' }}</option>
+      </select>
+      <button type="button" class="secondary-btn" (click)="vm.clearFilters()">{{ t.translate('COMMON.CLEAR') }}</button>
+    </div>
+  </div>
+
+  <div class="card-body">
+    <div *ngIf="vm.isLoading$ | async" class="loading">{{ t.translate('COMMON.LOADING') }}</div>
+
+    <div *ngIf="!(vm.isLoading$ | async)">
+      <ng-container *ngIf="(vm.viewMode$ | async) === 'flat'; else treeView">
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>{{ t.translate('COMMON.ID') }}</th>
+                <th>{{ t.translate('COMMON.NAME') }}</th>
+                <th>{{ t.translate('COMMON.DESCRIPTION') }}</th>
+                <th>{{ t.translate('INCIDENT_TYPES.LEVEL') }}</th>
+                <th>{{ t.translate('INCIDENT_TYPES.PARENT_LABEL') }}</th>
+                <th>{{ t.translate('COMMON.SEVERITY') }}</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let node of vm.tree$ | async">
+                <td>{{ node.id }}</td>
+                <td>{{ node.name }}</td>
+                <td class="desc">{{ node.description }}</td>
+                <td>{{ node.level }}</td>
+                <td>{{ node.parentIncidentType?.parentIncidentTypeId || '-' }}</td>
+                <td><span class="badge" [ngClass]="node.severityLevel.toLowerCase()">{{ t.translate('SEVERITY.' + node.severityLevel.toUpperCase()) }}</span></td>
+                <td class="actions-cell">
+                  <a [routerLink]="['/incident-types/update', node.id]" class="icon-btn" title="{{ t.translate('COMMON.EDIT') }}">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25z" fill="currentColor"/><path d="M20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" fill="currentColor"/></svg>
+                  </a>
+                  <button (click)="vm.deleteItem(node)" class="icon-btn delete" title="{{ t.translate('COMMON.DELETE') }}">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12z" fill="currentColor"/><path d="M19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" fill="currentColor"/></svg>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </ng-container>
+      <ng-template #treeView>
+        <div class="tree-container">
+          <ul class="tree-list">
+            <ng-container *ngTemplateOutlet="nodeTemplate; context: { $implicit: vm.tree$ | async }"></ng-container>
+          </ul>
+        </div>
+      </ng-template>
+    </div>
+
+    <ng-template #nodeTemplate let-nodes>
+      <li *ngFor="let node of nodes" class="tree-node">
+        <div class="node-card">
+          <div class="node-left">
+            <button class="expand-btn" (click)="toggleExpand(node)" *ngIf="node.children?.length">
+              {{ node.isExpanded ? '−' : '+' }}
+            </button>
+            <div class="node-info">
+              <div class="node-title">{{ node.name }}</div>
+              <div class="node-meta">{{ node.id }} — {{ node.description }}</div>
+              <div class="node-submeta">{{ t.translate('INCIDENT_TYPES.LEVEL') || 'Level' }}: {{ node.level }} <span *ngIf="node.parentIncidentType">| {{ t.translate('INCIDENT_TYPES.PARENT_LABEL') }}: {{ node.parentIncidentType?.parentIncidentTypeId }}</span></div>
+            </div>
+          </div>
+
+          <div class="node-center">
+          </div>
+
+          <div class="node-actions">
+            <span class="badge" [ngClass]="node.severityLevel.toLowerCase()">{{ t.translate('SEVERITY.' + node.severityLevel.toUpperCase()) }}</span>
+            <a [routerLink]="['/incident-types/update', node.id]" class="icon-btn" title="{{ t.translate('COMMON.EDIT') }}">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25z" fill="currentColor"/><path d="M20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" fill="currentColor"/></svg>
+            </a>
+            <button (click)="vm.deleteItem(node)" class="icon-btn delete" title="{{ t.translate('COMMON.DELETE') }}">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12z" fill="currentColor"/><path d="M19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" fill="currentColor"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <ul *ngIf="node.isExpanded && node.children?.length" class="tree-children">
+          <ng-container *ngTemplateOutlet="nodeTemplate; context: { $implicit: node.children }"></ng-container>
+        </ul>
+      </li>
+    </ng-template>
+  </div>
+</div>

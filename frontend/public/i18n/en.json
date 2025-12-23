@@ -39,6 +39,10 @@
     "DOCKS_LIST": "Dock List",
     "ADD_DOCK": "Add Dock",
 
+    "INCIDENT_TYPES": "Incident Types",
+    "INCIDENT_TYPES_LIST": "Incident Types List",
+    "ADD_INCIDENT_TYPE": "Add Incident Type",
+
     "STORAGE_AREAS": "Storage Areas",
     "STORAGE_AREAS_LIST": "Storage Area List",
     "ADD_STORAGE_AREA": "Add Area",
@@ -81,6 +85,10 @@
 
   "COMMON": {
     "SAVE": "Save",
+    "NAME": "Name",
+    "DESCRIPTION": "Description",
+    "SEVERITY": "Severity",
+    "CREATE": "Create",
     "CANCEL": "Cancel",
     "DEACTIVATE": "Deactivate",
     "ADD": "Add",
@@ -108,6 +116,7 @@
     "REASON_PLACEHOLDER": "Enter reason (optional)",
     "SELECT": "Select",
     "BACK": "Back",
+    "ID": "ID",
 
     "NO_RESULTS": "No results found."
   },
@@ -395,18 +404,18 @@
   },
 
   "CONTAINER": {
-    "CONTAINER_ID": "Container ID",
-    "CARGO_TEU": "Cargo (TEU)",
-    "CARGO_TYPE": "Cargo Type",
-    "DESCRIPTION": "Description",
-    "ROW": "Row",
-    "BAY": "Bay",
-    "TIER": "Tier",
-    "SIZE_TEU": "Size (TEU)",
+    "CONTAINER_ID": "ID do Contentor",
+    "CARGO_TEU": "Carga (TEU)",
+    "CARGO_TYPE": "Tipo de Carga",
+    "DESCRIPTION": "Descrição",
+    "ROW": "Linha",
+    "BAY": "Baía",
+    "TIER": "Camada",
+    "SIZE_TEU": "Tamanho (TEU)",
     "TYPE_REGULAR": "Regular",
-    "TYPE_HAZARDOUS": "Hazardous",
-    "TYPE_REFRIGERATED": "Refrigerated",
-    "TYPE_OVERSIZED": "Oversized"
+    "TYPE_HAZARDOUS": "Perigoso",
+    "TYPE_REFRIGERATED": "Refrigerado",
+    "TYPE_OVERSIZED": "Sobredimensionado"
   },
 
   "CREW": {
@@ -844,5 +853,26 @@
     "BACK_TO_HOME": "Back to Home",
 
     "NEW_VERSION_NOTIFICATION": "A new Privacy Policy version (v{version}) is available."
+  },
+
+  "INCIDENT_TYPES": {
+    "TITLE": "Incident Types Catalog",
+    "CREATE_BUTTON": "Create New Type",
+    "CREATE": { "TITLE": "Create Incident Type" },
+    "UPDATE": { "TITLE": "Update Incident Type" },
+    "FILTER_BY_NAME": "Filter by name...",
+    "FILTER_BY_LEVEL": "Level (e.g. 1)",
+    "EXAMPLE_NAME": "e.g. Engine Failure",
+    "IS_CHILD": "Is a subtype (Child)?",
+    "TARGET_LEVEL_LABEL": "Subtype Level (e.g. 2, 3...)",
+    "PARENT_LABEL": "Parent (previous level)",
+    "NO_PARENTS_AVAILABLE": "No parents available for this level.",
+    "LEVEL": "Level"
+  },
+
+  "SEVERITY": {
+    "MINOR": "Minor",
+    "MAJOR": "Major",
+    "CRITICAL": "Critical"
   }
 }

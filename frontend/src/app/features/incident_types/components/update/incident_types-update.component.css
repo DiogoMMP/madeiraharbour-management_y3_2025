@@ -1,0 +1,19 @@
+/* Placeholder */
+
+.card{border:1px solid rgba(255,255,255,0.06);border-radius:12px;background:rgba(255,255,255,0.02)} /* reuse same card styles */
+.card-header{position:relative;display:flex;justify-content:center;align-items:center;padding:16px 20px;border-bottom:1px solid rgba(255,255,255,0.04);background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0))} /* Keep consistent with create styles */
+.header-text{flex:1;text-align:center}
+.header-text .title{margin:0}
+.header-actions{position:absolute;right:16px;top:50%;transform:translateY(-50%)}
+.card-body{padding:20px} /* Keep consistent with create styles */
+.form-group{margin-bottom:12px} /* Keep consistent with create styles */
+/* Let global .grid-form controls style the inputs/selects */
+.form-control.small{width:140px}
+.actions{margin-top:16px;display:flex;gap:8px;justify-content:flex-end} /* Keep consistent with create styles */
+.icon-btn { background: transparent; border: 1px solid transparent; padding:6px 8px; border-radius:4px; cursor:pointer } /* Keep consistent with create styles */
+.icon-btn.delete{color:#d9534f} /* Keep consistent with create styles */
+.nested-section{margin-top:10px;padding:10px;background:rgba(255,255,255,0.01);border-radius:6px} /* Match create nested-section: tinted background, rounded */
+.badge{display:inline-block;padding:4px 10px;border-radius:12px;color:#fff;font-weight:600} /* Keep consistent with create styles */
+.badge.minor{background:rgba(117,117,117,0.75)} /* Keep consistent with create styles */
+.badge.major{background:linear-gradient(135deg, rgba(255,179,0,0.95) 0%, rgba(255,202,40,0.95) 100%);color:#111} /* Keep consistent with create styles */
+.badge.critical{background:linear-gradient(135deg, rgba(229,57,53,0.95) 0%, rgba(211,47,47,0.95) 100%)} /* Keep consistent with create styles */

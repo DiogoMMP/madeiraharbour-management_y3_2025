@@ -1,0 +1,106 @@
+.card { border:1px solid rgba(255,255,255,0.12); border-radius:12px; background: rgba(255,255,255,0.03); }
+.card-header{position:relative;display:flex;justify-content:center;align-items:center;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,0.08);background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0));}
+.header-text { text-align:center; flex:1 }
+.header-text .title{margin:0;font-size:1.2rem;text-align:center}
+.header-text .subtitle { margin:4px 0 0 0; color: rgba(255,255,255,0.75); font-size:0.95rem; text-align:center }
+.header-actions{position:absolute;right:16px;top:50%;transform:translateY(-50%);display:flex;gap:12px;align-items:center}
+
+/* Make the add button match other add buttons and align vertically in header */
+.header-actions .add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1.1rem; /* slightly bigger */
+  height: 44px; /* increase so it's visually aligned with title */
+  min-height: 40px;
+  line-height: 1;
+  border-radius: 8px;
+  background-color: #607D8B; /* fallback consistent with global add style */
+  color: #fff;
+  border: none;
+  box-shadow: 0 6px 16px rgba(2,6,23,0.08);
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 15px;
+  align-self: center; /* ensure vertical centering */
+}
+.header-actions .add-btn .icon { margin-right: 8px; display:inline-flex; align-items:center }
+.header-actions .add-btn:hover { background-color: #455A64 }
+
+.filters-row{padding:12px 16px;background:transparent;border-bottom:1px solid rgba(255,255,255,0.02);display:flex;justify-content:center}
+.filters-bar{display:flex;gap:8px;align-items:center;max-width:1200px;width:100%;justify-content:center}
+.form-control{padding:8px;border:1px solid rgba(255,255,255,0.14);border-radius:6px;background:rgba(0,0,0,0.02);color:inherit}
+.form-control.small{width:140px}
+.form-control::placeholder{color:rgba(255,255,255,0.55)}
+.card-body{padding:12px}
+.tree-list{list-style:none;margin:0;padding:0}
+.tree-node{margin-bottom:8px}
+.node-card{display:flex;align-items:center;justify-content:space-between;padding:12px;border:1px solid rgba(255,255,255,0.04);border-radius:8px;background:rgba(255,255,255,0.015);transition:all 0.15s ease}
+.node-card:hover{background:rgba(255,255,255,0.045);transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,0.04)}
+.node-left{display:flex;align-items:center;gap:10px}
+.expand-btn{width:32px;height:32px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:rgba(0,0,0,0.02);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;margin-right:8px;align-self:center}
+.node-info{display:flex;flex-direction:column}
+.node-title{font-weight:700}
+.node-meta{color:rgba(255,255,255,0.7);font-size:0.9rem}
+.node-submeta{color:rgba(255,255,255,0.6);font-size:0.85rem;margin-top:4px}
+.node-center{min-width:120px;text-align:center}
+.node-actions{display:flex;gap:8px;align-items:center}
+.icon-btn svg{width:16px;height:16px;display:block;fill:currentColor}
+.icon-btn{background:transparent;border:none;cursor:pointer;padding:6px;display:inline-flex;align-items:center;justify-content:center}
+.icon-btn.delete{color:#ff6b6b}
+.actions-cell .icon-btn{margin-left:6px}
+.tree-children{list-style:none;margin:6px 0 0 16px;padding:0}
+.badge{display:inline-block;padding:4px 10px;border-radius:12px;color:#fff;font-weight:600;font-size:0.85rem}
+/* Use semi-transparent / gradient badges matching other features */
+.badge.minor{background:#6c757d}
+.badge.major{background:#ffc107;color:#111}
+.badge.critical{background:#dc3545}
+.loading{padding:12px;color:rgba(255,255,255,0.7)}
+.table-responsive{background: rgba(0,0,0,0.02); padding:8px; border-radius:8px}
+.data-table{width:100%;border-collapse:collapse;background:transparent}
+.data-table thead th{background:rgba(255,255,255,0.06);text-align:center;padding:8px;border-bottom:1px solid rgba(255,255,255,0.08)}
+.data-table tbody td{padding:10px;border-bottom:1px solid rgba(255,255,255,0.02);vertical-align:top;background:transparent}
+.data-table tbody tr{background:rgba(255,255,255,0.02);transition:background 0.12s ease, transform 0.12s ease}
+.data-table tbody tr:hover{background:rgba(255,255,255,0.08);transform:translateY(-1px)}
+.data-table .desc{max-width:420px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:rgba(255,255,255,0.85)}
+.actions-cell{white-space:nowrap}
+
+/* Filters compact sizing */
+.filters-bar .form-control.small{padding:6px 8px;height:36px}
+
+/* Buttons */
+.primary-btn{background:linear-gradient(135deg,#43a5ff,#0d6efd);color:#fff;border:none;padding:8px 12px;border-radius:8px}
+.secondary-btn{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:6px 10px;border-radius:8px;color:inherit}
+
+/* resource-save-btn tweaks to match app.css */
+.resource-save-btn{display:inline-flex;align-items:center;gap:0.5rem;padding:0.56rem 1.05rem;border-radius:8px;box-shadow:0 6px 16px rgba(2,6,23,0.08);font-weight:700}
+.resource-save-btn .icon{display:inline-flex;align-items:center;justify-content:center;margin-right:8px}
+.resource-save-btn .label{font-weight:700}
+
+/* ensure badge in actions is spaced and visible */
+.node-actions .badge{margin-right:8px}
+
+/* Let global .filters select styles handle select appearance (remove local overrides) */
+.form-control, .form-control.small { /* keep input rules */ }
+/* If needed, small select sizing still uses .form-control.small */
+select.form-control.small { width: 140px; }
+
+/* Table cells vertical alignment for better centering */
+.data-table tbody td, .data-table thead th { vertical-align: middle }
+
+/* Icon button spacing */
+.icon-btn { width:34px; height:34px; display:inline-flex; align-items:center; justify-content:center; border-radius:6px }
+.icon-btn:hover { background: rgba(255,255,255,0.03) }
+
+@media (max-width:800px){
+  .filters-bar{flex-wrap:wrap}
+  .filters-bar .form-control.small{width:100%}
+  .data-table thead{display:none}
+  .data-table tbody td{display:block;width:100%}
+  .data-table tbody tr{margin-bottom:12px;border:1px solid rgba(255,255,255,0.03);padding:8px;border-radius:6px;background:rgba(255,255,255,0.01)}
+}
+
+@media (max-width:520px){
+  .header-actions{position:static;transform:none;justify-content:center;margin-top:8px}
+  .header-actions .add-btn{width:100%;justify-content:center}
+}

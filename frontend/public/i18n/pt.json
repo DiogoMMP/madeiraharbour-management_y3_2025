@@ -39,6 +39,10 @@
     "DOCKS_LIST": "Lista de Docas",
     "ADD_DOCK": "Adicionar Doca",
 
+    "INCIDENT_TYPES": "Tipos de Incidente",
+    "INCIDENT_TYPES_LIST": "Lista de Tipos de Incidente",
+    "ADD_INCIDENT_TYPE": "Adicionar Tipo de Incidente",
+
     "STORAGE_AREAS": "Áreas de Armazenamento",
     "STORAGE_AREAS_LIST": "Lista de Áreas",
     "ADD_STORAGE_AREA": "Adicionar Área",
@@ -81,6 +85,10 @@
 
   "COMMON": {
     "SAVE": "Guardar",
+    "NAME": "Nome",
+    "DESCRIPTION": "Descrição",
+    "SEVERITY": "Severidade",
+    "CREATE": "Criar",
     "CANCEL": "Cancelar",
     "DEACTIVATE": "Desativar",
     "ADD": "Adicionar",
@@ -109,7 +117,9 @@
     "DELETE": "Eliminar",
     "BACK": "Voltar",
 
-    "NO_RESULTS": "Nenhum resultado encontrado."
+    "NO_RESULTS": "Nenhum resultado encontrado.",
+
+    "ID": "ID"
   },
 
   "ERRORS": {
@@ -846,5 +856,26 @@
     "BACK_TO_HOME": "Voltar ao Início",
 
     "NEW_VERSION_NOTIFICATION": "Existe uma nova versão da Política de Privacidade (v{version})."
+  },
+
+  "INCIDENT_TYPES": {
+    "TITLE": "Catálogo de Tipos de Incidente",
+    "LEVEL": "Nível",
+    "CREATE_BUTTON": "Criar Novo Tipo",
+    "CREATE": { "TITLE": "Criar Tipo de Incidente" },
+    "UPDATE": { "TITLE": "Atualizar Tipo de Incidente" },
+    "FILTER_BY_NAME": "Filtrar por nome...",
+    "FILTER_BY_LEVEL": "Nível (ex: 1)",
+    "EXAMPLE_NAME": "Ex: Avaria Motor",
+    "IS_CHILD": "É um subtipo (Filho)?",
+    "TARGET_LEVEL_LABEL": "Nível do Subtipo (ex: 2, 3...)",
+    "PARENT_LABEL": "Pai (do nível anterior)",
+    "NO_PARENTS_AVAILABLE": "Não existem pais disponíveis para este nível."
+  },
+
+  "SEVERITY": {
+    "MINOR": "Menor",
+    "MAJOR": "Maior",
+    "CRITICAL": "Crítico"
   }
 }

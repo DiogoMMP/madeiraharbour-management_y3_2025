@@ -39,6 +39,10 @@
     "DOCKS_LIST": "Lista de Muelles",
     "ADD_DOCK": "Añadir Muelle",
 
+    "INCIDENT_TYPES": "Tipos de Incidente",
+    "INCIDENT_TYPES_LIST": "Lista de Tipos de Incidente",
+    "ADD_INCIDENT_TYPE": "Añadir Tipo de Incidente",
+
     "STORAGE_AREAS": "Áreas de Almacenamiento",
     "STORAGE_AREAS_LIST": "Lista de Áreas",
     "ADD_STORAGE_AREA": "Añadir Área",
@@ -81,6 +85,10 @@
 
   "COMMON": {
     "SAVE": "Guardar",
+    "NAME": "Nombre",
+    "DESCRIPTION": "Descripción",
+    "SEVERITY": "Severidad",
+    "CREATE": "Crear",
     "CANCEL": "Cancelar",
     "DEACTIVATE": "Desactivar",
     "ADD": "Añadir",
@@ -109,7 +117,8 @@
     "SELECT": "Seleccionar",
     "BACK": "Volver",
 
-    "NO_RESULTS": "No se encontraron resultados."
+    "NO_RESULTS": "No se encontraron resultados.",
+    "ID": "ID"
   },
 
   "ERRORS": {
@@ -845,5 +854,26 @@
     "BACK_TO_HOME": "Volver al Inicio",
 
     "NEW_VERSION_NOTIFICATION": "Existe una nueva versión de la Política de Privacidad (v{version})."
+  },
+
+  "INCIDENT_TYPES": {
+    "TITLE": "Catálogo de Tipos de Incidente",
+    "LEVEL": "Nivel",
+    "CREATE_BUTTON": "Crear Nuevo Tipo",
+    "CREATE": { "TITLE": "Crear Tipo de Incidente" },
+    "UPDATE": { "TITLE": "Actualizar Tipo de Incidente" },
+    "FILTER_BY_NAME": "Filtrar por nombre...",
+    "FILTER_BY_LEVEL": "Nivel (ej: 1)",
+    "EXAMPLE_NAME": "Ej: Falla de Motor",
+    "IS_CHILD": "¿Es un subtipo (Hijo)?",
+    "TARGET_LEVEL_LABEL": "Nivel de Subtipo (ej: 2, 3...)",
+    "PARENT_LABEL": "Padre (nivel anterior)",
+    "NO_PARENTS_AVAILABLE": "No hay padres disponibles para este nivel."
+  },
+
+  "SEVERITY": {
+    "MINOR": "Menor",
+    "MAJOR": "Mayor",
+    "CRITICAL": "Crítico"
   }
 }

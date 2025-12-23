@@ -127,6 +127,19 @@ export class MenuService {
       ]
     },
 
+    // Incident Types (only List and Create accessible via menu)
+    {
+      id: 'incident-types',
+      labelKey: 'MENU.INCIDENT_TYPES',
+      route: '/incident-types',
+      roles: ['Admin', 'PortAuthority'],
+      children: [
+        { id: 'incident-types.list', labelKey: 'MENU.INCIDENT_TYPES_LIST', route: '/incident-types', roles: ['Admin', 'PortAuthority'] },
+        { id: 'incident-types.add', labelKey: 'MENU.ADD_INCIDENT_TYPE', route: '/incident-types/create', roles: ['Admin', 'PortAuthority'] }
+      ]
+    },
+
+
     // Physical Resources
     {
       id: 'physical-resources',
