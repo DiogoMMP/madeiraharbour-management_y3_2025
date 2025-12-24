@@ -1,6 +1,7 @@
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { FooterComponent } from './footer.component';
 import { TranslationService } from '../../services/translation/translation.service';
+import { RouterTestingModule } from '@angular/router/testing';
 
 /**
  * Unit tests for FooterComponent.
@@ -21,7 +22,7 @@ describe('FooterComponent', () => {
     } as any;
 
     await TestBed.configureTestingModule({
-      imports: [FooterComponent],
+      imports: [FooterComponent, RouterTestingModule],
       providers: [{ provide: TranslationService, useValue: mockT }]
     }).compileComponents();
 
@@ -53,4 +54,3 @@ describe('FooterComponent', () => {
     expect(component.year).toBe(now);
   });
 });
-
