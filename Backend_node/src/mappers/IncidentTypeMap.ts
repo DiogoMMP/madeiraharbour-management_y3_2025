@@ -69,6 +69,7 @@ export class IncidentTypeMap implements Mapper<IncidentType> {
      * @returns The persistence document for MongoDB.
      */
     public static toPersistence(incidentType: IncidentType): IIncidentTypePersistence {
+        // When parentIncidentType is absent, persist explicit null so updates can clear the DB field.
         return {
             domainId: incidentType.id.toString(),
             name: incidentType.name.value,
@@ -76,7 +77,7 @@ export class IncidentTypeMap implements Mapper<IncidentType> {
             parentIncidentType: incidentType.parentIncidentType ? {
                 parentIncidentTypeId: incidentType.parentIncidentType.parentIncidentTypeId.id.toString(),
                 level: incidentType.parentIncidentType.level
-            } : undefined,
+            } : null,
             // persist severity as string
             severityLevel: incidentType.severityLevel.value
         } as IIncidentTypePersistence;

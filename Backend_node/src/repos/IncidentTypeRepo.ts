@@ -18,6 +18,51 @@ export default class IncidentTypeRepo implements IIncidentTypeRepo {
     ) {
     }
 
+    // Helper: escape regex special chars for exact-case-insensitive match
+    private escapeRegExp(input: string): string {
+        return input.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    // Helper: ensure candidate parent is not the node itself or any of its descendants
+    private async ensureParentIsNotDescendant(candidateParentId: string | null, nodeId: string): Promise<void> {
+        if (!candidateParentId) return;
+
+        // Immediate self-parent check
+        if (candidateParentId === nodeId) {
+            throw new Error('Cannot set parent: an incident type cannot be its own parent');
+        }
+
+        // Traverse ancestors of candidateParentId to ensure nodeId is not among them
+        let currentCheckId: string | null = candidateParentId;
+        const visited = new Set<string>();
+        const maxDepth = 1000; // safety guard
+        let depth = 0;
+
+        while (currentCheckId && depth < maxDepth) {
+            if (visited.has(currentCheckId)) break; // cycle already present in DB, stop
+            visited.add(currentCheckId);
+
+            if (currentCheckId === nodeId) {
+                throw new Error('Cannot set parent: would create a cycle by assigning a descendant as parent');
+            }
+
+            const parentDoc = await this.incidentTypeSchema
+                .findOne({ domainId: currentCheckId })
+                .select('parentIncidentType.parentIncidentTypeId')
+                .lean()
+                .exec();
+
+            if (!parentDoc || !parentDoc.parentIncidentType || !parentDoc.parentIncidentType.parentIncidentTypeId) break;
+
+            currentCheckId = parentDoc.parentIncidentType.parentIncidentTypeId;
+            depth++;
+        }
+
+        if (depth >= maxDepth) {
+            throw new Error('Cannot set parent: ancestor chain too deep or malformed');
+        }
+    }
+
     /**
      * Acquire a distributed lock using a Mongo collection 'locks'.
      * Attempt to insert a lock document with _id=lockKey.
@@ -185,61 +230,73 @@ export default class IncidentTypeRepo implements IIncidentTypeRepo {
      * @return The saved IncidentType.
      */
     public async save(incidentType: IncidentType): Promise<IncidentType> {
-        const domainId = incidentType.id.toString();
-        const query = {domainId};
-        const doc = await this.incidentTypeSchema.findOne(query);
-
+        // Save must only create new IncidentTypes. Check uniqueness by name.
         try {
-            if (!doc) {
-                // Create new with auto-generated ID
-                const newId = await this.getNextId();
-                const created = IncidentType.create(
-                    {
-                        name: incidentType.name,
-                        description: incidentType.description,
-                        parentIncidentType: incidentType.parentIncidentType,
-                        severityLevel: incidentType.severityLevel
-                    },
-                    new UniqueEntityID(newId)
+            // Ensure name uniqueness (case-insensitive exact match)
+            const nameToCheck = incidentType.name ? (String(incidentType.name.value) || '').trim() : '';
+             if (nameToCheck.length === 0) {
+                 return Promise.reject(new Error('Name is required'));
+             }
+
+             const existingByName = await this.incidentTypeSchema.findOne({
+                 name: { $regex: `^${this.escapeRegExp(nameToCheck)}$`, $options: 'i' }
+             }).lean().exec();
+
+             if (existingByName) {
+                 return Promise.reject(new Error('IncidentType with the same name already exists'));
+             }
+
+             // Create new with auto-generated ID
+             const newId = await this.getNextId();
+             const created = IncidentType.create(
+                 {
+                     name: incidentType.name,
+                     description: incidentType.description,
+                     parentIncidentType: incidentType.parentIncidentType,
+                     severityLevel: incidentType.severityLevel
+                 },
+                 new UniqueEntityID(newId)
+             );
+
+             if (created.isFailure) return Promise.reject(new Error(created.error as string));
+
+             const raw = IncidentTypeMap.toPersistence(created.getValue());
+             try {
+                // Use an atomic upsert by name (case-insensitive) to avoid race conditions
+                const nameFilter = { name: { $regex: `^${this.escapeRegExp(nameToCheck)}$`, $options: 'i' } };
+
+                const upsertResult = await this.incidentTypeSchema.collection.findOneAndUpdate(
+                    nameFilter,
+                    { $setOnInsert: raw },
+                    { upsert: true, returnDocument: 'after' } as any
                 );
 
-                if (created.isFailure) return Promise.reject(new Error(created.error as string));
+                let createdDoc = upsertResult && upsertResult.value ? upsertResult.value as any : null;
 
-                const raw = IncidentTypeMap.toPersistence(created.getValue());
-                try {
-                    const upsertResult = await this.incidentTypeSchema.collection.findOneAndUpdate(
-                        {domainId: raw.domainId},
-                        {$setOnInsert: raw},
-                        {upsert: true, returnDocument: 'after'} as any
-                    );
-
-                    let createdDoc = upsertResult.value as any;
-                    if (!createdDoc || !createdDoc.domainId) {
-                        createdDoc = await this.incidentTypeSchema.findOne({domainId: raw.domainId}).lean().exec();
-                    }
-                    if (!createdDoc) throw new Error('Failed to create IncidentType');
-
-                    const domain = await IncidentTypeMap.toDomain(createdDoc);
-                    if (!domain) throw new Error('Failed to map created IncidentType to domain');
-                    return domain;
-                } catch (err) {
-                    return Promise.reject(err);
+                // If the returned document exists but has a different domainId, that means a pre-existing
+                // incident type with the same name was found and returned instead of inserting ours.
+                if (createdDoc && createdDoc.domainId && createdDoc.domainId !== raw.domainId) {
+                    return Promise.reject(new Error('IncidentType with the same name already exists'));
                 }
-            } else {
-                // Update existing
-                const raw = IncidentTypeMap.toPersistence(incidentType);
-                doc.name = raw.name;
-                doc.description = raw.description;
-                doc.parentIncidentType = raw.parentIncidentType;
-                doc.severityLevel = raw.severityLevel;
-                await doc.save();
-                return incidentType;
-            }
-        } catch (err) {
-            this.logger.error('Error saving IncidentType: %o', err);
-            return Promise.reject(err);
-        }
-    }
+
+                // If no document was returned (unexpected), try to fetch by domainId as fallback.
+                if (!createdDoc) {
+                    createdDoc = await this.incidentTypeSchema.findOne({ domainId: raw.domainId }).lean().exec();
+                }
+
+                if (!createdDoc) throw new Error('Failed to create IncidentType');
+
+                 const domain = await IncidentTypeMap.toDomain(createdDoc);
+                 if (!domain) throw new Error('Failed to map created IncidentType to domain');
+                 return domain;
+             } catch (err) {
+                 return Promise.reject(err);
+             }
+         } catch (err) {
+             this.logger.error('Error saving IncidentType: %o', err);
+             return Promise.reject(err);
+         }
+     }
 
     /**
      * Updates an existing IncidentType in the database.
@@ -250,6 +307,25 @@ export default class IncidentTypeRepo implements IIncidentTypeRepo {
         const domainId = incidentType.id.toString();
         try {
             const raw = IncidentTypeMap.toPersistence(incidentType);
+
+            // check name uniqueness (exclude self)
+            const newName = raw.name ? (raw.name as string).trim() : '';
+            if (newName.length > 0) {
+                const dup = await this.incidentTypeSchema.findOne({
+                    name: { $regex: `^${this.escapeRegExp(newName)}$`, $options: 'i' },
+                    domainId: { $ne: domainId }
+                }).lean().exec();
+
+                if (dup) {
+                    return Promise.reject(new Error('Another IncidentType with the same name already exists'));
+                }
+            }
+
+            const newParentId = raw.parentIncidentType && raw.parentIncidentType.parentIncidentTypeId ? raw.parentIncidentType.parentIncidentTypeId : null;
+
+            // Use helper to validate parent/child relationship (no cycles)
+            await this.ensureParentIsNotDescendant(newParentId, domainId);
+
             const updated = await this.incidentTypeSchema.findOneAndUpdate(
                 {domainId},
                 {$set: raw},
