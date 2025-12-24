@@ -116,6 +116,8 @@
     "DOWNLOAD": "Descarregar",
     "DELETE": "Eliminar",
     "BACK": "Voltar",
+    "TABLE": "Tabela",
+    "TREE": "Árvore",
 
     "NO_RESULTS": "Nenhum resultado encontrado.",
 
@@ -862,8 +864,17 @@
     "TITLE": "Catálogo de Tipos de Incidente",
     "LEVEL": "Nível",
     "CREATE_BUTTON": "Criar Novo Tipo",
-    "CREATE": { "TITLE": "Criar Tipo de Incidente" },
-    "UPDATE": { "TITLE": "Atualizar Tipo de Incidente" },
+
+    "CREATE": {
+      "TITLE": "Adicionar Tipo de Incidente",
+      "HINT": "Preencha os campos abaixo para adicionar um novo tipo de incidente."
+    },
+
+    "UPDATE": {
+      "TITLE": "Atualizar Tipo de Incidente",
+      "HINT": "Atualize os campos abaixo para modificar o tipo de incidente."
+    },
+
     "FILTER_BY_NAME": "Filtrar por nome...",
     "FILTER_BY_LEVEL": "Nível (ex: 1)",
     "EXAMPLE_NAME": "Ex: Avaria Motor",

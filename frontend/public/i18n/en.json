@@ -117,6 +117,8 @@
     "SELECT": "Select",
     "BACK": "Back",
     "ID": "ID",
+    "TABLE": "Table",
+    "TREE": "Tree",
 
     "NO_RESULTS": "No results found."
   },
@@ -858,8 +860,17 @@
   "INCIDENT_TYPES": {
     "TITLE": "Incident Types Catalog",
     "CREATE_BUTTON": "Create New Type",
-    "CREATE": { "TITLE": "Create Incident Type" },
-    "UPDATE": { "TITLE": "Update Incident Type" },
+
+    "CREATE": {
+      "TITLE": "Add Incident Type",
+      "HINT": "Fill in the fields below to add a new incident type."
+    },
+
+    "UPDATE": {
+      "TITLE": "Update Incident Type",
+      "HINT": "Update the fields below to modify the incident type."
+    },
+
     "FILTER_BY_NAME": "Filter by name...",
     "FILTER_BY_LEVEL": "Level (e.g. 1)",
     "EXAMPLE_NAME": "e.g. Engine Failure",

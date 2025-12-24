@@ -116,6 +116,8 @@
     "REASON_PLACEHOLDER": "Ingrese motivo (opcional)",
     "SELECT": "Seleccionar",
     "BACK": "Volver",
+    "TABLE": "Tabla",
+    "TREE": "Árbol",
 
     "NO_RESULTS": "No se encontraron resultados.",
     "ID": "ID"
@@ -860,8 +862,17 @@
     "TITLE": "Catálogo de Tipos de Incidente",
     "LEVEL": "Nivel",
     "CREATE_BUTTON": "Crear Nuevo Tipo",
-    "CREATE": { "TITLE": "Crear Tipo de Incidente" },
-    "UPDATE": { "TITLE": "Actualizar Tipo de Incidente" },
+
+    "CREATE": {
+      "TITLE": "Añadir Tipo de Incidente",
+      "HINT": "Complete los campos a continuación para añadir un nuevo tipo de incidente."
+    },
+
+    "UPDATE": {
+      "TITLE": "Actualizar Tipo de Incidente",
+      "HINT": "Actualice los campos a continuación para modificar el tipo de incidente."
+    },
+
     "FILTER_BY_NAME": "Filtrar por nombre...",
     "FILTER_BY_LEVEL": "Nivel (ej: 1)",
     "EXAMPLE_NAME": "Ej: Falla de Motor",
