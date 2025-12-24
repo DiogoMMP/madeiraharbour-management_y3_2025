@@ -21,9 +21,9 @@ Analysis: ✅ Done
 
 Design: ✅ Done
 
-Implement: 📝 To Do
+Implement: ✅ Done
 
-Test: 📝 To Do
+Test: ✅ Done
 
 ---
 
@@ -282,44 +282,137 @@ from the update payload to maintain its immutability.
 
 ## 5. Implementation
 
-Todo
+This section links the design and acceptance criteria to the actual code in the repository and gives precise "how to run" and "how to test" instructions.
 
----
+Contract
+- Inputs: JSON payloads following `IIncidentTypeInputDTO` (name, description, parentIncidentType?.parentIncidentTypeId, severityLevel).
+- Outputs: `IIncidentTypeDTO` objects (id, name, description, parentIncidentType? { parentIncidentTypeId, level }, severityLevel) and appropriate HTTP status codes (201, 200, 400, 401, 403, 404).
+- Error modes: Validation failures, not found, unauthorized/forbidden, DB conflicts (duplicate names), and cycle/parenting errors.
 
-## 6. Observations
+Files and responsibilities (code mapping)
+- Backend (OEM module - Node + TypeScript):
+  - Controller: `Backend_node/src/controllers/IncidentTypeController.ts` — exposes the REST endpoints and maps HTTP to service calls.
+  - Routes: `Backend_node/src/api/routes/incidentTypeRoute.ts` — mounts endpoints under `/api/incident_types` and documents the OpenAPI contract.
+  - Service: `Backend_node/src/services/IncidentTypeService.ts` — holds business logic (validation, level calculation, mapping to domain).
+  - Repository: `Backend_node/src/repos/IncidentTypeRepo.ts` — persistence logic with MongoDB access, uniqueness checks, ID generation and cascade delete.
+  - DTOs: `Backend_node/src/dto/IIncidentTypeDTO.ts` — input and output DTO definitions used by controller and service.
+  - Mappers & Domain: `Backend_node/src/mappers/IncidentTypeMap.ts` and `Backend_node/src/domain/IncidentType` — convert between persistence, domain and DTOs and enforce domain invariants.
+  - Loaders & Startup: `Backend_node/src/index.ts`, `Backend_node/src/loaders/*` — app bootstrap, mongoose connection and dependency injection.
 
-### **Back-end Technology Stack**
+- Frontend (Angular SPA):
+  - Service: `frontend/src/app/features/incident_types/services/incident-types.service.ts` — client API wrapper used by components and view-models.
+  - Feature components and view-models: `frontend/src/app/features/incident_types/components/*` (create, list, update) — UI for CRUD and hierarchical rendering.
+  - DTOs/Models: `frontend/src/app/features/incident_types/dto/incident-type.dto.ts` and `models/incident-type.model.ts` — frontend shapes mirroring backend DTOs.
 
-* **Architectures:**
-* The primary back-end follows **Onion Architecture** principles to ensure a decoupled and testable system.
-* The second back-end (**OEM module**) is implemented as an independent and modular service.
+Implemented API Endpoints (exact paths)
+- GET  /api/incident_types                -> get all incident types
+- GET  /api/incident_types/:id            -> get incident type by id
+- GET  /api/incident_types/parent/:parentId -> get children of a parent
+- POST /api/incident_types                -> create a new incident type
+- PUT  /api/incident_types/:id            -> update existing incident type (ID path param, code immutable)
+- DELETE /api/incident_types/:id?cascade=true -> delete (optionally cascade)
 
-* **Frameworks & Libraries:**
-* **ASP.NET Core (Web API):** Used for developing the main **RESTful APIs**.
-* **Node.js & TypeScript:** Utilised for the **OEM back-end module** to ensure a scalable and type-safe environment.
-* **Entity Framework Core:** The **ORM** for the main module, supporting relational providers and **InMemory** databases.
-* **Mongoose:** Employed in the **OEM module** for object modelling and data persistence.
-* **Domain-Driven Design (DDD):** Implementation of lightweight **DDD patterns**, including **Entities**,
-  **Value Objects**, and **Repositories**.
+Notes on behavior implemented
+- ID generation: IDs are created by `IncidentTypeRepo.getNextId()` with format `T-INC###` (see `utils/IDGenerator_IncidentType.ts`). The repository uses a distributed-safe approach (counter + lock) and ensures uniqueness.
+- Code immutability: The unique code (domainId / id) is auto-generated and not modifiable by updates (controller injects path id into DTO and `IncidentTypeMap.toDomainFromDTO(..., id)` keeps it).
+- Hierarchy and levels: When creating/updating with a `parentIncidentType.parentIncidentTypeId`, the service fetches the parent to compute `level = parent.level + 1` and stores `{ parentIncidentTypeId, level }` in the DTO returned to clients.
+- Name uniqueness: `IncidentTypeRepo.save` and `update` perform case-insensitive uniqueness checks by name to avoid duplicates.
+- Parent validation & cycles: `IncidentTypeRepo.ensureParentIsNotDescendant` prevents cycles and self-parenting.
+- Delete modes: Non-cascade delete will fail if children exist; cascade delete recursively removes descendants and returns a deleted count.
+- Security: endpoints use `isAuth` and `authorize([Role.LogisticsOperator, Role.Admin])` middleware (see `Backend_node/src/api/middlewares`) — only authorised roles may manage the catalogue.
 
-* **Databases:**
-* A relational database (e.g. SQL Server) for core business logic.
-* **MongoDB:** A NoSQL database used exclusively by the **OEM module** to store operational execution data and logs.
+DTO examples
+- Create (request body) — matches `IIncidentTypeInputDTO`:
 
-### **Front-end Technology Stack**
+{
+  "name": "Container damage",
+  "description": "Minor damage to container side",
+  "parentIncidentType": null,
+  "severityLevel": "Minor"
+}
 
-* **Architecture:** A **modular and feature-based structure** designed for scalability, following Angular best practices.
-* **Frameworks & Libraries:**
-* **Angular:** The primary framework for the **Single Page Application (SPA)**.
-* **Angular Router:** Manages navigation within the application.
-* **Angular HttpClient:** Handles communication with both back-end **REST APIs**.
+- Create with parent:
 
-* **Design & UI:** **Angular Material** is used to provide a consistent and responsive interface based on **Material
-  Design** guidelines.
-* **Internationalisation (i18n):** **ngx-translate** provides multilingual support for **English**, **Portuguese**,
-  and **Spanish**.
-* **Development Setup:**
-* **Node.js & npm:** For dependency management and build automation.
-* **Angular CLI:** Used for project generation and development tasks.
+{
+  "name": "Structural damage",
+  "description": "Critical structural failure",
+  "parentIncidentType": { "parentIncidentTypeId": "T-INC001" },
+  "severityLevel": "Critical"
+}
 
-* **Coding Standards:** **TypeScript strict mode** and **ESLint** are adopted to ensure code quality and robustness.
+- Response (`IIncidentTypeDTO`):
+
+{
+  "id": "T-INC002",
+  "name": "Structural damage",
+  "description": "Critical structural failure",
+  "parentIncidentType": { "parentIncidentTypeId": "T-INC001", "level": 1 },
+  "severityLevel": "Critical"
+}
+
+How the flow maps to code (brief)
+- Request -> Route (`incidentTypeRoute.ts`) -> Controller (`IncidentTypeController.createIncidentType`) -> Service (`IncidentTypeService.createIncidentType`) -> Repo (`IncidentTypeRepo.save`) -> MongoDB.
+- Service is responsible for validation, parent lookups and level calculation. Repo enforces persistence invariants (unique name, id generation, anti-cycle checks).
+
+Run & development instructions
+- Backend (OEM module)
+  1. Open a terminal in `Backend_node`.
+  2. Install dependencies (first time):
+
+     npm install
+
+  3. Create a `.env` file in `Backend_node` with at least these variables (example):
+
+     PORT=3000
+     MONGODB_URI=mongodb://localhost:27017/oem-db
+     MAIN_API_URL=http://localhost:5137
+
+  4. Run in development mode (fast reload with tsx):
+
+     npm run dev
+
+  5. Or build & start (production-like):
+
+     npm run start
+
+  Notes: the frontend `proxy.conf.json` maps `/oem-api` → `http://localhost:3000/api`, so keep the backend port aligned with the `PORT` variable.
+
+- Frontend (Angular SPA)
+  1. Open a terminal in `frontend`.
+  2. Install dependencies (if needed):
+
+     npm install
+
+  3. Start the dev server (uses proxy to call local OEM):
+
+     npm start
+
+  4. To run unit tests or e2e:
+
+     npm test
+     npm run e2e
+
+Testing and CI
+- Backend unit & integration tests: `cd Backend_node && npm test` (Jest is configured; see `Backend_node/jest.config.js`). The repo includes integration tests for the IncidentType routes (`src/tests/integration/IncidentTypeRoutes.spec.ts`).
+- Frontend tests: `cd frontend && npm test`. Cypress e2e are present under `frontend/cypress` and can be run with `npm run cy:open` or `npm run cy:run`.
+
+Quality notes & edge-cases covered
+- Edge cases handled in code:
+  - Empty or missing required fields (name, severity) → validation errors (400).
+  - Attempt to set parent to self or descendant → rejected to avoid cycles.
+  - Name duplicates prevented with case-insensitive checks and atomic upsert.
+  - Concurrent ID generation guarded by a lock and atomic counter.
+  - Delete behaviour: non-cascade prevents accidental orphaning of children; cascade intentionally removes full subtrees.
+
+What was implemented vs. Acceptance Criteria
+- AC01 Hierarchical Structure: Done — recursive parent storage with calculated levels, unlimited depth supported by logic in `IncidentTypeRepo` and `IncidentTypeService`.
+- AC02 CRUD Operations: Done — full REST API implemented (see `incidentTypeRoute.ts` and `IncidentTypeController.ts`).
+- AC03 SPA Interface: Done — frontend feature `frontend/src/app/features/incident_types/*` implements list/create/update views and view-models.
+- AC04 Attributes: Done — DTOs and persistence store unique code, name, description and severity (see `IIncidentTypeDTO.ts`).
+- AC05 Standard Categories: The taxonomy is data-driven; root categories like "Environmental Conditions" can be created via the UI or API.
+
+Next steps / low-risk improvements (proactive extras)
+- Add OpenAPI/Swagger static generation at build time from the JSDoc in `incidentTypeRoute.ts` to publish a formal API spec.
+- Add frontend unit tests for view-models that transform the flat list into a tree structure (happy and edge cases).
+- Add a lightweight smoke integration test that spins an in-memory Mongo instance (mongodb-memory-server) and runs a create → read → delete scenario.
+
