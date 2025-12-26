@@ -3,6 +3,7 @@ import oemRoute from './routes/oemRoute.js';
 import operationPlanRoute from './routes/operationPlanRoute.js';
 import vvnRoute from './routes/vvnRoute.js';
 import incidentTypeRoute from "./routes/incidentTypeRoute.js";
+import complementaryTaskCategoryRoute from "./routes/complementaryTaskCategoryRoute.js";
 
 export default () => {
 	const app = Router();
@@ -15,6 +16,9 @@ export default () => {
 
 	// Register IncidentType routes with authentication
 	incidentTypeRoute(app);
+
+	// Register ComplementaryTaskCategory routes with authentication
+	complementaryTaskCategoryRoute(app);
 
 	// Register VVN routes with authentication
 	vvnRoute(app);
