@@ -5,7 +5,7 @@ import {IncidentType} from '../domain/IncidentType/Entities/IncidentType.js';
 import type {IIncidentTypePersistence} from '../dataschema/IIncidentTypePersistence.js';
 import {IncidentTypeMap} from '../mappers/IncidentTypeMap.js';
 import {UniqueEntityID} from '../core/domain/UniqueEntityID.js';
-import {createIdPattern, extractSequenceNumber, generateNextId} from '../utils/IDGenerator_IncidentType.js';
+import {createIdPattern, extractSequenceNumber, generateNextId} from '../utils/IDGenerator_3Digits.js';
 
 /**
  * Repository implementation for IncidentType aggregate.

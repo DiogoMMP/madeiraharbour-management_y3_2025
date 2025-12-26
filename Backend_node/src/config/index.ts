@@ -58,6 +58,10 @@ export default {
         incidentType: {
             name: 'IncidentTypeRepo',
             path: '../repos/IncidentTypeRepo.js'
+        },
+        complementaryTaskCategory: {
+            name: 'ComplementaryTaskCategoryRepo',
+            path: '../repos/ComplementaryTaskCategoryRepo.js'
         }
     },
 
@@ -69,6 +73,10 @@ export default {
         incidentType: {
             name: 'IncidentTypeService',
             path: '../services/IncidentTypeService.js'
+        },
+        complementaryTaskCategory: {
+            name: 'ComplementaryTaskCategoryService',
+            path: '../services/ComplementaryTaskCategoryService.js'
         },
         // VVN Service does not have a repository because it fetches data from the main backend via API
         vvnService: {
@@ -86,7 +94,10 @@ export default {
             name: 'IncidentTypeController',
             path: '../controllers/IncidentTypeController.js'
         },
-
+        complementaryTaskCategory: {
+            name: 'ComplementaryTaskCategoryController',
+            path: '../controllers/ComplementaryTaskCategoryController.js'
+        },
         vvn: {
             name: 'VVNController',
             path: '../controllers/VVNController.js'

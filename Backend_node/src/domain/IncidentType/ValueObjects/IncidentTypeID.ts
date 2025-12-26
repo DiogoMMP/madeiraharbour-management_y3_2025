@@ -2,7 +2,7 @@ import { Entity } from "../../../core/domain/Entity.js";
 import { UniqueEntityID } from "../../../core/domain/UniqueEntityID.js";
 import { Result } from "../../../core/logic/Result.js";
 import { Guard } from "../../../core/logic/Guard.js";
-import { createIdPattern } from "../../../utils/IDGenerator_IncidentType.js";
+import { createIdPattern } from "../../../utils/IDGenerator_3Digits.js";
 
 /**
  * Domain-level typed identifier for IncidentType.
