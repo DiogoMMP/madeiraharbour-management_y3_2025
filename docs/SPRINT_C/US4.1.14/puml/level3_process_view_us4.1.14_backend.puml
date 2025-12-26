@@ -1,0 +1,105 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam database {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+participant "Backend Api" as BackendApi <<component>> <<container (C4)>>
+participant "TaskCategoryController" as Controller <<component>> <<Routing>> <<controller>>
+participant "TaskCategoryService" as Service <<component>> <<service>>
+participant "TaskCategoryMap" as Mapper <<component>> <<mapper>>
+participant "TaskCategoryRepo" as Repository <<component>> <<repository>>
+database "Database" as DB <<component>> <<persistence>>
+
+note over BackendApi : Note: The initial arrows come from the\nlevel3_process_view_us4.1.14_frontend diagram.\n\nEndpoints:\n1) GET /api/task-categories (Retrieval)\n2) POST /api/task-categories (Persistence)
+
+== Phase 1: Retrieval (Get All Categories) ==
+
+ -> BackendApi: 1a. Requests the Task Category catalogue
+
+activate BackendApi
+BackendApi -> Controller: 2a. GET /api/task-categories
+activate Controller
+
+Controller -> Service: 3a. getAllTaskCategories()
+activate Service
+
+Service -> Repository: 4a. findAll()
+activate Repository
+
+Repository -> DB: 5a. find({})
+activate DB
+DB --> Repository: 6a. Returns persistence documents
+deactivate DB
+
+Repository --> Service: 7a. Returns Category entities (via Mapper)
+deactivate Repository
+
+Service -> Mapper: 8a. toDTO(categoryList)
+activate Mapper
+Mapper --> Service: 9a. List<IComplementaryTaskCategoryDTO>
+deactivate Mapper
+
+Service --> Controller: 10a. Returns Result.ok(DTOs)
+deactivate Service
+
+Controller --> BackendApi: 11a. 200 OK (List<IComplementaryTaskCategoryDTO>)
+deactivate Controller
+
+ <- BackendApi: 12a. Returns catalogue to frontend
+deactivate BackendApi
+
+== Phase 2: Persistence (Create Category) ==
+
+ -> BackendApi: 1b. Request to create a new Task Category (IDTO)
+
+activate BackendApi
+BackendApi -> Controller: 2b. POST /api/task-categories (IDTO)
+activate Controller
+
+Controller -> Service: 3b. createTaskCategory(IDTO)
+activate Service
+
+Service -> Mapper: 4b. toDomainFromDTO(IDTO)
+activate Mapper
+Mapper --> Service: 5b. categoryEntity (Domain Entity)
+deactivate Mapper
+
+Service -> Repository: 6b. save(categoryEntity)
+activate Repository
+
+Repository -> DB: 7b. Stores record (unique code check)
+activate DB
+DB --> Repository: 8b. Returns confirmation
+deactivate DB
+
+Repository --> Service: 9b. Returns saved category
+deactivate Repository
+
+Service -> Mapper: 10b. toDTO(savedCategory)
+activate Mapper
+Mapper --> Service: 11b. IComplementaryTaskCategoryDTO
+deactivate Mapper
+
+Service --> Controller: 12b. Returns Result.ok(DTO)
+deactivate Service
+
+Controller --> BackendApi: 13b. 201 Created (DTO)
+deactivate Controller
+
+ <- BackendApi: 14b. Confirms creation to frontend
+deactivate BackendApi
+
+@enduml

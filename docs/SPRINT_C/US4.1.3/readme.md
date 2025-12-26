@@ -22,9 +22,9 @@ Analysis: ✅ Done
 
 Design: ✅ Done
 
-Implement: 📝 To Do
+Implement: 🚧 Doing
 
-Test: 📝 To Do
+Test: 🚧 Doing
 
 ---
 

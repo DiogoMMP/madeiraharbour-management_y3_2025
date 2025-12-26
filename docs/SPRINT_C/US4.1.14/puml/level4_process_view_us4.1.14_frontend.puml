@@ -1,0 +1,127 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+actor "Port Operations Supervisor" as User <<user (C4)>>
+participant "Routes" as Routes <<component (C4)>>
+participant "RoleGuard" as RoleGuard <<component (C4)>>
+participant "View (HTML)" as View <<component (C4)>>
+participant "TaskCategoryManagement\nComponent" as Component <<component (C4)>>
+participant "TaskCategory\nViewModel" as ViewModel <<component (C4)>>
+participant "TranslationService" as TranslationService <<component (C4)>>
+participant "NotificationService" as NotificationService <<component (C4)>>
+participant "TaskCategoryMapper" as Mapper <<component (C4)>>
+participant "TaskCategoryService" as Service <<component (C4)>>
+participant "IComplementaryTaskCategoryDTO" as DTO <<component (C4)>>
+participant "Backend API (OEM)" as BackendAPI <<component (C4)>>
+
+note over BackendAPI : Note: The concluding arrows refer to the\nlevel4_process_view_us4.1.14_backend diagram.
+
+activate User
+
+== Initialisation ==
+
+User -> Routes : Navigate to /management/task-categories
+activate Routes
+
+Routes -> RoleGuard : Verify user has PortOperationsSupervisor role
+activate RoleGuard
+
+RoleGuard -> RoleGuard : roleGuardCheck()
+RoleGuard --> Routes : Access granted
+deactivate RoleGuard
+
+Routes -> Component : Load TaskCategoryManagementComponent
+deactivate Routes
+activate Component
+
+Component -> ViewModel : Constructor / ngOnInit()
+activate ViewModel
+
+ViewModel -> TranslationService : Load translations for UI labels
+activate TranslationService
+TranslationService --> ViewModel : Returns translation keys
+deactivate TranslationService
+
+ViewModel -> Service : getAll()
+activate Service
+
+Service -> BackendAPI : GET /api/task-categories
+activate BackendAPI
+BackendAPI --> Service : Returns list of categories
+deactivate BackendAPI
+
+Service --> ViewModel : Observable<ICategoryDTO[]>
+deactivate Service
+
+ViewModel -> ViewModel : Initialize categories$ observable
+ViewModel --> Component : Ready
+deactivate ViewModel
+
+Component --> View : Render category management list and form
+activate View
+
+View --> User : Display current categories and "Add New" form
+deactivate View
+deactivate Component
+
+== Management: Create or Update Category ==
+
+User -> View : Enters category data (Code, Name, Description, Duration), clicks "Save"
+activate View
+
+View -> Component : (submit) event triggers save
+activate Component
+
+Component -> ViewModel : save(formData)
+activate ViewModel
+
+ViewModel -> Mapper : toDTO(formData)
+activate Mapper
+
+Mapper -> DTO : Create IComplementaryTaskCategoryDTO
+activate DTO
+DTO --> Mapper : ICategoryDTO instance
+deactivate DTO
+
+Mapper --> ViewModel : Returns ICategoryDTO
+deactivate Mapper
+
+ViewModel -> Service : createOrUpdate(categoryDTO)
+activate Service
+
+Service -> BackendAPI : POST/PUT /api/task-categories
+activate BackendAPI
+
+BackendAPI --> Service : Returns ICategoryDTO (201 Created / 200 OK)
+deactivate BackendAPI
+
+Service --> ViewModel : Observable<success>
+deactivate Service
+
+ViewModel -> NotificationService : Show success: "Category {code} saved successfully"
+activate NotificationService
+NotificationService --> ViewModel : Notification displayed
+deactivate NotificationService
+
+ViewModel -> ViewModel : Refresh local categories list
+ViewModel --> Component : Notify completion
+deactivate ViewModel
+
+Component --> View : Update table binding
+deactivate Component
+
+View --> User : Display success confirmation
+deactivate View
+
+deactivate User
+@enduml

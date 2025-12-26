@@ -1,0 +1,50 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+actor "Port Operations Supervisor" as Supervisor
+participant "Visualization (UI)" as UI <<component>> <<container (C4)>>
+participant "Information Management (OEM)" as OEM <<component>> <<container (C4)>>
+
+activate Supervisor
+
+'' Phase 1: Retrieval
+Supervisor -> UI : 1. Accesses the Task Category Management section
+
+activate UI
+UI -> OEM : 2. Requests the current category catalogue (GET)
+
+activate OEM
+OEM -> OEM : 3. Retrieves categories from persistence
+OEM --> UI : 4. Returns the list of categories
+deactivate OEM
+
+UI --> Supervisor : 5. Displays the catalogue list
+deactivate UI
+
+'' Phase 2: Management
+Supervisor -> UI : 6. Submits new or updated category data
+
+activate UI
+UI -> OEM : 7. Sends category data (POST/PUT)
+
+activate OEM
+OEM -> OEM : 8. Validates unique code and required attributes
+OEM -> OEM : 9. Stores the category record
+OEM --> UI : 10. Returns operation confirmation
+deactivate OEM
+
+UI --> Supervisor : 11. Displays success notification
+deactivate UI
+
+deactivate Supervisor
+@enduml
