@@ -1,0 +1,32 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+actor "Logistics Operator" as Officer
+participant "<<system (C4)>>\nSystem APRAM" as System
+
+activate Officer
+Officer -> System : 1. Requests the Incident catalogue.
+
+activate System
+System --> Officer : 2. Displays the catalogue and management options.
+deactivate System
+
+Officer -> System : 3. Submits new or updated Incident data.
+
+activate System
+System -> System : 4. Validates business rules.
+System --> Officer : 5. Confirms the Incident has been successfully saved.
+deactivate System
+
+deactivate Officer
+@enduml

@@ -858,9 +858,9 @@ VesselVisitExecution "1" --> "1" ComplementaryTaskRecord : tasks
 VesselVisitExecution "1" --> "1..*" Incident : incidents
 VesselVisitExecution "1" --> "1" IncidentType: mainIncident
 
-'IncidentTypeRecord -> x
+'Incident -> x
 Incident "1" --> "1" IncidentType : incidentType
-Incident "1" --> "1..*" OperationPlan : related to
+Incident "1" --> "1..*" VesselVisitExecution : related to
 Incident "1" --> "1" LogisticOperator : created by
 
 'ComplementaryTaskCategory -> x

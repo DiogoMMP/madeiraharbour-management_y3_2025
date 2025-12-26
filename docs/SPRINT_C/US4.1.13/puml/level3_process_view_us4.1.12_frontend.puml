@@ -1,0 +1,128 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+actor "Port Authority Officer" as User
+participant "View (HTML)" as View <<component>> <<container (C4)>>
+participant "Component" as Component <<component>> <<container (C4)>>
+participant "ViewModel" as ViewModel <<component>> <<view-model>>
+participant "Mapper" as Mapper <<component>> <<mapper>>
+participant "Service" as Service <<component>> <<service>>
+
+note over Service : Note: The concluding arrows refer to the\nlevel3 process view backend diagram.
+
+== Phase 1: Catalogue Retrieval ==
+
+activate User
+User -> View : Accesses Incident Management
+activate View
+
+View -> Component : ngOnInit() / Initialise
+activate Component
+
+Component -> ViewModel : loadCatalogue()
+activate ViewModel
+
+ViewModel -> Service : getAllIncidents()
+activate Service
+
+Service ->  : GET /api/incidents
+
+Service <-- : Returns list of Incident
+
+Service --> ViewModel : Returns Incident list
+deactivate Service
+
+ViewModel -> ViewModel : Processes hierarchy and levels
+ViewModel --> Component : Notifies data binding change
+deactivate ViewModel
+
+Component --> View : Notifies data binding change
+deactivate Component
+
+View --> User : Displays catalogue
+deactivate View
+
+== Phase 2: Management (Create/Update) ==
+
+User -> View : Clicks "Add Incident" or "Edit Incident"
+activate View
+View -> Component : onManageIncident()
+activate Component
+Component --> View : Displays form modal
+View --> User : Displays form modal
+Component --> ViewModel : prepareFormData()
+activate ViewModel
+ViewModel -> Service : getIncidentTypes()
+activate Service
+Service ->  : GET /api/incident-types
+Service <-- : Returns list of Incident Types
+Service --> ViewModel : Returns Incident Types
+deactivate Service
+ViewModel --> Component : Returns prepared form data
+Component --> View : Displays form modal with data
+View --> User : Displays form modal with data
+ViewModel -> Service : getVesselVisitExecutions()
+activate Service
+Service ->  : GET /api/vessel-visit-executions
+Service <-- : Returns list of Vessel Visit Executions
+Service --> ViewModel : Returns Vessel Visit Executions
+deactivate Service
+ViewModel --> Component : Returns prepared form data
+deactivate ViewModel
+Component --> View : Displays form modal with data
+deactivate Component
+View --> User : Displays form modal with data
+deactivate View
+deactivate Component
+
+
+opt User submits form
+  User -> View : Enters data and clicks "Save"
+  activate View
+
+  View -> Component : onSubmit()
+  activate Component
+
+  Component -> ViewModel : saveIncident(formData)
+  activate ViewModel
+
+  ViewModel -> Mapper : toDTO(formData)
+  activate Mapper
+
+  Mapper --> ViewModel : Returns IIncidentDTO
+  deactivate Mapper
+
+  ViewModel -> Service : createOrUpdate(dto)
+  activate Service
+
+  Service ->  : POST/PUT /api/incidents
+
+  Service <-- : Returns 201 Created / 200 OK
+
+  Service --> ViewModel : Returns success result
+  deactivate Service
+
+  ViewModel -> ViewModel : Updates local catalogue state
+
+  ViewModel --> Component : Notifies success
+  deactivate ViewModel
+
+  Component --> View : Notifies success
+  deactivate Component
+
+  View --> User : Displays success notification
+  deactivate View
+end
+
+deactivate User
+@enduml

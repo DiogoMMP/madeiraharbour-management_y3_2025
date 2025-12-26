@@ -1,0 +1,178 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam database {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+participant "Backend Api" as API <<component>> <<container (C4)>>
+participant "isAuth / authorize" as Middleware <<middleware>>
+participant "IncidentController" as Controller <<component>> <<controller>>
+participant "IncidentTypesController" as TypesController <<component>> <<controller>>
+participant "VesselVisitExecutionController" as VVEController <<component>> <<controller>>
+participant "IncidentService" as Service <<component>> <<service>>
+participant "IncidentTypeService" as TypeService <<component>> <<service>>
+participant "VesselVisitExecutionService" as VVEService <<component>> <<service>>
+participant "IncidentMap" as Mapper <<component>> <<mapper>>
+participant "IncidentTypeMap" as TypeMapper <<component>> <<mapper>>
+participant "VesselVisitExecutionMap" as VVEMapper <<component>> <<mapper>>
+participant "Incident" as Domain <<component>> <<domain>>
+participant "IncidentType" as TypeDomain <<component>> <<domain>>
+participant "VesselVisitExecution" as VVEDomain <<component>> <<domain>>
+participant "IncidentRepo" as Repository <<component>> <<repository>>
+participant "IncidentTypeRepo" as TypeRepository <<component>> <<repository>>
+participant "VesselVisitExecutionRepo" as VVERepository <<component>> <<repository>>
+database "Database" as DB <<component>> <<persistence>>
+
+note over API : Note: This diagram illustrates the automatic ID generation\npattern (Prefix-Year-Sequence) for Incident Records.
+
+-> API: 1. Get /api/incident_types
+activate API
+API -> Middleware: 1.1. Validate Token & Role (LogisticsOperator)
+activate Middleware
+Middleware --> API: 1.2. Authorised
+deactivate Middleware
+API -> TypesController: 1.3. getAll(req, res, next)
+activate TypesController
+TypesController -> TypeService: 2. getAll()
+activate TypeService
+TypeService -> TypeRepository: 3. findAll()
+activate TypeRepository
+TypeRepository -> DB: 3.1. find({})
+activate DB
+DB --> TypeRepository: 3.2. persistenceDocuments[]
+deactivate DB
+TypeRepository -> TypeMapper: 3.3. toDomainMany(persistenceDocuments[])
+activate TypeMapper
+TypeMapper --> TypeRepository: 3.4. typeEntities[]
+deactivate TypeMapper
+TypeRepository --> TypeService: 4. typeEntities[]
+deactivate TypeRepository
+TypeService -> TypeMapper: 5. toDTOMany(typeEntities[])
+activate TypeMapper
+TypeMapper --> TypeService: 6. IIncidentTypeDTO[]
+deactivate TypeMapper
+TypeService --> TypesController: 7. Result.ok(IIncidentTypeDTO[])
+deactivate TypeService
+TypesController --> API: 8. 200 OK (IIncidentTypeDTO[])
+deactivate TypesController
+<-- API: 9. Returns list of Incident Types
+deactivate API
+
+-> API: 1. Get /api/vessel_visit_executions
+activate API
+API -> Middleware: 1.1. Validate Token & Role (LogisticsOperator)
+activate Middleware
+Middleware --> API: 1.2. Authorised
+deactivate Middleware
+API -> VVEController: 1.3. getAll(req, res, next)
+activate VVEController
+VVEController -> VVEService: 2. getAll()
+activate VVEService
+VVEService -> VVERepository: 3. findAll()
+activate VVERepository
+VVERepository -> DB: 3.1. find({})
+activate DB
+DB --> VVERepository: 3.2. persistenceDocuments[]
+deactivate DB
+VVERepository -> VVEMapper: 3.3. toDomainMany(persistenceDocuments[])
+activate VVEMapper
+VVEMapper --> VVERepository: 3.4. vveEntities[]
+deactivate VVEMapper
+VVERepository --> VVEService: 4. vveEntities[]
+deactivate VVERepository
+VVEService -> VVEMapper: 5. toDTOMany(vveEntities[])
+activate VVEMapper
+VVEMapper --> VVEService: 6. IVesselVisitExecutionDTO[]
+deactivate VVEMapper
+VVEService --> VVEController: 7. Result.ok(IVesselVisitExecutionDTO[])
+deactivate VVEService
+VVEController --> API: 8. 200 OK (IVesselVisitExecutionDTO[])
+deactivate VVEController
+<-- API: 9. Returns list of Vessel Visit Executions
+deactivate API
+
+-> API: 1. POST /api/incidents (IIncidentDTO)
+activate API
+
+API -> Middleware: 1.1. Validate Token & Role (LogisticsOperator)
+activate Middleware
+Middleware --> API: 1.2. Authorised
+deactivate Middleware
+
+API -> Controller: 1.3. createIncident(req, res, next)
+activate Controller
+
+Controller -> Service: 2. createIncident(IIncidentDTO)
+activate Service
+
+Service -> Mapper: 2.1. toDomainFromDTO(IIncidentDTO)
+activate Mapper
+Mapper -> Domain: 2.1.1. create(props)
+activate Domain
+Domain --> Mapper: 2.1.2. incidentEntity
+deactivate Domain
+Mapper --> Service: 2.2. incidentEntity
+deactivate Mapper
+
+Service -> Repository: 3. save(incidentEntity)
+activate Repository
+
+group ID Generation Strategy (INC-YYYY-NNNNN)
+    Repository -> Repository: 3.1. getNextId()
+    activate Repository
+
+    Repository -> DB: 3.1.1. find({ domainId: /^INC-2025-/ })
+    note right: Searches for highest sequence\nin the current year
+    activate DB
+    DB --> Repository: 3.1.2. max sequence (e.g., 3)
+    deactivate DB
+
+    Repository -> Repository: 3.1.3. Increment & Format\n(INC + 2025 + 00004)
+    deactivate Repository
+end
+
+Repository -> Mapper: 3.2. toPersistence(incidentWithGeneratedId)
+activate Mapper
+Mapper --> Repository: 3.3. rawIncident (Persistence Schema)
+deactivate Mapper
+
+Repository -> DB: 3.4. findOneAndUpdate(upsert: true)
+activate DB
+DB --> Repository: 3.5. persistenceDocument
+deactivate DB
+
+Repository -> Mapper: 3.6. toDomain(persistenceDocument)
+activate Mapper
+Mapper --> Repository: 3.7. savedIncidentEntity
+deactivate Mapper
+
+Repository --> Service: 4. savedIncidentEntity
+deactivate Repository
+
+Service -> Mapper: 5. toDTO(savedIncidentEntity)
+activate Mapper
+Mapper --> Service: 6. IIncidentDTO
+deactivate Mapper
+
+Service --> Controller: 7. Result.ok(IIncidentDTO)
+deactivate Service
+
+Controller --> API: 8. 201 Created (IIncidentDTO)
+deactivate Controller
+
+<-- API: 9. Returns success and Generated ID (INC-2025-00004)
+deactivate API
+
+@enduml

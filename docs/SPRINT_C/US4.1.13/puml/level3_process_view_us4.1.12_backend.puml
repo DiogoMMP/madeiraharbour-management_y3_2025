@@ -1,0 +1,160 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam database {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+participant "Backend Api" as BackendApi <<component>> <<container (C4)>>
+participant "Controller" as Controller <<component>> <<Routing>> <<controller>>
+participant "Service" as Service <<component>> <<service>>
+participant "Mapper" as Mapper <<component>> <<mapper>>
+participant "Repository" as Repository <<component>> <<repository>>
+database "Database" as DB <<component>> <<persistence>>
+
+note over BackendApi : Note: The initial arrows come from the\nlevel3 process view frontend diagram.\n\nEndpoints:\n1) GET /api/incidents (Retrieval)\n2) POST /api/incidents (Persistence)
+
+== Phase 1: Retrieval (Get All Incidents) ==
+
+ -> BackendApi: 1a. Requests the Incident catalogue
+
+activate BackendApi
+BackendApi -> Controller: 2a. GET /api/incidents
+activate Controller
+
+Controller -> Service: 3a. getIncidents()
+activate Service
+
+Service -> Repository: 4a. getAllIncidents()
+activate Repository
+
+Repository -> DB: 5a. find({})
+activate DB
+DB --> Repository: 6a. Returns persistence documents
+deactivate DB
+
+Repository --> Service: 7a. Returns Incident entities (via Mapper)
+deactivate Repository
+
+Service -> Mapper: 8a. toDTO(incidentsList)
+activate Mapper
+Mapper --> Service: 9a. List<IIncidentDTO>
+deactivate Mapper
+
+Service --> Controller: 10a. Returns Result.ok(DTOs)
+deactivate Service
+
+Controller --> BackendApi: 11a. 200 OK (List<IIncidentDTO>)
+deactivate Controller
+
+ <- BackendApi: 12a. Returns catalogue to frontend
+deactivate BackendApi
+
+== Phase 2: Persistence (Create Incident) ==
+
+ -> BackendApi: 1b. Requests retrieval of incident types
+
+activate BackendApi
+BackendApi -> Controller: 2b. GET /api/incident-types
+activate Controller
+Controller -> Service: 3b. getIncidentTypes()
+activate Service
+Service -> Repository: 4b. getAllIncidentTypes()
+activate Repository
+Repository -> DB: 5b. find({})
+activate DB
+DB --> Repository: 6b. Returns persistence documents
+deactivate DB
+Repository --> Service: 7b. Returns IncidentType entities (via Mapper)
+deactivate Repository
+Service -> Mapper: 8b. toDTO(incidentTypesList)
+activate Mapper
+Mapper --> Service: 9b. List<IIncidentTypeDTO>
+deactivate Mapper
+Service --> Controller: 10b. Returns Result.ok(DTOs)
+deactivate Service
+Controller --> BackendApi: 11b. 200 OK (List<IIncidentTypeDTO>)
+deactivate Controller
+    <- BackendApi: 12b. Returns Incident Types to frontend
+deactivate BackendApi
+
+ -> BackendApi: 1c. Requests retrieval of Vessel Visit Executions
+activate BackendApi
+BackendApi -> Controller: 2c. GET /api/vessel-visit-executions
+activate Controller
+Controller -> Service: 3c. getVesselVisitExecutions()
+activate Service
+Service -> Repository: 4c. getAllVesselVisitExecutions()
+activate Repository
+Repository -> DB: 5c. find({})
+activate DB
+DB --> Repository: 6c. Returns persistence documents
+deactivate DB
+Repository --> Service: 7c. Returns VesselVisitExecution entities (via Mapper)
+deactivate Repository
+Service -> Mapper: 8c. toDTO(vveList)
+activate Mapper
+Mapper --> Service: 9c. List<IVesselVisitExecutionDTO>
+deactivate Mapper
+Service --> Controller: 10c. Returns Result.ok(DTOs)
+deactivate Service
+Controller --> BackendApi: 11c. 200 OK (List<IVesselVisitExecutionDTO>)
+deactivate Controller
+    <- BackendApi: 12c. Returns Vessel Visit Executions to frontend
+deactivate BackendApi
+
+
+
+ -> BackendApi: 1d. Requests creation of a new Incident (IIncidentDTO)
+
+activate BackendApi
+BackendApi -> Controller: 2d. POST /api/incident (IIncidentDTO)
+activate Controller
+
+Controller -> Service: 3d. createIncident(IIncidentDTO)
+activate Service
+
+Service -> Service: 4d. Validate Incident type id
+
+Service -> Mapper: 5d. toDomainFromDTO(IIncidentDTO)
+activate Mapper
+Mapper --> Service: 6d. incident (Domain Entity)
+deactivate Mapper
+
+Service -> Repository: 7d. save(incident)
+activate Repository
+
+Repository -> DB: 8d. Stores record (unique code check)
+activate DB
+DB --> Repository: 9d. Returns confirmation
+deactivate DB
+
+Repository --> Service: 10d. Returns saved Incident
+deactivate Repository
+
+Service -> Mapper: 11d. toDTO(savedIncident)
+activate Mapper
+Mapper --> Service: 12d. IIncidentDTO
+deactivate Mapper
+
+Service --> Controller: 13d. Returns Result.ok(IIncidentDTO)
+deactivate Service
+
+Controller --> BackendApi: 14d. 201 Created (IIncidentDTO)
+deactivate Controller
+
+ <- BackendApi: 15d. Confirms creation to frontend
+deactivate BackendApi
+
+@enduml

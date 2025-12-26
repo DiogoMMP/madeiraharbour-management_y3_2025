@@ -84,39 +84,38 @@ package "Incident " <<aggregate>> {
     
 }
 
-package "OperationalPlan " <<aggregate>> {
+package "VesselVisitExecution " <<aggregate>> {
+
     '==== Entities ====
 
-    
-    class OperationalPlan <<Entity>> <<root>>{
+    class VesselVisitExecution <<Entity>> <<root>>{
 
     }
-    
+
     '==== Value Objects ====
 
-    class Operation <<Value Object>> {
-    
-    }
-    
-    class Algorithm <<Value Object>> {
-    
-    }
-    
-    class TimeWindow <<Value Object>> {
+    class ActualArrival <<Value Object>> {
 
     }
 
-    class OperationalPlanStatus <<Value Object>> {
+    class VesselVisitExecutionID <<Value Object>> {
 
     }
 
-    '==== Connections ====
-    'OperationalPlan -> x
+    class ExecutionStatus <<Value Object>> {
 
-    OperationalPlan "1" --> "1..*" Operation: operations
-    OperationalPlan "1" --> "1" Algorithm: usedAlgorithm
-    OperationalPlan "1" --> "1" TimeWindow : timeWindow
-    OperationalPlan "1" --> "1" OperationalPlanStatus: status
+    }
+
+    class VesselVisitExecutionLog <<Value Object>> {
+
+    }
+
+    ' ==== Connections ====
+    'VesselVisitExecution -> x
+    VesselVisitExecution "1" --> "1" ActualArrival: actualArrival
+    VesselVisitExecution "1" --> "1" VesselVisitExecutionID: vesselVisitExecution
+    VesselVisitExecution "1" --> "1" ExecutionStatus: executionStatus
+    VesselVisitExecution "1" --> "0..*" VesselVisitExecutionLog: executionLogs
 }
 
 package "LogisticOperator " <<aggregate>> {
@@ -147,6 +146,6 @@ package "Shared" <<aggregate>> {
 
 'IncidentTypeRecord -> x
 Incident "1" --> "1" IncidentType : incidentType
-Incident "1" --> "1..*" OperationalPlan : related to
+Incident "1" --> "1..*" VesselVisitExecution : related to
 Incident "1" --> "1" LogisticOperator : created by
 @enduml
