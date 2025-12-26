@@ -1,0 +1,213 @@
+﻿<div class="operation_plans">
+
+  <header class="card-header">
+    <div class="header-text">
+      <h1 class="title">{{ t.translate('OPERATION_PLANS.MISSING_PLANS_TITLE') || 'VVNs Without Operation Plans' }}</h1>
+      <p class="subtitle">{{ t.translate('OPERATION_PLANS.MISSING_PLANS_SUBTITLE') || 'Generate operation plans for VVNs that are missing them' }}</p>
+    </div>
+  </header>
+
+  <!-- Date picker and regeneration controls -->
+  <div class="filters">
+    <div class="filter-block">
+      <label>{{ t.translate('OPERATION_PLANS.SELECT_DATE') }}</label>
+      <div>
+        <input type="date" [ngModel]="vm.selectedDate$ | async" (ngModelChange)="vm.setDate($event)"/>
+      </div>
+    </div>
+
+    <!-- Show dock selector as soon as a date is selected -->
+    <div class="filter-block" *ngIf="vm.selectedDate$ | async">
+      <label>{{ t.translate('OPERATION_PLANS.DOCK') }}</label>
+      <div *ngIf="vm.docksLoading$ | async">{{ t.translate('COMMON.LOADING') }}</div>
+      <div *ngIf="vm.docksError$ | async as dockErr" class="error">{{ dockErr }}
+        <button type="button" class="secondary-btn" (click)="vm.fetchVvnsForDate()">{{ t.translate('COMMON.REFRESH') }}</button>
+      </div>
+      <div *ngIf="!(vm.docksLoading$ | async) && !(vm.docksError$ | async)">
+        <select [ngModel]="vm.selectedDock$ | async" (ngModelChange)="vm.onDockSelected($event)">
+          <option [ngValue]="null">{{ t.translate('COMMON.SELECT') }}</option>
+          <option *ngFor="let d of vm.dockOptions$ | async" [ngValue]="d.id">{{ d.name || d.id }}</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Crane select only appears after a dock is chosen -->
+    <div class="filter-block" *ngIf="vm.selectedDock$ | async">
+      <label>{{ t.translate('OPERATION_PLANS.CRANE') }}</label>
+      <div *ngIf="vm.cranesLoading$ | async">{{ t.translate('COMMON.LOADING') }}</div>
+      <div *ngIf="vm.cranesError$ | async as craneErr" class="error">{{ craneErr }}
+        <button type="button" class="secondary-btn" (click)="vm.onDockSelected(vm.selectedDock$.value)">{{ t.translate('COMMON.REFRESH') }}</button>
+      </div>
+      <div *ngIf="!(vm.cranesLoading$ | async) && !(vm.cranesError$ | async)">
+        <div class="checkbox-list">
+          <label class="checkbox-item" *ngFor="let c of vm.craneOptions$ | async">
+            <input type="checkbox" [checked]="vm.isCraneSelected(c.id)" (change)="vm.toggleCrane(c.id, $any($event.target).checked)"/>
+            <span class="checkbox-label">{{ c.desc || c.id }}</span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="filters">
+    <!-- Staff only shown when at least one crane is selected -->
+    <div class="filter-block" *ngIf="(vm.selectedCranes$ | async)?.length! > 0">
+      <label>{{ t.translate('OPERATION_PLANS.STAFF') }}</label>
+      <div *ngIf="vm.staffLoading$ | async">{{ t.translate('COMMON.LOADING') }}</div>
+      <div *ngIf="!(vm.staffLoading$ | async)">
+        <ng-container *ngIf="vm.staffOptionsByCrane$ | async as staffMap">
+          <div *ngFor="let craneId of vm.selectedCranes$ | async">
+            <div style="margin-top:8px; font-weight:bold;">{{ craneId }}</div>
+            <div class="checkbox-list" *ngIf="staffMap && staffMap[craneId] && staffMap[craneId].length > 0">
+              <label class="checkbox-item" *ngFor="let s of staffMap[craneId]">
+                <input type="checkbox" [checked]="vm.isStaffSelected(craneId, s.id)" (change)="vm.toggleStaff(craneId, s.id, $any($event.target).checked)"/>
+                <span class="checkbox-label">{{ s.name }}</span>
+              </label>
+            </div>
+            <div *ngIf="!staffMap || !staffMap[craneId] || staffMap[craneId].length === 0" class="muted">{{ t.translate('COMMON.NO_RESULTS') || 'No staff' }}</div>
+          </div>
+        </ng-container>
+      </div>
+    </div>
+  </div>
+
+  <!-- Algorithm selection -->
+  <div class="filters" *ngIf="vm.selectedDate$ | async">
+    <div class="filter-block">
+      <label>{{ t.translate('OPERATION_PLANS.ALGORITHM') }}</label>
+      <div>
+        <select [ngModel]="vm.selectedAlgorithm$ | async" (ngModelChange)="vm.setAlgorithm($event)">
+          <option value="auto">{{ t.translate('OPERATION_PLANS.AUTO') || 'Auto' }}</option>
+          <option value="bruteforce">{{ t.translate('OPERATION_PLANS.BRUTEFORCE') || 'Bruteforce' }}</option>
+          <option value="genetic">{{ t.translate('OPERATION_PLANS.GENETIC') || 'Genetic' }}</option>
+          <option value="greedy">{{ t.translate('OPERATION_PLANS.GREEDY') || 'Greedy' }}</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Action buttons -->
+  <div class="action-group" *ngIf="vm.isReadyToRegenerate$ | async">
+    <button type="button" class="primary-btn" (click)="vm.regeneratePlans()" [disabled]="vm.regenerating$ | async">
+      {{ t.translate('OPERATION_PLANS.REGENERATE_PLANS') || 'Regenerate Plans' }}
+    </button>
+  </div>
+
+  <div *ngIf="vm.regenerationError$ | async as regError" class="error" style="margin-top:1rem;padding:0.75rem;background:#ffebee;border-radius:4px;color:#c62828">
+    {{ regError }}
+  </div>
+
+  <div *ngIf="vm.regenerationSuccess$ | async as regSuccess" style="margin-top:1rem;padding:0.75rem;background:#e8f5e9;border-radius:4px;color:#2e7d32">
+    {{ regSuccess }}
+  </div>
+
+  <!-- VVNs List (shows all without filters when no date selected, shows filtered when date selected) -->
+  <section class="vvn-list-section" style="margin-top:2rem;">
+    <h2 style="font-size:1.1rem;margin-bottom:1rem;">
+      {{ (vm.selectedDate$ | async) ? (t.translate('OPERATION_PLANS.VVNS_FOR_DATE') || 'VVNs for selected date') : (t.translate('OPERATION_PLANS.ALL_VVNS_WITHOUT_PLANS') || 'All VVNs without Operation Plans') }}
+    </h2>
+
+    <div *ngIf="vm.vvnsLoading$ | async" style="padding:1rem;">{{ t.translate('COMMON.LOADING') }}</div>
+    <div *ngIf="vm.vvnsError$ | async as vvnErr" class="error" style="padding:1rem;">{{ vvnErr }}</div>
+
+    <div class="table-column" style="width:100%;">
+      <table *ngIf="!(vm.vvnsLoading$ | async) && (vm.filteredVvns$ | async)?.length! > 0" class="table" style="width:100%;">
+        <thead>
+        <tr>
+          <th>{{ t.translate('PHYSICAL_RESOURCES.ID') || 'ID' }}</th>
+          <th>{{ 'Vessel IMO' }}</th>
+          <th>{{ 'Vessel Name' }}</th>
+          <th>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.ARRIVAL') || 'Arrival' }}</th>
+          <th>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.DEPARTURE') || 'Departure' }}</th>
+          <th>{{ 'Status' }}</th>
+          <th></th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr *ngFor="let n of vm.filteredVvns$ | async">
+          <td>{{ n.vvnId }}</td>
+          <td>{{ n.imo || n.vesselIMO }}</td>
+          <td>{{ n.vesselName || '-' }}</td>
+          <td>{{ vm.displayDate(n.expectedArrivalDate || n.dateArrival) }}</td>
+          <td>{{ vm.displayDate(n.expectedDepartureDate || n.dateDeparture) }}</td>
+          <td>{{ n.status || n.vvnStatus }}</td>
+          <td>
+            <div class="action-group">
+              <button class="action-btn-view" (click)="vm.openView(n)">
+                <svg class="icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 5c-7 0-11 6-11 7s4 7 11 7 11-6 11-7-4-7-11-7zm0 12a5 5 0 1 1 0-10 5 5 0 0 1 0 10z" fill="currentColor" />
+                  <path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" fill="currentColor" />
+                </svg>
+                <span class="label">{{ t.translate('COMMON.VIEW') }}</span>
+              </button>
+            </div>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+
+      <div *ngIf="!(vm.vvnsLoading$ | async) && (vm.filteredVvns$ | async)?.length === 0" style="padding:1rem;">
+        {{ t.translate('ERRORS.MISSING_DATA') || 'No data available' }}
+      </div>
+    </div>
+  </section>
+
+  <!-- View Details Dialog -->
+  <div *ngIf="vm.selectedItem$ | async as selectedItem" style="position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;">
+    <div style="position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:99998;pointer-events:auto;"></div>
+    <div role="dialog" aria-modal="true" style="background:white;color:#222;border-radius:8px;width:min(900px,95%);max-height:85vh;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,0.3);padding:0;z-index:100000;">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:1rem;border-bottom:1px solid #eee;">
+        <h2 style="margin:0;font-size:1.1rem">{{ selectedItem.vvnId }}</h2>
+        <button (click)="vm.closeView()" style="background:transparent;border:none;font-size:1rem;cursor:pointer;padding:0.25rem 0.5rem">{{ t.translate('COMMON.CLOSE') }}</button>
+      </div>
+      <div style="padding:1rem;">
+        <table style="width:100%;border-collapse:collapse;text-align:left;" class="detail-table">
+          <tbody>
+          <tr><th style="width:35%;padding:0.5rem;border-bottom:1px solid #eee">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.VESSEL_IMO') }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ selectedItem.imo || selectedItem.vesselIMO || '-' }}</td></tr>
+          <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ 'Vessel Name' }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ selectedItem.vesselName || '-' }}</td></tr>
+          <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.ARRIVAL') }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ vm.displayDate(selectedItem.expectedArrivalDate || selectedItem.dateArrival) }}</td></tr>
+          <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.DEPARTURE') }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ vm.displayDate(selectedItem.expectedDepartureDate || selectedItem.dateDeparture) }}</td></tr>
+          <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.ASSIGNED_DOCK') }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ selectedItem.assignedDock || '-' }}</td></tr>
+          <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.REASON') }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ selectedItem.reason || '-' }}</td></tr>
+          </tbody>
+        </table>
+
+        <!-- Cargo Manifest -->
+        <div style="margin-top:1rem" *ngIf="selectedItem.cargoManifest">
+          <h3 style="margin:0 0 0.5rem 0">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.CARGO_MANIFEST') }}</h3>
+          <div style="display:flex;gap:1rem;flex-wrap:wrap">
+            <div><strong>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.LOADING') }}:</strong> {{ selectedItem.cargoManifest?.loading ? t.translate('COMMON.YES') : t.translate('COMMON.NO') }}</div>
+            <div><strong>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.UNLOADING') }}:</strong> {{ selectedItem.cargoManifest?.unloading ? t.translate('COMMON.YES') : t.translate('COMMON.NO') }}</div>
+            <div><strong>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.CONTAINERS') }}:</strong> {{ selectedItem.cargoManifest?.containers?.length ?? 0 }}</div>
+          </div>
+
+          <table class="detail-table" *ngIf="(selectedItem.cargoManifest?.containers?.length || 0) > 0" style="margin-top:0.5rem">
+            <thead>
+            <tr>
+              <th>{{ t.translate('CONTAINER.CONTAINER_ID') }}</th>
+              <th>{{ t.translate('CONTAINER.SIZE_TEU') }}</th>
+              <th>{{ t.translate('CONTAINER.CARGO_TEU') }}</th>
+              <th>{{ t.translate('CONTAINER.CARGO_TYPE') }}</th>
+              <th>{{ t.translate('CONTAINER.DESCRIPTION') }}</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr *ngFor="let c of selectedItem.cargoManifest?.containers">
+              <td>{{ c.containerId || '-' }}</td>
+              <td>{{ c.sizeTeu ?? '-' }}</td>
+              <td>{{ c.cargoTeu ?? '-' }}</td>
+              <td>{{ c.cargoType }}</td>
+              <td>{{ c.description || '-' }}</td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div style="padding:0.75rem;display:flex;justify-content:flex-end;border-top:1px solid #eee">
+        <button (click)="vm.closeView()" style="background:#607D8B;color:white;border:none;padding:0.5rem 0.75rem;border-radius:20px">{{ t.translate('COMMON.CLOSE') }}</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+

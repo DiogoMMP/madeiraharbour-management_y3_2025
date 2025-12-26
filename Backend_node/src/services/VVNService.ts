@@ -320,12 +320,15 @@ export default class VVNService implements IVVNService {
         author: string,
         algorithm: string,
         dockId: string = 'D00001',
-        craneCount: number = 2,
-        availableStaffCount: number = 2
+        craneIds?: string[],
+        staffIds?: string[]
     ): Promise<Result<import('../dto/IOperationPlanDTO.js').default[]>> {
         try {
-            this.logger.info('VVNService: Regenerating operation plans for day %d-%d-%d using algorithm: %s, dock: %s, cranes: %d, staff: %d', 
-                day.year, day.month, day.day, algorithm, dockId, craneCount, availableStaffCount);
+            const craneCount = craneIds?.length || 2;
+            const staffCount = staffIds?.length || 2;
+            
+            this.logger.info('VVNService: Regenerating operation plans for day %d-%d-%d using algorithm: %s, dock: %s, cranes: %o, staff: %o', 
+                day.year, day.month, day.day, algorithm, dockId, craneIds || 'default', staffIds || 'default');
 
             // Step 1: Delete all existing plans for the specified day
             const deletedCount = await this.operationPlanRepo.deleteByDay(day.day, day.month, day.year);
@@ -392,20 +395,34 @@ export default class VVNService implements IVVNService {
 
             // Create the complete MultiCraneSchedulingPayloadDTO
             const cranes = [];
-            for (let i = 1; i <= craneCount; i++) {
-                cranes.push({
-                    craneId: `CRANE-${String(i).padStart(3, '0')}`,
-                    availableFromHour: 0,
-                    availableUntilHour: 24,
-                    maxConcurrentJobs: 1
-                });
+            if (craneIds && craneIds.length > 0) {
+                // Use the provided crane IDs
+                for (const craneId of craneIds) {
+                    cranes.push({
+                        craneId: craneId,
+                        availableFromHour: 0,
+                        availableUntilHour: 24,
+                        maxConcurrentJobs: 1
+                    });
+                }
+            } else {
+                // Fallback to generating generic crane IDs
+                for (let i = 1; i <= craneCount; i++) {
+                    cranes.push({
+                        craneId: `CRANE-${String(i).padStart(3, '0')}`,
+                        availableFromHour: 0,
+                        availableUntilHour: 24,
+                        maxConcurrentJobs: 1
+                    });
+                }
             }
 
             const scheduleRequest = {
                 vessels: vessels,
                 craneCount: craneCount,
                 cranes: cranes,
-                availableStaffCount: availableStaffCount,
+                staffIds: staffIds || [],
+                availableStaffCount: staffCount,
                 maxHorizonHours: 24
             };
 

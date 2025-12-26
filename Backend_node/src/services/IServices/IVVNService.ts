@@ -45,8 +45,8 @@ export default interface IVVNService {
    * @param author - The user requesting the regeneration.
    * @param algorithm - The algorithm to use (greedy, bruteforce, genetic, auto).
    * @param dockId - The dock ID to use (optional, defaults to 'D00001').
-   * @param craneCount - Number of cranes available (optional, defaults to 2).
-   * @param availableStaffCount - Number of staff available (optional, defaults to 2).
+   * @param craneIds - Array of crane IDs to use (optional).
+   * @param staffIds - Array of staff IDs to use (optional).
    * @returns Result containing the regenerated OperationPlan DTOs.
    */
   regeneratePlansForDay(
@@ -54,8 +54,8 @@ export default interface IVVNService {
     author: string,
     algorithm: string,
     dockId?: string,
-    craneCount?: number,
-    availableStaffCount?: number
+    craneIds?: string[],
+    staffIds?: string[]
   ): Promise<Result<IOperationPlanDTO[]>>;
 }
 

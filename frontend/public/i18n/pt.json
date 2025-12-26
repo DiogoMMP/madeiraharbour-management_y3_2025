@@ -64,6 +64,7 @@
     "OPERATION_PLAN_MULTI_CRANE": "Plano de Operação com Múltiplas Gruas",
     "OPERATION_PLAN_ADAPTIVE": "Plano de Operação Adaptativo",
     "OPERATION_PLAN_AUTOMATIC": "Plano de Operação Automático",
+    "OPERATION_PLAN_MISSING": "Planos de Operação em Falta",
 
     "PHYSICAL_RESOURCES": "Recursos Físicos",
     "PHYSICAL_RESOURCES_LIST": "Lista de Recursos",
@@ -662,7 +663,27 @@
     "NO_VALID_PLANS_GENERATED": "Nenhum plano válido gerado.",
     "FAILED_TO_GENERATE_OPERATIONS": "Falha ao gerar operações: {error}",
     "INVALID_JSON_FROM_GENERATE": "Resposta inválida do endpoint de geração: {snippet}",
-    "UNEXPECTED_ERROR_DURING_SAVE": "Erro inesperado durante a persistência: {error}"
+    "UNEXPECTED_ERROR_DURING_SAVE": "Erro inesperado durante a persistência: {error}",
+
+    "MISSING_PLANS_TITLE": "Planos de Operação em Falta",
+    "MISSING_PLANS_SUBTITLE": "Visualize VVNs sem planos de operação e regenere-os para um dia específico",
+    "VVNS_WITHOUT_PLANS": "VVNs Sem Planos de Operação",
+    "NO_MISSING_PLANS": "Todas as VVNs para este dia têm planos de operação",
+    "REGENERATE_PLANS": "Regenerar Planos de Operação",
+    "REGENERATING": "A regenerar...",
+    "REGENERATION_RESULT": "Resultado da Regeneração",
+    "PLANS_CREATED": "Planos Criados",
+    "ALGORITHM": "Algoritmo",
+    "AUTO": "Automático (Recomendado)",
+    "GREEDY": "Greedy (Rápido)",
+    "GENETIC": "Algoritmo Genético",
+    "BRUTEFORCE": "Força Bruta (Lento)",
+    "CRANE_COUNT": "Número de Gruas",
+    "STAFF_COUNT": "Staff Disponível",
+    "VVNS": "VVNs",
+    "VESSEL": "Navio",
+    "ARRIVAL": "Chegada",
+    "STATUS": "Estado"
   },
 
   "SHARED": {

@@ -30,5 +30,10 @@ export const routes: Routes = [
     path: 'automatic-schedule',
     loadComponent: () => import('./components/generate/automatic/operation_plans-generate-automatic.component')
       .then(m => m.OperationPlansGenerateAutomaticComponent)
+  },
+  {
+    path: 'missing-plans',
+    loadComponent: () => import('./missing_plans/missing-plans.component')
+      .then(m => m.MissingPlansComponent)
   }
 ];

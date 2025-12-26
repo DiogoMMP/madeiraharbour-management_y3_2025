@@ -54,8 +54,8 @@ export default class OperationPlanController implements IOperationPlanController
         return res.status(400).json({ error: result.error });
       }
 
+        // Determine groupId from first plan if present
       const created = result.getValue();
-      // Determine groupId from first plan if present
       const groupId = created?.[0]?.groupId;
 
       return res.status(201).json({ groupId, created });

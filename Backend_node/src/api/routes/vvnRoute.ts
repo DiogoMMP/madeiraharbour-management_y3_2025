@@ -11,6 +11,11 @@ export default (app: Router) => {
 
   const ctrl = Container.get('VVNController') as IVVNController;
 
+  // TEST ROUTE - Remove after debugging
+  route.get('/test', (req, res) => {
+    res.json({ message: 'VVN routes are working!', timestamp: new Date().toISOString() });
+  });
+
   /**
    * @openapi
    * /vvns:

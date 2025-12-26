@@ -34,6 +34,11 @@ export class OperationPlansGenerateMenuComponent {
       id: 'automatic-schedule',
       titleKey: 'MENU.OPERATION_PLAN_AUTOMATIC',
       svgId: 'svg-automatic'
+    },
+    {
+      id: 'missing-plans',
+      titleKey: 'MENU.OPERATION_PLAN_MISSING',
+      svgId: 'svg-missing'
     }
   ];
 }

@@ -19,14 +19,20 @@ export default class VVNController implements IVVNController {
      */
     public async getAllVVNs(req: Request, res: Response, next: NextFunction): Promise<Response | void> {
         try {
+            console.log('[VVNController] getAllVVNs called');
             const result = await this.vvnService.getAllVVNs();
+            console.log('[VVNController] Service result:', result.isSuccess ? 'SUCCESS' : 'FAILURE');
 
             if (result.isFailure) {
+                console.log('[VVNController] Returning 500 error:', result.error);
                 return res.status(500).json({error: result.error});
             }
 
-            return res.status(200).json(result.getValue());
+            const vvns = result.getValue();
+            console.log('[VVNController] Returning', vvns.length, 'VVNs');
+            return res.status(200).json(vvns);
         } catch (e) {
+            console.error('[VVNController] Exception:', e);
             next(e);
         }
     }
@@ -37,16 +43,22 @@ export default class VVNController implements IVVNController {
      */
     public async getVVNsWithoutOperationPlan(req: Request, res: Response, next: NextFunction): Promise<Response | void> {
         try {
+            console.log('[VVNController] getVVNsWithoutOperationPlan called');
             const result = await this.vvnService.getVVNsWithoutOperationPlan();
+            console.log('[VVNController] Service result:', result.isSuccess ? 'SUCCESS' : 'FAILURE');
 
             if (result.isFailure) {
+                console.log('[VVNController] Returning 500 error:', result.error);
                 return res.status(500).json({error: result.error});
             }
 
+            const vvnIds = result.getValue();
+            console.log('[VVNController] Returning', vvnIds.length, 'VVN IDs');
             return res.status(200).json({
-                vvnIds: result.getValue()
+                vvnIds: vvnIds
             });
         } catch (e) {
+            console.error('[VVNController] Exception:', e);
             next(e);
         }
     }
@@ -88,14 +100,14 @@ export default class VVNController implements IVVNController {
 
     /**
      * POST /api/vvns/regenerate-plans
-     * Body: { day: number, month: number, year: number, author: string, algorithm: string, dockId?: string, craneCount?: number, availableStaffCount?: number }
+     * Body: { day: number, month: number, year: number, author: string, algorithm: string, dockId?: string, craneIds?: string[], staffIds?: string[] }
      * Regenerates all Operation Plans for a specific day (US 4.1.5).
      * WARNING: This will DELETE all existing plans for that day and create new ones.
      * Automatically fetches all VVNs for the specified day.
      */
     public async regeneratePlansForDay(req: Request, res: Response, next: NextFunction): Promise<Response | void> {
         try {
-            const {day, month, year, author, algorithm, dockId, craneCount, availableStaffCount} = req.body;
+            const {day, month, year, author, algorithm, dockId, craneIds, staffIds} = req.body;
 
             // Validation
             if (typeof day !== 'number' || typeof month !== 'number' || typeof year !== 'number') {
@@ -119,12 +131,12 @@ export default class VVNController implements IVVNController {
                 return res.status(400).json({error: 'dockId must be a non-empty string if provided'});
             }
 
-            if (craneCount !== undefined && (typeof craneCount !== 'number' || craneCount < 1)) {
-                return res.status(400).json({error: 'craneCount must be a positive number if provided'});
+            if (craneIds !== undefined && !Array.isArray(craneIds)) {
+                return res.status(400).json({error: 'craneIds must be an array if provided'});
             }
 
-            if (availableStaffCount !== undefined && (typeof availableStaffCount !== 'number' || availableStaffCount < 1)) {
-                return res.status(400).json({error: 'availableStaffCount must be a positive number if provided'});
+            if (staffIds !== undefined && !Array.isArray(staffIds)) {
+                return res.status(400).json({error: 'staffIds must be an array if provided'});
             }
 
             const result = await this.vvnService.regeneratePlansForDay(
@@ -132,8 +144,8 @@ export default class VVNController implements IVVNController {
                 author,
                 algorithm,
                 dockId,
-                craneCount,
-                availableStaffCount
+                craneIds,
+                staffIds
             );
 
             if (result.isFailure) {

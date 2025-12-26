@@ -64,6 +64,7 @@
     "OPERATION_PLAN_MULTI_CRANE": "Operation Plan with Multiple Cranes",
     "OPERATION_PLAN_ADAPTIVE": "Adaptive Operation Plan",
     "OPERATION_PLAN_AUTOMATIC": "Automatic Operation Plan",
+    "OPERATION_PLAN_MISSING": "Missing Operation Plans",
 
     "PHYSICAL_RESOURCES": "Physical Resources",
     "PHYSICAL_RESOURCES_LIST": "Resource List",
@@ -659,7 +660,27 @@
     "NO_VALID_PLANS_GENERATED": "No valid plans generated.",
     "FAILED_TO_GENERATE_OPERATIONS": "Failed to generate operations: {error}",
     "INVALID_JSON_FROM_GENERATE": "Invalid response from generation endpoint: {snippet}",
-    "UNEXPECTED_ERROR_DURING_SAVE": "Unexpected error during persistence: {error}"
+    "UNEXPECTED_ERROR_DURING_SAVE": "Unexpected error during persistence: {error}",
+
+    "MISSING_PLANS_TITLE": "Missing Operation Plans",
+    "MISSING_PLANS_SUBTITLE": "View VVNs without operation plans and regenerate them for a specific day",
+    "VVNS_WITHOUT_PLANS": "VVNs Without Operation Plans",
+    "NO_MISSING_PLANS": "All VVNs for this day have operation plans",
+    "REGENERATE_PLANS": "Regenerate Operation Plans",
+    "REGENERATING": "Regenerating...",
+    "REGENERATION_RESULT": "Regeneration Result",
+    "PLANS_CREATED": "Plans Created",
+    "ALGORITHM": "Algorithm",
+    "AUTO": "Auto (Recommended)",
+    "GREEDY": "Greedy (Fast)",
+    "GENETIC": "Genetic Algorithm",
+    "BRUTEFORCE": "Brute Force (Slow)",
+    "CRANE_COUNT": "Number of Cranes",
+    "STAFF_COUNT": "Available Staff",
+    "VVNS": "VVNs",
+    "VESSEL": "Vessel",
+    "ARRIVAL": "Arrival",
+    "STATUS": "Status"
   },
 
   "SHARED": {
