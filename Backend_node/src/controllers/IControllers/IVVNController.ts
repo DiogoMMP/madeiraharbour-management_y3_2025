@@ -11,6 +11,12 @@ export default interface IVVNController {
   getAllVVNs(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
   
   /**
+   * GET /api/vvns/approved
+   * Gets all approved VVNs from the main backend API.
+   */
+  getApprovedVVNs(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
+
+  /**
    * GET /api/vvns/without-plan
    * Gets all VVN IDs that do NOT have an Operation Plan.
    */

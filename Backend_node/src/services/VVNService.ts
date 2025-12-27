@@ -158,6 +158,20 @@ export default class VVNService implements IVVNService {
         }
     }
 
+    public async getApprovedVVNs(): Promise<Result<IVVNDTO[]>> {
+        try {
+            this.logger.silly('VVNService: Getting approved VVNs');
+            const allVvns = await this.fetchAllVVNsFromMainBackend();
+            const approvedVvns = allVvns.filter(vvn => vvn.status && vvn.status.toLowerCase() === 'approved');
+            this.logger.info('VVNService: Retrieved %d approved VVNs out of %d total', approvedVvns.length, allVvns.length);
+            return Result.ok<IVVNDTO[]>(approvedVvns);
+        } catch (e) {
+            this.logger.error('VVNService: Error getting approved VVNs: %o', e);
+            const errorMessage = e instanceof Error ? e.message : 'Error getting approved VVNs';
+            return Result.fail<IVVNDTO[]>(errorMessage);
+        }
+    }
+
     public async getVVNsByDay(day: number, month: number, year: number): Promise<Result<IVVNDTO[]>> {
         try {
             this.logger.silly('VVNService: Getting VVNs for day: %d-%d-%d', year, month, day);

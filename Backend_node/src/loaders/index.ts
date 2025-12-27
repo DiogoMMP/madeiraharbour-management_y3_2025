@@ -20,6 +20,11 @@ export default async ({expressApp}: { expressApp: Application }) => {
         schema: '../persistence/schemas/incidentTypeSchema.js',
     };
 
+  const vesselVisitExecutionSchema = {
+    name: 'vesselVisitExecutionSchema',
+    schema: '../persistence/schemas/vesselVisitExecutionSchema.js',
+  };
+
     const complementaryTaskCategorySchema = {
         name: 'complementaryTaskCategorySchema',
         schema: '../persistence/schemas/complementaryTaskCategorySchema.js',
@@ -38,12 +43,17 @@ export default async ({expressApp}: { expressApp: Application }) => {
     const complementaryTaskController = {
         name: config.controllers.complementaryTaskCategory.name,
         path: config.controllers.complementaryTaskCategory.path
-    }
-
-    const operationPlanRepo = {
-        name: config.repos.operationPlan.name,
-        path: config.repos.operationPlan.path
     };
+
+  const vveController = {
+    name: config.controllers.vve.name,
+    path: config.controllers.vve.path
+  };
+
+  const operationPlanRepo = {
+    name: config.repos.operationPlan.name,
+    path: config.repos.operationPlan.path
+  };
 
     const incidentTypeRepo = {
         name: config.repos.incidentType.name,
@@ -53,7 +63,12 @@ export default async ({expressApp}: { expressApp: Application }) => {
     const complementaryTaskCategoryRepo = {
         name: config.repos.complementaryTaskCategory.name,
         path: config.repos.complementaryTaskCategory.path
-    }
+    };
+
+    const vveRepo = {
+        name: config.repos.vve.name,
+        path: config.repos.vve.path
+    };
 
     const operationPlanService = {
         name: config.services.operationPlan.name,
@@ -80,29 +95,38 @@ export default async ({expressApp}: { expressApp: Application }) => {
         path: config.services.vvnService.path
     };
 
+    const vveService = {
+        name: config.services.vve.name,
+        path: config.services.vve.path
+    };
+
     await dependencyInjectorLoader({
         mongoConnection,
         schemas: [
             operationPlanSchema,
             incidentTypeSchema,
-            complementaryTaskCategorySchema
+            complementaryTaskCategorySchema,
+            vesselVisitExecutionSchema
         ],
         controllers: [
             operationPlanController,
             incidentTypeController,
             complementaryTaskController,
-            vvnController
+            vvnController,
+            vveController
         ],
         repos: [
             operationPlanRepo,
             incidentTypeRepo,
-            complementaryTaskCategoryRepo
+            complementaryTaskCategoryRepo,
+            vveRepo
         ],
         services: [
             operationPlanService,
             incidentTypeService,
             complementaryTaskCategoryService,
-            vvnService
+            vvnService,
+            vveService
         ]
     });
     Logger.info('✌️ Schemas, Controllers, Repositories, Services, etc. loaded');

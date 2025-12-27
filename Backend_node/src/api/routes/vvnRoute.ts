@@ -1,4 +1,4 @@
-﻿﻿import { Router } from 'express';
+﻿import { Router } from 'express';
 import { Container } from 'typedi';
 import { isAuth, authorize, Role } from '../middlewares/index.js';
 import type { AuthenticatedRequest } from '../middlewares/index.js';
@@ -66,6 +66,60 @@ export default (app: Router) => {
     isAuth,
     authorize([Role.LogisticsOperator, Role.Admin]),
     (req, res, next) => ctrl.getAllVVNs(req as AuthenticatedRequest, res, next)
+  );
+
+  /**
+   * @openapi
+   * /vvns/approved:
+   *   get:
+   *     tags:
+   *       - VVNs
+   *     summary: Get approved VVNs
+   *     description: |
+   *       Returns a list of all approved Vessel Visit Notifications from the main backend API.
+   *       These are VVNs with status 'Approved' that are ready for vessel visit execution.
+   *     security:
+   *       - bearerAuth: []
+   *     responses:
+   *       200:
+   *         description: List of approved VVNs
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: array
+   *               items:
+   *                 type: object
+   *                 properties:
+   *                   vvnId:
+   *                     type: string
+   *                     example: "VVN-001"
+   *                   imo:
+   *                     type: string
+   *                     example: "1234567"
+   *                   vesselName:
+   *                     type: string
+   *                     example: "MSC Aurora"
+   *                   expectedArrivalDate:
+   *                     type: string
+   *                     format: date-time
+   *                   expectedDepartureDate:
+   *                     type: string
+   *                     format: date-time
+   *                   status:
+   *                     type: string
+   *                     example: "Approved"
+   *       401:
+   *         description: Unauthorized
+   *       403:
+   *         description: Forbidden
+   *       500:
+   *         description: Internal server error
+   */
+  route.get(
+    '/approved',
+    isAuth,
+    authorize([Role.LogisticsOperator, Role.Admin]),
+    (req, res, next) => ctrl.getApprovedVVNs(req as AuthenticatedRequest, res, next)
   );
 
   /**

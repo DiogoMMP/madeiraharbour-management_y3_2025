@@ -38,6 +38,24 @@ export default class VVNController implements IVVNController {
     }
 
     /**
+     * GET /api/vvns/approved
+     * Gets all approved VVNs from the main backend API.
+     */
+    public async getApprovedVVNs(req: Request, res: Response, next: NextFunction): Promise<Response | void> {
+        try {
+            const result = await this.vvnService.getApprovedVVNs();
+
+            if (result.isFailure) {
+                return res.status(500).json({error: result.error});
+            }
+
+            return res.status(200).json(result.getValue());
+        } catch (e) {
+            next(e);
+        }
+    }
+
+    /**
      * GET /api/vvns/without-plan
      * Gets all VVN IDs that do NOT have an Operation Plan.
      */
