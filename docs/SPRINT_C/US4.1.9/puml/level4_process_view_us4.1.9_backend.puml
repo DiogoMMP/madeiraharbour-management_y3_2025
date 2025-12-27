@@ -1,0 +1,102 @@
+@startuml
+set separator none
+title Level 4 Process View (Backend) - US 4.1.9 Update VVE
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam database {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+participant "Backend Api" as API <<component>> <<container (C4)>>
+participant "Middleware" as Middleware <<middleware>>
+participant "VveController" as Controller <<component>> <<controller>>
+participant "VveService" as Service <<component>> <<service>>
+participant "VveMap" as Mapper <<component>> <<mapper>>
+participant "VveEntity" as Domain <<component>> <<domain>>
+participant "VveRepo" as Repository <<component>> <<repository>>
+database "Database" as DB <<component>> <<persistence>>
+
+-> API: POST /api/vessel-visit-executions
+activate API
+
+API -> Middleware: isAuth / authorize
+activate Middleware
+Middleware --> API: Authorized
+deactivate Middleware
+
+API -> Controller: createVve(req, res, next)
+activate Controller
+
+Controller -> Service: createVve(IVveDTO)
+activate Service
+
+' DTO -> DOMAIN
+Service -> Mapper: toDomainFromDTO(IVveDTO)
+activate Mapper
+Mapper -> Domain: create(props)
+activate Domain
+Domain --> Mapper: vveEntity (no ID)
+deactivate Domain
+Mapper --> Service: vveEntity
+deactivate Mapper
+
+Service -> Repository: save(vveEntity)
+activate Repository
+
+group ID Generation Strategy
+    Repository -> Repository: getNextId()
+    activate Repository
+    Repository -> DB: findMax(VVE-YYYY-*)
+    activate DB
+    DB --> Repository: maxSequence
+    deactivate DB
+    Repository --> Repository: newId (VVE-YYYY-NNNNN)
+    deactivate Repository
+
+    ' DOMAIN -> PERSISTENCE
+    Repository -> Mapper: toPersistence(vveWithId)
+    activate Mapper
+    Mapper --> Repository: rawSchema
+    deactivate Mapper
+
+    Repository -> DB: create(rawSchema)
+    activate DB
+    DB --> Repository: savedDoc
+    deactivate DB
+end
+
+' PERSISTENCE -> DOMAIN
+Repository -> Mapper: toDomain(savedDoc)
+activate Mapper
+Mapper --> Repository: savedEntity
+deactivate Mapper
+
+Repository --> Service: savedEntity
+deactivate Repository
+
+' DOMAIN -> DTO (Result)
+Service -> Mapper: toDTO(savedEntity)
+activate Mapper
+Mapper --> Service: IVveDTO
+deactivate Mapper
+
+Service --> Controller: Result.ok(IVveDTO)
+deactivate Service
+
+Controller --> API: 201 Created
+deactivate Controller
+
+<-- API: Response
+deactivate API
+
+@enduml

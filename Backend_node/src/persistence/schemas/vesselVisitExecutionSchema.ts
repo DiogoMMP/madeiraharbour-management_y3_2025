@@ -6,13 +6,11 @@ const VesselVisitExecutionSchema = new Schema(
         domainId: {
             type: String,
             unique: true,
-            required: true,
-            index: true
+            required: true
         },
         vvnId: {
             type: String,
-            required: true,
-            index: true
+            required: true
         },
         arrivalTime: {
             type: Date,

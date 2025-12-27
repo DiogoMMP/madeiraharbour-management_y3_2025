@@ -1,0 +1,86 @@
+@startuml
+set separator none
+title Level 3 Process View (Frontend) - US 4.1.9 Update VVE
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+actor "Logistics Operator" as User
+participant "View (HTML)" as View <<component>> <<container (C4)>>
+participant "Component" as Component <<component>> <<container (C4)>>
+participant "Model" as ViewModel <<component>> <<view-model>>
+participant "Mapper" as Mapper <<component>> <<mapper>>
+participant "Service" as Service <<component>> <<service>>
+
+activate User
+
+== Phase 1: List & Select Operational Plan (Read) ==
+
+User -> View : Navigates to 'Update VVE Operations'
+activate View
+
+View -> Component : Init
+activate Component
+Component -> ViewModel : loadOperationalPlans()
+activate ViewModel
+
+ViewModel -> Service : getOperationalPlans()
+activate Service
+Service -> : GET /api/operational-plans
+Service <-- : List<IOPDTO>
+Service --> ViewModel : Observable<IOPDTO[]>
+deactivate Service
+
+loop For each VVN
+  ViewModel -> Mapper : toViewModel(IOPDTO)
+  activate Mapper
+  Mapper --> ViewModel : OPViewModel
+  deactivate Mapper
+end
+
+ViewModel --> Component : Update OP List
+deactivate ViewModel
+Component --> View : Render List
+deactivate Component
+
+== Phase 2: Update Arrival (Write) ==
+
+User -> View : Selects OP (or not), enters info & clicks "Submit"
+View -> Component : (click) submit
+activate Component
+
+Component -> ViewModel : updateVve(vve)
+activate ViewModel
+
+ViewModel -> Mapper : toCreateDto(vve, userId)
+activate Mapper
+Mapper --> ViewModel : IVveDTO
+deactivate Mapper
+
+ViewModel -> Service : updateVve(vveDto)
+activate Service
+
+Service -> : POST /api/vessel-visit-executions
+
+Service <-- : 201 Updated (IVveDTO)
+
+Service --> ViewModel : Success (IVveDTO)
+deactivate Service
+
+ViewModel --> Component : Notify Success
+deactivate ViewModel
+
+Component --> View : Show Success Message
+deactivate Component
+View --> User : "Arrival Updated Successfully"
+deactivate View
+
+deactivate User
+@enduml

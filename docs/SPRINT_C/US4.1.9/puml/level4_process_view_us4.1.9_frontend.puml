@@ -1,0 +1,95 @@
+@startuml
+set separator none
+title Level 4 Process View (Frontend) - US 4.1.9 Update VVE
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+actor "Logistics Operator" as User <<user (C4)>>
+participant "View (HTML)" as View <<component (C4)>>
+participant "VveUpdate\nComponent" as Component <<component (C4)>>
+participant "VveUpdate\nViewModel" as ViewModel <<component (C4)>>
+participant "OperationalPlanMapper" as VvnMapper <<component (C4)>>
+participant "VveMapper" as VveMapper <<component (C4)>>
+participant "VveService" as VveService <<component (C4)>>
+participant "OperationalPlanService" as VvnService <<component (C4)>>
+participant "Backend API" as BackendAPI <<component (C4)>>
+
+activate User
+
+== Initialization ==
+
+User -> View : Navigate to Page
+activate View
+View -> Component : ngOnInit()
+activate Component
+Component -> ViewModel : loadOperationalPlans()
+activate ViewModel
+
+ViewModel -> VvnService : getOPS()
+activate VvnService
+VvnService -> BackendAPI : GET /api/ops
+activate BackendAPI
+BackendAPI --> VvnService : List<IOPDTO>
+deactivate BackendAPI
+VvnService --> ViewModel : Observable<IOPDTO[]>
+deactivate VvnService
+
+loop Convert DTOs to UI Models
+    ViewModel -> VvnMapper : toViewModel(OPDto)
+    activate VvnMapper
+    VvnMapper --> ViewModel : OPUIModel
+    deactivate VvnMapper
+end
+
+ViewModel -> ViewModel : OPList$ = OPUIModels
+ViewModel --> Component : Data Loaded
+deactivate ViewModel
+Component --> View : Render List
+deactivate Component
+
+== Update VVE ==
+
+User -> View : Submit form
+View -> Component : (click)
+activate Component
+
+Component -> ViewModel : updateVve(vve)
+activate ViewModel
+ViewModel -> ViewModel : inProgress$ = true
+
+ViewModel -> VveMapper : toCreateDto(vve, userId)
+activate VveMapper
+VveMapper -> VveMapper : Validate & Format
+VveMapper --> ViewModel : IVveDTO
+deactivate VveMapper
+
+ViewModel -> VveService : updateVve(IVveDTO)
+activate VveService
+
+VveService -> BackendAPI : PUT /api/vessel-visit-executions/{id} with IVveDTO
+activate BackendAPI
+BackendAPI --> VveService : 201 Updated (IVveDTO)
+deactivate BackendAPI
+
+VveService --> ViewModel : Observable<IVveDTO>
+deactivate VveService
+
+ViewModel -> ViewModel : inProgress$ = false
+ViewModel --> Component : Success
+deactivate ViewModel
+
+Component --> View : Show Notification
+deactivate Component
+View --> User : "Success"
+deactivate View
+
+deactivate User
+@enduml

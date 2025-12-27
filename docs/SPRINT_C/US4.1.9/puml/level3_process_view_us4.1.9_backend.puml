@@ -1,0 +1,107 @@
+@startuml
+set separator none
+title Level 3 Process View (Backend) - US 4.1.9 Update VVE
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam database {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+participant "Backend Api" as API <<component>> <<container (C4)>>
+participant "Controller" as Controller <<component>> <<controller>>
+participant "Service" as Service <<component>> <<service>>
+participant "Mapper" as Mapper <<component>> <<mapper>>
+participant "Repository" as Repository <<component>> <<repository>>
+database "Database" as DB <<component>> <<persistence>>
+
+note over API : Note: The initial arrows come from the\nlevel3_process_view_us4.1.9_frontend diagram.
+
+== Phase 1: Retrieve Operational Plans ==
+
+ -> API: 1a. GET /api/operational-plans
+activate API
+
+API -> Controller: 2a. getOP()
+activate Controller
+
+Controller -> Service: 3a. fetchPlans()
+activate Service
+
+Service -> Repository: 4a. findByVVN(VVNInfo)
+activate Repository
+Repository -> DB: 5a. Query
+activate DB
+DB --> Repository: 6a. List<OP Entity>
+deactivate DB
+Repository --> Service: 7a. List<OP Entity>
+deactivate Repository
+
+' MAPPER NA LEITURA (Entity -> DTO)
+Service -> Mapper: 8a. toDTOList(opEntities)
+activate Mapper
+Mapper --> Service: 9a. List<IOPDTO>
+deactivate Mapper
+
+Service --> Controller: 10a. Result.ok(List<OPDTO>)
+deactivate Service
+
+Controller --> API: 11a. 200 OK (List<OPDTO>)
+deactivate Controller
+
+ <- API: 12a. Returns List
+deactivate API
+
+== Phase 2: Update VVE (Update VVE) ==
+
+ -> API: 1b. PUT /api/vessel-visit-executions/{id} (IVveDTO)
+activate API
+
+API -> Controller: 2b. updateVve(IVveDTO)
+activate Controller
+
+Controller -> Service: 3b. updateVve(IVveDTO)
+activate Service
+
+' MAPPER NA ESCRITA (DTO -> Entity)
+Service -> Mapper: 4b. toDomainFromDTO(IVveDTO)
+activate Mapper
+Mapper --> Service: 5b. vveEntity
+deactivate Mapper
+
+Service -> Repository: 6b. save(vveEntity)
+activate Repository
+
+Repository -> DB: 8b. Update VVE
+activate DB
+DB --> Repository: 9b. Success
+deactivate DB
+
+Repository --> Service: 10b. Updated Entity
+deactivate Repository
+
+' MAPPER NA RESPOSTA (Entity -> DTO)
+Service -> Mapper: 11b. toDTO(updatedEntity)
+activate Mapper
+Mapper --> Service: 12b. IVveDTO
+deactivate Mapper
+
+Service --> Controller: 13b. Result.ok(IVveDTO)
+deactivate Service
+
+Controller --> API: 14b. 201 Updated (IVveDTO)
+deactivate Controller
+
+ <- API: 15b. Returns Success
+deactivate API
+
+@enduml
