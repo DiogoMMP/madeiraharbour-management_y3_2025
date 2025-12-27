@@ -64,4 +64,22 @@ if "!EXIT_CODE!"=="0" (
     exit /b !EXIT_CODE!
 )
 
+:: Run the Node.js bootstrap (MongoDB) immediately after the .NET seeder
+echo.
+echo Running the Node.js bootstrap (MongoDB)...
+
+REM Use a single cmd invocation to change directory and run npm to avoid parsing issues
+call "%comspec%" /c "cd /d Backend_node && npm run seed:mongo"
+set "EXIT_CODE2=%ERRORLEVEL%"
+
+if "%EXIT_CODE2%"=="0" (
+    echo.
+    echo [OK] Node.js bootstrap ^(MongoDB^) finished successfully.
+) else (
+    echo.
+    echo [ERROR] Node.js bootstrap failed with exit code %EXIT_CODE2%.
+    pause
+    exit /b %EXIT_CODE2%
+)
+
 endlocal

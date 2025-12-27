@@ -80,5 +80,26 @@ else
     error_exit "dotnet run (Seeder) failed with exit code $EXIT_CODE."
 fi
 
+# -------------------------------------
+# 4. Run Node.js bootstrap (MongoDB)
+# -------------------------------------
+
+echo ""
+echo "Running the Node.js bootstrap (MongoDB)..."
+
+# Check for npm
+if ! command -v npm &> /dev/null; then
+    error_exit "'npm' was not found in PATH. Please install Node.js (npm)."
+fi
+
+# Run the Node bootstrap by changing into Backend_node and running npm there (subshell)
+# This mirrors the Windows batch approach (cd into Backend_node then run npm)
+if (cd Backend_node && npm run seed:mongo); then
+    echo ""
+    echo "[OK] Node.js bootstrap (MongoDB) finished successfully."
+else
+    error_exit "Node.js bootstrap failed."
+fi
+
 # Make the script executable
 chmod +x /home/ubuntu/run-seeder-direct.sh
