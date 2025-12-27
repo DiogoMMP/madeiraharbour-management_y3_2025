@@ -1,0 +1,395 @@
+/**
+ * Application/Use Case tests for VesselVisitExecution (VVE)
+ *
+ * Tests the complete flow from controller through service to domain.
+ * These tests focus on the application layer behavior without database.
+ */
+
+import { describe, it, expect, beforeEach, jest } from '@jest/globals';
+import VveController from '../../controllers/VveController.js';
+import VveService from '../../services/VveService.js';
+import type IVveRepo from '../../services/IRepos/IVveRepo.js';
+import type IVVNService from '../../services/IServices/IVVNService.js';
+import { VesselVisitExecution } from '../../domain/VesselVisitExecution/VesselVisitExecution.js';
+import { UniqueEntityID } from '../../core/domain/UniqueEntityID.js';
+import type { Request, Response, NextFunction } from 'express';
+import { Result } from '../../core/logic/Result.js';
+
+describe('VVE Application Tests', () => {
+  let controller: VveController;
+  let service: VveService;
+  let mockRepo: jest.Mocked<IVveRepo>;
+  let mockVvnService: jest.Mocked<IVVNService>;
+  let mockLogger: any;
+  let mockRequest: Partial<Request>;
+  let mockResponse: Partial<Response>;
+  let mockNext: NextFunction;
+
+  const validVveDTO = {
+    vvnId: '2025-APRAM-000005',
+    arrivalTime: new Date('2025-12-27T14:30:00Z')
+  };
+
+
+  const approvedVvnDTO = {
+    vvnId: '2025-APRAM-000005',
+    imo: '1234567',
+    vesselName: 'Test Vessel',
+    status: 'Approved'
+  };
+
+  // Helper to create a valid domain VVE
+  const createValidDomainVve = (id: string = 'VVE-00001'): VesselVisitExecution => {
+    return VesselVisitExecution.create({
+      vvnId: '2025-APRAM-000005',
+      arrivalTime: new Date('2025-12-27T14:30:00Z'),
+      userId: 'swagger-dev',
+      status: 'InProgress'
+    }, new UniqueEntityID(id)).getValue();
+  };
+
+  // Helper to get response from mock
+  const getJsonResponse = (): any => {
+    const calls = (mockResponse.json as jest.Mock).mock.calls;
+    return calls.length > 0 ? calls[calls.length - 1][0] : null;
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+
+    mockRepo = {
+      save: jest.fn<any>(),
+      findById: jest.fn<any>(),
+      findAll: jest.fn<any>(),
+      findByVvnId: jest.fn<any>(),
+      exists: jest.fn<any>(),
+    } as unknown as jest.Mocked<IVveRepo>;
+
+    mockVvnService = {
+      getAllVVNs: jest.fn<any>(),
+      getApprovedVVNs: jest.fn<any>(),
+      getVVNsByDay: jest.fn<any>(),
+    } as unknown as jest.Mocked<IVVNService>;
+
+    mockLogger = {
+      debug: jest.fn(),
+      info: jest.fn(),
+      warn: jest.fn(),
+      error: jest.fn(),
+      silly: jest.fn(),
+    };
+
+    service = new VveService(mockRepo, mockLogger);
+    controller = new VveController(service, mockVvnService, mockLogger);
+
+    mockResponse = {
+      status: jest.fn().mockReturnThis() as any,
+      json: jest.fn().mockReturnThis() as any,
+    };
+
+    mockNext = jest.fn();
+  });
+
+  describe('Complete Create VVE Flow', () => {
+    it('should successfully create VVE through full application stack', async () => {
+      const domainVve = createValidDomainVve('VVE-00001');
+
+      mockRequest = {
+        body: validVveDTO,
+        currentUser: { id: 'swagger-dev', role: 'Admin' }
+      } as any;
+
+      mockVvnService.getAllVVNs.mockResolvedValueOnce(
+        Result.ok([approvedVvnDTO]) as any
+      );
+      mockRepo.save.mockResolvedValueOnce(domainVve);
+
+      await controller.createVve(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(201);
+      const response = getJsonResponse();
+      expect(response).toHaveProperty('message');
+      expect(response).toHaveProperty('data');
+      expect(response.data.vveId).toBe('VVE-00001');
+      expect(response.data.vvnId).toBe('2025-APRAM-000005');
+      expect(response.data.status).toBe('InProgress');
+    });
+
+    it('should validate VVN exists before creating VVE', async () => {
+      mockRequest = {
+        body: validVveDTO,
+        currentUser: { id: 'swagger-dev', role: 'Admin' }
+      } as any;
+
+      mockVvnService.getAllVVNs.mockResolvedValueOnce(
+        Result.ok([]) as any // Empty - VVN not found
+      );
+
+      await controller.createVve(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(404);
+      expect(mockRepo.save).not.toHaveBeenCalled();
+    });
+
+    it('should validate VVN is approved before creating VVE', async () => {
+      mockRequest = {
+        body: validVveDTO,
+        currentUser: { id: 'swagger-dev', role: 'Admin' }
+      } as any;
+
+      const pendingVvn = { ...approvedVvnDTO, status: 'Pending' };
+      mockVvnService.getAllVVNs.mockResolvedValueOnce(
+        Result.ok([pendingVvn]) as any
+      );
+
+      await controller.createVve(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      const response = getJsonResponse();
+      expect(response.error).toContain('not approved');
+      expect(mockRepo.save).not.toHaveBeenCalled();
+    });
+
+    it('should extract userId from authenticated user', async () => {
+      const domainVve = createValidDomainVve('VVE-00001');
+
+      mockRequest = {
+        body: validVveDTO,
+        currentUser: { id: 'user-from-token', role: 'LogisticsOperator' }
+      } as any;
+
+      mockVvnService.getAllVVNs.mockResolvedValueOnce(
+        Result.ok([approvedVvnDTO]) as any
+      );
+      mockRepo.save.mockResolvedValueOnce(domainVve);
+
+      await controller.createVve(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(201);
+      expect(mockRepo.save).toHaveBeenCalled();
+    });
+  });
+
+  describe('Complete Get VVE Flow', () => {
+    it('should retrieve VVE by ID through full stack', async () => {
+      const domainVve = createValidDomainVve('VVE-00001');
+
+      mockRequest = { params: { id: 'VVE-00001' } } as any;
+      mockRepo.findById.mockResolvedValueOnce(domainVve);
+
+      await controller.getVveById(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      const response = getJsonResponse();
+      expect(response.vveId).toBe('VVE-00001');
+      expect(response.vvnId).toBe('2025-APRAM-000005');
+    });
+
+    it('should retrieve all VVEs through full stack', async () => {
+      const vves = [
+        createValidDomainVve('VVE-00001'),
+        createValidDomainVve('VVE-00002'),
+      ];
+
+      mockRequest = {} as any;
+      mockRepo.findAll.mockResolvedValueOnce(vves);
+
+      await controller.getAllVves(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      const response = getJsonResponse();
+      expect(response).toHaveProperty('count', 2);
+      expect(response).toHaveProperty('data');
+      expect(response.data).toHaveLength(2);
+    });
+
+    it('should retrieve VVEs by VVN ID through full stack', async () => {
+      const vves = [
+        createValidDomainVve('VVE-00001'),
+        createValidDomainVve('VVE-00002'),
+      ];
+
+      mockRequest = { params: { vvnId: '2025-APRAM-000005' } } as any;
+      mockRepo.findByVvnId.mockResolvedValueOnce(vves);
+
+      await controller.getVvesByVvnId(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      const response = getJsonResponse();
+      expect(response).toHaveProperty('vvnId', '2025-APRAM-000005');
+      expect(response).toHaveProperty('count', 2);
+      expect(response).toHaveProperty('data');
+    });
+  });
+
+  describe('Complete Update VVE Flow', () => {
+    it('should mark VVE as completed through full stack', async () => {
+      const existingVve = createValidDomainVve('VVE-00001');
+      const completedVve = VesselVisitExecution.create({
+        vvnId: '2025-APRAM-000005',
+        arrivalTime: new Date('2025-12-27T14:30:00Z'),
+        userId: 'swagger-dev',
+        status: 'Completed'
+      }, new UniqueEntityID('VVE-00001')).getValue();
+
+      mockRequest = { params: { id: 'VVE-00001' } } as any;
+      mockRepo.findById.mockResolvedValueOnce(existingVve);
+      mockRepo.save.mockResolvedValueOnce(completedVve);
+
+      await controller.completeVve(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      const response = getJsonResponse();
+      expect(response).toHaveProperty('message');
+      expect(response.data.status).toBe('Completed');
+    });
+  });
+
+  describe('Error Handling Across Layers', () => {
+    it('should handle repository errors gracefully', async () => {
+
+      mockRequest = {
+        body: validVveDTO,
+        currentUser: { id: 'swagger-dev', role: 'Admin' }
+      } as any;
+
+      mockVvnService.getAllVVNs.mockResolvedValueOnce(
+        Result.ok([approvedVvnDTO]) as any
+      );
+      mockRepo.save.mockRejectedValueOnce(new Error('Database connection failed'));
+
+      await controller.createVve(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockNext).toHaveBeenCalledWith(expect.any(Error));
+    });
+
+    it('should handle VVN service failures', async () => {
+      mockRequest = {
+        body: validVveDTO,
+        currentUser: { id: 'swagger-dev', role: 'Admin' }
+      } as any;
+
+      mockVvnService.getAllVVNs.mockResolvedValueOnce(
+        Result.fail('Main backend unavailable') as any
+      );
+
+      await controller.createVve(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(503);
+      const response = getJsonResponse();
+      expect(response.error).toContain('unavailable');
+    });
+
+    it('should handle domain validation errors', async () => {
+      mockRequest = {
+        body: { ...validVveDTO, vvnId: '' }, // Invalid
+        currentUser: { id: 'swagger-dev', role: 'Admin' }
+      } as any;
+
+      await controller.createVve(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+    });
+  });
+
+  describe('Integration Between Service and Domain', () => {
+    it('should properly convert DTO to domain entity', async () => {
+      const inputDTO = {
+        vvnId: '2025-APRAM-000005',
+        arrivalTime: new Date('2025-12-27T14:30:00Z'),
+        userId: 'test-user',
+        status: 'InProgress'
+      };
+
+      const result = await service.createVve(inputDTO);
+
+      expect(result.isSuccess).toBe(true);
+      expect(mockRepo.save).toHaveBeenCalled();
+    });
+
+    it('should enforce domain business rules through service', async () => {
+      const invalidDTO = {
+        vvnId: '', // Invalid - empty
+        arrivalTime: new Date('2025-12-27T14:30:00Z'),
+        userId: 'test-user',
+        status: 'InProgress'
+      };
+
+      const result = await service.createVve(invalidDTO);
+
+      expect(result.isFailure).toBe(true);
+      expect(result.error).toContain('VVN ID is required');
+      expect(mockRepo.save).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Logging Across Application', () => {
+    it('should log important steps in VVE creation', async () => {
+      const domainVve = createValidDomainVve('VVE-00001');
+
+      mockRequest = {
+        body: validVveDTO,
+        currentUser: { id: 'swagger-dev', role: 'Admin' }
+      } as any;
+
+      mockVvnService.getAllVVNs.mockResolvedValueOnce(
+        Result.ok([approvedVvnDTO]) as any
+      );
+      mockRepo.save.mockResolvedValueOnce(domainVve);
+
+      await controller.createVve(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockLogger.info).toHaveBeenCalled();
+      expect(mockLogger.debug).toHaveBeenCalled();
+    });
+  });
+});
+
