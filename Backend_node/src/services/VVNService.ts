@@ -335,6 +335,13 @@ export default class VVNService implements IVVNService {
             this.logger.info('VVNService: Deleted %d existing operation plans for day %d-%d-%d', 
                 deletedCount, day.year, day.month, day.day);
 
+            // Check if there are VVNs without operation plans for this day (after deletion)
+            const vvnsWithoutPlansResult = await this.getVVNsWithoutOperationPlanByDay(day.day, day.month, day.year);
+            if (vvnsWithoutPlansResult.isFailure || vvnsWithoutPlansResult.getValue().length === 0) {
+                this.logger.warn('VVNService: No VVNs found without operation plans for day %d-%d-%d', day.year, day.month, day.day);
+                return Result.fail<import('../dto/IOperationPlanDTO.js').default[]>('No VVNs without operation plans found for the specified day');
+            }
+
             // Step 2: Get all VVNs for the specified day
             const vvnsResult = await this.getVVNsByDay(day.day, day.month, day.year);
             
@@ -373,23 +380,27 @@ export default class VVNService implements IVVNService {
                 const loadContainers = cargoManifest.loading ? (cargoManifest.containers?.length || 0) : 0;
                 const unloadContainers = cargoManifest.unloading ? (cargoManifest.containers?.length || 0) : 0;
                 
-                // Estimate hours based on container count (assuming 1 hour per container)
-                const unloadHours = unloadContainers > 0 ? unloadContainers : null;
-                const loadHours = loadContainers > 0 ? loadContainers : null;
+                // Estimate hours based on container count (assuming 1 hour per container, minimum 1 hour if operation exists)
+                const unloadHours = cargoManifest.unloading ? Math.max(1, unloadContainers) : 0;
+                const loadHours = cargoManifest.loading ? Math.max(1, loadContainers) : 0;
+                
+                // Calculate expected departure hour based on total work hours
+                const totalWorkHours = unloadHours + loadHours;
+                const expectedDepartureHour = totalWorkHours > 0 ? totalWorkHours : 2; // Minimum 2 hours if no work
                 
                 return {
                     vesselImo: vvn.imo,
                     unloadHours: unloadHours,
                     loadHours: loadHours,
-                    assignedDockId: null,
-                    assignedStaffIds: [],
-                    assignedCraneIds: [],
+                    assignedDockId: dockId, // Use the provided dockId parameter
+                    assignedStaffIds: staffIds || [],
+                    assignedCraneIds: craneIds || [],
                     expectedArrivalHour: 0, // Start of day
-                    actualArrivalHour: null,
-                    expectedDepartureHour: null,
-                    actualDepartureHour: null,
+                    actualArrivalHour: 0, // Default to expected arrival
+                    expectedDepartureHour: expectedDepartureHour,
+                    actualDepartureHour: 0, // Will be calculated by algorithm
                     delayHours: 0,
-                    sequenceOrder: 0
+                    sequenceOrder: index
                 };
             });
 
@@ -418,6 +429,14 @@ export default class VVNService implements IVVNService {
             }
 
             const scheduleRequest = {
+                request: {
+                    vessels: vessels,
+                    dockId: dockId,
+                    staffIds: staffIds || [],
+                    craneIds: craneIds || cranes.map(c => c.craneId),
+                    availableStaffCount: staffCount,
+                    maxHorizonHours: 24
+                },
                 vessels: vessels,
                 craneCount: craneCount,
                 cranes: cranes,

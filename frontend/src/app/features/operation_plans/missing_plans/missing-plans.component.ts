@@ -35,13 +35,12 @@ export class MissingPlansComponent implements OnInit {
   // Helper to manually refresh docks
   refreshDocks(): void {
     this.vm.onDockSelected(null);
-    // Reload docks from backend
-    this.vm.init();
-}
+    this.vm.refreshDocks();
+  }
 
   // Helper to refresh cranes for currently selected dock
   refreshDockCranes(): void {
-    const dock = this.vm.selectedDock$.value;
+    const dock = this.vm.filterDock$.value || this.vm.selectedApprovedDock$.value;
     if (dock) {
       this.vm.onDockSelected(dock);
     }

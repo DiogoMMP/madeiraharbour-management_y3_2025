@@ -6,6 +6,7 @@ import { DocksService } from '../../docks/data/docks.service';
 import { PhysicalResourcesService } from '../../physical_resources/data/physical_resources.service';
 import { StaffService } from '../../../services/staff/staff.service';
 import { VvnsService } from '../services/missing-plans.service';
+import { VesselVisitNotificationsService } from '../../vessel_visit_notification/data/vessel_visit_notifications.service';
 
 export interface IVVNDTO {
   vvnId: string;
@@ -28,6 +29,7 @@ export interface IVVNDTO {
 export class MissingPlansViewModel {
   // Services
   private vvnsService = inject(VvnsService);
+  private vvnService = inject(VesselVisitNotificationsService);
   private docksService = inject(DocksService);
   private physicalResourcesService = inject(PhysicalResourcesService);
   private staffService = inject(StaffService);
@@ -37,14 +39,16 @@ export class MissingPlansViewModel {
   // --- State: Date Selection ---
   public readonly selectedDate$ = new BehaviorSubject<string | null>(null);
 
-  // --- State: Dock Selection ---
-  public readonly selectedDock$ = new BehaviorSubject<string | null>(null);
-  public readonly dockOptions$ = new BehaviorSubject<{ id: string; name?: string }[]>([]);
-  public readonly docksLoading$ = new BehaviorSubject<boolean>(false);
-  public readonly docksError$ = new BehaviorSubject<string | null>(null);
+  // --- State: Dock Selection (following operation_plans pattern) ---
+  public readonly filterDock$ = new BehaviorSubject<string | null>(null);
+  public readonly selectedApprovedDock$ = new BehaviorSubject<string | null>(null);
+  public readonly approvedDocksLoading$ = new BehaviorSubject<boolean>(false);
+  public readonly approvedDocksError$ = new BehaviorSubject<string | null>(null);
+  public readonly approvedDocksOptions$ = new BehaviorSubject<{ id: string; name: string }[]>([]);
 
   // --- State: Crane Selection ---
   public readonly selectedCranes$ = new BehaviorSubject<string[]>([]);
+
   public readonly craneOptions$ = new BehaviorSubject<{ id: string; desc?: string }[]>([]);
   public readonly cranesLoading$ = new BehaviorSubject<boolean>(false);
   public readonly cranesError$ = new BehaviorSubject<string | null>(null);
@@ -84,9 +88,13 @@ export class MissingPlansViewModel {
         console.error('[MissingPlansViewModel] Error loading VVNs:', error);
       });
 
-      // Load available docks
-      this.loadDocks().catch(error => {
+      // Load available docks and cranes
+      this.refreshDocks().catch(error => {
         console.error('[MissingPlansViewModel] Error loading docks:', error);
+      });
+
+      this.refreshCranes().catch(error => {
+        console.error('[MissingPlansViewModel] Error loading cranes:', error);
       });
 
       // Subscribe to changes
@@ -101,23 +109,37 @@ export class MissingPlansViewModel {
   }
 
   private setupSubscriptions(): void {
-    // When date changes, filter VVNs and reset selections
+    // When date changes, fetch approved docks and filter VVNs
     this.selectedDate$.subscribe(date => {
       if (date) {
+        // Fetch approved docks for this date
+        const parts = date.split('-');
+        let dateForApi = date;
+        if (parts.length === 3) {
+          const [y, m, d] = parts;
+          dateForApi = `${d}/${m}/${y}`;
+        }
+        this.fetchApprovedDocksForDate(dateForApi).catch(() => {});
+
+        // Filter VVNs by date
         this.filterVvnsByDate(date);
+
         // Reset dock and dependent selections when date changes
-        this.selectedDock$.next(null);
+        this.filterDock$.next(null);
+        this.selectedApprovedDock$.next(null);
         this.selectedCranes$.next([]);
         this.selectedStaffByCrane$.next({});
       } else {
         // No date selected, show all VVNs
         this.filteredVvns$.next(this.allVvns$.value);
+        this.approvedDocksOptions$.next([]);
       }
       this.updateReadyState();
     });
 
     // When dock changes, load cranes for that dock
-    this.selectedDock$.subscribe(dockId => {
+    this.filterDock$.subscribe(dockId => {
+      this.selectedApprovedDock$.next(dockId);
       if (dockId) {
         this.loadCranesForDock(dockId);
       } else {
@@ -151,7 +173,7 @@ export class MissingPlansViewModel {
 
   private updateReadyState(): void {
     const hasDate = !!this.selectedDate$.value;
-    const hasDock = !!this.selectedDock$.value;
+    const hasDock = !!(this.filterDock$.value || this.selectedApprovedDock$.value);
     const hasCranes = this.selectedCranes$.value.length > 0;
     const hasAlgorithm = !!this.selectedAlgorithm$.value;
 
@@ -167,6 +189,56 @@ export class MissingPlansViewModel {
   }
 
   // --- Data Loading Methods ---
+
+  /**
+   * Fetch approved docks for the selected date.
+   * This follows the exact pattern from operation_plans-generate.
+   */
+  public async fetchApprovedDocksForDate(dateDdMmYyyy: string): Promise<void> {
+    // Normalize date if needed (YYYY-MM-DD -> DD/MM/YYYY)
+    if (dateDdMmYyyy.includes('-')) {
+      const parts = dateDdMmYyyy.split('-');
+      if (parts.length === 3) dateDdMmYyyy = `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    this.approvedDocksLoading$.next(true);
+    this.approvedDocksError$.next(null);
+
+    try {
+      const resp: any = await firstValueFrom(this.vvnService.getApprovedBySubmissionDateRangeGroupedByDock(dateDdMmYyyy, dateDdMmYyyy));
+      if (Array.isArray(resp)) {
+        const options = resp.map((g: any) => ({
+          id: g.dockId ?? g.dock ?? '',
+          name: g.dockName ?? g.dockLabel ?? g.dock ?? ''
+        }));
+        this.approvedDocksOptions$.next(options);
+        const currentDock = this.filterDock$.value;
+        if (currentDock && options.find(o => o.id === currentDock)) {
+          this.selectedApprovedDock$.next(currentDock);
+        }
+      } else {
+        this.approvedDocksOptions$.next([]);
+      }
+    } catch (e) {
+      console.error('Failed to fetch approved docks for date', e);
+      this.approvedDocksError$.next(this.t.translate('COMMON.LOAD_FAILED'));
+      this.approvedDocksOptions$.next([]);
+    } finally {
+      this.approvedDocksLoading$.next(false);
+    }
+  }
+
+  /**
+   * Warm up docks cache.
+   * This follows the exact pattern from operation_plans-generate.
+   */
+  public async refreshDocks(): Promise<void> {
+    try {
+      // Fetch docks to warm cache / ensure service is reachable. The approved docks options are driven
+      // by fetchApprovedDocksForDate, so we simply await the call here.
+      await firstValueFrom(this.docksService.getAll());
+    } catch {}
+  }
 
   private async loadAllVvnsWithoutPlans(): Promise<void> {
     this.vvnsLoading$.next(true);
@@ -312,69 +384,113 @@ export class MissingPlansViewModel {
     this.filteredVvns$.next(filtered);
   }
 
-  private async loadDocks(): Promise<void> {
-    this.docksLoading$.next(true);
-    this.docksError$.next(null);
-
+  public async refreshCranes(): Promise<void> {
     try {
-      const docks = await firstValueFrom(this.docksService.getAll());
-      const options = (docks || []).map(dock => ({
-        id: dock.dockId || '',
-        name: dock.dockName || dock.dockId || ''
-      }));
-      this.dockOptions$.next(options);
-      this.docksLoading$.next(false);
-    } catch (error: any) {
-      console.error('Failed to load docks', error);
-      this.docksError$.next('Failed to load docks');
-      this.docksLoading$.next(false);
-    }
+      // Warm crane/resource cache; actual dock-specific cranes are fetched in loadCranesForDock.
+      await this.physicalResourcesService.list();
+    } catch {}
   }
 
   private async loadCranesForDock(dockId: string): Promise<void> {
     this.cranesLoading$.next(true);
     this.cranesError$.next(null);
 
+    // Clear previous crane selections when dock changes
+    this.craneOptions$.next([]);
+    this.selectedCranes$.next([]);
+
+    if (!dockId) {
+      this.cranesLoading$.next(false);
+      return;
+    }
+
     try {
       const cranes = await this.physicalResourcesService.getCranesByAssignedDock(dockId);
       const options = (cranes || []).map(crane => ({
         id: crane.PhysicalResourceId || '',
         desc: crane.Description || crane.PhysicalResourceId || ''
-      }));
+      })).filter((x: any) => !!x.id);
       this.craneOptions$.next(options);
-      this.cranesLoading$.next(false);
     } catch (error: any) {
-      console.error('Failed to load cranes', error);
-      this.cranesError$.next('Failed to load cranes for dock');
+      console.error('Failed to load cranes for dock', dockId, error);
+      this.cranesError$.next(this.t.translate('COMMON.LOAD_FAILED'));
+    } finally {
       this.cranesLoading$.next(false);
     }
   }
 
-  private async loadStaffForCranes(craneIds: string[]): Promise<void> {
+  public async loadStaffForCrane(craneId: string): Promise<void> {
+    if (!craneId) return;
+
     this.staffLoading$.next(true);
 
-    const staffMap: { [craneId: string]: { id: string; name?: string }[] } = {};
-
     try {
-      for (const craneId of craneIds) {
-        try {
-          const staff = await firstValueFrom(this.staffService.getStaffAssignedToPhysicalResource(craneId));
-          staffMap[craneId] = (staff || []).map((s: any) => ({
-            id: s.id || s.staffId || '',
-            name: s.name || s.fullName || s.id || s.staffId || ''
-          }));
-        } catch (error) {
-          console.error(`Failed to load staff for crane ${craneId}`, error);
-          staffMap[craneId] = [];
+      const users: any = await firstValueFrom(this.staffService.getStaffAssignedToPhysicalResource(craneId));
+      const options = (users || []).map((u: any) => ({
+        id: u.staffMemberId ?? u.StaffMemberId ?? u.userId ?? u.id ?? '',
+        name: u.staffMemberName ?? u.StaffMemberName ?? u.name ?? u.email ?? (u.staffMemberId ?? u.StaffMemberId ?? '')
+      }));
+
+      const allOptions = { ...this.staffOptionsByCrane$.value, [craneId]: options };
+      this.staffOptionsByCrane$.next(allOptions);
+
+      // Auto-select if single staff
+      if (options.length === 1) {
+        const only = options[0].id;
+        const currentStaff = this.selectedStaffByCrane$.value[craneId] || [];
+        if (currentStaff.length === 0) {
+          const newMap = { ...this.selectedStaffByCrane$.value, [craneId]: [only] };
+          this.selectedStaffByCrane$.next(newMap);
         }
       }
-
-      this.staffOptionsByCrane$.next(staffMap);
-      this.staffLoading$.next(false);
-    } catch (error) {
-      console.error('Failed to load staff', error);
+    } catch (e: any) {
+      console.error('Failed to load staff for crane', craneId, e);
+      const msg = (e && e.status === 401) ? this.t.translate('COMMON.NOT_AUTHORIZED') : this.t.translate('COMMON.LOAD_FAILED');
+      this.notificationService.error(msg);
+    } finally {
       this.staffLoading$.next(false);
     }
+  }
+
+  public refreshStaff(cranes?: string[] | null): void {
+    const ids = Array.isArray(cranes) ? cranes : this.selectedCranes$.value;
+    for (const id of ids || []) {
+      if (!this.staffOptionsByCrane$.value[id]) {
+        // Initial placeholder
+        this.staffOptionsByCrane$.next({ ...this.staffOptionsByCrane$.value, [id]: [] });
+      }
+      this.loadStaffForCrane(id).catch(() => {});
+    }
+
+    // Cleanup deselected cranes
+    const currentOptions = { ...this.staffOptionsByCrane$.value };
+    let changed = false;
+    for (const k of Object.keys(currentOptions)) {
+      if (!ids.includes(k)) {
+        delete currentOptions[k];
+        changed = true;
+      }
+    }
+    if (changed) {
+      this.staffOptionsByCrane$.next(currentOptions);
+    }
+
+    // Also cleanup selected staff
+    const currentStaff = { ...this.selectedStaffByCrane$.value };
+    let staffChanged = false;
+    for (const k of Object.keys(currentStaff)) {
+      if (!ids.includes(k)) {
+        delete currentStaff[k];
+        staffChanged = true;
+      }
+    }
+    if (staffChanged) {
+      this.selectedStaffByCrane$.next(currentStaff);
+    }
+  }
+
+  private async loadStaffForCranes(craneIds: string[]): Promise<void> {
+    this.refreshStaff(craneIds);
   }
 
   // --- User Actions ---
@@ -384,7 +500,8 @@ export class MissingPlansViewModel {
   }
 
   public onDockSelected(dockId: string | null): void {
-    this.selectedDock$.next(dockId);
+    this.filterDock$.next(dockId);
+    this.selectedApprovedDock$.next(dockId);
   }
 
   public isCraneSelected(craneId: string): boolean {
@@ -456,7 +573,7 @@ export class MissingPlansViewModel {
       const parts = date.split('-');
       const [year, month, day] = parts.map(Number);
 
-      const dockId = this.selectedDock$.value;
+      const dockId = this.filterDock$.value || this.selectedApprovedDock$.value;
       const algorithm = this.selectedAlgorithm$.value;
 
       // Build payload

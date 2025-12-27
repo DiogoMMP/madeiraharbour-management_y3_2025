@@ -19,24 +19,24 @@
     <!-- Show dock selector as soon as a date is selected -->
     <div class="filter-block" *ngIf="vm.selectedDate$ | async">
       <label>{{ t.translate('OPERATION_PLANS.DOCK') }}</label>
-      <div *ngIf="vm.docksLoading$ | async">{{ t.translate('COMMON.LOADING') }}</div>
-      <div *ngIf="vm.docksError$ | async as dockErr" class="error">{{ dockErr }}
+      <div *ngIf="vm.approvedDocksLoading$ | async">{{ t.translate('COMMON.LOADING') }}</div>
+      <div *ngIf="vm.approvedDocksError$ | async as dockErr" class="error">{{ dockErr }}
         <button type="button" class="secondary-btn" (click)="vm.fetchVvnsForDate()">{{ t.translate('COMMON.REFRESH') }}</button>
       </div>
-      <div *ngIf="!(vm.docksLoading$ | async) && !(vm.docksError$ | async)">
-        <select [ngModel]="vm.selectedDock$ | async" (ngModelChange)="vm.onDockSelected($event)">
+      <div *ngIf="!(vm.approvedDocksLoading$ | async) && !(vm.approvedDocksError$ | async)">
+        <select [ngModel]="vm.filterDock$ | async" (ngModelChange)="vm.onDockSelected($event)">
           <option [ngValue]="null">{{ t.translate('COMMON.SELECT') }}</option>
-          <option *ngFor="let d of vm.dockOptions$ | async" [ngValue]="d.id">{{ d.name || d.id }}</option>
+          <option *ngFor="let d of vm.approvedDocksOptions$ | async" [ngValue]="d.id">{{ d.name || d.id }}</option>
         </select>
       </div>
     </div>
 
     <!-- Crane select only appears after a dock is chosen -->
-    <div class="filter-block" *ngIf="vm.selectedDock$ | async">
+    <div class="filter-block" *ngIf="(vm.filterDock$ | async) || (vm.selectedApprovedDock$ | async)">
       <label>{{ t.translate('OPERATION_PLANS.CRANE') }}</label>
       <div *ngIf="vm.cranesLoading$ | async">{{ t.translate('COMMON.LOADING') }}</div>
       <div *ngIf="vm.cranesError$ | async as craneErr" class="error">{{ craneErr }}
-        <button type="button" class="secondary-btn" (click)="vm.onDockSelected(vm.selectedDock$.value)">{{ t.translate('COMMON.REFRESH') }}</button>
+        <button type="button" class="secondary-btn" (click)="vm.onDockSelected(vm.filterDock$.value || vm.selectedApprovedDock$.value)">{{ t.translate('COMMON.REFRESH') }}</button>
       </div>
       <div *ngIf="!(vm.cranesLoading$ | async) && !(vm.cranesError$ | async)">
         <div class="checkbox-list">
