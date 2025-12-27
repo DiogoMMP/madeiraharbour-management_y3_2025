@@ -1,0 +1,281 @@
+import { Router } from 'express';
+import { Container } from 'typedi';
+import { isAuth, authorize, Role } from '../middlewares/index.js';
+import type { AuthenticatedRequest } from '../middlewares/index.js';
+import VveController from '../../controllers/VveController.js';
+
+const route = Router();
+
+/**
+ * @openapi
+ * components:
+ *   schemas:
+ *     VesselVisitExecution:
+ *       type: object
+ *       required: [vveId, vvnId, arrivalTime, userId, status]
+ *       properties:
+ *         vveId:
+ *           type: string
+ *           description: Auto-generated ID (VVE-NNNNN)
+ *           example: VVE-00001
+ *         vvnId:
+ *           type: string
+ *           description: Reference to the Vessel Visit Notification
+ *           example: 2025-APRAM-000005
+ *         arrivalTime:
+ *           type: string
+ *           format: date-time
+ *           description: Actual arrival time at the port
+ *           example: "2025-12-27T14:30:00Z"
+ *         userId:
+ *           type: string
+ *           description: ID of the Logistics Operator who created the record
+ *           example: user123
+ *         status:
+ *           type: string
+ *           description: Status of the vessel visit execution
+ *           enum: [InProgress, Completed, Cancelled]
+ *           example: InProgress
+ *     VveCreateRequest:
+ *       type: object
+ *       required: [vvnId, arrivalTime]
+ *       properties:
+ *         vvnId:
+ *           type: string
+ *           description: VVN ID (must be approved)
+ *           example: 2025-APRAM-000005
+ *         arrivalTime:
+ *           type: string
+ *           format: date-time
+ *           description: Actual arrival time
+ *           example: "2025-12-27T14:30:00Z"
+ *         status:
+ *           type: string
+ *           description: Optional status (defaults to InProgress)
+ *           example: InProgress
+ */
+
+export default (app: Router) => {
+    app.use('/vessel-visit-executions', route);
+
+    const ctrl = Container.get(VveController);
+
+    /**
+     * @openapi
+     * /vessel-visit-executions:
+     *   get:
+     *     tags:
+     *       - VesselVisitExecutions
+     *     summary: Get all Vessel Visit Executions
+     *     description: Returns all vessel visit execution records
+     *     security:
+     *       - bearerAuth: []
+     *     responses:
+     *       200:
+     *         description: List of all VVEs
+     *         content:
+     *           application/json:
+     *             schema:
+     *               type: object
+     *               properties:
+     *                 count:
+     *                   type: integer
+     *                 data:
+     *                   type: array
+     *                   items:
+     *                     $ref: '#/components/schemas/VesselVisitExecution'
+     *       401:
+     *         description: Unauthorized
+     *       403:
+     *         description: Forbidden
+     */
+    route.get(
+        '/',
+        isAuth,
+        authorize([Role.LogisticsOperator, Role.Admin]),
+        (req, res, next) => ctrl.getAllVves(req as AuthenticatedRequest, res, next)
+    );
+
+    /**
+     * @openapi
+     * /vessel-visit-executions:
+     *   post:
+     *     tags:
+     *       - VesselVisitExecutions
+     *     summary: Create a new Vessel Visit Execution
+     *     description: |
+     *       Creates a VVE when a vessel arrives.
+     *       - Automatically extracts userId from JWT token
+     *       - Validates that VVN exists and is approved
+     *       - Sets status to "InProgress" by default
+     *     security:
+     *       - bearerAuth: []
+     *     requestBody:
+     *       required: true
+     *       content:
+     *         application/json:
+     *           schema:
+     *             $ref: '#/components/schemas/VveCreateRequest'
+     *     responses:
+     *       201:
+     *         description: VVE successfully created
+     *         content:
+     *           application/json:
+     *             schema:
+     *               type: object
+     *               properties:
+     *                 message:
+     *                   type: string
+     *                 data:
+     *                   $ref: '#/components/schemas/VesselVisitExecution'
+     *       400:
+     *         description: Bad Request - Invalid data or VVN not approved
+     *       401:
+     *         description: Unauthorized
+     *       403:
+     *         description: Forbidden - Only Logistics Operators and Admins
+     *       404:
+     *         description: VVN not found
+     *       503:
+     *         description: Main backend unavailable
+     */
+    route.post(
+        '/',
+        isAuth,
+        authorize([Role.LogisticsOperator, Role.Admin]),
+        (req, res, next) => ctrl.createVve(req as AuthenticatedRequest, res, next)
+    );
+
+    /**
+     * @openapi
+     * /vessel-visit-executions/by-vvn/{vvnId}:
+     *   get:
+     *     tags:
+     *       - VesselVisitExecutions
+     *     summary: Get VVEs for a specific VVN
+     *     description: Returns all vessel visit executions associated with a VVN
+     *     security:
+     *       - bearerAuth: []
+     *     parameters:
+     *       - name: vvnId
+     *         in: path
+     *         required: true
+     *         schema:
+     *           type: string
+     *         description: The VVN ID
+     *         example: 2025-APRAM-000005
+     *     responses:
+     *       200:
+     *         description: List of VVEs for the VVN
+     *         content:
+     *           application/json:
+     *             schema:
+     *               type: object
+     *               properties:
+     *                 vvnId:
+     *                   type: string
+     *                 count:
+     *                   type: integer
+     *                 data:
+     *                   type: array
+     *                   items:
+     *                     $ref: '#/components/schemas/VesselVisitExecution'
+     *       400:
+     *         description: Bad Request
+     *       401:
+     *         description: Unauthorized
+     *       403:
+     *         description: Forbidden
+     */
+    route.get(
+        '/by-vvn/:vvnId',
+        isAuth,
+        authorize([Role.LogisticsOperator, Role.Admin]),
+        (req, res, next) => ctrl.getVvesByVvnId(req as AuthenticatedRequest, res, next)
+    );
+
+    /**
+     * @openapi
+     * /vessel-visit-executions/{id}:
+     *   get:
+     *     tags:
+     *       - VesselVisitExecutions
+     *     summary: Get a VVE by ID
+     *     description: Retrieves a specific vessel visit execution record
+     *     security:
+     *       - bearerAuth: []
+     *     parameters:
+     *       - name: id
+     *         in: path
+     *         required: true
+     *         schema:
+     *           type: string
+     *         description: The VVE ID
+     *         example: VVE-00001
+     *     responses:
+     *       200:
+     *         description: VVE found
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/VesselVisitExecution'
+     *       404:
+     *         description: VVE not found
+     *       401:
+     *         description: Unauthorized
+     *       403:
+     *         description: Forbidden
+     */
+    route.get(
+        '/:id',
+        isAuth,
+        authorize([Role.LogisticsOperator, Role.Admin]),
+        (req, res, next) => ctrl.getVveById(req as AuthenticatedRequest, res, next)
+    );
+
+    /**
+     * @openapi
+     * /vessel-visit-executions/{id}/complete:
+     *   put:
+     *     tags:
+     *       - VesselVisitExecutions
+     *     summary: Mark VVE as completed
+     *     description: Updates the status of a VVE to "Completed"
+     *     security:
+     *       - bearerAuth: []
+     *     parameters:
+     *       - name: id
+     *         in: path
+     *         required: true
+     *         schema:
+     *           type: string
+     *         description: The VVE ID
+     *         example: VVE-00001
+     *     responses:
+     *       200:
+     *         description: VVE marked as completed
+     *         content:
+     *           application/json:
+     *             schema:
+     *               type: object
+     *               properties:
+     *                 message:
+     *                   type: string
+     *                 data:
+     *                   $ref: '#/components/schemas/VesselVisitExecution'
+     *       400:
+     *         description: Bad Request
+     *       401:
+     *         description: Unauthorized
+     *       403:
+     *         description: Forbidden
+     *       404:
+     *         description: VVE not found
+     */
+    route.put(
+        '/:id/complete',
+        isAuth,
+        authorize([Role.LogisticsOperator, Role.Admin]),
+        (req, res, next) => ctrl.completeVve(req as AuthenticatedRequest, res, next)
+    );
+};

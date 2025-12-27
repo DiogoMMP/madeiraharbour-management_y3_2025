@@ -3,6 +3,7 @@ import oemRoute from './routes/oemRoute.js';
 import operationPlanRoute from './routes/operationPlanRoute.js';
 import vvnRoute from './routes/vvnRoute.js';
 import incidentTypeRoute from "./routes/incidentTypeRoute.js";
+import vveRoute from './routes/vveRoute.js';
 import complementaryTaskCategoryRoute from "./routes/complementaryTaskCategoryRoute.js";
 
 export default () => {
@@ -22,6 +23,9 @@ export default () => {
 
 	// Register VVN routes with authentication
 	vvnRoute(app);
+
+	// Register VVE routes with authentication
+	vveRoute(app);
 
 	return app
 }

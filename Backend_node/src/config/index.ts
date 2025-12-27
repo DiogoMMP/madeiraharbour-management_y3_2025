@@ -59,6 +59,10 @@ export default {
             name: 'IncidentTypeRepo',
             path: '../repos/IncidentTypeRepo.js'
         },
+        vve: {
+            name: 'VveRepo',
+            path: '../repos/VveRepo.js'
+        },
         complementaryTaskCategory: {
             name: 'ComplementaryTaskCategoryRepo',
             path: '../repos/ComplementaryTaskCategoryRepo.js'
@@ -82,6 +86,10 @@ export default {
         vvnService: {
             name: 'VVNService',
             path: '../services/VVNService.js'
+        },
+        vve: {
+            name: 'VveService',
+            path: '../services/VveService.js'
         }
     },
 
@@ -101,6 +109,10 @@ export default {
         vvn: {
             name: 'VVNController',
             path: '../controllers/VVNController.js'
+        },
+        vve: {
+            name: 'VveController',
+            path: '../controllers/VveController.js'
         }
     },
 

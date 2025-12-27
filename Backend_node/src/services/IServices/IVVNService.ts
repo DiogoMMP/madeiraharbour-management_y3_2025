@@ -13,6 +13,12 @@ export default interface IVVNService {
   getAllVVNs(): Promise<Result<IVVNDTO[]>>;
 
   /**
+   * Gets all approved VVNs from the main backend API.
+   * @returns Result containing array of approved VVN DTOs.
+   */
+  getApprovedVVNs(): Promise<Result<IVVNDTO[]>>;
+
+  /**
    * Gets all VVN IDs that do NOT have an Operation Plan.
    * @returns Result containing array of vvnIds without operation plans.
    */
