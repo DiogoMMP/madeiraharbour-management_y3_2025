@@ -432,3 +432,4 @@ export default class IncidentTypeRepo implements IIncidentTypeRepo {
         }
     }
 }
+

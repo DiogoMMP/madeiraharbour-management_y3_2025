@@ -5,6 +5,7 @@ import vvnRoute from './routes/vvnRoute.js';
 import incidentTypeRoute from "./routes/incidentTypeRoute.js";
 import vveRoute from './routes/vveRoute.js';
 import complementaryTaskCategoryRoute from "./routes/complementaryTaskCategoryRoute.js";
+import incidentRoute from './routes/incidentRoute.js';
 
 export default () => {
 	const app = Router();
@@ -14,6 +15,9 @@ export default () => {
 
 	// Register OperationPlan routes with authentication
 	operationPlanRoute(app);
+
+	// Register Incident routes
+	incidentRoute(app);
 
 	// Register IncidentType routes with authentication
 	incidentTypeRoute(app);

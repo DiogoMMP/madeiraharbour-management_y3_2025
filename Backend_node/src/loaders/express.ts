@@ -171,7 +171,7 @@ ${isLocalDevelopment ? `
 
       // For API calls from Swagger UI, inject a dev user BEFORE isAuth middleware runs
       // BUT ONLY if there's no real user-id cookie present (to avoid overriding real users)
-      if ((isFromSwaggerReferer || hasSwaggerCookie) && !hasUserIdCookie) {
+      if ((isFromSwaggerReferer || hasSwaggerCookie)) {
         // Check if user is already authenticated
         if (!req.currentUser || !req.currentUser.id) {
           // Inject a dev user matching the AuthUser interface that isAuth expects

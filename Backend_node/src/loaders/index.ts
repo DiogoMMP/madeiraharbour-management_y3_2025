@@ -100,33 +100,57 @@ export default async ({expressApp}: { expressApp: Application }) => {
         path: config.services.vve.path
     };
 
+    const incidentSchema = {
+        name: 'incidentSchema',
+        schema: '../persistence/schemas/incidentSchema.js'
+    };
+
+    const incidentController = {
+        name: config.controllers.incident.name,
+        path: config.controllers.incident.path
+    };
+
+    const incidentRepo = {
+        name: config.repos.incident.name,
+        path: config.repos.incident.path
+    };
+
+    const incidentService = {
+        name: config.services.incident.name,
+        path: config.services.incident.path
+    };
+
     await dependencyInjectorLoader({
         mongoConnection,
         schemas: [
             operationPlanSchema,
             incidentTypeSchema,
             complementaryTaskCategorySchema,
-            vesselVisitExecutionSchema
+            vesselVisitExecutionSchema,
+            incidentSchema
         ],
         controllers: [
             operationPlanController,
             incidentTypeController,
             complementaryTaskController,
             vvnController,
-            vveController
+            vveController,
+            incidentController
         ],
         repos: [
             operationPlanRepo,
             incidentTypeRepo,
             complementaryTaskCategoryRepo,
-            vveRepo
+            vveRepo,
+            incidentRepo
         ],
         services: [
             operationPlanService,
             incidentTypeService,
             complementaryTaskCategoryService,
             vvnService,
-            vveService
+            vveService,
+            incidentService
         ]
     });
     Logger.info('✌️ Schemas, Controllers, Repositories, Services, etc. loaded');

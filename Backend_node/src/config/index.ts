@@ -55,6 +55,10 @@ export default {
             name: 'OperationPlanRepo',
             path: '../repos/OperationPlanRepo.js'
         },
+        incident: {
+            name: 'IncidentRepo',
+            path: '../repos/IncidentRepo.js'
+        },
         incidentType: {
             name: 'IncidentTypeRepo',
             path: '../repos/IncidentTypeRepo.js'
@@ -73,6 +77,10 @@ export default {
         operationPlan: {
             name: 'OperationPlanService',
             path: '../services/OperationPlanService.js'
+        },
+        incident: {
+            name: 'IncidentService',
+            path: '../services/IncidentService.js'
         },
         incidentType: {
             name: 'IncidentTypeService',
@@ -97,6 +105,10 @@ export default {
         operationPlan: {
             name: 'OperationPlanController',
             path: '../controllers/OperationPlanController.js'
+        },
+        incident: {
+            name: 'IncidentController',
+            path: '../controllers/IncidentController.js'
         },
         incidentType: {
             name: 'IncidentTypeController',
