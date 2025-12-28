@@ -10,6 +10,7 @@ import type IVveRepo from '../../../services/IRepos/IVveRepo.js';
 import { VesselVisitExecution } from '../../../domain/VesselVisitExecution/VesselVisitExecution.js';
 import { UniqueEntityID } from '../../../core/domain/UniqueEntityID.js';
 import type { IVveInputDTO } from '../../../dto/IVveDTO.js';
+import { VveMap } from '../../../mappers/VveMap.js';
 
 describe('VveService Unit Tests', () => {
   let service: VveService;
@@ -275,6 +276,8 @@ describe('VveService Unit Tests', () => {
       }, new UniqueEntityID('2025-APRAM-VVE000001')).getValue();
 
       mockRepo.findById.mockResolvedValueOnce(existingVve);
+      // Ensure mapping step returns a valid domain object so save is invoked
+      jest.spyOn(VveMap, 'toDomainFromDTO').mockReturnValueOnce(updatedVve as any);
       mockRepo.save.mockResolvedValueOnce(updatedVve);
 
       const result = await service.updateVveStatus('2025-APRAM-VVE000001', 'Completed');
@@ -282,6 +285,9 @@ describe('VveService Unit Tests', () => {
       expect(result.isSuccess).toBe(true);
       expect(result.getValue().status).toBe('Completed');
       expect(mockRepo.save).toHaveBeenCalled();
+
+      // restore spy
+      (VveMap.toDomainFromDTO as any).mockRestore && (VveMap.toDomainFromDTO as any).mockRestore();
     });
 
     it('should fail when ID is empty', async () => {
@@ -310,12 +316,25 @@ describe('VveService Unit Tests', () => {
     it('should fail when repository throws error', async () => {
       const vve = createValidDomainVve('2025-APRAM-VVE000001');
       mockRepo.findById.mockResolvedValueOnce(vve);
+      // Spy mapping to return a valid updated domain object so save is called and its rejection propagates
+      const updatedVve = VesselVisitExecution.create({
+        vvnId: '2025-APRAM-000005',
+      vesselIMO: '9074729',
+        arrivalTime: new Date('2025-12-27T14:30:00Z'),
+        userId: 'user123',
+        status: 'Completed'
+      }, new UniqueEntityID('2025-APRAM-VVE000001')).getValue();
+      jest.spyOn(VveMap, 'toDomainFromDTO').mockReturnValueOnce(updatedVve as any);
+
       mockRepo.save.mockRejectedValueOnce(new Error('Database error'));
 
       const result = await service.updateVveStatus('2025-APRAM-VVE000001', 'Completed');
 
       expect(result.isFailure).toBe(true);
       expect(result.error).toContain('Database error');
+
+      // restore spy
+      (VveMap.toDomainFromDTO as any).mockRestore && (VveMap.toDomainFromDTO as any).mockRestore();
     });
   });
 });

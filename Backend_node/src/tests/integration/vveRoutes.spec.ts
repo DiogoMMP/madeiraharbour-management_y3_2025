@@ -9,6 +9,8 @@
  * - PUT /api/vessel-visit-executions/:id/complete (mark as completed)
  */
 
+process.env.NODE_ENV = 'development';
+
 import { describe, it, expect, beforeEach, jest, afterEach } from '@jest/globals';
 import * as express from 'express';
 import type { Application } from 'express';
