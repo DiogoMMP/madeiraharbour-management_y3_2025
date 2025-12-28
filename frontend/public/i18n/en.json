@@ -56,6 +56,10 @@
     "REVIEW_VESSEL_VISIT_NOTIFICATION": "Review Visit",
     "SUBMIT_VESSEL_VISIT_NOTIFICATION": "Submit Visit",
 
+    "VESSEL_VISIT_EXECUTIONS": "Vessel Visit Executions",
+    "VESSEL_VISIT_EXECUTIONS_LIST": "Execution List",
+    "CREATE_VESSEL_VISIT_EXECUTION": "Create Execution",
+
     "DOCK_OPTIMISATION": "Dock Optimisation",
 
     "OPERATION_PLAN": "Operation Plans",
@@ -695,11 +699,14 @@
     "EMPTY": "No files.",
     "ERROR_LOAD": "Failed to load files.",
     "ERROR_DOWNLOAD": "Failed to download file.",
-    "ERROR_UPLOAD": "Upload failed.",
+    "ERROR_UPLOAD": "Failed to upload.",
     "ERROR_DELETE": "Failed to delete file.",
     "SUCCESS_UPLOAD": "File {file} uploaded",
     "SUCCESS_DELETE": "File {file} deleted",
-    "CONFIRM_DELETE": "Delete {file}?"
+    "CONFIRM_DELETE": "Delete {file}?",
+    "DELETE_TITLE": "Delete File",
+    "CONFIRM_DELETE_MSG": "Are you sure you want to delete this file?",
+    "DELETE_NOTE": "This action is irreversible. The file will be permanently removed from the shared folder."
   },
 
   "PROFILE": {
@@ -906,5 +913,46 @@
     "MINOR": "Minor",
     "MAJOR": "Major",
     "CRITICAL": "Critical"
+  },
+
+  "VVE": {
+    "LIST_TITLE": "Vessel Visit Executions",
+    "LIST_HINT": "View and manage all vessel visit execution records.",
+    "CREATE_TITLE": "Create Vessel Visit Execution",
+    "CREATE_HINT": "Record the actual arrival of a vessel and start monitoring operations.",
+    "CREATE_VVE": "Create Execution",
+    "VVE_ID": "VVE ID",
+    "VVN_ID": "VVN ID",
+    "VESSEL_IMO": "Vessel IMO",
+    "ACTUAL_ARRIVAL_TIME": "Actual Arrival Time",
+    "USER_ID": "Operator ID",
+    "STATUS": "Status",
+    "SELECT_VVN": "Select a Vessel Visit Notification",
+    "VVN_DETAILS": "VVN Details",
+    "ARRIVAL_TIME_HINT": "Enter the actual time the vessel arrived at the port",
+    "NO_APPROVED_VVNS": "No approved vessel visit notifications available. Please ensure VVNs are approved before creating execution records.",
+    "GO_TO_VVNS": "Go to Vessel Visit Notifications",
+    "ERROR_LOAD_VVNS": "Failed to load vessel visit notifications",
+    "ERROR_LOAD_VVES": "Failed to load vessel visit executions",
+    "CREATED": "Vessel Visit Execution {id} created successfully",
+    "FAILED_CREATE": "Failed to create vessel visit execution",
+    "NO_VVES": "No vessel visit executions found",
+    "SEARCH_VVE_ID": "Search by VVE ID...",
+    "SEARCH_VVN_ID": "Search by VVN ID...",
+    "ALL_STATUSES": "All Statuses",
+    "STATUS_IN_PROGRESS": "In Progress",
+    "STATUS_INPROGRESS": "In Progress",
+    "STATUS_COMPLETED": "Completed",
+    "STATUS_CANCELLED": "Cancelled",
+    "COMPLETE": "Complete",
+    "COMPLETE_TITLE": "Complete Vessel Visit Execution",
+    "CONFIRM_COMPLETE": "Are you sure you want to mark VVE {id} as completed?",
+    "CONFIRM_COMPLETE_MSG": "Are you sure you want to complete this execution?",
+    "COMPLETE_NOTE": "By completing an execution, it will be marked as finished and cannot be modified afterwards.",
+    "COMPLETED": "VVE {id} marked as completed",
+    "FAILED_COMPLETE": "Failed to complete vessel visit execution",
+    "ALREADY_COMPLETED": "This vessel visit execution is already completed",
+    "NO_ACTIONS": "No actions available",
+    "SHOWING_COUNT": "Showing"
   }
 }

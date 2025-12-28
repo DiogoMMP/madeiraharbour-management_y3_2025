@@ -5,6 +5,7 @@ import { Guard } from '../../core/logic/Guard.js';
 
 export interface VesselVisitExecutionProps {
     vvnId: string;
+    vesselIMO: string; // Vessel identifier as per AC
     arrivalTime: Date;
     userId: string;
     status: string;
@@ -13,6 +14,10 @@ export interface VesselVisitExecutionProps {
 export class VesselVisitExecution extends AggregateRoot<VesselVisitExecutionProps> {
     get vvnId(): string {
         return this.props.vvnId;
+    }
+
+    get vesselIMO(): string {
+        return this.props.vesselIMO;
     }
 
     get arrivalTime(): Date {
@@ -34,6 +39,7 @@ export class VesselVisitExecution extends AggregateRoot<VesselVisitExecutionProp
     public static create(
         props: {
             vvnId: string;
+            vesselIMO: string;
             arrivalTime: Date;
             userId: string;
             status?: string;
@@ -42,6 +48,7 @@ export class VesselVisitExecution extends AggregateRoot<VesselVisitExecutionProp
     ): Result<VesselVisitExecution> {
         const guardedProps = [
             { argument: props.vvnId, argumentName: 'vvnId' },
+            { argument: props.vesselIMO, argumentName: 'vesselIMO' },
             { argument: props.arrivalTime, argumentName: 'arrivalTime' },
             { argument: props.userId, argumentName: 'userId' }
         ];
@@ -60,6 +67,7 @@ export class VesselVisitExecution extends AggregateRoot<VesselVisitExecutionProp
         const vesselVisitExecution = new VesselVisitExecution(
             {
                 vvnId: props.vvnId,
+                vesselIMO: props.vesselIMO,
                 arrivalTime: props.arrivalTime,
                 userId: props.userId,
                 status: status

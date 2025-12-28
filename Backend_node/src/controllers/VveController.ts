@@ -25,19 +25,18 @@ export default class VveController implements IVveController {
 
             // Extract userId from authenticated user
             const authenticatedReq = req as any;
-            const userId = authenticatedReq.currentUser?.id ||
-                          authenticatedReq.token?.userId ||
-                          authenticatedReq.user?.id ||
-                          req.body.userId;
+            const userName = authenticatedReq.currentUser?.name ||
+                            authenticatedReq.user?.name ||
+                            req.body.userName;
 
-            if (!userId) {
-                this.logger.warn('VveController: No userId found in request. Checked: currentUser.id, token.userId, user.id, body.userId');
+            if (!userName) {
+                this.logger.warn('VveController: No userName found in request. Checked: currentUser.name, user.name, body.userName');
                 return res.status(401).json({
-                    error: 'User authentication failed. User ID is required.'
+                    error: 'User authentication failed. User name is required.'
                 });
             }
 
-            this.logger.debug('VveController: Using userId: %s', userId);
+            this.logger.debug('VveController: Using userName: %s', userName);
 
             // Validate VVN ID is provided
             if (!req.body.vvnId || req.body.vvnId.trim().length === 0) {
@@ -85,17 +84,28 @@ export default class VveController implements IVveController {
                 });
             }
 
-            // Build input DTO with extracted userId
+            // Extract vessel IMO from VVN (AC requirement: vessel identifier must be recorded)
+            const vesselIMO = vvn?.imo || vvn?.vesselIMO;
+            if (!vesselIMO) {
+                this.logger.error('VveController: VVN does not have vessel IMO: %s', req.body.vvnId);
+                return res.status(400).json({
+                    error: `VVN '${req.body.vvnId}' does not have a valid vessel identifier (IMO)`
+                });
+            }
+
+            // Build input DTO with extracted userName and vesselIMO
             const inputDTO: IVveInputDTO = {
                 vvnId: req.body.vvnId,
+                vesselIMO: vesselIMO,
                 arrivalTime: new Date(req.body.arrivalTime),
-                userId: userId,
+                userId: userName, // Store user name in userId field
                 status: req.body.status || 'InProgress' // Default to InProgress as per acceptance criteria
             };
 
             this.logger.debug('VveController: Creating VVE with data: %o', {
                 vvnId: inputDTO.vvnId,
-                userId: inputDTO.userId,
+                vesselIMO: inputDTO.vesselIMO,
+                userName: inputDTO.userId, // userId field contains the user name
                 status: inputDTO.status
             });
 
@@ -107,7 +117,7 @@ export default class VveController implements IVveController {
             }
 
             const createdVve = result.getValue();
-            this.logger.info('VveController: Successfully created VVE: %s for VVN: %s', createdVve.vveId, createdVve.vvnId);
+            this.logger.info('VveController: Successfully created VVE: %s for VVN: %s (Vessel: %s)', createdVve.vveId, createdVve.vvnId, createdVve.vesselIMO);
 
             return res.status(201).json({
                 message: 'Vessel Visit Execution created successfully',

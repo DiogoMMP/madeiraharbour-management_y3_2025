@@ -11,6 +11,7 @@ export class VveMap implements Mapper<VesselVisitExecution> {
         const vveResult = VesselVisitExecution.create(
             {
                 vvnId: raw.vvnId,
+                vesselIMO: raw.vesselIMO,
                 arrivalTime: raw.arrivalTime instanceof Date ? raw.arrivalTime : new Date(raw.arrivalTime),
                 userId: raw.userId,
                 status: raw.status
@@ -29,6 +30,7 @@ export class VveMap implements Mapper<VesselVisitExecution> {
         return {
             domainId: vve.id.toString(),
             vvnId: vve.vvnId,
+            vesselIMO: vve.vesselIMO,
             arrivalTime: vve.arrivalTime,
             userId: vve.userId,
             status: vve.status
@@ -39,6 +41,7 @@ export class VveMap implements Mapper<VesselVisitExecution> {
         return {
             vveId: vve.id.toString(),
             vvnId: vve.vvnId,
+            vesselIMO: vve.vesselIMO,
             arrivalTime: vve.arrivalTime,
             userId: vve.userId,
             status: vve.status
@@ -49,6 +52,7 @@ export class VveMap implements Mapper<VesselVisitExecution> {
         const vveResult = VesselVisitExecution.create(
             {
                 vvnId: dto.vvnId,
+                vesselIMO: dto.vesselIMO,
                 arrivalTime: dto.arrivalTime instanceof Date ? dto.arrivalTime : new Date(dto.arrivalTime),
                 userId: dto.userId,
                 status: dto.status

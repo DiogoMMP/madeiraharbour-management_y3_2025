@@ -103,6 +103,27 @@ export class MenuService {
       ]
     },
 
+    // Vessel Visit Executions
+    {
+      id: 'vessel-visit-executions',
+      labelKey: 'MENU.VESSEL_VISIT_EXECUTIONS',
+      roles: ['Admin', 'LogisticsOperator'],
+      children: [
+        {
+          id: 'vessel-visit-executions.list',
+          labelKey: 'MENU.VESSEL_VISIT_EXECUTIONS_LIST',
+          route: '/vessel-visit-executions',
+          roles: ['Admin', 'LogisticsOperator']
+        },
+        {
+          id: 'vessel-visit-executions.create',
+          labelKey: 'MENU.CREATE_VESSEL_VISIT_EXECUTION',
+          route: '/vessel-visit-executions/create',
+          roles: ['Admin', 'LogisticsOperator']
+        }
+      ]
+    },
+
     // Dock Optimisation
     {
       id: 'dock_optimisation',

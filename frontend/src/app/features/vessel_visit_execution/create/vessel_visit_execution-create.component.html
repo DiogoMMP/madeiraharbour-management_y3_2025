@@ -1,0 +1,98 @@
+<div class="container">
+  <h1>{{ t.translate('VVE.CREATE_TITLE') }}</h1>
+  <p class="hint">{{ t.translate('VVE.CREATE_HINT') }}</p>
+  @if (vvnsLoading()) {
+    <div class="loading">
+      <p>{{ t.translate('COMMON.LOADING') }}</p>
+    </div>
+  }
+  @if (vvnsError()) {
+    <div class="error-box">
+      <p>{{ vvnsError() }}</p>
+    </div>
+  }
+  @if (!vvnsLoading() && availableVvns().length === 0) {
+    <div class="info-box">
+      <p>{{ t.translate('VVE.NO_APPROVED_VVNS') }}</p>
+      <a routerLink="/vessel-visit-notifications">{{ t.translate('VVE.GO_TO_VVNS') }}</a>
+    </div>
+  }
+  @if (!vvnsLoading() && availableVvns().length > 0) {
+    <form [formGroup]="form" (ngSubmit)="onSubmit()">
+      <div class="form-group">
+        <label for="vvnId">{{ t.translate('VVE.VVN_ID') }} *</label>
+        <select id="vvnId" formControlName="vvnId" class="form-control">
+          <option value="">{{ t.translate('VVE.SELECT_VVN') }}</option>
+          @for (vvn of availableVvns(); track vvn.vesselVisitNotificationId) {
+            <option [value]="vvn.vesselVisitNotificationId">
+              {{ vvn.vesselVisitNotificationId }} - {{ vvn.vesselIMO }}
+            </option>
+          }
+        </select>
+        @if (form.get('vvnId')?.invalid && form.get('vvnId')?.touched) {
+          <small class="error">{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
+        }
+      </div>
+      @if (selectedVvn()) {
+        <div class="vvn-details">
+          <h3>{{ t.translate('VVE.VVN_DETAILS') }}</h3>
+          <div class="detail-row">
+            <span class="label">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.VESSEL_IMO') }}:</span>
+            <span class="value">{{ selectedVvn()?.vesselIMO }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="label">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.ARRIVAL') }}:</span>
+            <span class="value">{{ formatDate(selectedVvn()?.dateArrival) }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="label">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.DEPARTURE') }}:</span>
+            <span class="value">{{ formatDate(selectedVvn()?.dateDeparture) }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="label">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.ASSIGNED_DOCK') }}:</span>
+            <span class="value">{{ selectedVvn()?.assignedDock || 'N/A' }}</span>
+          </div>
+        </div>
+      }
+      <div class="form-group">
+        <label for="arrivalTime">{{ t.translate('VVE.ACTUAL_ARRIVAL_TIME') }} *</label>
+        <input 
+          type="datetime-local" 
+          id="arrivalTime" 
+          formControlName="arrivalTime" 
+          class="form-control"
+        />
+        @if (form.get('arrivalTime')?.invalid && form.get('arrivalTime')?.touched) {
+          <small class="error">{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
+        }
+        <small class="hint">{{ t.translate('VVE.ARRIVAL_TIME_HINT') }}</small>
+      </div>
+      @if (errorMessage()) {
+        <div class="error-box">
+          <p>{{ errorMessage() }}</p>
+        </div>
+      }
+      <div class="form-actions">
+        <button 
+          type="submit" 
+          class="btn btn-primary" 
+          [disabled]="submitting() || form.invalid"
+        >
+          @if (submitting()) {
+            <span>{{ t.translate('COMMON.LOADING') }}</span>
+          } @else {
+            <span>{{ t.translate('COMMON.CREATE') }}</span>
+          }
+        </button>
+        <button 
+          type="button" 
+          class="btn btn-secondary" 
+          (click)="onCancel()"
+          [disabled]="submitting()"
+        >
+          {{ t.translate('COMMON.CANCEL') }}
+        </button>
+      </div>
+    </form>
+  }
+</div>

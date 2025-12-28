@@ -16,12 +16,16 @@ const route = Router();
  *       properties:
  *         vveId:
  *           type: string
- *           description: Auto-generated ID (VVE-NNNNN)
- *           example: VVE-00001
+ *           description: Auto-generated ID following VVN pattern (YYYY-PORTCODE-VVENNNNNN)
+ *           example: 2025-APRAM-VVE000001
  *         vvnId:
  *           type: string
  *           description: Reference to the Vessel Visit Notification
  *           example: 2025-APRAM-000005
+ *         vesselIMO:
+ *           type: string
+ *           description: Vessel identifier (IMO number) - recorded as per AC
+ *           example: "9074729"
  *         arrivalTime:
  *           type: string
  *           format: date-time
@@ -211,7 +215,7 @@ export default (app: Router) => {
      *         schema:
      *           type: string
      *         description: The VVE ID
-     *         example: VVE-00001
+     *         example: 2025-APRAM-VVE000001
      *     responses:
      *       200:
      *         description: VVE found
@@ -250,7 +254,7 @@ export default (app: Router) => {
      *         schema:
      *           type: string
      *         description: The VVE ID
-     *         example: VVE-00001
+     *         example: 2025-APRAM-VVE000001
      *     responses:
      *       200:
      *         description: VVE marked as completed

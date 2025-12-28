@@ -14,10 +14,17 @@ export default class VveRepo implements IVveRepo {
     ) {}
 
     private async getNextId(): Promise<string> {
-        const prefix = 'VVE';
+        // Follow VVN ID pattern: YEAR-PORTCODE-SEQUENCE
+        // VVN Example: 2025-APRAM-000001
+        // VVE Example: 2025-APRAM-VVE000001 (to avoid conflicts with VVNs)
+        const currentYear = new Date().getFullYear();
+        const portCode = 'APRAM';
+        const prefix = `${currentYear}-${portCode}-VVE`;
 
+        // Find documents matching the current year pattern
+        const regex = new RegExp(`^${currentYear}-${portCode}-VVE(\\d{6})$`);
         const documents = await this.vveSchema
-            .find({ domainId: { $regex: /^VVE-\d{5}$/ } })
+            .find({ domainId: { $regex: regex } })
             .select('domainId')
             .sort({ domainId: -1 })
             .limit(1)
@@ -28,7 +35,7 @@ export default class VveRepo implements IVveRepo {
             const lastDoc = documents[0];
             if (lastDoc && lastDoc.domainId) {
                 const lastId = lastDoc.domainId;
-                const match = lastId.match(/^VVE-(\d{5})$/);
+                const match = lastId.match(regex);
                 if (match && match[1]) {
                     const lastNum = parseInt(match[1], 10);
                     nextNum = lastNum + 1;
@@ -36,8 +43,9 @@ export default class VveRepo implements IVveRepo {
             }
         }
 
-        const formatted = nextNum.toString().padStart(5, '0');
-        return `${prefix}-${formatted}`;
+        // Format: YYYY-APRAM-VVENNNNNN (6 digits like VVN)
+        const formatted = nextNum.toString().padStart(6, '0');
+        return `${prefix}${formatted}`;
     }
 
     public async exists(id: string): Promise<boolean> {
@@ -55,6 +63,7 @@ export default class VveRepo implements IVveRepo {
                 const newId = await this.getNextId();
                 const created = VesselVisitExecution.create(
                     {
+                        vesselIMO: vve.vesselIMO,
                         vvnId: vve.vvnId,
                         arrivalTime: vve.arrivalTime,
                         userId: vve.userId,

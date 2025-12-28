@@ -166,8 +166,12 @@ ${isLocalDevelopment ? `
       // Helper: Check if Swagger cookie is present
       const hasSwaggerCookie = req.cookies && req.cookies['from-swagger'];
 
+      // Helper: Check if there's a real user session cookie
+      const hasUserIdCookie = req.cookies && req.cookies['user-id'];
+
       // For API calls from Swagger UI, inject a dev user BEFORE isAuth middleware runs
-      if (isFromSwaggerReferer || hasSwaggerCookie) {
+      // BUT ONLY if there's no real user-id cookie present (to avoid overriding real users)
+      if ((isFromSwaggerReferer || hasSwaggerCookie) && !hasUserIdCookie) {
         // Check if user is already authenticated
         if (!req.currentUser || !req.currentUser.id) {
           // Inject a dev user matching the AuthUser interface that isAuth expects

@@ -1,0 +1,53 @@
+// Model definitions for Vessel Visit Execution (VVE)
+
+/**
+ * Vessel Visit Execution DTO
+ */
+export interface VesselVisitExecutionDTO {
+  vveId: string;
+  vvnId: string;
+  vesselIMO: string; // Vessel identifier (IMO) as per AC
+  arrivalTime: string; // ISO date-time string
+  userId: string;
+  status: VveStatus;
+}
+
+/**
+ * VVE Status enum
+ */
+export type VveStatus = 'InProgress' | 'Completed' | 'Cancelled';
+
+/**
+ * DTO for creating a new VVE
+ */
+export interface CreateVveDTO {
+  vvnId: string;
+  arrivalTime: string; // ISO date-time string
+  status?: VveStatus; // Optional, defaults to InProgress
+}
+
+/**
+ * Response when listing VVEs
+ */
+export interface VveListResponse {
+  count: number;
+  data: VesselVisitExecutionDTO[];
+}
+
+/**
+ * Response when listing VVEs by VVN
+ */
+export interface VvesByVvnResponse {
+  vvnId: string;
+  count: number;
+  data: VesselVisitExecutionDTO[];
+}
+
+/**
+ * Response when creating or updating a VVE
+ */
+export interface VveResponse {
+  message: string;
+  data: VesselVisitExecutionDTO;
+}
+

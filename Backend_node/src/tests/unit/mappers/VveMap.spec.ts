@@ -20,15 +20,17 @@ describe('VveMap Unit Tests', () => {
     // Create valid domain entity
     validVve = VesselVisitExecution.create({
       vvnId: '2025-APRAM-000005',
+      vesselIMO: '9074729',
       arrivalTime: new Date('2025-12-27T14:30:00Z'),
       userId: 'user123',
       status: 'InProgress'
-    }, new UniqueEntityID('VVE-00001')).getValue();
+    }, new UniqueEntityID('2025-APRAM-VVE000001')).getValue();
 
     // Valid DTO
     validDTO = {
-      vveId: 'VVE-00001',
+      vveId: '2025-APRAM-VVE000001',
       vvnId: '2025-APRAM-000005',
+      vesselIMO: '9074729',
       arrivalTime: new Date('2025-12-27T14:30:00Z'),
       userId: 'user123',
       status: 'InProgress'
@@ -37,8 +39,9 @@ describe('VveMap Unit Tests', () => {
     // Valid persistence object
     validPersistence = {
       _id: 'someMongoId',
-      domainId: 'VVE-00001',
+      domainId: '2025-APRAM-VVE000001',
       vvnId: '2025-APRAM-000005',
+      vesselIMO: '9074729',
       arrivalTime: new Date('2025-12-27T14:30:00Z'),
       userId: 'user123',
       status: 'InProgress'
@@ -50,7 +53,7 @@ describe('VveMap Unit Tests', () => {
       const dto = VveMap.toDTO(validVve);
 
       expect(dto).toBeDefined();
-      expect(dto.vveId).toBe('VVE-00001');
+      expect(dto.vveId).toBe('2025-APRAM-VVE000001');
       expect(dto.vvnId).toBe('2025-APRAM-000005');
       expect(dto.arrivalTime).toEqual(new Date('2025-12-27T14:30:00Z'));
       expect(dto.userId).toBe('user123');
@@ -63,10 +66,11 @@ describe('VveMap Unit Tests', () => {
       statuses.forEach(status => {
         const vve = VesselVisitExecution.create({
           vvnId: '2025-APRAM-000005',
+      vesselIMO: '9074729',
           arrivalTime: new Date('2025-12-27T14:30:00Z'),
           userId: 'user123',
           status: status
-        }, new UniqueEntityID('VVE-00001')).getValue();
+        }, new UniqueEntityID('2025-APRAM-VVE000001')).getValue();
 
         const dto = VveMap.toDTO(vve);
         expect(dto.status).toBe(status);
@@ -80,7 +84,7 @@ describe('VveMap Unit Tests', () => {
 
       expect(domain).toBeDefined();
       expect(domain).not.toBeNull();
-      expect(domain!.id.toString()).toBe('VVE-00001');
+      expect(domain!.id.toString()).toBe('2025-APRAM-VVE000001');
       expect(domain!.vvnId).toBe('2025-APRAM-000005');
       expect(domain!.arrivalTime).toEqual(new Date('2025-12-27T14:30:00Z'));
       expect(domain!.userId).toBe('user123');
@@ -125,7 +129,7 @@ describe('VveMap Unit Tests', () => {
       const persistence = VveMap.toPersistence(validVve);
 
       expect(persistence).toBeDefined();
-      expect(persistence.domainId).toBe('VVE-00001');
+      expect(persistence.domainId).toBe('2025-APRAM-VVE000001');
       expect(persistence.vvnId).toBe('2025-APRAM-000005');
       expect(persistence.arrivalTime).toEqual(new Date('2025-12-27T14:30:00Z'));
       expect(persistence.userId).toBe('user123');
@@ -146,7 +150,7 @@ describe('VveMap Unit Tests', () => {
 
       expect(domain).toBeDefined();
       expect(domain).not.toBeNull();
-      expect(domain!.id.toString()).toBe('VVE-00001');
+      expect(domain!.id.toString()).toBe('2025-APRAM-VVE000001');
       expect(domain!.vvnId).toBe('2025-APRAM-000005');
       expect(domain!.arrivalTime).toEqual(new Date('2025-12-27T14:30:00Z'));
       expect(domain!.userId).toBe('user123');
@@ -156,6 +160,7 @@ describe('VveMap Unit Tests', () => {
     it('should create domain entity without ID when vveId is not provided', () => {
       const dtoWithoutId = {
         vvnId: '2025-APRAM-000005',
+      vesselIMO: '9074729',
         arrivalTime: new Date('2025-12-27T14:30:00Z'),
         userId: 'user123',
         status: 'InProgress'

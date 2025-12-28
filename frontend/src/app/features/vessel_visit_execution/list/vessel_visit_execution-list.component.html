@@ -1,0 +1,144 @@
+<section class="vessel-visit-execution-list">
+  <h1>{{ t.translate('VVE.LIST_TITLE') }}</h1>
+
+  <!-- Filters bar (use global styles) -->
+  <div class="filters">
+    <input
+      type="text"
+      [placeholder]="t.translate('VVE.VVE_ID')"
+      [(ngModel)]="searchVveId"
+      (ngModelChange)="searchVveId.set($event)"
+    />
+    <input
+      type="text"
+      [placeholder]="t.translate('VVE.VESSEL_IMO')"
+      [(ngModel)]="searchVesselImo"
+      (ngModelChange)="searchVesselImo.set($event)"
+    />
+    <select [(ngModel)]="searchStatus" (ngModelChange)="searchStatus.set($event)">
+      <option value="">{{ t.translate('VVE.ALL_STATUSES') }}</option>
+      <option value="inprogress">{{ t.translate('VVE.STATUS_IN_PROGRESS') }}</option>
+      <option value="completed">{{ t.translate('VVE.STATUS_COMPLETED') }}</option>
+      <option value="cancelled">{{ t.translate('VVE.STATUS_CANCELLED') }}</option>
+    </select>
+    <button type="button" (click)="clearFilters()">{{ t.translate('COMMON.CLEAR') }}</button>
+    <button type="button" (click)="loadVves()">{{ t.translate('COMMON.REFRESH') }}</button>
+  </div>
+
+  <div *ngIf="loading()">{{ t.translate('COMMON.LOADING') }}</div>
+  <div *ngIf="errorMessage()" class="error">{{ errorMessage() }}</div>
+
+  <table *ngIf="!loading() && filteredVves().length > 0" class="list-table">
+    <thead>
+    <tr>
+      <th>{{ t.translate('VVE.VVE_ID') }}</th>
+      <th>{{ t.translate('VVE.VESSEL_IMO') }}</th>
+      <th>{{ t.translate('VVE.ACTUAL_ARRIVAL_TIME') }}</th>
+      <th>{{ t.translate('VVE.USER_ID') }}</th>
+      <th>{{ t.translate('VVE.STATUS') }}</th>
+      <th></th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr *ngFor="let vve of filteredVves()">
+      <td>{{ vve.vveId }}</td>
+      <td>{{ vve.vesselIMO }}</td>
+      <td>{{ formatDateTime(vve.arrivalTime) }}</td>
+      <td>{{ vve.userId }}</td>
+      <td>
+          <span class="status-badge" [ngClass]="getStatusClass(vve.status)">
+            {{ t.translate('VVE.STATUS_' + vve.status.toUpperCase()) }}
+          </span>
+      </td>
+      <td>
+        <div class="action-group">
+          <button
+            *ngIf="vve.status === 'InProgress'"
+            class="action-btn"
+            (click)="completeVve(vve)"
+          >
+            <svg class="icon" width="14" height="14" viewBox="0 0 24 24">
+              <path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z" fill="currentColor" />
+            </svg>
+            <span class="label">{{ t.translate('VVE.COMPLETE') }}</span>
+          </button>
+          <span *ngIf="vve.status !== 'InProgress'" class="text-muted">
+              {{ t.translate('VVE.NO_ACTIONS') }}
+            </span>
+        </div>
+      </td>
+    </tr>
+    </tbody>
+  </table>
+
+  <div *ngIf="!loading() && filteredVves().length === 0" class="no-results">
+    {{ t.translate('VVE.NO_VVES') }}
+  </div>
+
+  <div class="actions">
+    <button routerLink="/vessel-visit-executions/create" class="add-btn">
+      <svg class="icon" width="16" height="16" viewBox="0 0 24 24">
+        <path d="M11 11V5h2v6h6v2h-6v6h-2v-6H5v-2h6z" fill="currentColor" />
+      </svg>
+      <span class="label">{{ t.translate('VVE.CREATE_VVE') }}</span>
+    </button>
+  </div>
+
+  <!-- Complete Confirmation Modal -->
+  <div class="modal-overlay" *ngIf="completeConfirmVve()" (click)="cancelComplete()">
+    <div class="card" (click)="$event.stopPropagation()">
+      <header class="card-header">
+        <div class="icon-wrap" aria-hidden="true">
+          <!-- warning icon -->
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M1 21h22L12 2 1 21z" fill="#ffc107" />
+            <path d="M12 16a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5z" fill="#000" />
+            <path d="M11 9h2v4h-2z" fill="#000" />
+          </svg>
+        </div>
+        <div class="header-text">
+          <h1 class="title">{{ t.translate('VVE.COMPLETE_TITLE') }}</h1>
+          <p class="subtitle">{{ t.translate('VVE.CONFIRM_COMPLETE_MSG') }}</p>
+        </div>
+      </header>
+
+      <div class="card-body">
+        <div class="details-grid">
+          <div class="detail">
+            <dt>{{ t.translate('VVE.VVE_ID') }}</dt>
+            <dd>{{ completeConfirmVve()!.vveId }}</dd>
+          </div>
+          <div class="detail">
+            <dt>{{ t.translate('VVE.VESSEL_IMO') }}</dt>
+            <dd>{{ completeConfirmVve()!.vesselIMO }}</dd>
+          </div>
+          <div class="detail">
+            <dt>{{ t.translate('VVE.ACTUAL_ARRIVAL_TIME') }}</dt>
+            <dd>{{ formatDateTime(completeConfirmVve()!.arrivalTime) }}</dd>
+          </div>
+          <div class="detail">
+            <dt>{{ t.translate('VVE.USER_ID') }}</dt>
+            <dd>{{ completeConfirmVve()!.userId }}</dd>
+          </div>
+          <div class="detail">
+            <dt>{{ t.translate('VVE.STATUS') }}</dt>
+            <dd>
+              <span class="status-badge" [ngClass]="getStatusClass(completeConfirmVve()!.status)">
+                {{ t.translate('VVE.STATUS_' + completeConfirmVve()!.status.toUpperCase()) }}
+              </span>
+            </dd>
+          </div>
+        </div>
+
+        <div class="description muted">
+          <p>{{ t.translate('VVE.COMPLETE_NOTE') }}</p>
+        </div>
+
+        <div class="card-actions">
+          <button class="primary-btn" (click)="confirmComplete()" [disabled]="loading()">{{ t.translate('COMMON.CONFIRM') }}</button>
+          <button class="primary-btn" (click)="cancelComplete()" [disabled]="loading()">{{ t.translate('COMMON.CANCEL') }}</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

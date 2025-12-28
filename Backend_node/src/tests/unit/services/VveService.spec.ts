@@ -18,15 +18,17 @@ describe('VveService Unit Tests', () => {
 
   const validInputDTO: IVveInputDTO = {
     vvnId: '2025-APRAM-000005',
+      vesselIMO: '9074729',
     arrivalTime: new Date('2025-12-27T14:30:00Z'),
     userId: 'user123',
     status: 'InProgress'
   };
 
   // Helper to create a valid domain VVE
-  const createValidDomainVve = (id: string = 'VVE-00001'): VesselVisitExecution => {
+  const createValidDomainVve = (id: string = '2025-APRAM-VVE000001'): VesselVisitExecution => {
     return VesselVisitExecution.create({
       vvnId: '2025-APRAM-000005',
+      vesselIMO: '9074729',
       arrivalTime: new Date('2025-12-27T14:30:00Z'),
       userId: 'user123',
       status: 'InProgress'
@@ -55,13 +57,13 @@ describe('VveService Unit Tests', () => {
 
   describe('createVve', () => {
     it('should create and return VVE successfully', async () => {
-      const savedVve = createValidDomainVve('VVE-00001');
+      const savedVve = createValidDomainVve('2025-APRAM-VVE000001');
       mockRepo.save.mockResolvedValueOnce(savedVve);
 
       const result = await service.createVve(validInputDTO);
 
       expect(result.isSuccess).toBe(true);
-      expect(result.getValue().vveId).toBe('VVE-00001');
+      expect(result.getValue().vveId).toBe('2025-APRAM-VVE000001');
       expect(result.getValue().vvnId).toBe('2025-APRAM-000005');
       expect(mockRepo.save).toHaveBeenCalled();
     });
@@ -109,10 +111,11 @@ describe('VveService Unit Tests', () => {
     it('should use default status "InProgress" when not provided', async () => {
       const dtoWithoutStatus = {
         vvnId: '2025-APRAM-000005',
+      vesselIMO: '9074729',
         arrivalTime: new Date('2025-12-27T14:30:00Z'),
         userId: 'user123'
       };
-      const savedVve = createValidDomainVve('VVE-00001');
+      const savedVve = createValidDomainVve('2025-APRAM-VVE000001');
       mockRepo.save.mockResolvedValueOnce(savedVve);
 
       const result = await service.createVve(dtoWithoutStatus);
@@ -135,7 +138,7 @@ describe('VveService Unit Tests', () => {
         ...validInputDTO,
         arrivalTime: '2025-12-27T14:30:00Z' as any
       };
-      const savedVve = createValidDomainVve('VVE-00001');
+      const savedVve = createValidDomainVve('2025-APRAM-VVE000001');
       mockRepo.save.mockResolvedValueOnce(savedVve);
 
       const result = await service.createVve(dtoWithStringDate);
@@ -146,14 +149,14 @@ describe('VveService Unit Tests', () => {
 
   describe('getVveById', () => {
     it('should return VVE when found', async () => {
-      const vve = createValidDomainVve('VVE-00001');
+      const vve = createValidDomainVve('2025-APRAM-VVE000001');
       mockRepo.findById.mockResolvedValueOnce(vve);
 
-      const result = await service.getVveById('VVE-00001');
+      const result = await service.getVveById('2025-APRAM-VVE000001');
 
       expect(result.isSuccess).toBe(true);
-      expect(result.getValue().vveId).toBe('VVE-00001');
-      expect(mockRepo.findById).toHaveBeenCalledWith('VVE-00001');
+      expect(result.getValue().vveId).toBe('2025-APRAM-VVE000001');
+      expect(mockRepo.findById).toHaveBeenCalledWith('2025-APRAM-VVE000001');
     });
 
     it('should fail when ID is empty', async () => {
@@ -176,7 +179,7 @@ describe('VveService Unit Tests', () => {
     it('should fail when repository throws error', async () => {
       mockRepo.findById.mockRejectedValueOnce(new Error('Database error'));
 
-      const result = await service.getVveById('VVE-00001');
+      const result = await service.getVveById('2025-APRAM-VVE000001');
 
       expect(result.isFailure).toBe(true);
       expect(result.error).toContain('Database error');
@@ -186,9 +189,9 @@ describe('VveService Unit Tests', () => {
   describe('getAllVves', () => {
     it('should return all VVEs', async () => {
       const vves = [
-        createValidDomainVve('VVE-00001'),
-        createValidDomainVve('VVE-00002'),
-        createValidDomainVve('VVE-00003')
+        createValidDomainVve('2025-APRAM-VVE000001'),
+        createValidDomainVve('2025-APRAM-VVE000002'),
+        createValidDomainVve('2025-APRAM-VVE000003')
       ];
       mockRepo.findAll.mockResolvedValueOnce(vves);
 
@@ -221,8 +224,8 @@ describe('VveService Unit Tests', () => {
   describe('getVvesByVvnId', () => {
     it('should return VVEs for specific VVN', async () => {
       const vves = [
-        createValidDomainVve('VVE-00001'),
-        createValidDomainVve('VVE-00002')
+        createValidDomainVve('2025-APRAM-VVE000001'),
+        createValidDomainVve('2025-APRAM-VVE000002')
       ];
       mockRepo.findByVvnId.mockResolvedValueOnce(vves);
 
@@ -262,18 +265,19 @@ describe('VveService Unit Tests', () => {
 
   describe('updateVveStatus', () => {
     it('should update status successfully', async () => {
-      const existingVve = createValidDomainVve('VVE-00001');
+      const existingVve = createValidDomainVve('2025-APRAM-VVE000001');
       const updatedVve = VesselVisitExecution.create({
         vvnId: '2025-APRAM-000005',
+      vesselIMO: '9074729',
         arrivalTime: new Date('2025-12-27T14:30:00Z'),
         userId: 'user123',
         status: 'Completed'
-      }, new UniqueEntityID('VVE-00001')).getValue();
+      }, new UniqueEntityID('2025-APRAM-VVE000001')).getValue();
 
       mockRepo.findById.mockResolvedValueOnce(existingVve);
       mockRepo.save.mockResolvedValueOnce(updatedVve);
 
-      const result = await service.updateVveStatus('VVE-00001', 'Completed');
+      const result = await service.updateVveStatus('2025-APRAM-VVE000001', 'Completed');
 
       expect(result.isSuccess).toBe(true);
       expect(result.getValue().status).toBe('Completed');
@@ -288,7 +292,7 @@ describe('VveService Unit Tests', () => {
     });
 
     it('should fail when status is empty', async () => {
-      const result = await service.updateVveStatus('VVE-00001', '');
+      const result = await service.updateVveStatus('2025-APRAM-VVE000001', '');
 
       expect(result.isFailure).toBe(true);
       expect(result.error).toContain('Status is required');
@@ -304,11 +308,11 @@ describe('VveService Unit Tests', () => {
     });
 
     it('should fail when repository throws error', async () => {
-      const vve = createValidDomainVve('VVE-00001');
+      const vve = createValidDomainVve('2025-APRAM-VVE000001');
       mockRepo.findById.mockResolvedValueOnce(vve);
       mockRepo.save.mockRejectedValueOnce(new Error('Database error'));
 
-      const result = await service.updateVveStatus('VVE-00001', 'Completed');
+      const result = await service.updateVveStatus('2025-APRAM-VVE000001', 'Completed');
 
       expect(result.isFailure).toBe(true);
       expect(result.error).toContain('Database error');

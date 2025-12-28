@@ -12,6 +12,11 @@ const VesselVisitExecutionSchema = new Schema(
             type: String,
             required: true
         },
+        vesselIMO: {
+            type: String,
+            required: true,
+            index: true
+        },
         arrivalTime: {
             type: Date,
             required: true
@@ -33,5 +38,6 @@ const VesselVisitExecutionSchema = new Schema(
 );
 
 VesselVisitExecutionSchema.index({ vvnId: 1 });
+VesselVisitExecutionSchema.index({ vesselIMO: 1 });
 
 export default mongoose.model<IVvePersistence & Document>('VesselVisitExecution', VesselVisitExecutionSchema);

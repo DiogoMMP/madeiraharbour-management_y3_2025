@@ -19,6 +19,10 @@ export default class VveService implements IVveService {
             return Result.fail<void>('VVN ID is required');
         }
 
+        if (!dto.vesselIMO || dto.vesselIMO.trim().length === 0) {
+            return Result.fail<void>('Vessel IMO is required');
+        }
+
         if (!dto.arrivalTime) {
             return Result.fail<void>('Arrival time is required');
         }
@@ -48,6 +52,7 @@ export default class VveService implements IVveService {
 
             const vve = VveMap.toDomainFromDTO({
                 vvnId: inputDTO.vvnId,
+                vesselIMO: inputDTO.vesselIMO,
                 arrivalTime: arrivalTime,
                 userId: inputDTO.userId,
                 status: inputDTO.status || 'InProgress'

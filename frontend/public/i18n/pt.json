@@ -56,6 +56,10 @@
     "REVIEW_VESSEL_VISIT_NOTIFICATION": "Rever Visita",
     "SUBMIT_VESSEL_VISIT_NOTIFICATION": "Submeter Visita",
 
+    "VESSEL_VISIT_EXECUTIONS": "Execuções de Visitas de Navios",
+    "VESSEL_VISIT_EXECUTIONS_LIST": "Lista de Execuções",
+    "CREATE_VESSEL_VISIT_EXECUTION": "Criar Execução",
+
     "DOCK_OPTIMISATION": "Otimização de Docas",
 
     "OPERATION_PLAN": "Planos de Operação",
@@ -702,7 +706,10 @@
     "ERROR_DELETE": "Falha ao apagar ficheiro.",
     "SUCCESS_UPLOAD": "Ficheiro {file} carregado",
     "SUCCESS_DELETE": "Ficheiro {file} eliminado",
-    "CONFIRM_DELETE": "Eliminar {file}?"
+    "CONFIRM_DELETE": "Eliminar {file}?",
+    "DELETE_TITLE": "Eliminar Ficheiro",
+    "CONFIRM_DELETE_MSG": "Tem a certeza que pretende eliminar este ficheiro?",
+    "DELETE_NOTE": "Esta ação é irreversível. O ficheiro será permanentemente removido da pasta partilhada."
   },
 
   "PROFILE": {
@@ -908,6 +915,47 @@
   "SEVERITY": {
     "MINOR": "Menor",
     "MAJOR": "Maior",
-    "CRITICAL": "Crítico"
+    "CRITICAL": "Crtico"
+  },
+
+  "VVE": {
+    "LIST_TITLE": "Execuções de Visitas de Navios",
+    "LIST_HINT": "Visualize e gerencie todos os registos de execução de visitas de navios.",
+    "CREATE_TITLE": "Criar Execução de Visita de Navio",
+    "CREATE_HINT": "Registe a chegada real de um navio e comece a monitorizar as operações.",
+    "CREATE_VVE": "Criar Execução",
+    "VVE_ID": "ID VVE",
+    "VVN_ID": "ID VVN",
+    "VESSEL_IMO": "IMO do Navio",
+    "ACTUAL_ARRIVAL_TIME": "Hora Real de Chegada",
+    "USER_ID": "ID do Operador",
+    "STATUS": "Estado",
+    "SELECT_VVN": "Selecione uma Notificação de Visita de Navio",
+    "VVN_DETAILS": "Detalhes da VVN",
+    "ARRIVAL_TIME_HINT": "Insira a hora real em que o navio chegou ao porto",
+    "NO_APPROVED_VVNS": "Nenhuma notificação de visita de navio aprovada disponível. Certifique-se de que as VVNs estão aprovadas antes de criar registos de execução.",
+    "GO_TO_VVNS": "Ir para Notificações de Visitas de Navios",
+    "ERROR_LOAD_VVNS": "Falha ao carregar notificações de visitas de navios",
+    "ERROR_LOAD_VVES": "Falha ao carregar execuções de visitas de navios",
+    "CREATED": "Execução de Visita de Navio {id} criada com sucesso",
+    "FAILED_CREATE": "Falha ao criar execução de visita de navio",
+    "NO_VVES": "Nenhuma execução de visita de navio encontrada",
+    "SEARCH_VVE_ID": "Pesquisar por ID VVE...",
+    "SEARCH_VVN_ID": "Pesquisar por ID VVN...",
+    "ALL_STATUSES": "Todos os Estados",
+    "STATUS_IN_PROGRESS": "Em Progresso",
+    "STATUS_INPROGRESS": "Em Progresso",
+    "STATUS_COMPLETED": "Concluído",
+    "STATUS_CANCELLED": "Cancelado",
+    "COMPLETE": "Concluir",
+    "COMPLETE_TITLE": "Concluir Execução de Visita de Navio",
+    "CONFIRM_COMPLETE": "Tem certeza de que deseja marcar a VVE {id} como concluída?",
+    "CONFIRM_COMPLETE_MSG": "Tem a certeza que pretende concluir esta execução?",
+    "COMPLETE_NOTE": "Ao concluir uma execução, ela será marcada como terminada e não poderá ser modificada posteriormente.",
+    "COMPLETED": "VVE {id} marcada como concluída",
+    "FAILED_COMPLETE": "Falha ao concluir execução de visita de navio",
+    "ALREADY_COMPLETED": "Esta execução de visita de navio já está concluída",
+    "NO_ACTIONS": "Nenhuma ação disponível",
+    "SHOWING_COUNT": "Mostrando"
   }
 }

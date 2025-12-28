@@ -21,7 +21,7 @@ describe('VveController - completeVve Unit Tests', () => {
   let mockNext: NextFunction;
 
   const validVveDTO = {
-    vveId: 'VVE-00001',
+    vveId: '2025-APRAM-VVE000001',
     vvnId: 'VVN-12345',
     arrivalTime: new Date('2025-12-27T14:30:00Z'),
     userId: 'user123',
@@ -63,7 +63,7 @@ describe('VveController - completeVve Unit Tests', () => {
 
   describe('Success cases', () => {
     it('should mark VVE as completed and return 200', async () => {
-      mockRequest = { params: { id: 'VVE-00001' } } as any;
+      mockRequest = { params: { id: '2025-APRAM-VVE000001' } } as any;
 
       mockVveService.updateVveStatus.mockResolvedValueOnce(
         Result.ok(validVveDTO) as any
@@ -75,7 +75,7 @@ describe('VveController - completeVve Unit Tests', () => {
         mockNext
       );
 
-      expect(mockVveService.updateVveStatus).toHaveBeenCalledWith('VVE-00001', 'Completed');
+      expect(mockVveService.updateVveStatus).toHaveBeenCalledWith('2025-APRAM-VVE000001', 'Completed');
       expect(mockResponse.status).toHaveBeenCalledWith(200);
       expect(mockResponse.json).toHaveBeenCalledWith({
         message: 'Vessel Visit Execution marked as completed',
@@ -84,7 +84,7 @@ describe('VveController - completeVve Unit Tests', () => {
     });
 
     it('should log completion', async () => {
-      mockRequest = { params: { id: 'VVE-00001' } } as any;
+      mockRequest = { params: { id: '2025-APRAM-VVE000001' } } as any;
 
       mockVveService.updateVveStatus.mockResolvedValueOnce(
         Result.ok(validVveDTO) as any
@@ -98,11 +98,11 @@ describe('VveController - completeVve Unit Tests', () => {
 
       expect(mockLogger.info).toHaveBeenCalledWith(
         expect.stringContaining('Marking VVE as completed'),
-        'VVE-00001'
+        '2025-APRAM-VVE000001'
       );
       expect(mockLogger.info).toHaveBeenCalledWith(
         expect.stringContaining('Successfully completed VVE'),
-        'VVE-00001'
+        '2025-APRAM-VVE000001'
       );
     });
   });
@@ -125,10 +125,10 @@ describe('VveController - completeVve Unit Tests', () => {
     });
 
     it('should return 400 when service fails to update', async () => {
-      mockRequest = { params: { id: 'VVE-00001' } } as any;
+      mockRequest = { params: { id: '2025-APRAM-VVE000001' } } as any;
 
       mockVveService.updateVveStatus.mockResolvedValueOnce(
-        Result.fail('VesselVisitExecution not found with id=VVE-00001') as any
+        Result.fail('VesselVisitExecution not found with id=2025-APRAM-VVE000001') as any
       );
 
       await controller.completeVve(
@@ -139,7 +139,7 @@ describe('VveController - completeVve Unit Tests', () => {
 
       expect(mockResponse.status).toHaveBeenCalledWith(400);
       expect(mockResponse.json).toHaveBeenCalledWith({
-        error: 'VesselVisitExecution not found with id=VVE-00001'
+        error: 'VesselVisitExecution not found with id=2025-APRAM-VVE000001'
       });
     });
 
@@ -165,7 +165,7 @@ describe('VveController - completeVve Unit Tests', () => {
 
   describe('Exception handling', () => {
     it('should call next when exception occurs', async () => {
-      mockRequest = { params: { id: 'VVE-00001' } } as any;
+      mockRequest = { params: { id: '2025-APRAM-VVE000001' } } as any;
       const error = new Error('Database connection failed');
 
       mockVveService.updateVveStatus.mockRejectedValueOnce(error);
@@ -180,7 +180,7 @@ describe('VveController - completeVve Unit Tests', () => {
     });
 
     it('should log error when exception occurs', async () => {
-      mockRequest = { params: { id: 'VVE-00001' } } as any;
+      mockRequest = { params: { id: '2025-APRAM-VVE000001' } } as any;
       const error = new Error('Unexpected error');
 
       mockVveService.updateVveStatus.mockRejectedValueOnce(error);
@@ -250,7 +250,7 @@ describe('VveController - completeVve Unit Tests', () => {
     });
 
     it('should handle service returning unexpected data structure', async () => {
-      mockRequest = { params: { id: 'VVE-00001' } } as any;
+      mockRequest = { params: { id: '2025-APRAM-VVE000001' } } as any;
 
       mockVveService.updateVveStatus.mockResolvedValueOnce(
         Result.ok(null as any) as any

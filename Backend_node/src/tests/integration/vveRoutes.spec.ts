@@ -54,12 +54,14 @@ describe('VVE Routes Integration', () => {
 
   const validVveRequestBody = {
     vvnId: '2025-APRAM-000005',
+      vesselIMO: '9074729',
     arrivalTime: '2025-12-27T14:30:00Z'
   };
 
   const createdVveResponse = {
-    vveId: 'VVE-00001',
+    vveId: '2025-APRAM-VVE000001',
     vvnId: '2025-APRAM-000005',
+      vesselIMO: '9074729',
     arrivalTime: new Date('2025-12-27T14:30:00Z'),
     userId: 'test-user',
     status: 'InProgress'
@@ -67,6 +69,7 @@ describe('VVE Routes Integration', () => {
 
   const approvedVvnDTO = {
     vvnId: '2025-APRAM-000005',
+      vesselIMO: '9074729',
     imo: '1234567',
     vesselName: 'Test Vessel',
     status: 'Approved'
@@ -219,7 +222,7 @@ describe('VVE Routes Integration', () => {
     it('should return all VVEs with 200', async () => {
       const vves = [
         createdVveResponse,
-        { ...createdVveResponse, vveId: 'VVE-00002' }
+        { ...createdVveResponse, vveId: '2025-APRAM-VVE000002' }
       ];
 
       mockVveService.getAllVves.mockResolvedValueOnce(
@@ -269,10 +272,10 @@ describe('VVE Routes Integration', () => {
       );
 
       const response = await (request as any).default(app)
-        .get('/api/vessel-visit-executions/VVE-00001')
+        .get('/api/vessel-visit-executions/2025-APRAM-VVE000001')
         .expect(200);
 
-      expect(response.body).toHaveProperty('vveId', 'VVE-00001');
+      expect(response.body).toHaveProperty('vveId', '2025-APRAM-VVE000001');
       expect(response.body).toHaveProperty('vvnId');
       expect(response.body).toHaveProperty('status');
     });
@@ -283,7 +286,7 @@ describe('VVE Routes Integration', () => {
       );
 
       const response = await (request as any).default(app)
-        .get('/api/vessel-visit-executions/VVE-99999')
+        .get('/api/vessel-visit-executions/2025-APRAM-VVE999999')
         .expect(404);
 
       expect(response.body).toHaveProperty('error');
@@ -295,7 +298,7 @@ describe('VVE Routes Integration', () => {
     it('should return VVEs for specific VVN with 200', async () => {
       const vves = [
         createdVveResponse,
-        { ...createdVveResponse, vveId: 'VVE-00002' }
+        { ...createdVveResponse, vveId: '2025-APRAM-VVE000002' }
       ];
 
       mockVveService.getVvesByVvnId.mockResolvedValueOnce(
@@ -348,7 +351,7 @@ describe('VVE Routes Integration', () => {
       );
 
       const response = await (request as any).default(app)
-        .put('/api/vessel-visit-executions/VVE-00001/complete')
+        .put('/api/vessel-visit-executions/2025-APRAM-VVE000001/complete')
         .expect(200);
 
       expect(response.body).toHaveProperty('message');
@@ -363,7 +366,7 @@ describe('VVE Routes Integration', () => {
       );
 
       const response = await (request as any).default(app)
-        .put('/api/vessel-visit-executions/VVE-99999/complete')
+        .put('/api/vessel-visit-executions/2025-APRAM-VVE999999/complete')
         .expect(400);
 
       expect(response.body).toHaveProperty('error');
@@ -375,7 +378,7 @@ describe('VVE Routes Integration', () => {
       );
 
       const response = await (request as any).default(app)
-        .put('/api/vessel-visit-executions/VVE-00001/complete')
+        .put('/api/vessel-visit-executions/2025-APRAM-VVE000001/complete')
         .expect(400);
 
       expect(response.body).toHaveProperty('error');
@@ -414,6 +417,7 @@ describe('VVE Routes Integration', () => {
     it('should handle invalid date format', async () => {
       const invalidDateBody = {
         vvnId: '2025-APRAM-000005',
+      vesselIMO: '9074729',
         arrivalTime: 'invalid-date'
       };
 

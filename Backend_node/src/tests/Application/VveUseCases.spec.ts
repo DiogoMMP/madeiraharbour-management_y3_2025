@@ -27,21 +27,24 @@ describe('VVE Application Tests', () => {
 
   const validVveDTO = {
     vvnId: '2025-APRAM-000005',
+      vesselIMO: '9074729',
     arrivalTime: new Date('2025-12-27T14:30:00Z')
   };
 
 
   const approvedVvnDTO = {
     vvnId: '2025-APRAM-000005',
+      vesselIMO: '9074729',
     imo: '1234567',
     vesselName: 'Test Vessel',
     status: 'Approved'
   };
 
   // Helper to create a valid domain VVE
-  const createValidDomainVve = (id: string = 'VVE-00001'): VesselVisitExecution => {
+  const createValidDomainVve = (id: string = '2025-APRAM-VVE000001'): VesselVisitExecution => {
     return VesselVisitExecution.create({
       vvnId: '2025-APRAM-000005',
+      vesselIMO: '9074729',
       arrivalTime: new Date('2025-12-27T14:30:00Z'),
       userId: 'swagger-dev',
       status: 'InProgress'
@@ -50,8 +53,8 @@ describe('VVE Application Tests', () => {
 
   // Helper to get response from mock
   const getJsonResponse = (): any => {
-    const calls = (mockResponse.json as jest.Mock).mock.calls;
-    return calls.length > 0 ? calls[calls.length - 1][0] : null;
+    const calls = (mockResponse.json as jest.Mock)?.mock?.calls;
+    return calls && calls.length > 0 ? calls[calls.length - 1][0] : null;
   };
 
   beforeEach(() => {
@@ -92,7 +95,7 @@ describe('VVE Application Tests', () => {
 
   describe('Complete Create VVE Flow', () => {
     it('should successfully create VVE through full application stack', async () => {
-      const domainVve = createValidDomainVve('VVE-00001');
+      const domainVve = createValidDomainVve('2025-APRAM-VVE000001');
 
       mockRequest = {
         body: validVveDTO,
@@ -114,7 +117,7 @@ describe('VVE Application Tests', () => {
       const response = getJsonResponse();
       expect(response).toHaveProperty('message');
       expect(response).toHaveProperty('data');
-      expect(response.data.vveId).toBe('VVE-00001');
+      expect(response.data.vveId).toBe('2025-APRAM-VVE000001');
       expect(response.data.vvnId).toBe('2025-APRAM-000005');
       expect(response.data.status).toBe('InProgress');
     });
@@ -163,7 +166,7 @@ describe('VVE Application Tests', () => {
     });
 
     it('should extract userId from authenticated user', async () => {
-      const domainVve = createValidDomainVve('VVE-00001');
+      const domainVve = createValidDomainVve('2025-APRAM-VVE000001');
 
       mockRequest = {
         body: validVveDTO,
@@ -188,9 +191,9 @@ describe('VVE Application Tests', () => {
 
   describe('Complete Get VVE Flow', () => {
     it('should retrieve VVE by ID through full stack', async () => {
-      const domainVve = createValidDomainVve('VVE-00001');
+      const domainVve = createValidDomainVve('2025-APRAM-VVE000001');
 
-      mockRequest = { params: { id: 'VVE-00001' } } as any;
+      mockRequest = { params: { id: '2025-APRAM-VVE000001' } } as any;
       mockRepo.findById.mockResolvedValueOnce(domainVve);
 
       await controller.getVveById(
@@ -201,14 +204,14 @@ describe('VVE Application Tests', () => {
 
       expect(mockResponse.status).toHaveBeenCalledWith(200);
       const response = getJsonResponse();
-      expect(response.vveId).toBe('VVE-00001');
+      expect(response.vveId).toBe('2025-APRAM-VVE000001');
       expect(response.vvnId).toBe('2025-APRAM-000005');
     });
 
     it('should retrieve all VVEs through full stack', async () => {
       const vves = [
-        createValidDomainVve('VVE-00001'),
-        createValidDomainVve('VVE-00002'),
+        createValidDomainVve('2025-APRAM-VVE000001'),
+        createValidDomainVve('2025-APRAM-VVE000002'),
       ];
 
       mockRequest = {} as any;
@@ -229,8 +232,8 @@ describe('VVE Application Tests', () => {
 
     it('should retrieve VVEs by VVN ID through full stack', async () => {
       const vves = [
-        createValidDomainVve('VVE-00001'),
-        createValidDomainVve('VVE-00002'),
+        createValidDomainVve('2025-APRAM-VVE000001'),
+        createValidDomainVve('2025-APRAM-VVE000002'),
       ];
 
       mockRequest = { params: { vvnId: '2025-APRAM-000005' } } as any;
@@ -252,15 +255,16 @@ describe('VVE Application Tests', () => {
 
   describe('Complete Update VVE Flow', () => {
     it('should mark VVE as completed through full stack', async () => {
-      const existingVve = createValidDomainVve('VVE-00001');
+      const existingVve = createValidDomainVve('2025-APRAM-VVE000001');
       const completedVve = VesselVisitExecution.create({
         vvnId: '2025-APRAM-000005',
+      vesselIMO: '9074729',
         arrivalTime: new Date('2025-12-27T14:30:00Z'),
         userId: 'swagger-dev',
         status: 'Completed'
-      }, new UniqueEntityID('VVE-00001')).getValue();
+      }, new UniqueEntityID('2025-APRAM-VVE000001')).getValue();
 
-      mockRequest = { params: { id: 'VVE-00001' } } as any;
+      mockRequest = { params: { id: '2025-APRAM-VVE000001' } } as any;
       mockRepo.findById.mockResolvedValueOnce(existingVve);
       mockRepo.save.mockResolvedValueOnce(completedVve);
 
@@ -340,6 +344,7 @@ describe('VVE Application Tests', () => {
     it('should properly convert DTO to domain entity', async () => {
       const inputDTO = {
         vvnId: '2025-APRAM-000005',
+      vesselIMO: '9074729',
         arrivalTime: new Date('2025-12-27T14:30:00Z'),
         userId: 'test-user',
         status: 'InProgress'
@@ -354,6 +359,7 @@ describe('VVE Application Tests', () => {
     it('should enforce domain business rules through service', async () => {
       const invalidDTO = {
         vvnId: '', // Invalid - empty
+        vesselIMO: '9074729',
         arrivalTime: new Date('2025-12-27T14:30:00Z'),
         userId: 'test-user',
         status: 'InProgress'
@@ -369,7 +375,7 @@ describe('VVE Application Tests', () => {
 
   describe('Logging Across Application', () => {
     it('should log important steps in VVE creation', async () => {
-      const domainVve = createValidDomainVve('VVE-00001');
+      const domainVve = createValidDomainVve('2025-APRAM-VVE000001');
 
       mockRequest = {
         body: validVveDTO,

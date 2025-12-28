@@ -43,6 +43,7 @@ export const routes: Routes = [
       { path: 'storage-areas', loadChildren: () => import('./features/storage_areas/storage_areas.routes').then(m => m.routes), data: { allowedRoles: ['Admin','PortAuthority'] } },
       { path: 'physical-resources', loadChildren: () => import('./features/physical_resources/physical_resources.routes').then(m => m.routes), data: { allowedRoles: ['Admin','LogisticsOperator'] }},
       { path: 'vessel-visit-notifications', loadChildren: () => import('./features/vessel_visit_notification/vessel_visit_notifications.routes').then(m => m.routes), data: { allowedRoles: ['Admin','PortAuthority','ShippingAgentRepresentative'] } },
+      { path: 'vessel-visit-executions', loadChildren: () => import('./features/vessel_visit_execution/vessel_visit_execution.routes').then(m => m.routes), data: { allowedRoles: ['Admin','LogisticsOperator'] } },
 
       { path: 'port-3d', loadChildren: () => import('./features/3d_visualization/scene.routes').then(m => m.routes) },
 

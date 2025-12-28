@@ -22,12 +22,14 @@ describe('VveController - createVve Unit Tests', () => {
 
   const validRequestBody = {
     vvnId: '2025-APRAM-000005',
+      vesselIMO: '9074729',
     arrivalTime: '2025-12-27T14:30:00Z'
   };
 
   const validVveDTO = {
-    vveId: 'VVE-00001',
+    vveId: '2025-APRAM-VVE000001',
     vvnId: '2025-APRAM-000005',
+      vesselIMO: '9074729',
     arrivalTime: new Date('2025-12-27T14:30:00Z'),
     userId: 'user123',
     status: 'InProgress'
@@ -35,6 +37,7 @@ describe('VveController - createVve Unit Tests', () => {
 
   const approvedVvnDTO = {
     vvnId: '2025-APRAM-000005',
+      vesselIMO: '9074729',
     imo: '1234567',
     vesselName: 'Test Vessel',
     status: 'Approved'
@@ -359,7 +362,7 @@ describe('VveController - createVve Unit Tests', () => {
       );
       expect(mockLogger.info).toHaveBeenCalledWith(
         expect.stringContaining('Successfully created VVE'),
-        'VVE-00001',
+        '2025-APRAM-VVE000001',
         '2025-APRAM-000005'
       );
     });

@@ -51,7 +51,7 @@ describe('VesselVisitExecution Entity', () => {
     });
 
     it('should create VVE with provided UniqueEntityID', () => {
-      const id = new UniqueEntityID('VVE-00001');
+      const id = new UniqueEntityID('2025-APRAM-VVE000001');
       const result = VesselVisitExecution.create({
         vvnId: validVvnId,
         arrivalTime: validArrivalTime,
@@ -61,7 +61,7 @@ describe('VesselVisitExecution Entity', () => {
 
       expect(result.isSuccess).toBe(true);
       const vve = result.getValue();
-      expect(vve.id.toString()).toBe('VVE-00001');
+      expect(vve.id.toString()).toBe('2025-APRAM-VVE000001');
     });
 
     it('should create VVE with different status values', () => {

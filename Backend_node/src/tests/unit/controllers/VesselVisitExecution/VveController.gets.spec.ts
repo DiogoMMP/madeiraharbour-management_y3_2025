@@ -21,8 +21,9 @@ describe('VveController - Get Methods Unit Tests', () => {
   let mockNext: NextFunction;
 
   const validVveDTO = {
-    vveId: 'VVE-00001',
+    vveId: '2025-APRAM-VVE000001',
     vvnId: '2025-APRAM-000005',
+      vesselIMO: '9074729',
     arrivalTime: new Date('2025-12-27T14:30:00Z'),
     userId: 'user123',
     status: 'InProgress'
@@ -63,7 +64,7 @@ describe('VveController - Get Methods Unit Tests', () => {
 
   describe('getVveById', () => {
     it('should return 200 with VVE when found', async () => {
-      mockRequest = { params: { id: 'VVE-00001' } } as any;
+      mockRequest = { params: { id: '2025-APRAM-VVE000001' } } as any;
 
       mockVveService.getVveById.mockResolvedValueOnce(
         Result.ok(validVveDTO) as any
@@ -75,7 +76,7 @@ describe('VveController - Get Methods Unit Tests', () => {
         mockNext
       );
 
-      expect(mockVveService.getVveById).toHaveBeenCalledWith('VVE-00001');
+      expect(mockVveService.getVveById).toHaveBeenCalledWith('2025-APRAM-VVE000001');
       expect(mockResponse.status).toHaveBeenCalledWith(200);
       expect(mockResponse.json).toHaveBeenCalledWith(validVveDTO);
     });
@@ -116,7 +117,7 @@ describe('VveController - Get Methods Unit Tests', () => {
     });
 
     it('should call next when exception occurs', async () => {
-      mockRequest = { params: { id: 'VVE-00001' } } as any;
+      mockRequest = { params: { id: '2025-APRAM-VVE000001' } } as any;
       const error = new Error('Database error');
 
       mockVveService.getVveById.mockRejectedValueOnce(error);
@@ -136,8 +137,8 @@ describe('VveController - Get Methods Unit Tests', () => {
       mockRequest = {} as any;
       const vves = [
         validVveDTO,
-        { ...validVveDTO, vveId: 'VVE-00002' },
-        { ...validVveDTO, vveId: 'VVE-00003' }
+        { ...validVveDTO, vveId: '2025-APRAM-VVE000002' },
+        { ...validVveDTO, vveId: '2025-APRAM-VVE000003' }
       ];
 
       mockVveService.getAllVves.mockResolvedValueOnce(
@@ -214,7 +215,7 @@ describe('VveController - Get Methods Unit Tests', () => {
 
     it('should log retrieval', async () => {
       mockRequest = {} as any;
-      const vves = [validVveDTO, { ...validVveDTO, vveId: 'VVE-00002' }];
+      const vves = [validVveDTO, { ...validVveDTO, vveId: '2025-APRAM-VVE000002' }];
 
       mockVveService.getAllVves.mockResolvedValueOnce(
         Result.ok(vves) as any
@@ -238,7 +239,7 @@ describe('VveController - Get Methods Unit Tests', () => {
       mockRequest = { params: { vvnId: '2025-APRAM-000005' } } as any;
       const vves = [
         validVveDTO,
-        { ...validVveDTO, vveId: 'VVE-00002' }
+        { ...validVveDTO, vveId: '2025-APRAM-VVE000002' }
       ];
 
       mockVveService.getVvesByVvnId.mockResolvedValueOnce(
@@ -255,6 +256,7 @@ describe('VveController - Get Methods Unit Tests', () => {
       expect(mockResponse.status).toHaveBeenCalledWith(200);
       expect(mockResponse.json).toHaveBeenCalledWith({
         vvnId: '2025-APRAM-000005',
+      vesselIMO: '9074729',
         count: 2,
         data: vves
       });
