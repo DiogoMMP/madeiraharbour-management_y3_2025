@@ -22,7 +22,7 @@ describe('VveController - completeVve Unit Tests', () => {
 
   const validVveDTO = {
     vveId: '2025-APRAM-VVE000001',
-    vvnId: 'VVN-12345',
+    vvnId: '2025-APRAM-000005',
     arrivalTime: new Date('2025-12-27T14:30:00Z'),
     userId: 'user123',
     status: 'Completed'

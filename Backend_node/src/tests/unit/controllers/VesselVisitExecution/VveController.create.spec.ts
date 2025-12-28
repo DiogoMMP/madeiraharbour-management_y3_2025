@@ -22,14 +22,14 @@ describe('VveController - createVve Unit Tests', () => {
 
   const validRequestBody = {
     vvnId: '2025-APRAM-000005',
-      vesselIMO: '9074729',
+      vesselIMO: '1234567',
     arrivalTime: '2025-12-27T14:30:00Z'
   };
 
   const validVveDTO = {
     vveId: '2025-APRAM-VVE000001',
     vvnId: '2025-APRAM-000005',
-      vesselIMO: '9074729',
+    vesselIMO: '1234567',
     arrivalTime: new Date('2025-12-27T14:30:00Z'),
     userId: 'user123',
     status: 'InProgress'
@@ -80,7 +80,7 @@ describe('VveController - createVve Unit Tests', () => {
     it('should create VVE and return 201 with created data', async () => {
       mockRequest = {
         body: validRequestBody,
-        token: { userId: 'user123' }
+        currentUser: { name: 'user123' }
       } as any;
 
       mockVvnService.getAllVVNs.mockResolvedValueOnce(
@@ -99,7 +99,8 @@ describe('VveController - createVve Unit Tests', () => {
 
       expect(mockVvnService.getAllVVNs).toHaveBeenCalled();
       expect(mockVveService.createVve).toHaveBeenCalledWith({
-        vvnId: 'VVN-12345',
+        vvnId: '2025-APRAM-000005',
+        vesselIMO: '1234567',
         arrivalTime: expect.any(Date),
         userId: 'user123',
         status: 'InProgress'
@@ -111,10 +112,10 @@ describe('VveController - createVve Unit Tests', () => {
       });
     });
 
-    it('should extract userId from req.user.id if token.userId not available', async () => {
+    it('should extract userId from req.user.name if currentUser.name not available', async () => {
       mockRequest = {
         body: validRequestBody,
-        user: { id: 'user456' }
+        user: { name: 'user456' }
       } as any;
 
       mockVvnService.getAllVVNs.mockResolvedValueOnce(
@@ -139,14 +140,14 @@ describe('VveController - createVve Unit Tests', () => {
     it('should use status from request body if provided', async () => {
       mockRequest = {
         body: { ...validRequestBody, status: 'InProgress' },
-        token: { userId: 'user123' }
+        currentUser: { name: 'user123' }
       } as any;
 
       mockVvnService.getAllVVNs.mockResolvedValueOnce(
         Result.ok([approvedVvnDTO]) as any
       );
 
-      mockService.createVve.mockResolvedValueOnce(
+      mockVveService.createVve.mockResolvedValueOnce(
         Result.ok(validVveDTO) as any
       );
 
@@ -176,7 +177,7 @@ describe('VveController - createVve Unit Tests', () => {
 
       expect(mockResponse.status).toHaveBeenCalledWith(401);
       expect(mockResponse.json).toHaveBeenCalledWith({
-        error: 'User authentication failed. User ID is required.'
+        error: 'User authentication failed. User name is required.'
       });
       expect(mockVveService.createVve).not.toHaveBeenCalled();
     });
@@ -184,7 +185,7 @@ describe('VveController - createVve Unit Tests', () => {
     it('should return 400 when vvnId is missing', async () => {
       mockRequest = {
         body: { arrivalTime: '2025-12-27T14:30:00Z' },
-        token: { userId: 'user123' }
+        currentUser: { name: 'user123' }
       } as any;
 
       await controller.createVve(
@@ -202,7 +203,7 @@ describe('VveController - createVve Unit Tests', () => {
     it('should return 400 when arrivalTime is missing', async () => {
       mockRequest = {
         body: { vvnId: '2025-APRAM-000005' },
-        token: { userId: 'user123' }
+        currentUser: { name: 'user123' }
       } as any;
 
       await controller.createVve(
@@ -220,7 +221,7 @@ describe('VveController - createVve Unit Tests', () => {
     it('should return 404 when VVN not found', async () => {
       mockRequest = {
         body: validRequestBody,
-        token: { userId: 'user123' }
+        currentUser: { name: 'user123' }
       } as any;
 
       mockVvnService.getAllVVNs.mockResolvedValueOnce(
@@ -243,7 +244,7 @@ describe('VveController - createVve Unit Tests', () => {
     it('should return 400 when VVN is not approved', async () => {
       mockRequest = {
         body: validRequestBody,
-        token: { userId: 'user123' }
+        currentUser: { name: 'user123' }
       } as any;
 
       const pendingVvn = { ...approvedVvnDTO, status: 'Pending' };
@@ -268,7 +269,7 @@ describe('VveController - createVve Unit Tests', () => {
     it('should return 503 when VVN service fails', async () => {
       mockRequest = {
         body: validRequestBody,
-        token: { userId: 'user123' }
+        currentUser: { name: 'user123' }
       } as any;
 
       mockVvnService.getAllVVNs.mockResolvedValueOnce(
@@ -291,7 +292,7 @@ describe('VveController - createVve Unit Tests', () => {
     it('should return 400 when VVE service fails', async () => {
       mockRequest = {
         body: validRequestBody,
-        token: { userId: 'user123' }
+        currentUser: { name: 'user123' }
       } as any;
 
       mockVvnService.getAllVVNs.mockResolvedValueOnce(
@@ -319,7 +320,7 @@ describe('VveController - createVve Unit Tests', () => {
     it('should call next with error when unexpected exception occurs', async () => {
       mockRequest = {
         body: validRequestBody,
-        token: { userId: 'user123' }
+        currentUser: { name: 'user123' }
       } as any;
 
       const error = new Error('Unexpected error');
@@ -339,7 +340,7 @@ describe('VveController - createVve Unit Tests', () => {
     it('should log creation steps', async () => {
       mockRequest = {
         body: validRequestBody,
-        token: { userId: 'user123' }
+        currentUser: { name: 'user123' }
       } as any;
 
       mockVvnService.getAllVVNs.mockResolvedValueOnce(
@@ -363,7 +364,8 @@ describe('VveController - createVve Unit Tests', () => {
       expect(mockLogger.info).toHaveBeenCalledWith(
         expect.stringContaining('Successfully created VVE'),
         '2025-APRAM-VVE000001',
-        '2025-APRAM-000005'
+        '2025-APRAM-000005',
+        '1234567'
       );
     });
   });

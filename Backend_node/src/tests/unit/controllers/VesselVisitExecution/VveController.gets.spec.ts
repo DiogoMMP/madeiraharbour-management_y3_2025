@@ -256,7 +256,6 @@ describe('VveController - Get Methods Unit Tests', () => {
       expect(mockResponse.status).toHaveBeenCalledWith(200);
       expect(mockResponse.json).toHaveBeenCalledWith({
         vvnId: '2025-APRAM-000005',
-      vesselIMO: '9074729',
         count: 2,
         data: vves
       });
