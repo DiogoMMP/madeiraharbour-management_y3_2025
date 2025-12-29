@@ -55,6 +55,89 @@ deactivate ViewModel
 Component --> View : Render List
 deactivate Component
 
+== Compare Values ==
+
+View -> Component : ngOnEdit()
+activate Component
+Component -> ViewModel : loadVVES()
+activate ViewModel
+
+ViewModel -> VvnService : getVVES()
+activate VvnService
+VvnService -> BackendAPI : GET /api/VVES
+activate BackendAPI
+BackendAPI --> VvnService : List<IVVESDTO>
+deactivate BackendAPI
+VvnService --> ViewModel : Observable<IVVESDTO[]>
+deactivate VvnService
+
+loop Convert DTOs to UI Models
+    ViewModel -> VvnMapper : toViewModel(VVESDto)
+    activate VvnMapper
+    VvnMapper --> ViewModel : VVESUIModel
+    deactivate VvnMapper
+end
+
+ViewModel -> ViewModel : VVESList$ = VVESUIModels
+ViewModel --> Component : Data Loaded
+deactivate ViewModel
+Component --> View : Render List
+deactivate Component
+
+View -> Component : ngOnEdit()
+activate Component
+Component -> ViewModel : loadIncidents()
+activate ViewModel
+
+ViewModel -> VvnService : getIncidents()
+activate VvnService
+VvnService -> BackendAPI : GET /api/Incidents
+activate BackendAPI
+BackendAPI --> VvnService : List<IIncidentsDTO>
+deactivate BackendAPI
+VvnService --> ViewModel : Observable<IIncidentsDTO[]>
+deactivate VvnService
+
+loop Convert DTOs to UI Models
+    ViewModel -> VvnMapper : toViewModel(IncidentsDto)
+    activate VvnMapper
+    VvnMapper --> ViewModel : IncidentsUIModel
+    deactivate VvnMapper
+end
+
+ViewModel -> ViewModel : IncidentsList$ = IncidentsUIModels
+ViewModel --> Component : Data Loaded
+deactivate ViewModel
+Component --> View : Render List
+deactivate Component
+
+View -> Component : ngOnEdit()
+activate Component
+Component -> ViewModel : loadCT()
+activate ViewModel
+
+ViewModel -> VvnService : getCTs()
+activate VvnService
+VvnService -> BackendAPI : GET /api/CTs
+activate BackendAPI
+BackendAPI --> VvnService : List<ICTDTO>
+deactivate BackendAPI
+VvnService --> ViewModel : Observable<ICTDTO[]>
+deactivate VvnService
+
+loop Convert DTOs to UI Models
+    ViewModel -> VvnMapper : toViewModel(CTDto)
+    activate VvnMapper
+    VvnMapper --> ViewModel : CTUIModel
+    deactivate VvnMapper
+end
+
+ViewModel -> ViewModel : CTList$ = CTUIModels
+ViewModel --> Component : Data Loaded
+deactivate ViewModel
+Component --> View : Render List
+deactivate Component
+
 == Update VVE ==
 
 User -> View : Submit form

@@ -20,13 +20,155 @@ skinparam database {
 participant "Backend Api" as API <<component>> <<container (C4)>>
 participant "Middleware" as Middleware <<middleware>>
 participant "VveController" as Controller <<component>> <<controller>>
+participant "OperationalPlanController" as OpController <<component>> <<controller>>
+participant "IncidentController" as IncidentController <<component>> <<controller>>
+participant "ComplementaryTasksController" as ComplementaryController <<component>> <<controller>>
 participant "VveService" as Service <<component>> <<service>>
+participant "OperationalPlanService" as OpService <<component>> <<service>>
+participant "IncidentService" as IncidentService <<component>> <<service>>
+participant "ComplementaryTasksService" as ComplementaryService <<component>> <<service>>
 participant "VveMap" as Mapper <<component>> <<mapper>>
+participant "OperationalPlanMap" as OpMapper <<component>> <<mapper>>
+participant "IncidentMap" as IncidentMapper <<component>> <<mapper>>
+participant "ComplementaryTasksMap" as ComplementaryMapper <<component>> <<mapper>>
 participant "VveEntity" as Domain <<component>> <<domain>>
+participant "OperationalPlanEntity" as OpDomain <<component>> <<domain>>
+participant "IncidentEntity" as IncidentDomain <<component>> <<domain>>
+participant "ComplementaryTasksEntity" as ComplementaryDomain <<component>> <<domain>>
 participant "VveRepo" as Repository <<component>> <<repository>>
+participant "OperationalPlanRepo" as OpRepository <<component>> <<repository>>
+participant "IncidentRepo" as IncidentRepository <<component>> <<repository>>
+participant "ComplementaryTasksRepo" as ComplementaryRepository <<component>> <<repository>>
 database "Database" as DB <<component>> <<persistence>>
 
--> API: POST /api/vessel-visit-executions
+== Initialization ==
+
+-> API: Get /api/operational-plans
+activate API
+API -> Middleware: isAuth / authorize
+activate Middleware
+Middleware --> API: Authorized
+deactivate Middleware
+API -> OpController: getOP(req, res, next)
+activate OpController
+OpController -> OpService: fetchPlans()
+activate OpService
+OpService -> OpRepository: findByVVE(VVEInfo)
+activate OpRepository
+OpRepository -> DB: Query
+activate DB
+DB --> OpRepository: List<OP Entity>
+deactivate DB
+OpRepository --> OpService: List<OP Entity>
+deactivate OpRepository
+' MAPPER NA LEITURA (Entity -> DTO)
+OpService -> OpMapper: toDTOList(opEntities)
+activate OpMapper
+OpMapper --> OpService: List<IOPDTO>
+deactivate OpMapper
+OpService --> OpController: Result.ok(List<OPDTO>)
+deactivate OpService
+OpController --> API: 200 OK (List<OPDTO>)
+deactivate OpController
+<-- API: Returns List
+deactivate API
+
+== Compare Values ==
+
+-> API: Get /api/vessel-visit-executions
+activate API
+API -> Middleware: isAuth / authorize
+activate Middleware
+Middleware --> API: Authorized
+deactivate Middleware
+API -> Controller: getVVES(req, res, next)
+activate Controller
+Controller -> Service: fetchVVES()
+activate Service
+Service -> Repository: findAll()
+activate Repository
+Repository -> DB: Query
+activate DB
+DB --> Repository: List<VVE Entity>
+deactivate DB
+Repository --> Service: List<VVE Entity>
+deactivate Repository
+' MAPPER NA LEITURA (Entity -> DTO)
+Service -> Mapper: toDTOList(vveEntities)
+activate Mapper
+Mapper --> Service: List<IVVEDTO>
+deactivate Mapper
+Service --> Controller: Result.ok(List<IVVEDTO>)
+deactivate Service
+Controller --> API: 200 OK (List<IVVEDTO>)
+deactivate Controller
+<-- API: Returns List
+deactivate API
+
+-> API: Get /api/incidents
+activate API
+API -> Middleware: isAuth / authorize
+activate Middleware
+Middleware --> API: Authorized
+deactivate Middleware
+API -> IncidentController: getIncidents(req, res, next)
+activate IncidentController
+IncidentController -> IncidentService: fetchIncidents()
+activate IncidentService
+IncidentService -> IncidentRepository: findAll()
+activate IncidentRepository
+IncidentRepository -> DB: Query
+activate DB
+DB --> IncidentRepository: List<Incident Entity>
+deactivate DB
+IncidentRepository --> IncidentService: List<Incident Entity>
+deactivate IncidentRepository
+' MAPPER NA LEITURA (Entity -> DTO)
+IncidentService -> IncidentMapper: toDTOList(incidentEntities)
+activate IncidentMapper
+IncidentMapper --> IncidentService: List<IIncidentDTO>
+deactivate IncidentMapper
+IncidentService --> IncidentController: Result.ok(List<IIncidentDTO>)
+deactivate IncidentService
+IncidentController --> API: 200 OK (List<IIncidentDTO>)
+deactivate IncidentController
+<-- API: Returns List
+deactivate API
+
+-> API: Get /api/complementary-tasks
+activate API
+API -> Middleware: isAuth / authorize
+activate Middleware
+Middleware --> API: Authorized
+deactivate Middleware
+API -> ComplementaryController: getComplementaryTasks(req, res, next)
+activate ComplementaryController
+ComplementaryController -> ComplementaryService: fetchTasks()
+activate ComplementaryService
+ComplementaryService -> ComplementaryRepository: findAll()
+activate ComplementaryRepository
+ComplementaryRepository -> DB: Query
+activate DB
+DB --> ComplementaryRepository: List<Complementary Task Entity>
+deactivate DB
+ComplementaryRepository --> ComplementaryService: List<Complementary Task Entity>
+deactivate ComplementaryRepository
+' MAPPER NA LEITURA (Entity -> DTO)
+ComplementaryService -> ComplementaryMapper: toDTOList(taskEntities)
+activate ComplementaryMapper
+ComplementaryMapper --> ComplementaryService: List<IComplementaryTaskDTO>
+deactivate ComplementaryMapper
+ComplementaryService --> ComplementaryController: Result.ok(List<IComplementaryTaskDTO>)
+deactivate ComplementaryService
+ComplementaryController --> API: 200 OK (List<IComplementaryTaskDTO>)
+deactivate ComplementaryController
+<-- API: Returns List
+deactivate API
+
+
+== Update VVE ==
+
+-> API: PUT /api/vessel-visit-executions
 activate API
 
 API -> Middleware: isAuth / authorize
@@ -34,46 +176,30 @@ activate Middleware
 Middleware --> API: Authorized
 deactivate Middleware
 
-API -> Controller: createVve(req, res, next)
+API -> Controller: updateVve(req, res, next)
 activate Controller
 
-Controller -> Service: createVve(IVveDTO)
+Controller -> Service: updateVve(IVveDTO)
 activate Service
 
 ' DTO -> DOMAIN
 Service -> Mapper: toDomainFromDTO(IVveDTO)
 activate Mapper
-Mapper -> Domain: create(props)
+Mapper -> Domain: update(props)
 activate Domain
 Domain --> Mapper: vveEntity (no ID)
 deactivate Domain
 Mapper --> Service: vveEntity
 deactivate Mapper
 
-Service -> Repository: save(vveEntity)
+Service -> Repository: update(vveEntity)
 activate Repository
 
-group ID Generation Strategy
-    Repository -> Repository: getNextId()
-    activate Repository
-    Repository -> DB: findMax(VVE-YYYY-*)
-    activate DB
-    DB --> Repository: maxSequence
-    deactivate DB
-    Repository --> Repository: newId (VVE-YYYY-NNNNN)
-    deactivate Repository
-
-    ' DOMAIN -> PERSISTENCE
-    Repository -> Mapper: toPersistence(vveWithId)
-    activate Mapper
-    Mapper --> Repository: rawSchema
-    deactivate Mapper
-
-    Repository -> DB: create(rawSchema)
+    Repository -> DB: update(rawSchema)
     activate DB
     DB --> Repository: savedDoc
     deactivate DB
-end
+
 
 ' PERSISTENCE -> DOMAIN
 Repository -> Mapper: toDomain(savedDoc)
@@ -93,7 +219,7 @@ deactivate Mapper
 Service --> Controller: Result.ok(IVveDTO)
 deactivate Service
 
-Controller --> API: 201 Created
+Controller --> API: 201 Updated
 deactivate Controller
 
 <-- API: Response

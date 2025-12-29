@@ -50,7 +50,81 @@ deactivate ViewModel
 Component --> View : Render List
 deactivate Component
 
-== Phase 2: Update Arrival (Write) ==
+== Phase 2: Compare Values (Read) ==
+
+View -> Component : Init
+ activate Component
+ Component -> ViewModel : loadVVES()
+ activate ViewModel
+
+ ViewModel -> Service : getVVES()
+ activate Service
+ Service -> : GET /api/VVES
+ Service <-- : List<IVVESDTO>
+ Service --> ViewModel : Observable<IVVESDTO[]>
+ deactivate Service
+
+ loop For each VVN
+   ViewModel -> Mapper : toViewModel(IVVESDTO)
+   activate Mapper
+   Mapper --> ViewModel : VVESViewModel
+   deactivate Mapper
+ end
+
+ ViewModel --> Component : Update VVES List
+ deactivate ViewModel
+ Component --> View : Render List
+ deactivate Component
+
+View -> Component : Init
+activate Component
+Component -> ViewModel : loadIncidents()
+activate ViewModel
+
+ViewModel -> Service : getIncidents()
+activate Service
+Service -> : GET /api/Incidents
+Service <-- : List<IOPDTO>
+Service --> ViewModel : Observable<IIncidentsDTO[]>
+deactivate Service
+
+loop For each VVN
+  ViewModel -> Mapper : toViewModel(IIncidentsDTO)
+  activate Mapper
+  Mapper --> ViewModel : IncidentsViewModel
+  deactivate Mapper
+end
+
+ViewModel --> Component : Update Incidents List
+deactivate ViewModel
+Component --> View : Render List
+deactivate Component
+
+View -> Component : Init
+activate Component
+Component -> ViewModel : loadCT()
+activate ViewModel
+
+ViewModel -> Service : getCT()
+activate Service
+Service -> : GET /api/CT
+Service <-- : List<ICTDTO>
+Service --> ViewModel : Observable<ICTDTO[]>
+deactivate Service
+
+loop For each VVN
+  ViewModel -> Mapper : toViewModel(ICTDTO)
+  activate Mapper
+  Mapper --> ViewModel : CTViewModel
+  deactivate Mapper
+end
+
+ViewModel --> Component : Update CT List
+deactivate ViewModel
+Component --> View : Render List
+deactivate Component
+
+== Phase 3: Update Arrival (Write) ==
 
 User -> View : Selects OP (or not), enters info & clicks "Submit"
 View -> Component : (click) submit
