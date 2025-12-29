@@ -190,11 +190,53 @@ export default class VveRepo implements IVveRepo {
 
         doc.dockId = dockId;
         doc.arrivalTime = new Date(actualArrive);
-        doc.log = {
+        // append a log entry with dock snapshot and optional operations snapshot
+        const entry: any = {
             timestamp: new Date(timestamp),
             userId: userId,
-            notes: notes
+            notes: notes,
+            dockId: dockId,
+            operations: doc.operations ? doc.operations.map((o: any) => ({
+                imo: o.imo,
+                operationType: o.operationType,
+                dockId: o.dockId,
+                startISO: o.startISO,
+                endISO: o.endISO,
+                assignedResourceId: o.assignedResourceId,
+                assignedStaffId: o.assignedStaffId,
+                status: o.status
+            })) : []
         };
+        if (!doc.log) doc.log = [];
+        doc.log.push(entry);
+
+        await doc.save();
+        const updatedDoc = await this.vveSchema.findOne({ domainId: vveId }).lean().exec();
+        if (!updatedDoc) return null;
+        return VveMap.toDomain(updatedDoc);
+    }
+
+    /**
+     * Updates the operations array for a specific VesselVisitExecution.
+     * Replaces the operations array and appends a log entry describing the change.
+     */
+    public async updateOperations(vveId: string, operations: any[], operatorId: string, notes?: string): Promise<VesselVisitExecution | null> {
+        const doc = await this.vveSchema.findOne({ domainId: vveId }).exec();
+        if (!doc) return null;
+
+        // Replace operations
+        doc.operations = operations;
+        // append a log entry capturing the operations update and current dock snapshot
+        const timestamp = new Date();
+        const entry: any = {
+            timestamp,
+            userId: operatorId,
+            notes: notes ?? `Operations updated by ${operatorId} at ${timestamp.toISOString()}`,
+            dockId: doc.dockId,
+            operations: operations
+        };
+        if (!doc.log) doc.log = [];
+        doc.log.push(entry);
 
         await doc.save();
         const updatedDoc = await this.vveSchema.findOne({ domainId: vveId }).lean().exec();

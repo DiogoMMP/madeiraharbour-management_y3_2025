@@ -4,7 +4,21 @@ import type { IVvePersistence } from '../../dataschema/IVvePersistence.js';
 const VesselVisitExecutionLogSchema = new Schema({
     timestamp: { type: Date, required: true },
     userId: { type: String, required: true },
-    notes: { type: String, required: true }
+    notes: { type: String, required: true },
+    dockId: { type: String, required: false },
+    operations: { type: [Object], required: false }
+}, {_id: false});
+
+const OperationVveSchema = new Schema({
+    imo: { type: String, required: true },
+    // operationType is free text (not an enum) to match frontend flexibility
+    operationType: { type: String, required: true },
+    dockId: { type: String, required: true },
+    startISO: { type: Date, required: true },
+    endISO: { type: Date, required: true },
+    assignedResourceId: { type: String, required: false },
+    assignedStaffId: { type: String, required: false },
+    status: { type: String, required: true }
 }, {_id: false});
 
 const VesselVisitExecutionSchema = new Schema(
@@ -41,7 +55,12 @@ const VesselVisitExecutionSchema = new Schema(
             required: false
         },
         log: {
-            type: VesselVisitExecutionLogSchema,
+            type: [VesselVisitExecutionLogSchema],
+            required: false,
+            default: []
+        },
+        operations: {
+            type: [OperationVveSchema],
             required: false
         }
     },

@@ -2,6 +2,19 @@ export interface IVveLogPersistence {
     timestamp: Date;
     userId: string;
     notes: string;
+    dockId?: string;
+    operations?: IOperationVvePersistence[];
+}
+
+interface IOperationVvePersistence {
+    imo: string;
+    operationType: string;
+    dockId: string;
+    startISO: Date;
+    endISO: Date;
+    assignedResourceId?: string;
+    assignedStaffId?: string;
+    status: string;
 }
 
 export interface IVvePersistence {
@@ -13,5 +26,6 @@ export interface IVvePersistence {
     userId: string;
     status: string;
     dockId?: string;
-    log?: IVveLogPersistence;
+    log?: IVveLogPersistence[];
+    operations?: IOperationVvePersistence[];
 }

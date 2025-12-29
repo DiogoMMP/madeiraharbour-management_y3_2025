@@ -2,6 +2,19 @@ export interface IVveLogDTO {
   timestamp: Date;
   userId: string;
   notes: string;
+  dockId?: string;
+  operations?: IOperationVveDTO[];
+}
+
+interface IOperationVveDTO {
+  imo: string;
+  operationType: string;
+  dockId: string;
+  startISO: Date;
+  endISO: Date;
+  assignedResourceId?: string;
+  assignedStaffId?: string;
+  status: string;
 }
 
 /**
@@ -15,7 +28,8 @@ export interface IVveDTO {
   userId: string;
   status: string;
   dockId?: string;
-  log?: IVveLogDTO;
+  log?: IVveLogDTO[];
+  operations?: IOperationVveDTO[];
 }
 
 /**
@@ -27,5 +41,5 @@ export interface IVveInputDTO {
   arrivalTime: Date;
   userId: string;
   status?: string; // Optional, defaults to 'InProgress'
+  // Note: operations should not be provided at creation; updates go through updateOperations endpoint
 }
-

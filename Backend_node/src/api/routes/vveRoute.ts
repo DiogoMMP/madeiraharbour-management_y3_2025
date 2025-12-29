@@ -359,4 +359,107 @@ export default (app: Router) => {
         authorize([Role.LogisticsOperator, Role.Admin]),
         (req, res, next) => ctrl.updateBerthInfo(req as AuthenticatedRequest, res, next)
     );
+
+    /**
+     * @openapi
+     * /vessel-visit-executions/{vveId}/operations:
+     *   patch:
+     *     tags:
+     *       - VesselVisitExecutions
+     *     summary: Update operations for a VVE
+     *     description: Updates operational details for a specific VVE
+     *     security:
+     *       - bearerAuth: []
+     *     parameters:
+     *       - name: vveId
+     *         in: path
+     *         required: true
+     *         schema:
+     *           type: string
+     *         description: The VVE ID
+     *         example: 2025-APRAM-VVE000001
+     *     requestBody:
+     *       required: true
+     *       content:
+     *         application/json:
+     *           schema:
+     *             type: object
+     *             required: [operations]
+     *             properties:
+     *               operations:
+     *                 type: array
+     *                 description: Array of executed operation objects to record for the VVE
+     *                 items:
+     *                   type: object
+     *                   required: [imo, operationType, dockId, startISO, endISO, status]
+     *                   properties:
+     *                     imo:
+     *                       type: string
+     *                       description: Vessel IMO (7 digits)
+     *                       example: "1234567"
+     *                     operationType:
+     *                       type: string
+     *                       description: Free-text operation type (e.g. "Unloading", "Loading", other custom types)
+     *                       example: "Unloading"
+     *                     dockId:
+     *                       type: string
+     *                       description: Dock identifier where the operation took place
+     *                       example: "D001"
+     *                     startISO:
+     *                       type: string
+     *                       format: date-time
+     *                       description: Operation start timestamp (ISO 8601)
+     *                       example: "2025-12-27T10:00:00Z"
+     *                     endISO:
+     *                       type: string
+     *                       format: date-time
+     *                       description: Operation end timestamp (ISO 8601)
+     *                       example: "2025-12-27T12:30:00Z"
+     *                     assignedResourceId:
+     *                       type: string
+     *                       description: Optional resource used for the operation
+     *                       example: "R100"
+     *                     assignedStaffId:
+     *                       type: string
+     *                       description: Optional staff identifier who performed/oversaw the operation
+     *                       example: "S200"
+     *                     status:
+     *                       type: string
+     *                       description: Execution status (Started | Completed | Delayed | Canceled)
+     *                       example: "Completed"
+     *               operatorId:
+     *                 type: string
+     *                 description: Optional operator identifier (if not taken from JWT)
+     *                 example: user123
+     *               notes:
+     *                 type: string
+     *                 description: Optional note to store with the log entry
+     *                 example: "Updated operations to reflect actual execution times"
+     *     responses:
+     *       200:
+     *         description: Operations updated successfully
+     *         content:
+     *           application/json:
+     *             schema:
+     *               type: object
+     *               properties:
+     *                 message:
+     *                   type: string
+     *                 data:
+     *                   $ref: '#/components/schemas/VesselVisitExecution'
+     *       400:
+     *         description: Bad Request
+     *       401:
+     *         description: Unauthorized
+     *       403:
+     *         description: Forbidden
+     *       404:
+     *         description: VVE not found
+     */
+    route.patch(
+        '/:vveId/operations',
+        isAuth,
+        authorize([Role.LogisticsOperator, Role.Admin]),
+        (req, res, next) => ctrl.updateOperations(req as AuthenticatedRequest, res, next)
+    );
 };
