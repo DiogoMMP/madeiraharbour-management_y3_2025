@@ -120,6 +120,13 @@ export default (app: Router) => {
      *         application/json:
      *           schema:
      *             $ref: '#/components/schemas/VveCreateRequest'
+     *           examples:
+     *             createVvePayload:
+     *               summary: Example payload to create a VVE
+     *               value:
+     *                 vvnId: "2025-APRAM-000005"
+     *                 arrivalTime: "2025-12-27T14:30:00Z"
+     *                 userId: "operator-1"
      *     responses:
      *       201:
      *         description: VVE successfully created

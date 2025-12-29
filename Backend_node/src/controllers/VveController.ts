@@ -23,21 +23,6 @@ export default class VveController implements IVveController {
         try {
             this.logger.info('VveController: Creating new VVE for VVN: %s', req.body.vvnId);
 
-            // Extract userId from authenticated user
-            const authenticatedReq = req as any;
-            const userName = authenticatedReq.currentUser?.name ||
-                            authenticatedReq.user?.name ||
-                            req.body.userName;
-
-            if (!userName) {
-                this.logger.warn('VveController: No userName found in request. Checked: currentUser.name, user.name, body.userName');
-                return res.status(401).json({
-                    error: 'User authentication failed. User name is required.'
-                });
-            }
-
-            this.logger.debug('VveController: Using userName: %s', userName);
-
             // Validate VVN ID is provided
             if (!req.body.vvnId || req.body.vvnId.trim().length === 0) {
                 return res.status(400).json({
@@ -98,7 +83,7 @@ export default class VveController implements IVveController {
                 vvnId: req.body.vvnId,
                 vesselIMO: vesselIMO,
                 arrivalTime: new Date(req.body.arrivalTime),
-                userId: userName, // Store user name in userId field
+                userId: req.body.userId, // Store user name in userId field
                 status: req.body.status || 'InProgress' // Default to InProgress as per acceptance criteria
             };
 

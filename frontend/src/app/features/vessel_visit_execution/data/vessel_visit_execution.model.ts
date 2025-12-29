@@ -24,6 +24,7 @@ export interface CreateVveDTO {
   vvnId: string;
   arrivalTime: string; // ISO date-time string
   status?: VveStatus; // Optional, defaults to InProgress
+  userId?: string; // Optional: name or id of the authenticated user creating the VVE
 }
 
 /**
@@ -50,4 +51,3 @@ export interface VveResponse {
   message: string;
   data: VesselVisitExecutionDTO;
 }
-

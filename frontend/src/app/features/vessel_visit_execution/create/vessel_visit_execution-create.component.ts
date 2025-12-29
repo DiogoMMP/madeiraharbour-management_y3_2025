@@ -6,6 +6,7 @@ import { VesselVisitExecutionService } from '../data/vessel_visit_execution.serv
 import { VesselVisitNotificationsService } from '../../vessel_visit_notification/data/vessel_visit_notifications.service';
 import { TranslationService } from '../../../services/translation/translation.service';
 import { NotificationService } from '../../../services/notification/notification.service';
+import { AuthService } from '../../../services/auth/auth.service';
 import { CreateVveDTO } from '../data/vessel_visit_execution.model';
 import { VesselVisitNotificationDTO } from '../../vessel_visit_notification/data/vessel_visit_notifications.model';
 
@@ -25,6 +26,7 @@ export class VesselVisitExecutionCreateComponent implements OnInit {
   private vvnService = inject(VesselVisitNotificationsService);
   private router = inject(Router);
   private notificationService = inject(NotificationService);
+  private authService = inject(AuthService);
 
   public t = inject(TranslationService);
 
@@ -113,6 +115,10 @@ export class VesselVisitExecutionCreateComponent implements OnInit {
       arrivalTime: new Date(formValue.arrivalTime).toISOString()
     };
 
+    // Include authenticated user's name (if available)
+    const user = this.authService.user();
+    if (user && user.name) dto.userId = user.name;
+
     this.vveService.createVve(dto).subscribe({
       next: (response: any) => {
         this.notificationService.success(
@@ -150,4 +156,3 @@ export class VesselVisitExecutionCreateComponent implements OnInit {
     return 'N/A';
   }
 }
-
