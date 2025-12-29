@@ -1,64 +1,95 @@
-# US 3.2.5
+# US 4.1.8
 
 ## 1. Context
 
-The purpose of this task is to enable **Administrators** to assign or update internal authorization roles for users authenticated via the external IAM provider.  
-This ensures that each user can only access features appropriate to their responsibilities and reinforces the system's role-based access control (RBAC) model.  
-This task belongs to **Sprint B** and builds upon the authentication features introduced in Sprint B (US 3.2.1 → US 3.2.4).
+As a **Logistics Operator**, I need to update an in-progress **Vessel Visit Execution (VVE)** with the actual berth time 
+and the dock effectively used. This functionality is critical for operational monitoring, as it allows the system to 
+capture real-time deviations from the original planning (VVN).
+
+When a vessel arrives, it may be assigned to a different dock than originally planned due to unforeseen quay congestion 
+or maintenance. Recording the **actual berth time** and the **actual dock ID** ensures that the system provides an 
+accurate representation of the port's status. Furthermore, the automatic generation of warnings in case of discrepancies 
+provides immediate visibility into planning misalignments, which is essential for post-operational analysis and 
+performance reporting.
+
+This User Story belongs to **Sprint C** and is integrated into the **Operations & Execution Management (OEM)** module. 
+It acts as a bridge between the approved Vessel Visit Notification (VVN) and the live execution phase.
 
 ### 1.1 List of issues
 
-Analysis: ✅ Done  
-Design: ✅ Done  
-Implement: ✅ Done  
-Test: ✅ Done  
+Analysis: ✅ Done
+
+Design: ✅ Done
+
+Implement: 📝 To Do
+
+Test: 📝 To Do
 
 ---
 
 ## 2. Requirements
 
-**As** an Administrator,  
-**I want** to assign (or update) the internal role(s) of a given user,  
-**So that** they can access only the features appropriate to their responsibilities.  
+**As** a Logistics Operator,
+
+**I want** to update an in-progress VVE with the actual berth time and dock used,
+
+**So that** discrepancies from the planned dock assignment are recorded.
 
 ### Acceptance Criteria
 
-* ***AC01***  Users are identified by IAM-provided attributes (`userId`, `email`, `name`).  
-* ***AC02***  When authorizing a user for the first time, a unique activation link must be sent to their email.  
-* ***AC03***  By default, new users are set to a "deactivated" status until the Administrator explicitly assigns a role.  
-* ***AC04***  Internal roles determine system access level (e.g., Admin, PortAuthority, LogisticsOperator, ShippingAgentRepresentative).  
-* ***AC05***  Role assignments and updates must be traceable and auditable.  
+* ***AC01*** – **API Update Support:** The REST API must support the update of the actual berth time and the dock ID for 
+an active Vessel Visit Execution.
+* ***AC02*** – **Discrepancy Detection:** If the assigned (actual) dock differs from the planned dock defined in the 
+VVN, the system must automatically add a warning or a formal note to the execution record.
+* ***AC03*** – **Auditability:** All updates must be timestamped and logged, recording the author and the change details 
+to ensure full traceability.
+* ***AC04*** – **State Management:** This operation is only applicable to executions currently marked as "In Progress" 
+or equivalent active states.
 
 ### Dependencies
 
-* **US 3.2.1 – Authenticate using IAM provider** (creates the link between IAM identity and internal system user).  
-* **US 3.2.2 – Load internal authorization role after authentication** (consumes the role assigned here).  
-* **US 3.2.3 – Maintain secure session** (ensures session validity for role-based access).  
-* **US 3.2.4 – Restrict access to actions/features based on role** (depends on assigned roles).  
-* **US 3.2.6 – User first access activation link** (utilizes activation status and role data set here).  
+* US 4.1.7 – Start Vessel Visit Execution: (Direct Dependency) This US initializes the VVE. US 4.1.8 updates the record 
+once the vessel is effectively at the berth.
 
 ---
 
 ## 3. Analysis
 
-This user story manages the **authorization layer** of the system by allowing administrators to control user access through role assignment.  
-After a user authenticates through the IAM (US 3.2.1), the system retrieves their internal record and determines permissions based on the assigned role.  
+This User Story focuses on the transition from the planning stage to the physical arrival of the vessel at the port. 
+The analysis centers on the **VesselVisitExecution** aggregate, which acts as the "living record" of a vessel's stay. 
+By updating the actual berth time and the dock used, the system ensures that the digital twin of the port matches the 
+physical reality on the quayside.
 
-Key concerns include:  
+The `VesselVisitExecution` aggregate is responsible for maintaining the state of the visit and calculating any deviations 
+from the original **VesselVisitNotification (VVN)**.
 
-* **User Identification**: Linking IAM identity (email, userId) to internal user records.  
-* **Role Assignment**: Associating users with specific roles that grant access to features.  
-* **Activation Status**: New users remain inactive until explicitly activated by an administrator.  
-* **Activation Link**: First-time activation generates a unique link sent to the user's email.  
-* **Audit Trail**: All role assignments and changes must be logged with timestamp and admin identity.  
+Primary elements of the **VesselVisitExecution** aggregate for this US:
 
-The main domain entities are:  
+* **VesselVisitExecutionID**: A value object providing the unique identifier for the execution record.
+* **ActualArrival**: A value object that captures the **Actual Berth Time**. This is the official timestamp of when the 
+vessel was successfully moored.
+* **ExecutionStatus**: A value object representing the current phase of the visit. For this User Story, the execution 
+must be in a state that allows updates (e.g., *In Progress* or *Arrived*).
+* **VesselVisitExecutionLog**: A collection of value objects used for auditability. This is where the system will 
+automatically record the **warning or note** if a dock discrepancy is detected.
+* **Dock (docked at)**: A reference to the physical `Dock` entity. This represents the **Actual Dock** where the vessel 
+is currently located.
 
-* **User** – aggregate root containing IAM identity data (`userId`, `email`, `name`), role assignment, and activation status.  
-* **Role** – value object defining authorization scope (Admin, PortAuthority, LogisticsOperator, ShippingAgentRepresentative, Guest).  
-* **ActivationToken** – unique token generated for first-time user activation.  
-* **UserRoleAssignment** – audit record capturing who assigned the role, when, and previous/new values.  
+Relevant relationships and logic:
 
+* **Comparison with Notification**: The `VesselVisitExecution` maintains a mandatory link to the `VesselVisitNotification`. 
+To fulfill **AC02**, the system retrieves the `plannedDock` from the notification and compares it with the `ActualDock` 
+provided by the operator.
+* **Author Tracking**: The execution is linked to the `LogisticOperator` who performs the update, ensuring that the 
+audit log satisfies the traceability requirements.
+* **Data Consistency**: The aggregate ensures that the `ActualArrival` time is logical (e.g., it cannot be in the future 
+or prior to the vessel's departure from the previous port).
+
+The diagram below visually represents these relationships and should be used as the technical reference for implementation, 
+specifically highlighting how the execution aggregate coordinates data from the original notification and the physical 
+dock resources:
+
+![Domain Model Vessel Visit Execution Aggregate](../../global_artifacts/analysis/images/1.11_vessel_visit_execution.svg)
 
 ---
 
@@ -66,370 +97,176 @@ The main domain entities are:
 
 ### Level 1 – Process View
 
-This functionality allows administrators to manage user permissions by assigning roles to users identified through IAM authentication.  
-The process starts when an administrator accesses the **User Management** interface in the admin panel.  
+This functionality allows the **Logistics Operator** to record the transition of a vessel from its approach phase to its 
+effective arrival at the berth. The process focuses on capturing real-time operational data—specifically the **actual 
+berth time** and the **actual dock ID**—ensuring the system accurately reflects the physical state of the port.
 
-Process steps:  
+The workflow begins when the operator selects an active (in-progress) Vessel Visit Execution. The system displays a form 
+containing the planned details and allows the entry of the actual berthing information. Upon submission, the system 
+performs an automated cross-check: it compares the actual dock used with the planned dock specified in the original 
+Vessel Visit Notification (VVN). If a discrepancy is identified, the system automatically appends a warning note to the 
+record. The operation concludes with a confirmation message and the persistent logging of the transaction for auditability.
 
-1. Administrator authenticates and navigates to User Management.  
-2. System displays list of users (authenticated via IAM but potentially not yet assigned roles).  
-3. Administrator selects a user and assigns/updates their role.  
-4. System validates the role, updates the user record, generates activation link if first-time, and logs the change.  
-5. If first activation, system sends email with activation link.  
-6. User can now authenticate and access features according to their assigned role.  
-
-
----
+![Level 1 US 4.1.8](images/level1_process_view_us4.1.8.svg)
 
 ### Level 2 – Process View
 
-Detailed interaction flows:
+This detailed process view breaks down the interaction between the **Logistics Operator**, the system's **Visualization 
+(UI)** component, and the **Information Management (OEM)** backend module. The OEM module serves as the core orchestrator 
+for managing the state of **Vessel Visit Executions (VVE)** and enforcing operational business rules.
 
-**List Users Flow**  
-1. Admin clicks "User Management" in admin panel.  
-2. Frontend calls `GET /api/user` or `GET /api/user?status=all`.  
-3. Backend retrieves all users (from User repository).  
-4. Returns list with userId, email, name, current role, activation status.  
-5. Frontend displays user table.  
+The workflow is structured around the transition from a vessel's approach to its actual mooring. The process is divided 
+into two phases: **Retrieval**, where the system provides the operator with the current execution context and valid 
+resources, and **Execution Update**, where the backend performs the critical logic of comparing the physical reality 
+(Actual Dock) with the original plan (Planned Dock). This separation ensures that the **discrepancy detection** and 
+automated audit logging are handled by the backend, maintaining the "Ground Truth" regardless of the interface used.
 
-**Assign Role Flow (First Time)**  
-1. Admin selects user from list → clicks "Assign Role".  
-2. Frontend displays role selection form (Admin, PortAuthority, LogisticsOperator, ShippingAgentRepresentative).  
-3. Admin selects role → submits form.  
-4. Frontend calls `POST /api/user/{userId}/role` with payload:  
-   ```json
-   {
-     "role": "PortAuthority",
-     "adminEmail": "admin@system.com"
-   }
-   ```  
-5. Backend validates:  
-   - User exists  
-   - Role is valid  
-   - Admin has permission  
-   - User is not already active  
-6. Backend generates unique activation token.  
-7. Backend updates user: `role = PortAuthority`, `status = Inactive`, `activationToken = <generated>`.  
-8. Backend creates audit log entry.  
-9. Backend triggers email service to send activation link: `https://system.com/activate?token=<generated>`.  
-10. Backend returns `200 OK` with success message.  
-11. Frontend displays success notification.  
+![Level 2 US 4.1.8](images/level2_process_view_us4.1.8.svg)
 
-**Update Role Flow (Already Active)**  
-1. Admin selects active user → clicks "Update Role".  
-2. Frontend shows current role and new role selector.  
-3. Admin changes role → submits.  
-4. Frontend calls `PUT /api/user/{userId}/role` with payload:  
-   ```json
-   {
-     "role": "LogisticsOperator",
-     "adminEmail": "admin@system.com"
-   }
-   ```  
-5. Backend validates change.  
-6. Backend updates user role.  
-7. Backend creates audit log entry with old/new role.  
-8. Backend returns `200 OK`.  
-9. User's next login will load new role (US 3.2.2).  
+### Level 3 – Process View Frontend
 
-**View User Role Flow**  
-1. Admin clicks user details.  
-2. Frontend calls `GET /api/user/{userId}`.  
-3. Backend returns user data including current role and activation status.  
-4. Frontend displays user profile with role and status.  
+This process view details the interaction between the **Logistics Operator** and the **Single Page Application (SPA)** 
+to update the berthing information of an active vessel visit. The workflow is designed to provide the operator with the 
+necessary context from the original plan while facilitating the recording of actual operational data in the **Operations 
+& Execution Management (OEM)** module.
 
-**Postconditions**  
+#### Phase 1: VVE Context Retrieval
 
-* Role assignment is stored and becomes effective on next user login.  
-* Audit record created with timestamp, admin identity, and role change details.  
-* Activation email sent for first-time role assignments.  
-* User status updated accordingly.  
+* **Selection**: The operator selects a **Vessel Visit Execution (VVE)** currently marked as "In Progress".
+* **Data Fetching**: The **Component** triggers the `loadExecutionData` method in the **ViewModel**, which calls the 
+**VesselExecutionService**.
+* **Context Loading**: The service fetches the specific VVE details and the list of available docks from the backend. 
+The **ViewModel** prepares the UI state, displaying the **Planned Dock** as a reference point for the operator.
 
----
+#### Phase 2: Berthing Update and Discrepancy Notification
 
-### Level 3 – Process View
+* **Submission**: The operator enters the **Actual Berth Time** and selects the **Actual Dock** used.
+* **Data Mapping**: The **ViewModel** uses the **Mapper** to structure the data into a `IVesselBerthUpdateDTO`.
+* **Persistence**: The **Service** sends a `PATCH` request to the OEM API.
+* **Feedback**: The backend returns the updated execution record along with any discrepancy notes (if the dock changed). 
+The **ViewModel** updates the status, and the **View** displays a success notification or a warning if a dock discrepancy 
+was detected.
 
-Internal components and implementation details:
+> **Note:** The concluding arrows refer to the `level3_process_view_us4.1.8_backend` diagram.
 
-**Frontend Components**  
+![Level 3 US 4.1.8 Frontend](images/level3_process_view_us4.1.8_frontend.svg)
 
-1. **AdminUserManagement Component** (`admin-user-management.component.ts`)  
-   - Lists all users from the system.  
-   - Displays user email, name, current role, activation status.  
-   - Provides actions: "Assign Role", "Update Role", "View Details".  
+### Level 3 – Process View Backend
 
-2. **AssignRoleDialog Component** (`assign-role-dialog.component.ts`)  
-   - Modal/dialog for role selection.  
-   - Dropdown with available roles (Admin, PortAuthority, LogisticsOperator, ShippingAgentRepresentative).  
-   - Submit button triggers API call.  
+This level provides a precise, implementation-oriented view of how the **Operations & Execution Management (OEM)** 
+backend handles the update of berthing data for an active vessel visit. The backend implements the logic to record the 
+ground truth while automatically detecting deviations from the original plan.
 
-3. **UserService** (`user.service.ts`)  
-   - Methods: `getUsers()`, `getUserById(userId)`, `assignRole(userId, role)`, `updateRole(userId, role)`.  
-   - Handles HTTP requests to backend user API.  
+The backend exposes a specific endpoint to handle this transition:
 
-**Backend Components**  
+* `PATCH /api/vesselvisitexecutions/{id}/berth-data` — Accepts an `IVesselBerthUpdateDTO` (containing `actualBerthTime` 
+and `actualDockId`), performs the discrepancy check, and updates the execution record.
 
-1. **UserController** (`src/WebApi/Api/routes/UserController.cs`)  
-   - `GET /api/user` → list all users.  
-   - `GET /api/user/{userId}` → get user details.  
-   - `POST /api/user/{userId}/role` → assign role (first time).  
-   - `PUT /api/user/{userId}/role` → update existing role.  
-   - Validates admin permissions via `[Authorize(Roles = "Admin")]` attribute.  
+**Detailed flow (Logic and Orchestration):**
 
-2. **UserService** (`src/Application/Services/UserService.cs`)  
-   - `GetUsersAsync()` → retrieves all users from repository.  
-   - `GetUserByIdAsync(userId)` → retrieves specific user.  
-   - `AssignRoleAsync(userId, role, adminEmail)` → business logic for first-time assignment:  
-     * Validates role exists  
-     * Generates activation token  
-     * Updates user record  
-     * Triggers email service  
-     * Creates audit log  
-   - `UpdateRoleAsync(userId, role, adminEmail)` → business logic for role updates:  
-     * Validates user is active  
-     * Updates role  
-     * Creates audit log  
+1. **Request Handling**: The **Backend API** routes the request to `VesselVisitExecutionController.updateBerthData`. 
+The request is secured via `isAuth` and `authorize` middlewares (Role: `LogisticsOperator`).
+2. **Service Delegation**: The **Controller** invokes `VesselVisitExecutionService.updateBerthData(id, DTO)`.
+3. **Domain Loading**: The **Service** uses the **Repository** to load the `VesselVisitExecution` aggregate. This 
+aggregate includes the reference to its original `VesselVisitNotification` (VVN).
+4. **Discrepancy Detection & Update**:
+   * The Service (or the Aggregate internally) compares the provided `actualDockId` with the `plannedDockId` stored in 
+   the associated VVN.
+   * If they differ, a **Warning Note** is automatically generated and added to the execution's log/metadata.
+   * The `actualArrival` and `dock` reference are updated within the domain entity.
+5. **Persistence**: The **Service** calls `VesselVisitExecutionRepo.save(vve)`. This operation is timestamped and logged 
+for audit purposes within the persistence layer.
+6. **Response**: The updated entity is mapped back to an `IVesselVisitExecutionDTO` and returned with a `200 OK` status, 
+including the newly generated discrepancy notes.
 
-3. **UserRepository** (`src/DataModel/Repository/UserRepository.cs`)  
-   - `GetAllAsync()` → fetches all users from database.  
-   - `GetByUserIdAsync(userId)` → fetches user by IAM userId.  
-   - `GetByEmailAsync(email)` → fetches user by email.  
-   - `UpdateAsync(user)` → persists user changes.  
+![Level 3 US 4.1.8 Backend](images/level3_process_view_us4.1.8_backend.svg)
 
-4. **EmailService** (`src/Application/Services/EmailService.cs`)  
-   - `SendActivationEmailAsync(email, activationToken)` → composes and sends activation email.  
-   - Email template includes activation link with token.  
+### Level 4 – Process View Frontend
 
-5. **AuditService** (`src/Application/Services/AuditService.cs`)  
-   - `LogRoleAssignmentAsync(userId, role, adminEmail, timestamp)` → creates audit entry.  
-   - `LogRoleUpdateAsync(userId, oldRole, newRole, adminEmail, timestamp)` → logs role changes.  
+This level provides a detailed implementation view of the **Vessel Visit Execution (VVE)** update process. Unlike a 
+standalone creation form, this functionality is integrated directly into the **Execution Dashboard**. The **Logistics 
+Operator** triggers the update from an existing list of active visits, allowing for a seamless transition from monitoring 
+to data entry.
 
-**Domain Models**  
+**Key Implementation Details:**
 
-```csharp
-// User aggregate root
-public class User {
-    public string UserId { get; set; } // IAM userId
-    public string Email { get; set; }
-    public string Name { get; set; }
-    public Role Role { get; set; } // Admin, PortAuthority, etc.
-    public Status Status { get; set; } // Active, Inactive
-    public string? ActivationToken { get; set; }
-    public DateTime? ActivatedAt { get; set; }
-}
+* **Contextual UI:** The update is triggered by a specific row in the VVE table. The **Component** passes the existing 
+VVE object to the **ViewModel**, eliminating the need for a separate fetch call for the execution's base data.
+* **Reference Data:** The **ViewModel** fetches the latest list of **Docks** to ensure the operator can only select valid, 
+existing physical resources.
+* **Comparison Logic Visibility:** While the backend performs the discrepancy check, the UI displays the **Planned 
+Dock** (from the VVN) as a read-only field next to the **Actual Dock** input to assist the operator.
+* **Reactive State Updates:** Upon a successful `PATCH` request, the **ViewModel** updates only the specific record 
+within the local `BehaviorSubject`. This ensures the table row reflects the new berth time and dock immediately without 
+a full page refresh.
+* **Automated Feedback:** If the backend response includes a `discrepancyNote` (triggered by a dock mismatch), the 
+**NotificationService** automatically presents a warning to the operator.
 
-// Role value object (enum)
-public enum Role {
-    Admin,
-    PortAuthority,
-    LogisticsOperator,
-    ShippingAgentRepresentative,
-    Guest
-}
+![Level 4 US 4.1.8 Frontend](images/level4_process_view_us4.1.8_frontend.svg)
 
-// Status value object (enum)
-public enum Status {
-    Active,
-    Inactive
-}
+### Level 4 – Process View Backend
 
-// Audit log
-public class UserRoleAudit {
-    public Guid Id { get; set; }
-    public string UserId { get; set; }
-    public string AdminEmail { get; set; }
-    public Role? OldRole { get; set; }
-    public Role NewRole { get; set; }
-    public DateTime Timestamp { get; set; }
-}
-```
+This level provides a detailed, implementation-oriented view of the backend logic for updating a **Vessel Visit Execution
+(VVE)** with actual berthing data. The flow emphasises the **Domain-Driven Design (DDD)** approach, where the business 
+logic—specifically the detection of dock discrepancies—is encapsulated within the **Domain Aggregate**.
 
-**Postconditions**  
+The backend ensures that the "Actual vs Planned" comparison is performed server-side to maintain the integrity of the 
+audit log. The repository handles the atomic update to **MongoDB**, ensuring that the timestamped notes regarding any 
+discrepancies are permanently attached to the execution record.
 
-* User role stored in database.  
-* Activation token generated and stored for first-time assignments.  
-* Email sent with activation link.  
-* Audit trail entry created.  
-* User can authenticate and role is loaded (US 3.2.2).  
+**Key Backend Logic:**
 
----
+* **State Validation**: The service ensures the VVE exists and is in a state that permits berthing updates (e.g., *In 
+Progress*).
+* **Discrepancy Note Generation**: The `VesselVisitExecution` aggregate performs a comparison between the `ActualDockID` 
+provided in the request and the `PlannedDockID` stored in the linked **Vessel Visit Notification (VVN)**.
+* **Audit Logging**: The system automatically generates a log entry within the `executionLogs` collection of the aggregate, 
+capturing the change, the author, and the server-side timestamp.
 
-### Level 4 – Process View
-
-Runtime/deployment considerations:
-
-* **Frontend (Angular SPA)**  
-  - Admin panel accessible only to users with Admin role (route guard).  
-  - Components: `AdminUserManagementComponent`, `AssignRoleDialogComponent`.  
-  - Services: `UserService` for API communication.  
-  - Routes: `/admin/users`, `/admin/users/:id`.  
-
-* **Backend (ASP.NET Core WebAPI)**  
-  - Controller: `UserController` with admin authorization.  
-  - Service layer: `UserService`, `EmailService`, `AuditService`.  
-  - Repository layer: `UserRepository` using EF Core.  
-  - Database tables: `Users`, `UserRoleAudits`.  
-
-* **Security**  
-  - Admin endpoints protected with `[Authorize(Roles = "Admin")]`.  
-  - Activation tokens are cryptographically secure (GUID or JWT).  
-  - Activation links expire after configured time (e.g., 24 hours).  
-  - HTTPS required for all communication.  
-
-* **Email Service**  
-  - Uses SMTP or cloud email service (SendGrid, AWS SES).  
-  - Configuration in `appsettings.json`:  
-    ```json
-    {
-      "Email": {
-        "SmtpServer": "smtp.gmail.com",
-        "Port": 587,
-        "From": "noreply@system.com",
-        "Username": "...",
-        "Password": "..."
-      }
-    }
-    ```  
-  - Activation email template includes:  
-    * Welcome message  
-    * Assigned role information  
-    * Activation link: `https://system.com/activate?token={token}`  
-    * Link expiration notice  
-
-* **Audit Trail**  
-  - All role assignments and updates logged in `UserRoleAudits` table.  
-  - Includes: userId, adminEmail, oldRole, newRole, timestamp.  
-  - Audit logs retained according to compliance requirements (e.g., GDPR).  
-  - Admin dashboard can display audit history.
-
-![Level 4 – Process View US 3.2.5](images/level4_process_view_us3.2.5.svg)
+![Level 4 US 4.1.8 Backend](images/level4_process_view_us4.1.8_backend.svg)
 
 ---
 
 ## 5. Implementation
 
-The implementation follows the layered architecture pattern (Domain / Application / DataModel / WebApi / Frontend):
-
-**Error Handling**  
-- 400 Bad Request – invalid role name or missing required fields.  
-- 404 Not Found – user does not exist in the system.  
-- 409 Conflict – user already has a role (should use update endpoint).  
-- 401 Unauthorized – admin not authenticated.  
-- 403 Forbidden – user does not have admin role.  
-- 500 Internal Server Error – unexpected error (logged for debugging).  
+Todo
 
 ---
 
-## 6. Integration / Demonstration
+## 6. Observations
 
-**End-to-End Flow:**
+### **Back-end Technology Stack**
 
-1. **User Authenticates via IAM (US 3.2.1)**  
-   - User logs in with Google → system creates user record with Guest role and Inactive status.  
+* **Architectures:**
+* The primary back-end follows **Onion Architecture** principles to ensure a decoupled and testable system.
+* The second back-end (**OEM module**) is implemented as an independent and modular service.
 
-2. **Administrator Assigns Role**  
-   - Admin logs in → navigates to `/admin/users`.  
-   - Admin sees list of users including new user with Guest role.  
-   - Admin clicks "Assign Role" for the user.  
-   - Admin selects "PortAuthority" from dropdown → clicks "Submit".  
+* **Frameworks & Libraries:**
+* **ASP.NET Core (Web API):** Used for developing the main **RESTful APIs**.
+* **Node.js & TypeScript:** Utilised for the **OEM back-end module** to ensure a scalable and type-safe environment.
+* **Entity Framework Core:** The **ORM** for the main module, supporting relational providers and **InMemory** databases.
+* **Mongoose:** Employed in the **OEM module** for object modelling and data persistence.
+* **Domain-Driven Design (DDD):** Implementation of lightweight **DDD patterns**, including **Entities**,
+  **Value Objects**, and **Repositories**.
 
-3. **Backend Processing**  
-   ```bash
-   POST /api/user/a1b2c3d4/role
-   Body: { "role": "PortAuthority", "adminEmail": "admin@system.com" }
-   
-   Response: 200 OK
-   {
-     "message": "Role assigned successfully. Activation email sent.",
-     "activationToken": "8f3d2a1b-c4e5-6789-0abc-def123456789"
-   }
-   ```
+* **Databases:**
+* A relational database (e.g. SQL Server) for core business logic.
+* **MongoDB:** A NoSQL database used exclusively by the **OEM module** to store operational execution data and logs.
 
-4. **User Receives Email (Can be changed)**  
-   ```
-   Subject: Activate Your Account
-   
-   Welcome to the System!
-   
-   Your account has been created and you have been assigned the role: Port Authority.
-   
-   Please click the link below to activate your account:
-   https://system.com/activate?token=8f3d2a1b-c4e5-6789-0abc-def123456789
-   
-   This link will expire in 24 hours.
-   ```
+### **Front-end Technology Stack**
 
-5. **User Activates Account (US 3.2.6)**  
-   - User clicks activation link.  
-   - System validates token → sets user status to Active.  
-   - User can now log in.  
+* **Architecture:** A **modular and feature-based structure** designed for scalability, following Angular best practices.
+* **Frameworks & Libraries:**
+* **Angular:** The primary framework for the **Single Page Application (SPA)**.
+* **Angular Router:** Manages navigation within the application.
+* **Angular HttpClient:** Handles communication with both back-end **REST APIs**.
 
-6. **User Logs In with Full Access**  
-   - User authenticates → system loads PortAuthority role (US 3.2.2).  
-   - Session maintained (US 3.2.3).  
-   - UI shows menus appropriate for PortAuthority role (US 3.1.3).  
-   - User can only access PortAuthority features (US 3.2.4).  
+* **Design & UI:** **Angular Material** is used to provide a consistent and responsive interface based on **Material
+  Design** guidelines.
+* **Internationalisation (i18n):** **ngx-translate** provides multilingual support for **English**, **Portuguese**,
+  and **Spanish**.
+* **Development Setup:**
+* **Node.js & npm:** For dependency management and build automation.
+* **Angular CLI:** Used for project generation and development tasks.
 
-**Update Role Scenario:**
-
-1. Admin navigates to user who already has LogisticsOperator role.  
-2. Admin clicks "Update Role" → selects "Admin".  
-3. System updates role without sending activation email (user already active).  
-4. User's next login will load new Admin role.  
-
-**Testing Examples:**
-
-```typescript
-// Frontend test
-it('should assign role to user', async () => {
-    const userId = 'user123';
-    const role = 'PortAuthority';
-    
-    await userService.assignRole(userId, role);
-    
-    const req = httpMock.expectOne(`/api/user/${userId}/role`);
-    expect(req.request.method).toBe('POST');
-    expect(req.request.body.role).toBe(role);
-    req.flush({ message: 'Success' });
-});
-```
-
-```csharp
-// Backend test
-[Fact]
-public async Task AssignRole_NewUser_SendsActivationEmail()
-{
-    var userId = "user123";
-    var role = "PortAuthority";
-    var adminEmail = "admin@system.com";
-    
-    var result = await _userService.AssignRoleAsync(userId, role, adminEmail);
-    
-    Assert.Equal(AuthResultStatus.Ok, result.Status);
-    _emailServiceMock.Verify(x => 
-        x.SendActivationEmailAsync(It.IsAny<string>(), It.IsAny<string>()), 
-        Times.Once);
-}
-```
-
----
-
-## 7. Observations
-
-* **Security**: Only administrators can assign/update roles; endpoints protected with `[Authorize(Roles = "Admin")]`.  
-* **Audit Trail**: All role changes are logged with admin email, timestamp, and old/new role values for compliance and traceability.  
-* **Activation Flow**: New users cannot access the system until they activate via email link, ensuring valid email addresses.  
-* **User Experience**: Clear notifications for admins when role assignment succeeds; users receive welcoming email with clear instructions.  
-* **Architecture Alignment**: Follows existing patterns (layered architecture, repository pattern, DTO mapping) for consistency.  
-* **Integration**: Works seamlessly with IAM authentication (US 3.2.1), role loading (US 3.2.2), session management (US 3.2.3), and access control (US 3.2.4).  
-* **Scalability**: Audit logs can grow large; consider archiving strategy or separate audit database for long-term compliance.  
-* **Future Enhancements**:  
-  - Support for multiple roles per user (e.g., user can be both PortAuthority and LogisticsOperator).  
-  - Role templates with predefined permission sets.  
-  - Self-service role request workflow (user requests role → admin approves).  
-  - Temporary role assignments with expiration dates.  
-  - Bulk role assignment for onboarding multiple users.  
-* **Testing**: Comprehensive unit tests for UserService; integration tests for API endpoints; E2E tests for admin UI workflow.  
-* **Email Configuration**: Ensure SMTP credentials are stored securely (Azure Key Vault, AWS Secrets Manager, or environment variables).  
-* **Dependencies**: Requires email service configuration and activation link endpoint (US 3.2.6) to be fully functional.
-
+* **Coding Standards:** **TypeScript strict mode** and **ESLint** are adopted to ensure code quality and robustness.

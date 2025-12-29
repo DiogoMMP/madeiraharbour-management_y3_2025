@@ -1,0 +1,113 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+actor "Logistics Operator" as User <<user (C4)>>
+participant "VesselExecutionsList\nView (HTML)" as View <<component (C4)>>
+participant "VesselExecutions\nComponent" as Component <<component (C4)>>
+participant "VesselExecutions\nViewModel" as ViewModel <<component (C4)>>
+participant "NotificationService" as NotificationService <<component (C4)>>
+participant "VesselExecutionMapper" as Mapper <<component (C4)>>
+participant "VesselExecutionService" as Service <<component (C4)>>
+participant "Backend API (OEM)" as BackendAPI <<component (C4)>>
+
+note over BackendAPI : Note: The concluding arrows refer to the\nlevel4_process_view_us4.1.8_backend diagram.
+
+activate User
+
+== Phase 1: Update Activation from List ==
+
+User -> View : Clicks "Update Berth" button (on a specific table row)
+activate View
+
+View -> Component : onUpdateBerthClick(vve)
+activate Component
+
+Component -> ViewModel : prepareUpdateContext(vve)
+activate ViewModel
+
+' ViewModel fetches fresh dock list for the dropdown
+ViewModel -> Service : getAvailableDocks()
+activate Service
+Service -> BackendAPI : GET /api/docks
+activate BackendAPI
+BackendAPI --> Service : Returns Dock list
+deactivate BackendAPI
+Service --> ViewModel : Observable<IDockDTO[]>
+deactivate Service
+
+ViewModel -> ViewModel : Sets 'selectedVve' and 'availableDocks' state
+ViewModel --> Component : Notifies form/modal should open
+deactivate ViewModel
+
+Component --> View : Renders edit form (pre-filled with row data)
+deactivate Component
+
+View --> User : Displays fields: Actual Berth Time and Actual Dock ID
+deactivate View
+
+== Phase 2: Submission and Discrepancy Handling ==
+
+User -> View : Enters data and clicks "Confirm Update"
+activate View
+
+View -> Component : onSubmit(updateData)
+activate Component
+
+Component -> ViewModel : updateBerthData(vveId, updateData)
+activate ViewModel
+
+ViewModel -> ViewModel : Sets inProgress$ = true
+
+ViewModel -> Mapper : mapToBerthUpdateDTO(updateData)
+activate Mapper
+Mapper --> ViewModel : IVesselBerthUpdateDTO
+deactivate Mapper
+
+ViewModel -> Service : patchBerthingData(vveId, updateDTO)
+activate Service
+
+Service -> BackendAPI : PATCH /api/vesselvisitexecutions/{id}/berth-data
+' Backend executes comparison: Actual vs Planned
+activate BackendAPI
+BackendAPI --> Service : 200 OK (Updated VVE + Discrepancy Meta)
+deactivate BackendAPI
+
+Service --> ViewModel : Observable<IVesselVisitExecutionDTO>
+deactivate Service
+
+ViewModel -> ViewModel : Updates the specific record in the local state (BehaviorSubject)
+
+alt Backend returned a Discrepancy Note
+    ViewModel -> NotificationService : Show warning: "Dock discrepancy detected and logged."
+    activate NotificationService
+    NotificationService --> ViewModel : Warning displayed
+    deactivate NotificationService
+else Normal Success
+    ViewModel -> NotificationService : Show success: "Berthing data updated."
+    activate NotificationService
+    NotificationService --> ViewModel : Success message displayed
+    deactivate NotificationService
+end
+
+ViewModel -> ViewModel : Sets inProgress$ = false
+ViewModel --> Component : Notify completion
+deactivate ViewModel
+
+Component --> View : Closes form/modal and refreshes specific table row
+deactivate Component
+
+View --> User : Final visual feedback on the dashboard
+deactivate View
+
+deactivate User
+@enduml

@@ -1,0 +1,97 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+actor "Logistics Operator" as User
+participant "View (HTML)" as View <<component>> <<container (C4)>>
+participant "Component" as Component <<component>> <<container (C4)>>
+participant "ViewModel" as ViewModel <<component>> <<view-model>>
+participant "Mapper" as Mapper <<component>> <<mapper>>
+participant "VesselExecutionService" as Service <<component>> <<service>>
+
+note over Service : Note: The concluding arrows refer to the\nlevel3_process_view_us4.1.8_backend diagram.
+
+== Phase 1: VVE Context Retrieval ==
+
+activate User
+
+User -> View : Selects in-progress VVE
+activate View
+
+View -> Component : Triggers load event
+activate Component
+
+Component -> ViewModel : loadExecutionData(vveId)
+activate ViewModel
+
+ViewModel -> Service : getExecutionById(vveId)
+activate Service
+Service -> : GET /api/vesselvisitexecutions/{id}
+Service <-- : Returns VVE details (Planned Dock, etc.)
+Service --> ViewModel : Returns VVE data
+deactivate Service
+
+ViewModel -> Service : getAvailableDocks()
+activate Service
+Service -> : GET /api/docks
+Service <-- : Returns list of Docks
+Service --> ViewModel : Returns Dock list
+deactivate Service
+
+ViewModel -> ViewModel : Prepares form state
+ViewModel --> Component : Notifies data binding
+deactivate ViewModel
+
+Component --> View : Displays update form
+deactivate Component
+
+View --> User : Shows planned data vs entry fields
+deactivate View
+
+== Phase 2: Update Berthing Data ==
+
+User -> View : Enters actual dock and time, clicks "Update"
+activate View
+
+View -> Component : Triggers update event
+activate Component
+
+Component -> ViewModel : updateBerthingData(formData)
+activate ViewModel
+
+ViewModel -> Mapper : toUpdateDTO(formData)
+activate Mapper
+Mapper --> ViewModel : Returns IVesselBerthUpdateDTO
+deactivate Mapper
+
+ViewModel -> Service : patchBerthingData(vveId, updateDTO)
+activate Service
+Service -> : PATCH /api/vesselvisitexecutions/{id}/berth-data
+
+Service <-- : Returns 200 OK (with discrepancy info)
+
+Service --> ViewModel : Returns success result
+deactivate Service
+
+ViewModel -> ViewModel : Updates feedback state (Success/Warning)
+
+ViewModel --> Component : Notifies completion
+deactivate ViewModel
+
+Component --> View : Notifies completion
+deactivate Component
+
+View --> User : Displays confirmation and discrepancy notes
+deactivate View
+
+deactivate User
+@enduml
