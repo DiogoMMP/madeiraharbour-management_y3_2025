@@ -30,4 +30,10 @@ export default interface IVveController {
      * Marks a VVE as completed
      */
     completeVve(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
+
+    /**
+     * PATCH /api/vessel-visit-executions/:vveId/berth-info
+     * Updates the berth information for a specific VesselVisitExecution
+     */
+    updateBerthInfo(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
 }

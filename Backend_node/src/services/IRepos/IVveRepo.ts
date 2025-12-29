@@ -1,4 +1,4 @@
-import { VesselVisitExecution } from '../../domain/VesselVisitExecution/VesselVisitExecution.js';
+import { VesselVisitExecution } from '../../domain/VesselVisitExecution/Entities/VesselVisitExecution.js';
 
 export default interface IVveRepo {
     save(vve: VesselVisitExecution): Promise<VesselVisitExecution>;
@@ -6,4 +6,6 @@ export default interface IVveRepo {
     findAll(): Promise<VesselVisitExecution[]>;
     findByVvnId(vvnId: string): Promise<VesselVisitExecution[]>;
     exists(id: string): Promise<boolean>;
+    updateBerthInfo(vveId: string, dockId: string, actualArrive: string, timestamp: string, userId: string,
+                    notes?: string): Promise<VesselVisitExecution | null>;
 }

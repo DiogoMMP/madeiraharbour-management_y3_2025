@@ -282,4 +282,74 @@ export default (app: Router) => {
         authorize([Role.LogisticsOperator, Role.Admin]),
         (req, res, next) => ctrl.completeVve(req as AuthenticatedRequest, res, next)
     );
+
+    /**
+     * @openapi
+     * /vessel-visit-executions/{vveId}/berth-info:
+     *   patch:
+     *     tags:
+     *       - VesselVisitExecutions
+     *     summary: Update berth information for a VVE
+     *     description: Updates berth details such as dock ID and actual arrival time for a specific VVE
+     *     security:
+     *       - bearerAuth: []
+     *     parameters:
+     *       - name: vveId
+     *         in: path
+     *         required: true
+     *         schema:
+     *           type: string
+     *         description: The VVE ID
+     *         example: 2025-APRAM-VVE000001
+     *     requestBody:
+     *       required: true
+     *       content:
+     *         application/json:
+     *           schema:
+     *             type: object
+     *             properties:
+     *               dockId:
+     *                 type: string
+     *                 description: The Dock ID
+     *                 example: D00001
+     *               actualArrive:
+     *                 type: string
+     *                 format: date-time
+     *                 description: The actual arrival time
+     *                 example: "2025-12-27T15:00:00Z"
+     *               userId:
+     *                 type: string
+     *                 description: ID of the user making the update
+     *                 example: user123
+     *               notes:
+     *                 type: string
+     *                 description: Additional notes for the update
+     *                 example: "Vessel berthed successfully."
+     *     responses:
+     *       200:
+     *         description: Berth information updated successfully
+     *         content:
+     *           application/json:
+     *             schema:
+     *               type: object
+     *               properties:
+     *                 message:
+     *                   type: string
+     *                 data:
+     *                   $ref: '#/components/schemas/VesselVisitExecution'
+     *       400:
+     *         description: Bad Request
+     *       401:
+     *         description: Unauthorized
+     *       403:
+     *         description: Forbidden
+     *       404:
+     *         description: VVE not found
+     */
+    route.patch(
+        '/:vveId/berth-info',
+        isAuth,
+        authorize([Role.LogisticsOperator, Role.Admin]),
+        (req, res, next) => ctrl.updateBerthInfo(req as AuthenticatedRequest, res, next)
+    );
 };

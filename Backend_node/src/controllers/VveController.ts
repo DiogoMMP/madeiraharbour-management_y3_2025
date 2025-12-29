@@ -246,4 +246,44 @@ export default class VveController implements IVveController {
             next(e);
         }
     }
+
+    /**
+     * PATCH /vessel-visit-executions/:vveId/berth-info
+     * Updates the berth information for a specific VesselVisitExecution
+     */
+    public async updateBerthInfo(req: Request, res: Response, next: NextFunction): Promise<Response | void> {
+        try {
+            const vveId = req.params.vveId;
+            const { dockId, actualArrive, userId, notes } = req.body;
+
+            if (!vveId) {
+                return res.status(400).json({ error: 'VVE ID is required' });
+            }
+
+            if (!dockId || !actualArrive || !userId) {
+                return res.status(400).json({ error: 'dockId, actualArrive and userId are required' });
+            }
+
+            const timestamp = new Date().toISOString();
+
+            this.logger.info('VveController: Updating berth info for VVE: %s', vveId);
+            const result = await this.vveService.updateBerthInfo(vveId, dockId, actualArrive, timestamp, userId, notes);
+
+            if (result.isFailure) {
+                this.logger.error('VveController: Failed to update berth info for VVE: %s', result.error);
+                return res.status(400).json({ error: result.error });
+            }
+
+            const updatedVve = result.getValue();
+            this.logger.info('VveController: Successfully updated berth info for VVE: %s', vveId);
+
+            return res.status(200).json({
+                message: 'Berth information updated successfully',
+                data: updatedVve
+            });
+        } catch (e) {
+            this.logger.error('VveController: Unexpected error updating berth info: %o', e);
+            next(e);
+        }
+    }
 }

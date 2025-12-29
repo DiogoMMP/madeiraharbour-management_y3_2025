@@ -160,4 +160,30 @@ export default class VveService implements IVveService {
             return Result.fail<IVveDTO>(err.message || 'Error updating VesselVisitExecution status');
         }
     }
+
+    /**
+     * Updates the berth information for a specific VesselVisitExecution.
+     * @param vveId - The VesselVisitExecution ID.
+     * @param dockId - The Dock ID.
+     * @param actualArrive - The actual arrival time.
+     * @param timestamp - The timestamp of the update.
+     * @param userId - The user ID making the update.
+     * @param notes - Additional notes for the update.
+     * @returns Result containing the updated VesselVisitExecution DTO or error.
+     */
+    public async updateBerthInfo(vveId: string, dockId: string, actualArrive: string, timestamp: string, userId: string,
+                            notes?: string): Promise<Result<IVveDTO>> {
+        try {
+            const updatedVve = await this.vveRepo.updateBerthInfo(vveId, dockId, actualArrive, timestamp, userId, notes);
+            if (!updatedVve) {
+                return Result.fail<IVveDTO>('Failed to update berth information');
+            }
+
+            const dto = VveMap.toDTO(updatedVve);
+            return Result.ok<IVveDTO>(dto);
+        } catch (err: any) {
+            this.logger.error('VveService.updateBerthInfo error: %o', err);
+            return Result.fail<IVveDTO>(err.message || 'Error updating berth information');
+        }
+    }
 }

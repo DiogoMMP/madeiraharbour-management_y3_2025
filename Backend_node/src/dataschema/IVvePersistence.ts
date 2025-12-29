@@ -1,3 +1,9 @@
+export interface IVveLogPersistence {
+    timestamp: Date;
+    userId: string;
+    notes: string;
+}
+
 export interface IVvePersistence {
     _id: string;
     domainId: string;
@@ -6,4 +12,6 @@ export interface IVvePersistence {
     arrivalTime: Date;
     userId: string;
     status: string;
+    dockId?: string;
+    log?: IVveLogPersistence;
 }

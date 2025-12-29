@@ -1,3 +1,9 @@
+export interface IVveLogDTO {
+  timestamp: Date;
+  userId: string;
+  notes: string;
+}
+
 /**
  * Data Transfer Object for Vessel Visit Execution
  */
@@ -8,6 +14,8 @@ export interface IVveDTO {
   arrivalTime: Date;
   userId: string;
   status: string;
+  dockId?: string;
+  log?: IVveLogDTO;
 }
 
 /**

@@ -1,7 +1,9 @@
-import { AggregateRoot } from '../../core/domain/AggregateRoot.js';
-import { UniqueEntityID } from '../../core/domain/UniqueEntityID.js';
-import { Result } from '../../core/logic/Result.js';
-import { Guard } from '../../core/logic/Guard.js';
+import { AggregateRoot } from '../../../core/domain/AggregateRoot.js';
+import { UniqueEntityID } from '../../../core/domain/UniqueEntityID.js';
+import { Result } from '../../../core/logic/Result.js';
+import { Guard } from '../../../core/logic/Guard.js';
+import type {DockID} from "../ValueObjects/DockID.js";
+import type {VesselVisitExecutionLog} from "../ValueObjects/VesselVisitExecutionLog.js";
 
 export interface VesselVisitExecutionProps {
     vvnId: string;
@@ -9,6 +11,8 @@ export interface VesselVisitExecutionProps {
     arrivalTime: Date;
     userId: string;
     status: string;
+    dockId?: DockID;
+    log?: VesselVisitExecutionLog;
 }
 
 export class VesselVisitExecution extends AggregateRoot<VesselVisitExecutionProps> {
@@ -32,6 +36,14 @@ export class VesselVisitExecution extends AggregateRoot<VesselVisitExecutionProp
         return this.props.status;
     }
 
+    get dockId(): DockID | undefined {
+        return this.props.dockId;
+    }
+
+    get log(): VesselVisitExecutionLog | undefined {
+        return this.props.log;
+    }
+
     private constructor(props: VesselVisitExecutionProps, id?: UniqueEntityID) {
         super(props, id);
     }
@@ -43,6 +55,8 @@ export class VesselVisitExecution extends AggregateRoot<VesselVisitExecutionProp
             arrivalTime: Date;
             userId: string;
             status?: string;
+            dockId?: DockID;
+            log?: VesselVisitExecutionLog;
         },
         id?: UniqueEntityID
     ): Result<VesselVisitExecution> {
@@ -58,7 +72,7 @@ export class VesselVisitExecution extends AggregateRoot<VesselVisitExecutionProp
             return Result.fail<VesselVisitExecution>(guardResult.message);
         }
 
-        if (!(props.arrivalTime instanceof Date) || isNaN(props.arrivalTime.getTime())) {
+        if (isNaN(props.arrivalTime.getTime())) {
             return Result.fail<VesselVisitExecution>('arrivalTime must be a valid Date');
         }
 
@@ -70,7 +84,9 @@ export class VesselVisitExecution extends AggregateRoot<VesselVisitExecutionProp
                 vesselIMO: props.vesselIMO,
                 arrivalTime: props.arrivalTime,
                 userId: props.userId,
-                status: status
+                status: status,
+                dockId: props.dockId,
+                log: props.log
             },
             id
         );

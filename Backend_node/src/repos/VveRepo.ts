@@ -1,11 +1,14 @@
 import { Service, Inject } from 'typedi';
 import { Document, Model } from 'mongoose';
 import type IVveRepo from '../services/IRepos/IVveRepo.js';
-import { VesselVisitExecution } from '../domain/VesselVisitExecution/VesselVisitExecution.js';
+import { VesselVisitExecution } from '../domain/VesselVisitExecution/Entities/VesselVisitExecution.js';
 import type { IVvePersistence } from '../dataschema/IVvePersistence.js';
 import { VveMap } from '../mappers/VveMap.js';
 import { UniqueEntityID } from '../core/domain/UniqueEntityID.js';
 
+/**
+ * VveRepo is a repository class for managing VesselVisitExecution entities.
+ */
 @Service()
 export default class VveRepo implements IVveRepo {
     constructor(
@@ -13,6 +16,11 @@ export default class VveRepo implements IVveRepo {
         @Inject('logger') private logger: any
     ) {}
 
+    /**
+     * Generates the next unique ID for a VesselVisitExecution following the pattern: YEAR-APRAM-VVE000001
+     * @private
+     * @returns {Promise<string>} The next unique ID.
+     */
     private async getNextId(): Promise<string> {
         // Follow VVN ID pattern: YEAR-PORTCODE-SEQUENCE
         // VVN Example: 2025-APRAM-000001
@@ -48,11 +56,21 @@ export default class VveRepo implements IVveRepo {
         return `${prefix}${formatted}`;
     }
 
+    /**
+     * Checks if a VesselVisitExecution with the given ID exists.
+     * @param id The ID to check.
+     * @returns {Promise<boolean>} True if exists, false otherwise.
+     */
     public async exists(id: string): Promise<boolean> {
         const doc = await this.vveSchema.findOne({ domainId: id }).lean().exec();
         return !!doc;
     }
 
+    /**
+     * Saves a VesselVisitExecution to the database. If it exists, it updates it; otherwise, it creates a new entry.
+     * @param vve The VesselVisitExecution to save.
+     * @returns {Promise<VesselVisitExecution>} The saved VesselVisitExecution.
+     */
     public async save(vve: VesselVisitExecution): Promise<VesselVisitExecution> {
         const domainId = vve.id.toString();
         const query = { domainId };
@@ -111,12 +129,21 @@ export default class VveRepo implements IVveRepo {
         }
     }
 
+    /**
+     * Finds a VesselVisitExecution by its ID.
+     * @param id The ID of the VesselVisitExecution.
+     * @returns {Promise<VesselVisitExecution | null>} The found VesselVisitExecution or null if not found.
+     */
     public async findById(id: string): Promise<VesselVisitExecution | null> {
         const doc = await this.vveSchema.findOne({ domainId: id }).lean().exec();
         if (!doc) return null;
         return VveMap.toDomain(doc);
     }
 
+    /**
+     * Finds all VesselVisitExecutions in the database.
+     * @returns {Promise<VesselVisitExecution[]>} An array of all VesselVisitExecutions.
+     */
     public async findAll(): Promise<VesselVisitExecution[]> {
         const docs = await this.vveSchema.find({}).lean().exec();
         const results: VesselVisitExecution[] = [];
@@ -129,6 +156,11 @@ export default class VveRepo implements IVveRepo {
         return results;
     }
 
+    /**
+     * Finds VesselVisitExecutions by their VVN ID.
+     * @param vvnId The VVN ID to search for.
+     * @returns {Promise<VesselVisitExecution[]>} An array of matching VesselVisitExecutions.
+     */
     public async findByVvnId(vvnId: string): Promise<VesselVisitExecution[]> {
         const docs = await this.vveSchema.find({ vvnId: vvnId }).lean().exec();
         const results: VesselVisitExecution[] = [];
@@ -139,5 +171,34 @@ export default class VveRepo implements IVveRepo {
             }
         }
         return results;
+    }
+
+    /**
+     * Updates the berth information for a specific VesselVisitExecution.
+     * @param vveId The ID of the VesselVisitExecution to update.
+     * @param dockId The new dock ID.
+     * @param actualArrive The actual arrival time as a string.
+     * @param timestamp The timestamp of the update as a string.
+     * @param userId The ID of the user making the update.
+     * @param notes Additional notes for the update.
+     * @returns {Promise<VesselVisitExecution | null>} The updated VesselVisitExecution or null if not found.
+     */
+    public async updateBerthInfo(vveId: string, dockId: string, actualArrive: string, timestamp: string, userId: string,
+        notes: string): Promise<VesselVisitExecution | null> {
+        const doc = await this.vveSchema.findOne({ domainId: vveId }).exec();
+        if (!doc) return null;
+
+        doc.dockId = dockId;
+        doc.arrivalTime = new Date(actualArrive);
+        doc.log = {
+            timestamp: new Date(timestamp),
+            userId: userId,
+            notes: notes
+        };
+
+        await doc.save();
+        const updatedDoc = await this.vveSchema.findOne({ domainId: vveId }).lean().exec();
+        if (!updatedDoc) return null;
+        return VveMap.toDomain(updatedDoc);
     }
 }

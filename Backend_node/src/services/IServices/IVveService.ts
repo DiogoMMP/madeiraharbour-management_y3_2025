@@ -36,4 +36,17 @@ export default interface IVveService {
      * @returns Result containing the updated VesselVisitExecution DTO or error.
      */
     updateVveStatus(id: string, newStatus: string): Promise<Result<IVveDTO>>;
+
+    /**
+     * Updates the berth information for a specific VesselVisitExecution.
+     * @param vveId - The VesselVisitExecution ID.
+     * @param dockId - The Dock ID.
+     * @param actualArrive - The actual arrival time.
+     * @param timestamp - The timestamp of the update.
+     * @param userId - The user ID making the update.
+     * @param notes - Additional notes for the update.
+     * @returns Result containing the updated VesselVisitExecution DTO or error.
+     */
+    updateBerthInfo(vveId: string, dockId: string, actualArrive: string, timestamp: string, userId: string,
+                    notes?: string): Promise<Result<IVveDTO>>
 }

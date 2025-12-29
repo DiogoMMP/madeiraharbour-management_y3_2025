@@ -1,6 +1,12 @@
 import mongoose, { Schema, Document } from 'mongoose';
 import type { IVvePersistence } from '../../dataschema/IVvePersistence.js';
 
+const VesselVisitExecutionLogSchema = new Schema({
+    timestamp: { type: Date, required: true },
+    userId: { type: String, required: true },
+    notes: { type: String, required: true }
+}, {_id: false});
+
 const VesselVisitExecutionSchema = new Schema(
     {
         domainId: {
@@ -29,6 +35,14 @@ const VesselVisitExecutionSchema = new Schema(
             type: String,
             required: true,
             default: 'InProgress'
+        },
+        dockId: {
+            type: String,
+            required: false
+        },
+        log: {
+            type: VesselVisitExecutionLogSchema,
+            required: false
         }
     },
     {
