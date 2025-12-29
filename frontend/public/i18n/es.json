@@ -600,6 +600,7 @@
     "CLEAR_ALL": "Limpiar Todo",
     "RUNNING": "Generando plan...",
     "NO_RESULTS": "No hay resultados de planificación disponibles.",
+    "SCHEDULE_RESULTS": "Resultados del Plan",
     "ORDER": "Orden",
     "IMO": "IMO",
     "ACTUAL_ARRIVAL": "Llegada real",

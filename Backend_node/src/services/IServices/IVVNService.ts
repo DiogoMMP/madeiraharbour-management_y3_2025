@@ -41,27 +41,5 @@ export default interface IVVNService {
    * @returns Result containing array of vvnIds without operation plans for that day.
    */
   getVVNsWithoutOperationPlanByDay(day: number, month: number, year: number): Promise<Result<string[]>>;
-
-  /**
-   * Regenerates all Operation Plans for a specific day (US 4.1.5).
-   * WARNING: This will DELETE all existing plans for that day and create new ones.
-   * Calls the DockingSchedule API from the main backend to generate optimized plans.
-   * Automatically fetches all VVNs for the specified day.
-   * @param day - The target day for plan regeneration.
-   * @param author - The user requesting the regeneration.
-   * @param algorithm - The algorithm to use (greedy, bruteforce, genetic, auto).
-   * @param dockId - The dock ID to use (optional, defaults to 'D00001').
-   * @param craneIds - Array of crane IDs to use (optional).
-   * @param staffIds - Array of staff IDs to use (optional).
-   * @returns Result containing the regenerated OperationPlan DTOs.
-   */
-  regeneratePlansForDay(
-    day: { day: number; month: number; year: number },
-    author: string,
-    algorithm: string,
-    dockId?: string,
-    craneIds?: string[],
-    staffIds?: string[]
-  ): Promise<Result<IOperationPlanDTO[]>>;
 }
 

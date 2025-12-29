@@ -36,6 +36,22 @@ export class MissingPlansComponent implements OnInit, OnDestroy {
   }
 
   /**
+   * Handle input change for unload hours
+   */
+  onUnloadHoursChange(event: Event, editedSchedule: any): void {
+    const value = (event.target as HTMLInputElement).value;
+    editedSchedule.unloadHours = value ? Number(value) : null;
+  }
+
+  /**
+   * Handle input change for load hours
+   */
+  onLoadHoursChange(event: Event, editedSchedule: any): void {
+    const value = (event.target as HTMLInputElement).value;
+    editedSchedule.loadHours = value ? Number(value) : null;
+  }
+
+  /**
    * Persist the generated schedule as operation plans (same as other generate screens).
    */
   onGenerateAndSave(algorithmLabel: 'Bruteforce' | 'Genetic' | 'Heuristic'): void {

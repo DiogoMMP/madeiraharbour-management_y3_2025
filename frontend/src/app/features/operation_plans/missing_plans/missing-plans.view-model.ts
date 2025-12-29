@@ -5,8 +5,14 @@ import { OperationPlansGenerateMultiCraneViewModel } from '../components/generat
 import { VvnsService } from '../services/missing-plans.service';
 import { TranslationService } from '../../../services/translation/translation.service';
 import { mapToMultiCraneSchedulingPayloadDTO } from '../mappers/operation-plan-scheduling.mapper';
+import {
+  VesselVisitNotificationDTO,
+  CargoManifestDTO,
+} from '../../vessel_visit_notification/data/vessel_visit_notifications.model';
 
-export interface IVVNDTO {
+// Keep a local convenience type that matches what this screen uses,
+// but ensure cargoManifest is strongly typed.
+export type IVVNDTO = VesselVisitNotificationDTO & {
   vvnId: string;
   imo?: string;
   vesselIMO?: string;
@@ -19,9 +25,9 @@ export interface IVVNDTO {
   vvnStatus?: string;
   assignedDock?: string;
   reason?: string;
-  cargoManifest?: any;
+  cargoManifest?: CargoManifestDTO | null;
   [key: string]: any;
-}
+};
 
 @Injectable({ providedIn: 'root' })
 export class MissingPlansViewModel extends OperationPlansGenerateMultiCraneViewModel {
@@ -57,6 +63,9 @@ export class MissingPlansViewModel extends OperationPlansGenerateMultiCraneViewM
   readonly maxGenerations$ = new BehaviorSubject<number | null>(null);
   readonly timeLimitSeconds$ = new BehaviorSubject<number | null>(null);
 
+  /** The VVN object currently being configured in the modal (so templates don't rely on keys). */
+  readonly configModalVvn$ = new BehaviorSubject<IVVNDTO | null>(null);
+
   /**
    * Initializes the screen. Mirrors the automatic screen initialization but also preloads VVNs without plans.
    */
@@ -83,14 +92,12 @@ export class MissingPlansViewModel extends OperationPlansGenerateMultiCraneViewM
         return;
       }
 
-      // The base VM's setDate() triggers approved docks fetch. Users may set selectedDate directly via restore,
-      // so we ensure docks are fetched here too.
       void this.fetchApprovedDocksForDate(d);
 
-      const dock = this.filterDock$.value || this.selectedApprovedDock$.value;
-      if (dock) {
-        void this.fetchVvnsForDate();
-      }
+      // IMPORTANT: do NOT call fetchVvnsForDate() here.
+      // MissingPlans uses the "VVNs without plans" list (filteredVvns$) for configuration.
+      // When date changes, we just refresh that list filter; dock selection will rebuild schedules.
+      this.rebuildSchedulesFromMissingForSelectedDate();
     });
 
     // When dock changes (via onApprovedDockSelected): base VM already fetches VVNs,
@@ -105,8 +112,20 @@ export class MissingPlansViewModel extends OperationPlansGenerateMultiCraneViewM
     const hasDate = !!this.selectedDate$.value;
     const hasDock = !!(this.filterDock$.value || this.selectedApprovedDock$.value);
     if (hasDate && hasDock) {
-      void this.fetchVvnsForDate();
+      // MissingPlans uses filteredVvns$; rebuild schedules instead of fetching VVNs by range.
+      this.rebuildSchedulesFromMissingForSelectedDate();
     }
+  }
+
+  override async onApprovedDockSelected(dockId: string | null): Promise<void> {
+    // Use base implementation to set dock + load cranes.
+    await super.onApprovedDockSelected(dockId);
+
+    // Re-apply filter (date + dock) for the missing list table
+    this.applyFilterToMissingVvns(this.selectedDate$.value);
+
+    // Then rebuild the VVNs-to-configure list from the missing-VVNs list.
+    this.rebuildSchedulesFromMissingForSelectedDate();
   }
 
   // -------------------------------------------------------------------------------------------------
@@ -159,11 +178,6 @@ export class MissingPlansViewModel extends OperationPlansGenerateMultiCraneViewM
       this.allVvns$.next(vvnsWithoutPlans);
       this.applyFilterToMissingVvns(this.selectedDate$.value);
 
-      if (vvnsWithoutPlans.length > 0) {
-        this.notificationService.success(
-          `Loaded ${vvnsWithoutPlans.length} VVN${vvnsWithoutPlans.length !== 1 ? 's' : ''} without operation plans`
-        );
-      }
     } catch (error: any) {
       console.error('[MissingPlans] Error loading VVNs without plans:', error);
       const errorMsg = error?.message || error?.error?.error || this.tMissing.translate('COMMON.LOAD_FAILED') || 'Failed to load VVNs without operation plans';
@@ -188,8 +202,16 @@ export class MissingPlansViewModel extends OperationPlansGenerateMultiCraneViewM
     const all = this.allVvns$.value || [];
 
     const targetIso = this.toIsoDate(selectedDate);
+
+    // Also filter by selected dock when present
+    const selectedDock = (this.filterDock$.value || this.selectedApprovedDock$.value || '').toString().trim();
+
+    // If no date selected, still allow dock-only filtering
     if (!targetIso) {
-      this.filteredVvns$.next(all);
+      const dockOnly = selectedDock
+        ? all.filter(v => (v.assignedDock || '').toString().trim() === selectedDock)
+        : all;
+      this.filteredVvns$.next(dockOnly);
       return;
     }
 
@@ -197,9 +219,13 @@ export class MissingPlansViewModel extends OperationPlansGenerateMultiCraneViewM
       const arrivalIso = this.toIsoDate(v.expectedArrivalDate || v.dateArrival);
       const departureIso = this.toIsoDate(v.expectedDepartureDate || v.dateDeparture);
 
-      // regra simples e previsível: mostrar se Arrival OU Departure for nesse dia
-      // (é o comportamento pedido originalmente)
-      return (arrivalIso && arrivalIso === targetIso) || (departureIso && departureIso === targetIso);
+      const matchesDate = (arrivalIso && arrivalIso === targetIso) || (departureIso && departureIso === targetIso);
+      if (!matchesDate) return false;
+
+      if (selectedDock) {
+        return (v.assignedDock || '').toString().trim() === selectedDock;
+      }
+      return true;
     });
 
     this.filteredVvns$.next(filtered);
@@ -321,7 +347,66 @@ export class MissingPlansViewModel extends OperationPlansGenerateMultiCraneViewM
     return null;
   }
 
+  /**
+   * Build/refresh schedules + vvnKeys using ALL missing VVNs for the currently selected date.
+   * This avoids any implicit limiting/paging that may happen in other VVN fetch flows.
+   */
+  private rebuildSchedulesFromMissingForSelectedDate(): void {
+    const selectedDate = this.selectedDate$.value;
+    if (!selectedDate) return;
+
+    // filteredVvns$ is already date-filtered by applyFilterToMissingVvns()
+    const vvnsForDate = this.filteredVvns$.value || [];
+
+    // For generation we should only consider VVNs assigned to the selected dock
+    const selectedDock = (this.filterDock$.value || this.selectedApprovedDock$.value || '').toString().trim();
+    const vvns = selectedDock
+      ? vvnsForDate.filter(v => (v.assignedDock || '').toString().trim() === selectedDock)
+      : vvnsForDate;
+
+    const schedules = { ...this.schedules$.value };
+    const keys: string[] = [];
+
+    vvns.forEach((vvn, idx) => {
+      const key = (vvn.vesselIMO || vvn.imo || vvn.vvnId || vvn.vesselVisitNotificationId || `vvn-${idx}`).toString().trim();
+      if (!key) return;
+      keys.push(key);
+
+      const allowsLoad = vvn.cargoManifest?.loading === true;
+      const allowsUnload = vvn.cargoManifest?.unloading === true;
+
+      if (!schedules[key]) {
+        schedules[key] = {
+          vesselIMO: vvn.vesselIMO || vvn.imo || key,
+          requestedArrivalHour: null,
+          latestDepartureHour: null,
+          unloadHours: allowsUnload ? null : 0,
+          loadHours: allowsLoad ? null : 0,
+          configured: false,
+          allowsLoad,
+          allowsUnload,
+        } as any;
+      } else {
+        schedules[key] = {
+          ...schedules[key],
+          allowsLoad,
+          allowsUnload,
+          unloadHours: allowsUnload ? schedules[key].unloadHours : 0,
+          loadHours: allowsLoad ? schedules[key].loadHours : 0,
+        } as any;
+      }
+    });
+
+    this.schedules$.next(schedules);
+    this.vvnKeys$.next(keys);
+
+    console.log('[MissingPlans] runAutomatic will analyze vessels:', keys.length, keys, 'dock:', selectedDock);
+  }
+
   async runAutomatic(): Promise<void> {
+    // Always rebuild from the full missing list for the selected date.
+    this.rebuildSchedulesFromMissingForSelectedDate();
+
     if (!this.selectedDate$.value) {
       this.notificationService.info(this.t.translate('OPERATION_PLANS.SELECT_DATE'));
       return;
@@ -531,9 +616,6 @@ export class MissingPlansViewModel extends OperationPlansGenerateMultiCraneViewM
       return null;
     }
   }
-
-  override openConfigModal(vvnKeyOrIMO: string): void;
-  override openConfigModal(item: IVVNDTO): void;
   override openConfigModal(arg: string | IVVNDTO): void {
     // Resolve item + key/imo
     let item: IVVNDTO | undefined;
@@ -549,50 +631,57 @@ export class MissingPlansViewModel extends OperationPlansGenerateMultiCraneViewM
 
     if (!key) return;
 
+    // Store the VVN for the modal/template usage
+    this.configModalVvn$.next(item ?? null);
+
     const cargoManifest = item?.cargoManifest;
-
-    // Debug logging
-    console.log('[MissingPlans] Opening config for:', key);
-    console.log('[MissingPlans] CargoManifest:', cargoManifest);
-    console.log('[MissingPlans] Loading:', cargoManifest?.loading);
-    console.log('[MissingPlans] Unloading:', cargoManifest?.unloading);
-
-    // Explicitly check for true - if false or undefined, disable the field
     const allowsLoad = cargoManifest?.loading === true;
     const allowsUnload = cargoManifest?.unloading === true;
 
-    console.log('[MissingPlans] Allows Load:', allowsLoad);
-    console.log('[MissingPlans] Allows Unload:', allowsUnload);
-
-    // Ensure flags are updated BEFORE opening modal
+    // Keep these flags for any existing logic that depends on them
     this.modalAllowsLoad$.next(allowsLoad);
     this.modalAllowsUnload$.next(allowsUnload);
 
-    // Let base VM open the modal / set editedSchedule
     super.openConfigModal(key);
 
-    // Force 0 for not-allowed ops (and keep whatever for allowed ones)
-    try {
-      const edited = { ...(this.editedSchedule$.value || {}) };
-      if (!allowsUnload) edited.unloadHours = 0;
-      if (!allowsLoad) edited.loadHours = 0;
-      this.editedSchedule$.next(edited);
-    } catch {}
+    // Force 0 for not-allowed ops
+    setTimeout(() => {
+      try {
+        const edited = { ...(this.editedSchedule$.value || {}) };
+        if (!allowsUnload) edited.unloadHours = 0;
+        if (!allowsLoad) edited.loadHours = 0;
+        this.editedSchedule$.next(edited);
+      } catch {}
+    }, 0);
+  }
+
+  /** True only when the provided VVN has cargoManifest.loading === true */
+  vvnAllowsLoading(vvn: IVVNDTO | null | undefined): boolean {
+    return vvn?.cargoManifest?.loading === true;
+  }
+
+  /** True only when the provided VVN has cargoManifest.unloading === true */
+  vvnAllowsUnloading(vvn: IVVNDTO | null | undefined): boolean {
+    return vvn?.cargoManifest?.unloading === true;
   }
 
   override saveConfigFromModal(): void {
-    // Before saving, enforce 0 for non-allowed based on current flags
+    // Enforce 0 for non-allowed based on current modal VVN
     try {
       const edited = this.editedSchedule$?.value;
+      const vvn = this.configModalVvn$?.value;
       if (edited) {
-        // If unload is not allowed (false or undefined), force to 0
-        if (this.modalAllowsUnload$?.value !== true) edited.unloadHours = 0;
-        // If load is not allowed (false or undefined), force to 0
-        if (this.modalAllowsLoad$?.value !== true) edited.loadHours = 0;
+        if (!this.vvnAllowsUnloading(vvn)) edited.unloadHours = 0;
+        if (!this.vvnAllowsLoading(vvn)) edited.loadHours = 0;
         this.editedSchedule$.next({ ...edited });
       }
     } catch {}
 
     super.saveConfigFromModal();
+  }
+
+  override closeConfigModal(): void {
+    super.closeConfigModal();
+    this.configModalVvn$.next(null);
   }
 }

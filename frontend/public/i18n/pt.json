@@ -606,6 +606,7 @@
     "CLEAR_ALL": "Limpar Tudo",
     "RUNNING": "A gerar plano...",
     "NO_RESULTS": "Nenhum resultado de planeamento disponível.",
+    "SCHEDULE_RESULTS": "Resultados do Plano",
     "ORDER": "Ordem",
     "IMO": "IMO",
     "ACTUAL_ARRIVAL": "Hora real de chegada",
@@ -657,7 +658,7 @@
     "AUTOMATIC_ALGO_OTIMA": "ÓTIMA (Algoritmo Força Bruta)",
     "AUTOMATIC_ALGO_EVOLUTIVA": "EVOLUTIVA (Algoritmo Genético)",
     "AUTOMATIC_ALGO_HEURISTICA": "HEURÍSTICA (Algoritmo Guloso)",
-    "RUN_AUTOMATIC": "Executar Seleção Automática",
+    "RUN_AUTOMATIC": "Executar Planos Automáticos",
 
     "SAVE_PLAN": "Guardar Plano",
     "GENERATE_SAVE_SUCCESS": "Guardado {success}/{total} com sucesso.",

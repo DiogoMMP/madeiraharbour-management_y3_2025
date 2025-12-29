@@ -604,6 +604,7 @@
     "CLEAR_ALL": "Clear All",
     "RUNNING": "Generating plan...",
     "NO_RESULTS": "No planning results available.",
+    "SCHEDULE_RESULTS": "Schedule Results",
     "ORDER": "Order",
     "IMO": "IMO",
     "ACTUAL_ARRIVAL": "Actual arrival",

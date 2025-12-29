@@ -1,10 +1,9 @@
-﻿<div class="operation_plans">
-  <header class="card-header">
-    <div class="header-text">
-      <h1 class="title">{{ t.translate('OPERATION_PLANS.MISSING_PLANS_TITLE') || 'VVNs Without Operation Plans' }}</h1>
-      <p class="subtitle">{{ t.translate('OPERATION_PLANS.MISSING_PLANS_SUBTITLE') || 'Generate operation plans for VVNs that are missing them' }}</p>
-    </div>
-  </header>
+﻿<header class="card-header">
+  <div class="header-text">
+    <h1 class="title">{{ t.translate('OPERATION_PLANS.MISSING_PLANS_TITLE') || 'VVNs Without Operation Plans' }}</h1>
+    <p class="subtitle">{{ t.translate('OPERATION_PLANS.MISSING_PLANS_SUBTITLE') || 'Generate operation plans for VVNs that are missing them' }}</p>
+  </div>
+</header>
 
   <!-- Date picker and fetch -->
   <div class="filters">
@@ -20,7 +19,7 @@
       <label>{{ t.translate('OPERATION_PLANS.DOCK') }}</label>
       <div *ngIf="vm.approvedDocksLoading$ | async">{{ t.translate('COMMON.LOADING') }}</div>
       <div *ngIf="vm.approvedDocksError$ | async as approvedErr" class="error">{{ approvedErr }}
-        <button type="button" class="secondary-btn" (click)="vm.fetchVvnsForDate()">{{ t.translate('COMMON.REFRESH') }}
+        <button type="button" class="secondary-btn" (click)="(vm.selectedDate$.value ? vm.fetchApprovedDocksForDate(vm.selectedDate$.value) : null)">{{ t.translate('COMMON.REFRESH') }}
         </button>
       </div>
       <div *ngIf="!(vm.approvedDocksLoading$ | async) && !(vm.approvedDocksError$ | async)">
@@ -73,17 +72,36 @@
     </div>
   </div>
 
-  <!-- Clear All button at top -->
-  <div class="action-group" style="margin-top:1rem;">
-    <button type="button" class="secondary-btn" (click)="vm.clearAll()">{{ t.translate('OPERATION_PLANS.CLEAR_ALL') || 'Clear All' }}</button>
-  </div>
+  <!-- Actions: Clear (left) + Run (with green icon) + Save buttons (right) -->
+  <div class="action-group" style="margin-top:1rem; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+    <div style="display:flex; align-items:center; gap:8px;">
+      <button type="button" class="secondary-btn" (click)="vm.clearAll()" title="{{ t.translate('OPERATION_PLANS.CLEAR_ALL') || 'Clear All' }}" style="display:flex; align-items:center; gap:6px;">
+        <svg class="icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 6h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <path d="M8 6V4h8v2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <path d="M6 6l1 16h10l1-16" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M10 11v7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <path d="M14 11v7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <span>{{ t.translate('OPERATION_PLANS.CLEAR_ALL') || 'Clear All' }}</span>
+      </button>
 
-  <!--Regenation Action buttons -->
-  <div class="action-group">
-    <button type="button" *ngIf="vm.isReadyToRun" class="primary-btn" (click)="vm.runAutomatic()" [disabled]="vm.inProgress$ | async">{{ t.translate('OPERATION_PLANS.RUN_AUTOMATIC') }}</button>
+      <button
+        type="button"
+        *ngIf="vm.isReadyToRun"
+        class="primary-btn"
+        (click)="vm.runAutomatic()"
+        [disabled]="vm.inProgress$ | async"
+        style="display:flex; align-items:center; gap:8px;">
+        <svg class="icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M8 5v14l11-7z" fill="#2e7d32" />
+        </svg>
+        <span>{{ t.translate('OPERATION_PLANS.RUN_AUTOMATIC') }}</span>
+      </button>
+    </div>
 
     <!-- Save buttons: show the one matching the selected algorithm after a run (and when results exist) -->
-    <div class="save-actions">
+    <div class="save-actions" style="display:flex; gap:8px; align-items:center;">
       <button type="button" *ngIf="(vm.lastRunAlgorithm$ | async) === 'bruteforce'" class="save-btn" (click)="onGenerateAndSave('Bruteforce')" [disabled]="vm.inProgress$ | async">{{ t.translate('OPERATION_PLANS.SAVE_PLAN')}} </button>
       <button type="button" *ngIf="(vm.lastRunAlgorithm$ | async) === 'genetic'" class="save-btn" (click)="onGenerateAndSave('Genetic')" [disabled]="vm.inProgress$ | async">{{ t.translate('OPERATION_PLANS.SAVE_PLAN')}} </button>
       <button type="button" *ngIf="(vm.lastRunAlgorithm$ | async) === 'greedy'" class="save-btn" (click)="onGenerateAndSave('Heuristic')" [disabled]="vm.inProgress$ | async">{{ t.translate('OPERATION_PLANS.SAVE_PLAN')}} </button>
@@ -275,11 +293,11 @@
         <div style="margin-top:1rem" *ngIf="selectedItem.cargoManifest">
           <h3 style="margin:0 0 0.5rem 0">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.CARGO_MANIFEST') }}</h3>
           <div style="display:flex;gap:1rem;flex-wrap:wrap">
-            <div><strong>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.LOADING') }}:</strong> {{ selectedItem.cargoManifest?.loading ? t.translate('COMMON.YES') : t.translate('COMMON.NO') }}</div>
-            <div><strong>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.UNLOADING') }}:</strong> {{ selectedItem.cargoManifest?.unloading ? t.translate('COMMON.YES') : t.translate('COMMON.NO') }}</div>
-            <div><strong>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.CONTAINERS') }}:</strong> {{ selectedItem.cargoManifest?.containers?.length ?? 0 }}</div>
+            <div><strong>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.LOADING') }}:</strong> {{ selectedItem.cargoManifest.loading ? t.translate('COMMON.YES') : t.translate('COMMON.NO') }}</div>
+            <div><strong>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.UNLOADING') }}:</strong> {{ selectedItem.cargoManifest.unloading ? t.translate('COMMON.YES') : t.translate('COMMON.NO') }}</div>
+            <div><strong>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.CONTAINERS') }}:</strong> {{ selectedItem.cargoManifest.containers.length }}</div>
           </div>
-          <table class="detail-table" *ngIf="(selectedItem.cargoManifest?.containers?.length || 0) > 0" style="margin-top:0.5rem">
+          <table class="detail-table" *ngIf="selectedItem.cargoManifest.containers.length > 0" style="margin-top:0.5rem">
             <thead>
             <tr>
               <th>{{ t.translate('CONTAINER.CONTAINER_ID') }}</th>
@@ -307,13 +325,14 @@
     </div>
   </div>
 
-  <!-- Per-IMO configuration modal (binds to VM observables) -->
+  <!-- Per-IMO configuration modal (uses selected VVN only for load/unload permissions) -->
   <div *ngIf="vm.showConfigModalFor$ | async as showKey" class="popup-overlay" (click)="vm.closeConfigModal()">
     <div class="popup-dialog" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
       <div class="popup-header">
         <h2 class="popup-title">{{ t.translate('OPERATION_PLANS.CONFIGURE_VESSEL') }} - {{ showKey }}</h2>
         <button type="button" class="popup-close-btn" (click)="vm.closeConfigModal()">{{ t.translate('COMMON.CLOSE') }}</button>
       </div>
+
       <div class="popup-body" *ngIf="vm.editedSchedule$ | async as editedSchedule">
         <div class="popup-grid">
           <div *ngIf="showKey?.startsWith('new-')" class="popup-field">
@@ -323,6 +342,7 @@
               <small>{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
             </div>
           </div>
+
           <div class="popup-field">
             <label>{{ t.translate('OPERATION_PLANS.REQUESTED_ARRIVAL_HOUR') }}</label>
             <input type="number" [(ngModel)]="editedSchedule.requestedArrivalHour" min="0" max="23"/>
@@ -330,6 +350,7 @@
               <small>{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
             </div>
           </div>
+
           <div class="popup-field">
             <label>{{ t.translate('OPERATION_PLANS.LATEST_DEPARTURE_HOUR') }}</label>
             <input type="number" [(ngModel)]="editedSchedule.latestDepartureHour" min="0" max="23"/>
@@ -337,15 +358,13 @@
               <small>{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
             </div>
           </div>
+
           <div class="popup-field">
             <label>{{ t.translate('OPERATION_PLANS.UNLOAD_HOURS') }}</label>
             <div [class.dimmed]="!(vm.modalAllowsUnload$ | async)">
               <input type="number" [(ngModel)]="editedSchedule.unloadHours" min="0" [disabled]="!(vm.modalAllowsUnload$ | async)"/>
               <div class="error" *ngIf="(vm.modalAllowsUnload$ | async) && (vm.modalSubmitted$ | async) && (editedSchedule.unloadHours == null)">
                 <small>{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
-              </div>
-              <div class="hint" *ngIf="!(vm.modalAllowsUnload$ | async)">
-                <small>{{ t.translate('OPERATION_PLANS.NO_UNLOAD_OPERATION') || 'Esta VVN não tem operação de descarga' }}</small>
               </div>
             </div>
           </div>
@@ -356,17 +375,15 @@
               <div class="error" *ngIf="(vm.modalAllowsLoad$ | async) && (vm.modalSubmitted$ | async) && (editedSchedule.loadHours == null)">
                 <small>{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
               </div>
-              <div class="hint" *ngIf="!(vm.modalAllowsLoad$ | async)">
-                <small>{{ t.translate('OPERATION_PLANS.NO_LOAD_OPERATION') || 'Esta VVN não tem operação de carga' }}</small>
-              </div>
             </div>
           </div>
         </div>
       </div>
+
       <div class="popup-footer">
         <button type="button" (click)="vm.closeConfigModal()" class="popup-action-btn">{{ t.translate('COMMON.CANCEL') }}</button>
         <button type="button" (click)="vm.saveConfigFromModal()" class="popup-action-btn primary">{{ t.translate('COMMON.SAVE') }}</button>
       </div>
     </div>
+  </div>
 
-</div>
