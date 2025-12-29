@@ -1,13 +1,9 @@
 ﻿import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, firstValueFrom } from 'rxjs';
-import { NotificationService } from '../../../services/notification/notification.service';
-import { TranslationService } from '../../../services/translation/translation.service';
-import { DocksService } from '../../docks/data/docks.service';
-import { PhysicalResourcesService } from '../../physical_resources/data/physical_resources.service';
-import { StaffService } from '../../../services/staff/staff.service';
+
+import { OperationPlansGenerateMultiCraneViewModel } from '../components/generate/multi-crane/operation_plans-generate-multi-crane.view-model';
 import { VvnsService } from '../services/missing-plans.service';
-import { VesselVisitNotificationsService } from '../../vessel_visit_notification/data/vessel_visit_notifications.service';
-import { OperationPlansService } from '../services/operation_plans.service';
+import { TranslationService } from '../../../services/translation/translation.service';
 import { mapToMultiCraneSchedulingPayloadDTO } from '../mappers/operation-plan-scheduling.mapper';
 
 export interface IVVNDTO {
@@ -28,305 +24,123 @@ export interface IVVNDTO {
 }
 
 @Injectable({ providedIn: 'root' })
-export class MissingPlansViewModel {
-  // Services
-  private vvnsService = inject(VvnsService);
-  private vvnService = inject(VesselVisitNotificationsService);
-  private docksService = inject(DocksService);
-  private physicalResourcesService = inject(PhysicalResourcesService);
-  private staffService = inject(StaffService);
-  private operationPlansService = inject(OperationPlansService);
-  private notificationService = inject(NotificationService);
-  private t = inject(TranslationService);
+export class MissingPlansViewModel extends OperationPlansGenerateMultiCraneViewModel {
+  private vvnsMissingService = inject(VvnsService);
+  private tMissing = inject(TranslationService);
 
-  // --- State: Date Selection ---
-  public readonly selectedDate$ = new BehaviorSubject<string | null>(null);
+  // VVNs without operation plans (list)
+  readonly allVvns$ = new BehaviorSubject<IVVNDTO[]>([]);
+  readonly filteredVvns$ = new BehaviorSubject<IVVNDTO[]>([]);
+  readonly vvnsLoading$ = new BehaviorSubject<boolean>(false);
+  readonly vvnsError$ = new BehaviorSubject<string | null>(null);
 
-  // --- State: Dock Selection (following operation_plans pattern) ---
-  public readonly filterDock$ = new BehaviorSubject<string | null>(null);
-  public readonly selectedApprovedDock$ = new BehaviorSubject<string | null>(null);
-  public readonly approvedDocksLoading$ = new BehaviorSubject<boolean>(false);
-  public readonly approvedDocksError$ = new BehaviorSubject<string | null>(null);
-  public readonly approvedDocksOptions$ = new BehaviorSubject<{ id: string; name: string }[]>([]);
+  // View dialog
+  readonly selectedItem$ = new BehaviorSubject<IVVNDTO | null>(null);
 
-  // --- State: Crane Selection ---
-  public readonly selectedCranes$ = new BehaviorSubject<string[]>([]);
+  // Regenerate legacy section (kept for compatibility with existing HTML)
+  readonly regenerating$ = new BehaviorSubject<boolean>(false);
+  readonly regenerationError$ = new BehaviorSubject<string | null>(null);
+  readonly regenerationSuccess$ = new BehaviorSubject<string | null>(null);
 
-  public readonly craneOptions$ = new BehaviorSubject<{ id: string; desc?: string }[]>([]);
-  public readonly cranesLoading$ = new BehaviorSubject<boolean>(false);
-  public readonly cranesError$ = new BehaviorSubject<string | null>(null);
+  // storage key override to avoid colliding with automatic screen state
+  protected override formStateKey = 'operationPlans.missingPlans.formState';
 
-  // --- State: Staff Selection (per crane) ---
-  public readonly selectedStaffByCrane$ = new BehaviorSubject<{ [craneId: string]: string[] }>({});
-  public readonly filterStaffByCrane$ = new BehaviorSubject<{ [craneId: string]: string[] }>({});
-  public readonly staffOptionsByCrane$ = new BehaviorSubject<{ [craneId: string]: { id: string; name?: string }[] }>({});
-  public readonly staffLoading$ = new BehaviorSubject<boolean>(false);
+  // Automatic specific state
+  readonly lastRunMessage$ = new BehaviorSubject<string | null>(null);
+  readonly lastRunAlgorithmKey$ = new BehaviorSubject<'OTIMA' | 'EVOLUTIVA' | 'HEURISTICA' | null>(null);
+  readonly lastRunStats$ = new BehaviorSubject<{ vesselCount: number; scheduledVessels: number; unscheduledVessels: number } | null>(null);
+  readonly lastRunSummaryTranslated$ = new BehaviorSubject<string | null>(null);
+  readonly lastRunAlgorithmLabelTranslated$ = new BehaviorSubject<string | null>(null);
 
+  // Genetic params are also used in automatic if it chooses Genetic
+  readonly populationSize$ = new BehaviorSubject<number | null>(null);
+  readonly maxGenerations$ = new BehaviorSubject<number | null>(null);
+  readonly timeLimitSeconds$ = new BehaviorSubject<number | null>(null);
 
-  // --- State: VVNs Without Operation Plans ---
-  public readonly allVvns$ = new BehaviorSubject<IVVNDTO[]>([]);
-  public readonly filteredVvns$ = new BehaviorSubject<IVVNDTO[]>([]);
-  public readonly vvnsLoading$ = new BehaviorSubject<boolean>(false);
-  public readonly vvnsError$ = new BehaviorSubject<string | null>(null);
+  /**
+   * Initializes the screen. Mirrors the automatic screen initialization but also preloads VVNs without plans.
+   */
+  init(): void {
+    // Keep exactly the same behavior as the generate screens
+    super.initialize();
 
-  // --- State: Regeneration ---
-  public readonly regenerating$ = new BehaviorSubject<boolean>(false);
-  public readonly regenerationError$ = new BehaviorSubject<string | null>(null);
-  public readonly regenerationSuccess$ = new BehaviorSubject<string | null>(null);
+    // Preload VVNs without plans (list section)
+    this.loadAllVvnsWithoutPlans().catch(() => {});
 
-  // --- State: View Details Dialog ---
-  public readonly selectedItem$ = new BehaviorSubject<IVVNDTO | null>(null);
+    // When date changes: refresh approved docks for that date, refresh missing list filter,
+    // and if a dock is already selected, fetch VVNs for the generate section.
+    this.selectedDate$.subscribe((d) => {
+      this.applyFilterToMissingVvns(d);
 
-  // --- State: Per-VVN Configuration Modal (like automatic component) ---
-  public readonly showConfigModalFor$ = new BehaviorSubject<string | null>(null);
-  public readonly editedSchedule$ = new BehaviorSubject<any>({});
-  public readonly modalSubmitted$ = new BehaviorSubject<boolean>(false);
-  public readonly modalAllowsLoad$ = new BehaviorSubject<boolean>(true);
-  public readonly modalAllowsUnload$ = new BehaviorSubject<boolean>(true);
-
-  // --- Store configured schedules per IMO ---
-  public readonly schedules$ = new BehaviorSubject<{ [imo: string]: any }>({});
-  public readonly vvnKeys$ = new BehaviorSubject<string[]>([]);
-
-  // --- Algorithm Execution State ---
-  public readonly inProgress$ = new BehaviorSubject<boolean>(false);
-  public readonly runAttempted$ = new BehaviorSubject<boolean>(false);
-  public readonly scheduleTable$ = new BehaviorSubject<any[]>([]);
-  public readonly totalDelay$ = new BehaviorSubject<number | null>(null);
-  public readonly craneSummary$ = new BehaviorSubject<any[]>([]);
-  public readonly totalCraneHours$ = new BehaviorSubject<number | null>(null);
-  public readonly lastRunAlgorithm$ = new BehaviorSubject<'bruteforce' | 'greedy' | 'genetic' | null>(null);
-  public readonly longRunningFlag$ = new BehaviorSubject<boolean>(false);
-
-  // --- Algorithm Response Display (like automatic) ---
-  public readonly lastRunMessage$ = new BehaviorSubject<string | null>(null);
-  public readonly lastRunAlgorithmKey$ = new BehaviorSubject<'OTIMA' | 'EVOLUTIVA' | 'HEURISTICA' | null>(null);
-  public readonly lastRunStats$ = new BehaviorSubject<{ vesselCount: number; scheduledVessels: number; unscheduledVessels: number } | null>(null);
-  public readonly lastRunSummaryTranslated$ = new BehaviorSubject<string | null>(null);
-  public readonly lastRunAlgorithmLabelTranslated$ = new BehaviorSubject<string | null>(null);
-
-  // --- Computed State ---
-  public readonly isReadyToRegenerate$ = new BehaviorSubject<boolean>(false);
-
-  // --- Initialization ---
-  public init(): void {
-    try {
-      console.log('[MissingPlansViewModel] Initializing...');
-
-      // Load all VVNs without operation plans initially
-      this.loadAllVvnsWithoutPlans().catch(error => {
-        console.error('[MissingPlansViewModel] Error loading VVNs:', error);
-      });
-
-      // Load available docks and cranes
-      this.refreshDocks().catch(error => {
-        console.error('[MissingPlansViewModel] Error loading docks:', error);
-      });
-
-      this.refreshCranes().catch(error => {
-        console.error('[MissingPlansViewModel] Error loading cranes:', error);
-      });
-
-      // Subscribe to changes
-      this.setupSubscriptions();
-
-      console.log('[MissingPlansViewModel] Initialization complete');
-    } catch (error) {
-      console.error('[MissingPlansViewModel] Error during init:', error);
-      this.vvnsError$.next('Failed to initialize missing plans view');
-      this.notificationService.error('Failed to initialize missing plans view');
-    }
-  }
-
-  private setupSubscriptions(): void {
-    // When date changes, fetch approved docks and filter VVNs
-    this.selectedDate$.subscribe(date => {
-      if (date) {
-        // Fetch approved docks for this date
-        const parts = date.split('-');
-        let dateForApi = date;
-        if (parts.length === 3) {
-          const [y, m, d] = parts;
-          dateForApi = `${d}/${m}/${y}`;
-        }
-        this.fetchApprovedDocksForDate(dateForApi).catch(() => {});
-
-        // Filter VVNs by date
-        this.filterVvnsByDate(date);
-
-        // Reset dock and dependent selections when date changes
+      if (!d) {
+        // Clear dependent selections when date is cleared
+        this.schedules$.next({});
+        this.vvnKeys$.next([]);
         this.filterDock$.next(null);
         this.selectedApprovedDock$.next(null);
-        this.selectedCranes$.next([]);
-        this.selectedStaffByCrane$.next({});
-      } else {
-        // No date selected, show all VVNs
-        this.filteredVvns$.next(this.allVvns$.value);
-        this.approvedDocksOptions$.next([]);
+        this.filterCranes$.next([]);
+        this.filterStaffByCrane$.next({});
+        return;
       }
-      this.updateReadyState();
-    });
 
-    // When dock changes, load cranes for that dock
-    this.filterDock$.subscribe(dockId => {
-      this.selectedApprovedDock$.next(dockId);
-      if (dockId) {
-        this.loadCranesForDock(dockId);
-      } else {
-        this.craneOptions$.next([]);
-        this.selectedCranes$.next([]);
+      // The base VM's setDate() triggers approved docks fetch. Users may set selectedDate directly via restore,
+      // so we ensure docks are fetched here too.
+      void this.fetchApprovedDocksForDate(d);
+
+      const dock = this.filterDock$.value || this.selectedApprovedDock$.value;
+      if (dock) {
+        void this.fetchVvnsForDate();
       }
-      this.updateReadyState();
     });
 
-    // When cranes change, load staff for those cranes
-    this.selectedCranes$.subscribe(cranes => {
-      if (cranes && cranes.length > 0) {
-        this.loadStaffForCranes(cranes);
-      } else {
-        this.staffOptionsByCrane$.next({});
-        this.selectedStaffByCrane$.next({});
-      }
-      this.updateReadyState();
+    // When dock changes (via onApprovedDockSelected): base VM already fetches VVNs,
+    // but we also refresh missing VVNs list to keep UI fresh.
+    this.selectedApprovedDock$.subscribe((dockId) => {
+      if (!dockId) return;
+      // Refresh the list of VVNs without plans; backend state may have changed after saves/regenerations.
+      void this.loadAllVvnsWithoutPlans();
     });
 
-    // Update ready state when staff selection changes
-    this.selectedStaffByCrane$.subscribe(() => {
-      this.updateReadyState();
-    });
-  }
-
-  private updateReadyState(): void {
+    // If state was restored with both date+dock set, ensure VVNs are loaded.
     const hasDate = !!this.selectedDate$.value;
     const hasDock = !!(this.filterDock$.value || this.selectedApprovedDock$.value);
-    const hasCranes = this.selectedCranes$.value.length > 0;
-
-    // Check if all cranes have at least one staff member selected
-    const cranes = this.selectedCranes$.value;
-    const staffByCrane = this.selectedStaffByCrane$.value;
-    const hasStaffForAllCranes = cranes.every(craneId =>
-      staffByCrane[craneId] && staffByCrane[craneId].length > 0
-    );
-
-    const ready = hasDate && hasDock && hasCranes && hasStaffForAllCranes;
-    this.isReadyToRegenerate$.next(ready);
-  }
-
-  // --- Data Loading Methods ---
-
-  /**
-   * Fetch approved docks for the selected date.
-   * This follows the exact pattern from operation_plans-generate.
-   */
-  public async fetchApprovedDocksForDate(dateDdMmYyyy: string): Promise<void> {
-    // Normalize date if needed (YYYY-MM-DD -> DD/MM/YYYY)
-    if (dateDdMmYyyy.includes('-')) {
-      const parts = dateDdMmYyyy.split('-');
-      if (parts.length === 3) dateDdMmYyyy = `${parts[2]}/${parts[1]}/${parts[0]}`;
-    }
-
-    this.approvedDocksLoading$.next(true);
-    this.approvedDocksError$.next(null);
-
-    try {
-      const resp: any = await firstValueFrom(this.vvnService.getApprovedBySubmissionDateRangeGroupedByDock(dateDdMmYyyy, dateDdMmYyyy));
-      if (Array.isArray(resp)) {
-        const options = resp.map((g: any) => ({
-          id: g.dockId ?? g.dock ?? '',
-          name: g.dockName ?? g.dockLabel ?? g.dock ?? ''
-        }));
-        this.approvedDocksOptions$.next(options);
-        const currentDock = this.filterDock$.value;
-        if (currentDock && options.find(o => o.id === currentDock)) {
-          this.selectedApprovedDock$.next(currentDock);
-        }
-      } else {
-        this.approvedDocksOptions$.next([]);
-      }
-    } catch (e) {
-      console.error('Failed to fetch approved docks for date', e);
-      this.approvedDocksError$.next(this.t.translate('COMMON.LOAD_FAILED'));
-      this.approvedDocksOptions$.next([]);
-    } finally {
-      this.approvedDocksLoading$.next(false);
+    if (hasDate && hasDock) {
+      void this.fetchVvnsForDate();
     }
   }
 
-  /**
-   * Warm up docks cache.
-   * This follows the exact pattern from operation_plans-generate.
-   */
-  public async refreshDocks(): Promise<void> {
-    try {
-      // Fetch docks to warm cache / ensure service is reachable. The approved docks options are driven
-      // by fetchApprovedDocksForDate, so we simply await the call here.
-      await firstValueFrom(this.docksService.getAll());
-    } catch {}
-  }
+  // -------------------------------------------------------------------------------------------------
+  // Missing VVNs list
+  // -------------------------------------------------------------------------------------------------
 
-  private async loadAllVvnsWithoutPlans(): Promise<void> {
+    async loadAllVvnsWithoutPlans(): Promise<void> {
     this.vvnsLoading$.next(true);
     this.vvnsError$.next(null);
 
     try {
-      console.log('[MissingPlans] Loading VVNs without operation plans...');
-
-      // Get VVN IDs without operation plans
-      let response: any;
-      try {
-        response = await firstValueFrom(this.vvnsService.getVVNsWithoutOperationPlan());
-        console.log('[MissingPlans] Response from getVVNsWithoutOperationPlan:', response);
-      } catch (err: any) {
-        console.error('[MissingPlans] HTTP Error calling getVVNsWithoutOperationPlan:', err);
-        console.error('[MissingPlans] Error details:', {
-          status: err.status,
-          statusText: err.statusText,
-          error: err.error,
-          message: err.message,
-          url: err.url
-        });
-        throw new Error(`Failed to get VVNs without plans: ${err.status} ${err.statusText} - ${err.error?.error || err.message}`);
-      }
-
-      const vvnIds: string[] = response?.vvnIds || [];
-      console.log('[MissingPlans] VVN IDs without plans:', vvnIds.length, vvnIds);
+      // getVVNsWithoutOperationPlan may return either { vvnIds: string[] } or an array.
+      const response: any = await firstValueFrom(this.vvnsMissingService.getVVNsWithoutOperationPlan());
+      const vvnIds: string[] = Array.isArray(response)
+        ? response.map((x: any) => String(x.vvnId ?? x.id ?? x).trim()).filter(Boolean)
+        : (Array.isArray(response?.vvnIds) ? response.vvnIds : []);
 
       if (vvnIds.length === 0) {
-        console.log('[MissingPlans] No VVNs without operation plans found');
         this.allVvns$.next([]);
         this.filteredVvns$.next([]);
-        this.vvnsLoading$.next(false);
         this.notificationService.info(
-          this.t.translate('OPERATION_PLANS.NO_VVNS_WITHOUT_PLANS') ||
-          'All VVNs have operation plans'
+          this.t.translate('OPERATION_PLANS.NO_VVNS_WITHOUT_PLANS') || 'All VVNs have operation plans'
         );
         return;
       }
 
-      // Get full VVN details
-      console.log('[MissingPlans] Fetching full VVN details...');
-      let allVvnsResponse: any[];
-      try {
-        allVvnsResponse = await firstValueFrom(this.vvnsService.getAllVVNs());
-        console.log('[MissingPlans] All VVNs received:', allVvnsResponse.length, allVvnsResponse);
-      } catch (err: any) {
-        console.error('[MissingPlans] HTTP Error calling getAllVVNs:', err);
-        console.error('[MissingPlans] Error details:', {
-          status: err.status,
-          statusText: err.statusText,
-          error: err.error,
-          message: err.message,
-          url: err.url
-        });
-        throw new Error(`Failed to get all VVNs: ${err.status} ${err.statusText} - ${err.error?.error || err.message}`);
-      }
+      // Fetch full VVN details and filter
+      const allVvnsResponse: any[] = await firstValueFrom(this.vvnsMissingService.getAllVVNs());
 
-      // Normalize VVN data to ensure consistent structure
-      const allVvns = allVvnsResponse.map((vvn: any) => ({
-        vvnId: vvn.vvnId || vvn.vesselVisitNotificationId || '',
-        imo: vvn.imo || vvn.vesselIMO || '',
-        vesselIMO: vvn.vesselIMO || vvn.imo || '',
-        vesselName: vvn.vesselName || `Vessel ${vvn.imo || vvn.vesselIMO || 'Unknown'}`,
+      const allVvns = (allVvnsResponse || []).map((vvn: any) => ({
+        vvnId: vvn.vvnId || vvn.vesselVisitNotificationId || vvn.VesselVisitNotificationId || '',
+        imo: vvn.imo || vvn.vesselIMO || vvn.vesselImo || '',
+        vesselIMO: vvn.vesselIMO || vvn.vesselImo || vvn.imo || '',
+        vesselName: vvn.vesselName || vvn.name || `Vessel ${vvn.imo || vvn.vesselIMO || 'Unknown'}`,
         expectedArrivalDate: vvn.expectedArrivalDate || vvn.dateArrival,
         expectedDepartureDate: vvn.expectedDepartureDate || vvn.dateDeparture,
         dateArrival: vvn.dateArrival || vvn.expectedArrivalDate,
@@ -336,25 +150,14 @@ export class MissingPlansViewModel {
         assignedDock: vvn.assignedDock || null,
         reason: vvn.reason || null,
         cargoManifest: vvn.cargoManifest || null,
-        ...vvn // Keep all other properties
-      }));
+        ...vvn,
+      })) as IVVNDTO[];
 
-      console.log('[MissingPlans] Normalized VVNs:', allVvns);
-
-      // Filter to only VVNs without plans
-      const vvnsWithoutPlans = allVvns.filter((vvn: any) => {
-        const hasMatch = vvnIds.includes(vvn.vvnId);
-        if (hasMatch) {
-          console.log('[MissingPlans] ✓ Matched VVN:', vvn.vvnId, vvn);
-        }
-        return hasMatch;
-      });
-
-      console.log('[MissingPlans] Filtered VVNs without plans:', vvnsWithoutPlans.length, vvnsWithoutPlans);
+      const set = new Set(vvnIds.map((x) => String(x).trim()));
+      const vvnsWithoutPlans = allVvns.filter((vvn: any) => set.has(String(vvn.vvnId).trim()));
 
       this.allVvns$.next(vvnsWithoutPlans);
-      this.filteredVvns$.next(vvnsWithoutPlans);
-      this.vvnsLoading$.next(false);
+      this.applyFilterToMissingVvns(this.selectedDate$.value);
 
       if (vvnsWithoutPlans.length > 0) {
         this.notificationService.success(
@@ -363,387 +166,141 @@ export class MissingPlansViewModel {
       }
     } catch (error: any) {
       console.error('[MissingPlans] Error loading VVNs without plans:', error);
-      const errorMsg = error?.message || error?.error?.error || 'Failed to load VVNs without operation plans';
+      const errorMsg = error?.message || error?.error?.error || this.tMissing.translate('COMMON.LOAD_FAILED') || 'Failed to load VVNs without operation plans';
       this.vvnsError$.next(errorMsg);
-      this.vvnsLoading$.next(false);
+      this.filteredVvns$.next([]);
+      this.allVvns$.next([]);
       this.notificationService.error(errorMsg);
+    } finally {
+      this.vvnsLoading$.next(false);
     }
   }
 
-  private filterVvnsByDate(dateString: string): void {
-    const allVvns = this.allVvns$.value;
+  /**
+   * Override para garantir que ao selecionar a data no UI, o filtro de VVNs sem plano é aplicado imediatamente.
+   */
+  override setDate(date: string | null): void {
+    super.setDate(date);
+    this.applyFilterToMissingVvns(date);
+  }
 
-    // Parse date (YYYY-MM-DD)
-    const parts = dateString.split('-');
-    if (parts.length !== 3) {
-      this.filteredVvns$.next(allVvns);
+  private applyFilterToMissingVvns(selectedDate: string | null): void {
+    const all = this.allVvns$.value || [];
+
+    const targetIso = this.toIsoDate(selectedDate);
+    if (!targetIso) {
+      this.filteredVvns$.next(all);
       return;
     }
 
-    const [year, month, day] = parts.map(Number);
+    const filtered = all.filter((v) => {
+      const arrivalIso = this.toIsoDate(v.expectedArrivalDate || v.dateArrival);
+      const departureIso = this.toIsoDate(v.expectedDepartureDate || v.dateDeparture);
 
-    const filtered = allVvns.filter(vvn => {
-      const arrivalDate = vvn.expectedArrivalDate || vvn.dateArrival;
-      if (!arrivalDate) return false;
-
-      // Handle different date formats
-      let vvnDay: number, vvnMonth: number, vvnYear: number;
-
-      if (arrivalDate.day !== undefined) {
-        vvnDay = arrivalDate.day;
-        vvnMonth = arrivalDate.month;
-        vvnYear = arrivalDate.year;
-      } else if (arrivalDate.date) {
-        const d = new Date(arrivalDate.date);
-        vvnDay = d.getDate();
-        vvnMonth = d.getMonth() + 1;
-        vvnYear = d.getFullYear();
-      } else {
-        return false;
-      }
-
-      return vvnDay === day && vvnMonth === month && vvnYear === year;
+      // regra simples e previsível: mostrar se Arrival OU Departure for nesse dia
+      // (é o comportamento pedido originalmente)
+      return (arrivalIso && arrivalIso === targetIso) || (departureIso && departureIso === targetIso);
     });
 
     this.filteredVvns$.next(filtered);
   }
 
-  public async refreshCranes(): Promise<void> {
+  protected override saveFormState(): void {
+    if (this.suppressSave) return;
+    if (!this.hasLocalStorage()) return;
+    const state = {
+      selectedDate: this.selectedDate$.value,
+      schedules: this.schedules$.value,
+      filters: {
+        dock: this.filterDock$.value,
+        cranes: this.filterCranes$.value,
+        staffByCrane: this.filterStaffByCrane$.value
+      },
+      genetic: {
+        populationSize: this.populationSize$.value,
+        maxGeneration: this.maxGenerations$.value,
+        timeLimitSeconds: this.timeLimitSeconds$.value
+      }
+    };
     try {
-      // Warm crane/resource cache; actual dock-specific cranes are fetched in loadCranesForDock.
-      await this.physicalResourcesService.list();
-    } catch {}
+      localStorage.setItem(this.formStateKey, JSON.stringify(state));
+    } catch { }
   }
 
-  private async loadCranesForDock(dockId: string): Promise<void> {
-    this.cranesLoading$.next(true);
-    this.cranesError$.next(null);
-
-    // Clear previous crane selections when dock changes
-    this.craneOptions$.next([]);
-    this.selectedCranes$.next([]);
-
-    if (!dockId) {
-      this.cranesLoading$.next(false);
-      return;
-    }
-
+  protected override loadFormState(): void {
+    if (!this.hasLocalStorage()) return;
     try {
-      const cranes = await this.physicalResourcesService.getCranesByAssignedDock(dockId);
-      const options = (cranes || []).map(crane => ({
-        id: crane.PhysicalResourceId || '',
-        desc: crane.Description || crane.PhysicalResourceId || ''
-      })).filter((x: any) => !!x.id);
-      this.craneOptions$.next(options);
-    } catch (error: any) {
-      console.error('Failed to load cranes for dock', dockId, error);
-      this.cranesError$.next(this.t.translate('COMMON.LOAD_FAILED'));
-    } finally {
-      this.cranesLoading$.next(false);
+      const json = localStorage.getItem(this.formStateKey);
+      if (!json) return;
+      const state = JSON.parse(json);
+      this.selectedDate$.next(state.selectedDate || null);
+      this.schedules$.next(state.schedules || {});
+      this.filterDock$.next(state.filters?.dock || null);
+      this.selectedApprovedDock$.next(state.filters?.dock || null);
+      this.filterCranes$.next(Array.isArray(state.filters?.cranes) ? state.filters.cranes : (state.filters?.cranes ? [state.filters.cranes] : []));
+      this.filterStaffByCrane$.next(state.filters?.staffByCrane || {});
+      this.vvnKeys$.next(Object.keys(this.schedules$.value));
+
+      this.populationSize$.next(state.genetic?.populationSize ?? null);
+      this.maxGenerations$.next(state.genetic?.maxGeneration ?? null);
+      this.timeLimitSeconds$.next(state.genetic?.timeLimitSeconds ?? null);
+    } catch (e) {
+      console.warn('Failed to load saved form state', e);
     }
   }
 
-  public async loadStaffForCrane(craneId: string): Promise<void> {
-    if (!craneId) return;
-
-    this.staffLoading$.next(true);
-
+  protected override saveFormTable(): void {
+    if (!this.hasLocalStorage()) return;
     try {
-      const users: any = await firstValueFrom(this.staffService.getStaffAssignedToPhysicalResource(craneId));
-      const options = (users || []).map((u: any) => ({
-        id: u.staffMemberId ?? u.StaffMemberId ?? u.userId ?? u.id ?? '',
-        name: u.staffMemberName ?? u.StaffMemberName ?? u.name ?? u.email ?? (u.staffMemberId ?? u.StaffMemberId ?? '')
-      }));
-
-      const allOptions = { ...this.staffOptionsByCrane$.value, [craneId]: options };
-      this.staffOptionsByCrane$.next(allOptions);
-
-      // Auto-select if single staff
-      if (options.length === 1) {
-        const only = options[0].id;
-        const currentStaff = this.selectedStaffByCrane$.value[craneId] || [];
-        if (currentStaff.length === 0) {
-          const newMap = { ...this.selectedStaffByCrane$.value, [craneId]: [only] };
-          this.selectedStaffByCrane$.next(newMap);
-        }
-      }
-    } catch (e: any) {
-      console.error('Failed to load staff for crane', craneId, e);
-      const msg = (e && e.status === 401) ? this.t.translate('COMMON.NOT_AUTHORIZED') : this.t.translate('COMMON.LOAD_FAILED');
-      this.notificationService.error(msg);
-    } finally {
-      this.staffLoading$.next(false);
-    }
-  }
-
-  public refreshStaff(cranes?: string[] | null): void {
-    const ids = Array.isArray(cranes) ? cranes : this.selectedCranes$.value;
-    for (const id of ids || []) {
-      if (!this.staffOptionsByCrane$.value[id]) {
-        // Initial placeholder
-        this.staffOptionsByCrane$.next({ ...this.staffOptionsByCrane$.value, [id]: [] });
-      }
-      this.loadStaffForCrane(id).catch(() => {});
-    }
-
-    // Cleanup deselected cranes
-    const currentOptions = { ...this.staffOptionsByCrane$.value };
-    let changed = false;
-    for (const k of Object.keys(currentOptions)) {
-      if (!ids.includes(k)) {
-        delete currentOptions[k];
-        changed = true;
-      }
-    }
-    if (changed) {
-      this.staffOptionsByCrane$.next(currentOptions);
-    }
-
-    // Also cleanup selected staff
-    const currentStaff = { ...this.selectedStaffByCrane$.value };
-    let staffChanged = false;
-    for (const k of Object.keys(currentStaff)) {
-      if (!ids.includes(k)) {
-        delete currentStaff[k];
-        staffChanged = true;
-      }
-    }
-    if (staffChanged) {
-      this.selectedStaffByCrane$.next(currentStaff);
-    }
-  }
-
-  private async loadStaffForCranes(craneIds: string[]): Promise<void> {
-    this.refreshStaff(craneIds);
-  }
-
-  // --- User Actions ---
-
-  public setDate(date: string | null): void {
-    this.selectedDate$.next(date);
-  }
-
-  public onDockSelected(dockId: string | null): void {
-    this.filterDock$.next(dockId);
-    this.selectedApprovedDock$.next(dockId);
-  }
-
-  public isCraneSelected(craneId: string): boolean {
-    return this.selectedCranes$.value.includes(craneId);
-  }
-
-  public toggleCrane(craneId: string, checked: boolean): void {
-    const current = this.selectedCranes$.value;
-    if (checked) {
-      if (!current.includes(craneId)) {
-        this.selectedCranes$.next([...current, craneId]);
-      }
-    } else {
-      this.selectedCranes$.next(current.filter(id => id !== craneId));
-      // Also remove staff selection for this crane
-      const staffByCrane = { ...this.selectedStaffByCrane$.value };
-      delete staffByCrane[craneId];
-      this.selectedStaffByCrane$.next(staffByCrane);
-    }
-  }
-
-  public isStaffSelected(craneId: string, staffId: string): boolean {
-    const staffByCrane = this.selectedStaffByCrane$.value;
-    return staffByCrane[craneId]?.includes(staffId) || false;
-  }
-
-  public toggleStaff(craneId: string, staffId: string, checked: boolean): void {
-    const staffByCrane = { ...this.selectedStaffByCrane$.value };
-
-    if (!staffByCrane[craneId]) {
-      staffByCrane[craneId] = [];
-    }
-
-    if (checked) {
-      if (!staffByCrane[craneId].includes(staffId)) {
-        staffByCrane[craneId] = [...staffByCrane[craneId], staffId];
-      }
-    } else {
-      staffByCrane[craneId] = staffByCrane[craneId].filter(id => id !== staffId);
-    }
-
-    this.selectedStaffByCrane$.next(staffByCrane);
-    this.filterStaffByCrane$.next(staffByCrane); // Sync with filter observable
-  }
-
-
-  public async fetchVvnsForDate(): Promise<void> {
-    const date = this.selectedDate$.value;
-    if (date) {
-      this.filterVvnsByDate(date);
-    }
-  }
-
-  // --- Regenerate Plans ---
-
-  public async regeneratePlans(): Promise<void> {
-    this.regenerating$.next(true);
-    this.regenerationError$.next(null);
-    this.regenerationSuccess$.next(null);
-
-    try {
-      const date = this.selectedDate$.value;
-      if (!date) {
-        throw new Error('No date selected');
-      }
-
-      const parts = date.split('-');
-      const [year, month, day] = parts.map(Number);
-
-      const dockId = this.filterDock$.value || this.selectedApprovedDock$.value;
-      const algorithm = 'auto'; // Always use automatic algorithm
-
-      // Build payload
-      const payload = {
-        day: day,
-        month: month,
-        year: year,
-        author: 'logistics-operator', // TODO: get from auth service
-        algorithm: algorithm,
-        dockId: dockId
-      };
-
-      const response: any = await firstValueFrom(this.vvnsService.regeneratePlansForDay(payload));
-
-      this.regenerationSuccess$.next(
-        this.t.translate('OPERATION_PLANS.REGENERATION_SUCCESS') ||
-        `Successfully regenerated ${response?.regeneratedPlans?.length || 0} operation plans`
+      localStorage.setItem(
+        this.formStateKey + '.table',
+        JSON.stringify({
+          table: this.scheduleTable$.value,
+          totalDelay: this.totalDelay$.value,
+          craneSummary: this.craneSummary$.value,
+          totalCraneHours: this.totalCraneHours$.value,
+          lastRunSummaryTranslated: this.lastRunSummaryTranslated$.value
+        })
       );
-
-      this.notificationService.success(this.regenerationSuccess$.value || 'Plans regenerated successfully');
-
-      // Reload VVNs without plans
-      await this.loadAllVvnsWithoutPlans();
-
-      this.regenerating$.next(false);
-    } catch (error: any) {
-      console.error('Failed to regenerate plans', error);
-      this.regenerationError$.next(error.error?.error || 'Failed to regenerate operation plans');
-      this.notificationService.error(this.regenerationError$.value || 'Failed to regenerate plans');
-      this.regenerating$.next(false);
-    }
+    } catch { }
   }
 
-  // --- View Details ---
-
-  public openView(item: IVVNDTO): void {
-    this.selectedItem$.next(item);
+  protected override loadStoredOutput(): void {
+    if (!this.hasLocalStorage()) return;
+    try {
+      const json = localStorage.getItem(this.formStateKey + '.table');
+      if (!json) return;
+      const parsed = JSON.parse(json);
+      this.scheduleTable$.next(parsed.table || []);
+      this.totalDelay$.next(parsed.totalDelay || null);
+      this.craneSummary$.next(parsed.craneSummary || []);
+      this.totalCraneHours$.next(parsed.totalCraneHours || null);
+      this.lastRunSummaryTranslated$.next(parsed.lastRunSummaryTranslated || null);
+    } catch { }
   }
 
-  public closeView(): void {
-    this.selectedItem$.next(null);
+  override clearOutput(): void {
+    super.clearOutput();
+    this.lastRunMessage$.next(null);
+    this.lastRunSummaryTranslated$.next(null);
   }
 
-  // --- Per-VVN Configuration Modal (like automatic component) ---
+  override clearAll(): void {
+    super.clearAll();
+    this.populationSize$.next(null);
+    this.maxGenerations$.next(null);
+    this.timeLimitSeconds$.next(null);
 
-  public openConfigModal(item: IVVNDTO): void {
-    const imo = item.imo || item.vesselIMO;
-    if (!imo) {
-      console.warn('[MissingPlansVM] Cannot open config modal: VVN has no IMO', item);
-      return;
-    }
-
-    const schedules = this.schedules$.value;
-    const existing = schedules[imo] || {
-      vesselIMO: imo,
-      requestedArrivalHour: 0, // Default arrival at start of day
-      latestDepartureHour: 23, // Default departure at end of day
-      unloadHours: null,
-      loadHours: null
-    };
-
-    // Prepare edited model
-    const editedCopy: any = { ...existing };
-
-    // Determine if load/unload are allowed based on cargo manifest
-    const cargoManifest = (item as any).cargoManifest;
-    const allowsLoad = cargoManifest?.loading === true;
-    const allowsUnload = cargoManifest?.unloading === true;
-
-    this.modalAllowsLoad$.next(allowsLoad);
-    this.modalAllowsUnload$.next(allowsUnload);
-
-    // If load/unload are not allowed, set to 0
-    if (!allowsUnload) editedCopy.unloadHours = 0;
-    if (!allowsLoad) editedCopy.loadHours = 0;
-
-    // Auto-calculate hours from container count if not already set
-    if (cargoManifest) {
-      const containerCount = cargoManifest.containers?.length || 0;
-      if (editedCopy.unloadHours == null && allowsUnload) {
-        editedCopy.unloadHours = containerCount > 0 ? Math.max(1, containerCount) : 1;
-      }
-      if (editedCopy.loadHours == null && allowsLoad) {
-        editedCopy.loadHours = containerCount > 0 ? Math.max(1, containerCount) : 1;
-      }
-    }
-
-    this.editedSchedule$.next(editedCopy);
-    this.showConfigModalFor$.next(imo);
-    this.modalSubmitted$.next(false);
+    // Ensure UI save buttons are hidden after clearing everything
+    try { (this as any).lastRunAlgorithm$?.next(null); } catch (e) {}
+    try { this.lastRunAlgorithmKey$.next(null); } catch (e) {}
+    try { this.lastRunMessage$.next(null); } catch (e) {}
+    try { this.lastRunSummaryTranslated$.next(null); } catch (e) {}
+    try { this.lastRunAlgorithmLabelTranslated$.next(null); } catch (e) {}
+    try { this.lastRunStats$.next(null); } catch (e) {}
   }
 
-  public closeConfigModal(): void {
-    this.showConfigModalFor$.next(null);
-    this.editedSchedule$.next({});
-    this.modalSubmitted$.next(false);
-  }
-
-  public saveConfigFromModal(): void {
-    const imo = this.showConfigModalFor$.value;
-    if (!imo) return;
-
-    this.modalSubmitted$.next(true);
-    const edited = this.editedSchedule$.value;
-
-    // Validate required fields
-    const needsUnload = this.modalAllowsUnload$.value;
-    const needsLoad = this.modalAllowsLoad$.value;
-
-    const valid = edited.requestedArrivalHour != null &&
-      edited.latestDepartureHour != null &&
-      (!needsUnload || edited.unloadHours != null) &&
-      (!needsLoad || edited.loadHours != null);
-
-    if (!valid) {
-      console.warn('[MissingPlansVM] Validation failed: missing required fields');
-      return;
-    }
-
-    // Save configuration
-    const schedules = { ...this.schedules$.value };
-    schedules[imo] = {
-      vesselIMO: imo,
-      requestedArrivalHour: edited.requestedArrivalHour ?? 0,
-      latestDepartureHour: edited.latestDepartureHour ?? 23,
-      unloadHours: !needsUnload ? 0 : (edited.unloadHours ?? 0),
-      loadHours: !needsLoad ? 0 : (edited.loadHours ?? 0),
-      configured: true,
-      allowsLoad: needsLoad,
-      allowsUnload: needsUnload
-    };
-
-    this.schedules$.next(schedules);
-
-    // Update vvnKeys list
-    const keys = Object.keys(schedules);
-    this.vvnKeys$.next(keys);
-
-    console.log('[MissingPlansVM] Saved configuration for IMO:', imo, schedules[imo]);
-
-    this.closeConfigModal();
-  }
-
-  public isScheduleComplete(schedule: any): boolean {
-    return schedule?.configured === true;
-  }
-
-  // --- Run Automatic Algorithm ---
+  // --- Automatic specific helpers ---
 
   private normalizeAlgorithmKey(raw: any): 'OTIMA' | 'EVOLUTIVA' | 'HEURISTICA' | null {
     if (!raw) return null;
@@ -764,56 +321,44 @@ export class MissingPlansViewModel {
     return null;
   }
 
-  public async runAutomatic(): Promise<void> {
-    console.log('[MissingPlansVM] runAutomatic called');
-
-    // Validations
+  async runAutomatic(): Promise<void> {
     if (!this.selectedDate$.value) {
-      console.warn('[MissingPlansVM] No date selected');
+      this.notificationService.info(this.t.translate('OPERATION_PLANS.SELECT_DATE'));
+      return;
+    }
+    if (this.vvnKeys$.value.length === 0) {
+      this.notificationService.info(this.t.translate('OPERATION_PLANS.NO_VESSELS_CONFIGURED'));
+      return;
+    }
+    if (this.configuredCount < this.vvnKeys$.value.length) {
+      this.notificationService.info(this.t.translate('OPERATION_PLANS.PLEASE_CONFIGURE'));
       return;
     }
 
-    const configuredVvns = this.vvnKeys$.value;
-    if (configuredVvns.length === 0) {
-      console.warn('[MissingPlansVM] No VVNs configured');
-      return;
-    }
-
-    const effectiveDock = this.filterDock$.value || this.selectedApprovedDock$.value;
-    const effectiveCranes = [...this.selectedCranes$.value];
-    const staffUnion = this.getSelectedStaffUnion();
-
-    if (!effectiveDock) {
-      console.warn('[MissingPlansVM] No dock selected');
-      return;
-    }
-
-    if (effectiveCranes.length === 0) {
-      console.warn('[MissingPlansVM] No cranes selected');
-      return;
-    }
-
-    if (staffUnion.length === 0) {
-      console.warn('[MissingPlansVM] No staff selected');
-      return;
-    }
-
-    console.log('[MissingPlansVM] Starting automatic algorithm execution', {
-      dock: effectiveDock,
-      cranes: effectiveCranes,
-      staff: staffUnion,
-      vvns: configuredVvns
-    });
-
-    // Clear previous results
     this.scheduleTable$.next([]);
     this.totalDelay$.next(null);
     this.craneSummary$.next([]);
     this.totalCraneHours$.next(null);
     this.runAttempted$.next(true);
-    this.inProgress$.next(true);
 
-    // Build payload using mapper (includes all required fields)
+    const staffUnion = this.getSelectedStaffUnion();
+    const effectiveDock = this.filterDock$.value || this.selectedApprovedDock$.value;
+    const effectiveCranes = [...this.filterCranes$.value];
+
+    if (!effectiveDock) {
+      this.notificationService.info(this.t.translate('OPERATION_PLANS.SELECT_DOCK'));
+      return;
+    }
+    if (effectiveCranes.length === 0) {
+      this.notificationService.info(this.t.translate('OPERATION_PLANS.SELECT_AT_LEAST_ONE_CRANE'));
+      return;
+    }
+    if (staffUnion.length === 0) {
+      this.notificationService.info(this.t.translate('OPERATION_PLANS.SELECT_STAFF'));
+      return;
+    }
+
+    // Use the mapper to create properly typed DTO
     const payload = mapToMultiCraneSchedulingPayloadDTO(
       this.schedules$.value,
       this.vvnKeys$.value,
@@ -822,43 +367,40 @@ export class MissingPlansViewModel {
       staffUnion
     );
 
-    console.log('[MissingPlansVM] Payload:', payload);
-    console.log('[MissingPlansVM] Using automatic algorithm');
-
+    this.inProgress$.next(true);
     const longTimer = setTimeout(() => {
+      this.notificationService.info(this.t.translate('OPERATION_PLANS.SCHEDULING_TAKING_LONGER'));
       this.longRunningFlag$.next(true);
-      console.log('[MissingPlansVM] Algorithm taking longer than expected...');
     }, 3000);
 
     try {
-      // Call automatic algorithm
-      const obs = this.operationPlansService.runMultiCraneAuto(
+      // If vessels are 10 or fewer, the GA params are not shown and we send 0 to the backend
+      const vesselCountForGA = this.vvnKeys$.value.length;
+      const popSizeArg = vesselCountForGA > 10 ? (this.populationSize$.value ?? undefined) : 0;
+      const maxGenArg = vesselCountForGA > 10 ? (this.maxGenerations$.value ?? undefined) : 0;
+      const timeLimitArg = vesselCountForGA > 10 ? (this.timeLimitSeconds$.value ?? undefined) : 0;
+
+      const obs = this.dockingService.runMultiCraneAuto(
         payload,
         effectiveDock,
-        20, // popSize
-        100, // maxGen
-        5 // timeLimit
+        popSizeArg,
+        maxGenArg,
+        timeLimitArg
       );
-
-      const response: any = await firstValueFrom(obs);
-      const resp = response || {};
+      const respAny: any = await firstValueFrom(obs);
+      const resp = respAny || {};
       clearTimeout(longTimer);
 
-      console.log('[MissingPlansVM] Algorithm response:', resp);
-
-      // Extract message and algorithm info
       this.lastRunMessage$.next(resp.message ?? null);
       const rawAlgo = resp.selectedAlgorithm ?? this.extractAlgorithmFromMessage(resp.message);
       const algoKey = this.normalizeAlgorithmKey(rawAlgo);
       this.lastRunAlgorithmKey$.next(algoKey);
 
-      // Calculate stats
-      const vesselCount = Array.isArray(resp.orderedSchedule) ? resp.orderedSchedule.length : configuredVvns.length;
+      const vesselCount = Array.isArray(resp.orderedSchedule) ? resp.orderedSchedule.length : this.vvnKeys$.value.length;
       const scheduledVessels = Array.isArray(resp.orderedSchedule) ? resp.orderedSchedule.length : (resp.assignments?.length || 0);
       const unscheduledVessels = Math.max(0, vesselCount - scheduledVessels);
       this.lastRunStats$.next({ vesselCount, scheduledVessels, unscheduledVessels });
 
-      // Build translated summary
       if (algoKey) {
         const tKey = 'OPERATION_PLANS.AUTOMATIC_ALGO_' + algoKey;
         const algoName = this.t.translate(tKey);
@@ -877,77 +419,35 @@ export class MissingPlansViewModel {
         this.lastRunSummaryTranslated$.next(null);
       }
 
-      // Map automatic's algo key to base lastRunAlgorithm$ values
+      // Map automatic's algo key to base lastRunAlgorithm$ values used by templates/buttons
       try {
         let baseAlgo: 'bruteforce' | 'greedy' | 'genetic' | null = null;
         if (algoKey === 'OTIMA') baseAlgo = 'bruteforce';
         else if (algoKey === 'EVOLUTIVA') baseAlgo = 'genetic';
         else if (algoKey === 'HEURISTICA') baseAlgo = 'greedy';
-        this.lastRunAlgorithm$.next(baseAlgo);
+        (this as any).lastRunAlgorithm$?.next(baseAlgo);
       } catch (e) {}
 
-      // Process results
-      if (resp.orderedSchedule && Array.isArray(resp.orderedSchedule)) {
-        this.scheduleTable$.next(resp.orderedSchedule);
-        console.log('[MissingPlansVM] Schedule table updated with', resp.orderedSchedule.length, 'entries');
-      }
-
-      if (resp.totalDelayHours != null) {
-        this.totalDelay$.next(resp.totalDelayHours);
-      }
-
-      if (resp.craneUsages && Array.isArray(resp.craneUsages)) {
-        this.craneSummary$.next(resp.craneUsages);
-      }
-
-      if (resp.totalCraneWorkedHours != null) {
-        this.totalCraneHours$.next(resp.totalCraneWorkedHours);
-      }
-
-      console.log('[MissingPlansVM] Algorithm execution completed successfully');
-
-    } catch (error) {
+      this.handleRunResponse(respAny, effectiveCranes, effectiveDock);
+    } catch (err) {
       clearTimeout(longTimer);
-      console.error('[MissingPlansVM] Algorithm execution failed:', error);
+      console.error('Run error', err);
+      this.notificationService.error(this.t.translate('OPERATION_PLANS.SCHEDULING_ERROR'));
     } finally {
       this.inProgress$.next(false);
       this.longRunningFlag$.next(false);
     }
   }
 
-  private getSelectedStaffUnion(): string[] {
-    const staffByCrane = this.filterStaffByCrane$.value;
-    const allStaff = new Set<string>();
-    Object.values(staffByCrane).forEach(list => {
-      if (Array.isArray(list)) {
-        list.forEach(s => allStaff.add(s));
-      }
-    });
-    return Array.from(allStaff);
-  }
+  // -------------------------------------------------------------------------------------------------
+  // UI helpers
+  // -------------------------------------------------------------------------------------------------
 
-  public formatHour(hour: number | null | undefined): string {
-    if (hour == null) return '-';
-    return `${hour}h`;
-  }
-
-  public clearAll(): void {
-    this.scheduleTable$.next([]);
-    this.totalDelay$.next(null);
-    this.craneSummary$.next([]);
-    this.totalCraneHours$.next(null);
-    this.runAttempted$.next(false);
-    this.lastRunMessage$.next(null);
-    this.lastRunAlgorithmKey$.next(null);
-    this.lastRunStats$.next(null);
-    this.lastRunSummaryTranslated$.next(null);
-    this.lastRunAlgorithmLabelTranslated$.next(null);
-    this.lastRunAlgorithm$.next(null);
-    console.log('[MissingPlansVM] All results cleared');
-  }
-
-  // --- Utility Methods ---
-
+  /**
+   * Translates and formats the date for display in the UI.
+   * @param d - The date to format, can be a string, Date object, or null/undefined.
+   * @returns The formatted date string or '-' if the date is invalid or not provided.
+   */
   public displayDate(d?: any): string {
     if (!d) return '-';
 
@@ -973,5 +473,62 @@ export class MissingPlansViewModel {
 
     return '-';
   }
-}
 
+  /**
+   * Opens the detail view for a specific VVN.
+   * @param item - The VVN item to display in the detail view.
+   */
+  public openView(item: IVVNDTO): void {
+    this.selectedItem$.next(item);
+  }
+
+  /**
+   * Closes the detail view.
+   */
+  public closeView(): void {
+    this.selectedItem$.next(null);
+  }
+
+  // -------------------------------------------------------------------------------------------------
+  // Helper: normalize dates for filtering.
+  // -------------------------------------------------------------------------------------------------
+
+  private toIsoDate(d: any): string | null {
+    if (!d) return null;
+
+    // string YYYY-MM-DD or YYYY-MM-DDTHH:mm...
+    if (typeof d === 'string') {
+      const s = d.trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+      if (/^\d{2}\/\d{2}\/\d{4}/.test(s)) {
+        const [dd, mm, yyyy] = s.split('/');
+        return `${yyyy}-${mm}-${dd}`;
+      }
+    }
+
+    // backend may return { day, month, year }
+    if (typeof d === 'object' && d && d.day != null && d.month != null && d.year != null) {
+      const yyyy = String(d.year).padStart(4, '0');
+      const mm = String(d.month).padStart(2, '0');
+      const dd = String(d.day).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    // backend may return { date: '...' }
+    if (typeof d === 'object' && d && typeof d.date === 'string') {
+      return this.toIsoDate(d.date);
+    }
+
+    // Date or timestamp-like
+    try {
+      const dt = d instanceof Date ? d : new Date(d);
+      if (isNaN(dt.getTime())) return null;
+      const yyyy = dt.getFullYear();
+      const mm = String(dt.getMonth() + 1).padStart(2, '0');
+      const dd = String(dt.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    } catch {
+      return null;
+    }
+  }
+}

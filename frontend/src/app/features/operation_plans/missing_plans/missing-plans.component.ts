@@ -1,4 +1,4 @@
-﻿import { Component, OnInit, inject } from '@angular/core';
+﻿import { Component, OnInit, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -11,40 +11,32 @@ import { MissingPlansViewModel } from './missing-plans.view-model';
   imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './missing-plans.component.html'
 })
-export class MissingPlansComponent implements OnInit {
+export class MissingPlansComponent implements OnInit, OnDestroy {
   public t = inject(TranslationService);
   public vm = inject(MissingPlansViewModel);
 
   ngOnInit(): void {
-    try {
-      console.log('[MissingPlansComponent] Initializing...');
+    // Ensure translations are loaded
+    void this.t.load(this.t.currentLang());
 
-      // Ensure translations are loaded
-      void this.t.load(this.t.currentLang());
-
-      // Initialize view model - it will auto-load VVNs without operation plans
-      console.log('[MissingPlansComponent] Calling vm.init()...');
-      this.vm.init();
-
-      console.log('[MissingPlansComponent] Initialization complete');
-    } catch (error) {
-      console.error('[MissingPlansComponent] Error during initialization:', error);
-    }
+    // Initialize view model
+    this.vm.init();
   }
 
-  // Helper to manually refresh docks
-  refreshDocks(): void {
-    this.vm.onDockSelected(null);
-    this.vm.refreshDocks();
+  ngOnDestroy(): void {
+    // Clear all selections/state when leaving the screen
+    this.vm.clearAll();
   }
 
-  // Helper to refresh cranes for currently selected dock
-  refreshDockCranes(): void {
-    const dock = this.vm.filterDock$.value || this.vm.selectedApprovedDock$.value;
-    if (dock) {
-      this.vm.onDockSelected(dock);
-    }
+  /**
+   * Persist the generated schedule as operation plans (same as other generate screens).
+   */
+  onGenerateAndSave(algorithmLabel: 'Bruteforce' | 'Genetic' | 'Heuristic'): void {
+    // author label is just metadata; keep consistent with missing plans
+    const author = 'MissingPlans';
+    this.vm.generateAndSaveAndNotifyAll(author, algorithmLabel);
+
+    // Refresh missing list after save
+    void this.vm.loadAllVvnsWithoutPlans();
   }
 }
-
-
