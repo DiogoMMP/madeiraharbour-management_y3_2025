@@ -7,6 +7,8 @@ import { PhysicalResourcesService } from '../../physical_resources/data/physical
 import { StaffService } from '../../../services/staff/staff.service';
 import { VvnsService } from '../services/missing-plans.service';
 import { VesselVisitNotificationsService } from '../../vessel_visit_notification/data/vessel_visit_notifications.service';
+import { OperationPlansService } from '../services/operation_plans.service';
+import { mapToMultiCraneSchedulingPayloadDTO } from '../mappers/operation-plan-scheduling.mapper';
 
 export interface IVVNDTO {
   vvnId: string;
@@ -33,6 +35,7 @@ export class MissingPlansViewModel {
   private docksService = inject(DocksService);
   private physicalResourcesService = inject(PhysicalResourcesService);
   private staffService = inject(StaffService);
+  private operationPlansService = inject(OperationPlansService);
   private notificationService = inject(NotificationService);
   private t = inject(TranslationService);
 
@@ -55,11 +58,10 @@ export class MissingPlansViewModel {
 
   // --- State: Staff Selection (per crane) ---
   public readonly selectedStaffByCrane$ = new BehaviorSubject<{ [craneId: string]: string[] }>({});
+  public readonly filterStaffByCrane$ = new BehaviorSubject<{ [craneId: string]: string[] }>({});
   public readonly staffOptionsByCrane$ = new BehaviorSubject<{ [craneId: string]: { id: string; name?: string }[] }>({});
   public readonly staffLoading$ = new BehaviorSubject<boolean>(false);
 
-  // --- State: Algorithm Selection ---
-  public readonly selectedAlgorithm$ = new BehaviorSubject<string>('auto');
 
   // --- State: VVNs Without Operation Plans ---
   public readonly allVvns$ = new BehaviorSubject<IVVNDTO[]>([]);
@@ -74,6 +76,34 @@ export class MissingPlansViewModel {
 
   // --- State: View Details Dialog ---
   public readonly selectedItem$ = new BehaviorSubject<IVVNDTO | null>(null);
+
+  // --- State: Per-VVN Configuration Modal (like automatic component) ---
+  public readonly showConfigModalFor$ = new BehaviorSubject<string | null>(null);
+  public readonly editedSchedule$ = new BehaviorSubject<any>({});
+  public readonly modalSubmitted$ = new BehaviorSubject<boolean>(false);
+  public readonly modalAllowsLoad$ = new BehaviorSubject<boolean>(true);
+  public readonly modalAllowsUnload$ = new BehaviorSubject<boolean>(true);
+
+  // --- Store configured schedules per IMO ---
+  public readonly schedules$ = new BehaviorSubject<{ [imo: string]: any }>({});
+  public readonly vvnKeys$ = new BehaviorSubject<string[]>([]);
+
+  // --- Algorithm Execution State ---
+  public readonly inProgress$ = new BehaviorSubject<boolean>(false);
+  public readonly runAttempted$ = new BehaviorSubject<boolean>(false);
+  public readonly scheduleTable$ = new BehaviorSubject<any[]>([]);
+  public readonly totalDelay$ = new BehaviorSubject<number | null>(null);
+  public readonly craneSummary$ = new BehaviorSubject<any[]>([]);
+  public readonly totalCraneHours$ = new BehaviorSubject<number | null>(null);
+  public readonly lastRunAlgorithm$ = new BehaviorSubject<'bruteforce' | 'greedy' | 'genetic' | null>(null);
+  public readonly longRunningFlag$ = new BehaviorSubject<boolean>(false);
+
+  // --- Algorithm Response Display (like automatic) ---
+  public readonly lastRunMessage$ = new BehaviorSubject<string | null>(null);
+  public readonly lastRunAlgorithmKey$ = new BehaviorSubject<'OTIMA' | 'EVOLUTIVA' | 'HEURISTICA' | null>(null);
+  public readonly lastRunStats$ = new BehaviorSubject<{ vesselCount: number; scheduledVessels: number; unscheduledVessels: number } | null>(null);
+  public readonly lastRunSummaryTranslated$ = new BehaviorSubject<string | null>(null);
+  public readonly lastRunAlgorithmLabelTranslated$ = new BehaviorSubject<string | null>(null);
 
   // --- Computed State ---
   public readonly isReadyToRegenerate$ = new BehaviorSubject<boolean>(false);
@@ -160,11 +190,6 @@ export class MissingPlansViewModel {
       this.updateReadyState();
     });
 
-    // Update ready state when algorithm changes
-    this.selectedAlgorithm$.subscribe(() => {
-      this.updateReadyState();
-    });
-
     // Update ready state when staff selection changes
     this.selectedStaffByCrane$.subscribe(() => {
       this.updateReadyState();
@@ -175,7 +200,6 @@ export class MissingPlansViewModel {
     const hasDate = !!this.selectedDate$.value;
     const hasDock = !!(this.filterDock$.value || this.selectedApprovedDock$.value);
     const hasCranes = this.selectedCranes$.value.length > 0;
-    const hasAlgorithm = !!this.selectedAlgorithm$.value;
 
     // Check if all cranes have at least one staff member selected
     const cranes = this.selectedCranes$.value;
@@ -184,7 +208,7 @@ export class MissingPlansViewModel {
       staffByCrane[craneId] && staffByCrane[craneId].length > 0
     );
 
-    const ready = hasDate && hasDock && hasCranes && hasStaffForAllCranes && hasAlgorithm;
+    const ready = hasDate && hasDock && hasCranes && hasStaffForAllCranes;
     this.isReadyToRegenerate$.next(ready);
   }
 
@@ -544,11 +568,9 @@ export class MissingPlansViewModel {
     }
 
     this.selectedStaffByCrane$.next(staffByCrane);
+    this.filterStaffByCrane$.next(staffByCrane); // Sync with filter observable
   }
 
-  public setAlgorithm(algorithm: string): void {
-    this.selectedAlgorithm$.next(algorithm);
-  }
 
   public async fetchVvnsForDate(): Promise<void> {
     const date = this.selectedDate$.value;
@@ -574,7 +596,7 @@ export class MissingPlansViewModel {
       const [year, month, day] = parts.map(Number);
 
       const dockId = this.filterDock$.value || this.selectedApprovedDock$.value;
-      const algorithm = this.selectedAlgorithm$.value;
+      const algorithm = 'auto'; // Always use automatic algorithm
 
       // Build payload
       const payload = {
@@ -615,6 +637,313 @@ export class MissingPlansViewModel {
 
   public closeView(): void {
     this.selectedItem$.next(null);
+  }
+
+  // --- Per-VVN Configuration Modal (like automatic component) ---
+
+  public openConfigModal(item: IVVNDTO): void {
+    const imo = item.imo || item.vesselIMO;
+    if (!imo) {
+      console.warn('[MissingPlansVM] Cannot open config modal: VVN has no IMO', item);
+      return;
+    }
+
+    const schedules = this.schedules$.value;
+    const existing = schedules[imo] || {
+      vesselIMO: imo,
+      requestedArrivalHour: 0, // Default arrival at start of day
+      latestDepartureHour: 23, // Default departure at end of day
+      unloadHours: null,
+      loadHours: null
+    };
+
+    // Prepare edited model
+    const editedCopy: any = { ...existing };
+
+    // Determine if load/unload are allowed based on cargo manifest
+    const cargoManifest = (item as any).cargoManifest;
+    const allowsLoad = cargoManifest?.loading === true;
+    const allowsUnload = cargoManifest?.unloading === true;
+
+    this.modalAllowsLoad$.next(allowsLoad);
+    this.modalAllowsUnload$.next(allowsUnload);
+
+    // If load/unload are not allowed, set to 0
+    if (!allowsUnload) editedCopy.unloadHours = 0;
+    if (!allowsLoad) editedCopy.loadHours = 0;
+
+    // Auto-calculate hours from container count if not already set
+    if (cargoManifest) {
+      const containerCount = cargoManifest.containers?.length || 0;
+      if (editedCopy.unloadHours == null && allowsUnload) {
+        editedCopy.unloadHours = containerCount > 0 ? Math.max(1, containerCount) : 1;
+      }
+      if (editedCopy.loadHours == null && allowsLoad) {
+        editedCopy.loadHours = containerCount > 0 ? Math.max(1, containerCount) : 1;
+      }
+    }
+
+    this.editedSchedule$.next(editedCopy);
+    this.showConfigModalFor$.next(imo);
+    this.modalSubmitted$.next(false);
+  }
+
+  public closeConfigModal(): void {
+    this.showConfigModalFor$.next(null);
+    this.editedSchedule$.next({});
+    this.modalSubmitted$.next(false);
+  }
+
+  public saveConfigFromModal(): void {
+    const imo = this.showConfigModalFor$.value;
+    if (!imo) return;
+
+    this.modalSubmitted$.next(true);
+    const edited = this.editedSchedule$.value;
+
+    // Validate required fields
+    const needsUnload = this.modalAllowsUnload$.value;
+    const needsLoad = this.modalAllowsLoad$.value;
+
+    const valid = edited.requestedArrivalHour != null &&
+      edited.latestDepartureHour != null &&
+      (!needsUnload || edited.unloadHours != null) &&
+      (!needsLoad || edited.loadHours != null);
+
+    if (!valid) {
+      console.warn('[MissingPlansVM] Validation failed: missing required fields');
+      return;
+    }
+
+    // Save configuration
+    const schedules = { ...this.schedules$.value };
+    schedules[imo] = {
+      vesselIMO: imo,
+      requestedArrivalHour: edited.requestedArrivalHour ?? 0,
+      latestDepartureHour: edited.latestDepartureHour ?? 23,
+      unloadHours: !needsUnload ? 0 : (edited.unloadHours ?? 0),
+      loadHours: !needsLoad ? 0 : (edited.loadHours ?? 0),
+      configured: true,
+      allowsLoad: needsLoad,
+      allowsUnload: needsUnload
+    };
+
+    this.schedules$.next(schedules);
+
+    // Update vvnKeys list
+    const keys = Object.keys(schedules);
+    this.vvnKeys$.next(keys);
+
+    console.log('[MissingPlansVM] Saved configuration for IMO:', imo, schedules[imo]);
+
+    this.closeConfigModal();
+  }
+
+  public isScheduleComplete(schedule: any): boolean {
+    return schedule?.configured === true;
+  }
+
+  // --- Run Automatic Algorithm ---
+
+  private normalizeAlgorithmKey(raw: any): 'OTIMA' | 'EVOLUTIVA' | 'HEURISTICA' | null {
+    if (!raw) return null;
+    const s = String(raw).toUpperCase();
+    if (s.includes('OTIMA') || s.includes('ÓTIMA') || s.includes('OPTIMA')) return 'OTIMA';
+    if (s.includes('EVOLUTIVA')) return 'EVOLUTIVA';
+    if (s.includes('HEURISTICA') || s.includes('HEURÍSTICA')) return 'HEURISTICA';
+    return null;
+  }
+
+  private extractAlgorithmFromMessage(message: string | null | undefined): string | null {
+    if (!message) return null;
+    const m = message.match(/Algorithm:\s*([^.]+)\./i);
+    if (m && m[1]) return m[1].trim();
+    if (message.toUpperCase().includes('OTIMA')) return 'OTIMA (Algoritmo Forca Bruta)';
+    if (message.toUpperCase().includes('EVOLUTIVA')) return 'EVOLUTIVA (Algoritmo Genetico)';
+    if (message.toUpperCase().includes('HEURISTICA')) return 'HEURISTICA (Algoritmo Greedy)';
+    return null;
+  }
+
+  public async runAutomatic(): Promise<void> {
+    console.log('[MissingPlansVM] runAutomatic called');
+
+    // Validations
+    if (!this.selectedDate$.value) {
+      console.warn('[MissingPlansVM] No date selected');
+      return;
+    }
+
+    const configuredVvns = this.vvnKeys$.value;
+    if (configuredVvns.length === 0) {
+      console.warn('[MissingPlansVM] No VVNs configured');
+      return;
+    }
+
+    const effectiveDock = this.filterDock$.value || this.selectedApprovedDock$.value;
+    const effectiveCranes = [...this.selectedCranes$.value];
+    const staffUnion = this.getSelectedStaffUnion();
+
+    if (!effectiveDock) {
+      console.warn('[MissingPlansVM] No dock selected');
+      return;
+    }
+
+    if (effectiveCranes.length === 0) {
+      console.warn('[MissingPlansVM] No cranes selected');
+      return;
+    }
+
+    if (staffUnion.length === 0) {
+      console.warn('[MissingPlansVM] No staff selected');
+      return;
+    }
+
+    console.log('[MissingPlansVM] Starting automatic algorithm execution', {
+      dock: effectiveDock,
+      cranes: effectiveCranes,
+      staff: staffUnion,
+      vvns: configuredVvns
+    });
+
+    // Clear previous results
+    this.scheduleTable$.next([]);
+    this.totalDelay$.next(null);
+    this.craneSummary$.next([]);
+    this.totalCraneHours$.next(null);
+    this.runAttempted$.next(true);
+    this.inProgress$.next(true);
+
+    // Build payload using mapper (includes all required fields)
+    const payload = mapToMultiCraneSchedulingPayloadDTO(
+      this.schedules$.value,
+      this.vvnKeys$.value,
+      effectiveDock,
+      effectiveCranes,
+      staffUnion
+    );
+
+    console.log('[MissingPlansVM] Payload:', payload);
+    console.log('[MissingPlansVM] Using automatic algorithm');
+
+    const longTimer = setTimeout(() => {
+      this.longRunningFlag$.next(true);
+      console.log('[MissingPlansVM] Algorithm taking longer than expected...');
+    }, 3000);
+
+    try {
+      // Call automatic algorithm
+      const obs = this.operationPlansService.runMultiCraneAuto(
+        payload,
+        effectiveDock,
+        20, // popSize
+        100, // maxGen
+        5 // timeLimit
+      );
+
+      const response: any = await firstValueFrom(obs);
+      const resp = response || {};
+      clearTimeout(longTimer);
+
+      console.log('[MissingPlansVM] Algorithm response:', resp);
+
+      // Extract message and algorithm info
+      this.lastRunMessage$.next(resp.message ?? null);
+      const rawAlgo = resp.selectedAlgorithm ?? this.extractAlgorithmFromMessage(resp.message);
+      const algoKey = this.normalizeAlgorithmKey(rawAlgo);
+      this.lastRunAlgorithmKey$.next(algoKey);
+
+      // Calculate stats
+      const vesselCount = Array.isArray(resp.orderedSchedule) ? resp.orderedSchedule.length : configuredVvns.length;
+      const scheduledVessels = Array.isArray(resp.orderedSchedule) ? resp.orderedSchedule.length : (resp.assignments?.length || 0);
+      const unscheduledVessels = Math.max(0, vesselCount - scheduledVessels);
+      this.lastRunStats$.next({ vesselCount, scheduledVessels, unscheduledVessels });
+
+      // Build translated summary
+      if (algoKey) {
+        const tKey = 'OPERATION_PLANS.AUTOMATIC_ALGO_' + algoKey;
+        const algoName = this.t.translate(tKey);
+        this.lastRunAlgorithmLabelTranslated$.next(
+          this.t.translate('OPERATION_PLANS.AUTOMATIC_SELECTED_ALGORITHM_LABEL').replace('{{algorithm}}', algoName)
+        );
+
+        let summary = this.t.translate('OPERATION_PLANS.AUTOMATIC_RUN_SUMMARY');
+        summary = summary.replace('{{algorithm}}', algoName);
+        summary = summary.replace('{{vesselCount}}', String(vesselCount));
+        summary = summary.replace('{{scheduledVessels}}', String(scheduledVessels));
+        summary = summary.replace('{{unscheduledVessels}}', String(unscheduledVessels));
+        this.lastRunSummaryTranslated$.next(summary);
+      } else {
+        this.lastRunAlgorithmLabelTranslated$.next(null);
+        this.lastRunSummaryTranslated$.next(null);
+      }
+
+      // Map automatic's algo key to base lastRunAlgorithm$ values
+      try {
+        let baseAlgo: 'bruteforce' | 'greedy' | 'genetic' | null = null;
+        if (algoKey === 'OTIMA') baseAlgo = 'bruteforce';
+        else if (algoKey === 'EVOLUTIVA') baseAlgo = 'genetic';
+        else if (algoKey === 'HEURISTICA') baseAlgo = 'greedy';
+        this.lastRunAlgorithm$.next(baseAlgo);
+      } catch (e) {}
+
+      // Process results
+      if (resp.orderedSchedule && Array.isArray(resp.orderedSchedule)) {
+        this.scheduleTable$.next(resp.orderedSchedule);
+        console.log('[MissingPlansVM] Schedule table updated with', resp.orderedSchedule.length, 'entries');
+      }
+
+      if (resp.totalDelayHours != null) {
+        this.totalDelay$.next(resp.totalDelayHours);
+      }
+
+      if (resp.craneUsages && Array.isArray(resp.craneUsages)) {
+        this.craneSummary$.next(resp.craneUsages);
+      }
+
+      if (resp.totalCraneWorkedHours != null) {
+        this.totalCraneHours$.next(resp.totalCraneWorkedHours);
+      }
+
+      console.log('[MissingPlansVM] Algorithm execution completed successfully');
+
+    } catch (error) {
+      clearTimeout(longTimer);
+      console.error('[MissingPlansVM] Algorithm execution failed:', error);
+    } finally {
+      this.inProgress$.next(false);
+      this.longRunningFlag$.next(false);
+    }
+  }
+
+  private getSelectedStaffUnion(): string[] {
+    const staffByCrane = this.filterStaffByCrane$.value;
+    const allStaff = new Set<string>();
+    Object.values(staffByCrane).forEach(list => {
+      if (Array.isArray(list)) {
+        list.forEach(s => allStaff.add(s));
+      }
+    });
+    return Array.from(allStaff);
+  }
+
+  public formatHour(hour: number | null | undefined): string {
+    if (hour == null) return '-';
+    return `${hour}h`;
+  }
+
+  public clearAll(): void {
+    this.scheduleTable$.next([]);
+    this.totalDelay$.next(null);
+    this.craneSummary$.next([]);
+    this.totalCraneHours$.next(null);
+    this.runAttempted$.next(false);
+    this.lastRunMessage$.next(null);
+    this.lastRunAlgorithmKey$.next(null);
+    this.lastRunStats$.next(null);
+    this.lastRunSummaryTranslated$.next(null);
+    this.lastRunAlgorithmLabelTranslated$.next(null);
+    this.lastRunAlgorithm$.next(null);
+    console.log('[MissingPlansVM] All results cleared');
   }
 
   // --- Utility Methods ---
