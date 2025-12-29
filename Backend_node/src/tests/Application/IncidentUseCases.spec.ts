@@ -47,7 +47,7 @@ describe('Incident Application Use Cases', () => {
   });
 
   it('update incident succeeds and persists changes', async () => {
-    const dto: any = { incidentTypeId: 'T-INC001', startTime: new Date().toISOString(), creatorId: 'user-123', description: 'desc' };
+    const dto: any = { incidentTypeId: 'T-INC001', startTime: futureDate.toISOString(), creatorId: 'user-123', description: 'desc' };
     const incidentOr = Incident.create({ incidentTypeId: dto.incidentTypeId, startTime: new Date(dto.startTime), severity: 'Minor', creatorId: dto.creatorId, description: dto.description });
     const incident = incidentOr.getValue();
     mockRepo.findByDomainId.mockResolvedValueOnce(incident);
@@ -64,7 +64,7 @@ describe('Incident Application Use Cases', () => {
     const r1 = await service.getIncident('INC-404');
     expect(r1.isFailure).toBeTruthy();
 
-    const dto: any = { incidentTypeId: 'T-INC001', startTime: new Date().toISOString(), creatorId: 'user-123' };
+    const dto: any = { incidentTypeId: 'T-INC001', startTime: futureDate.toISOString(), creatorId: 'user-123' };
     const incidentOr = Incident.create({ incidentTypeId: dto.incidentTypeId, startTime: new Date(dto.startTime), severity: 'Minor', creatorId: dto.creatorId, description: '' });
     const incident = incidentOr.getValue();
     mockRepo.findByDomainId.mockResolvedValueOnce(incident);
@@ -74,7 +74,7 @@ describe('Incident Application Use Cases', () => {
   });
 
   it('getAll / filters / date-range / severity / status / type / vve flows', async () => {
-    const inc = Incident.create({ incidentTypeId: 'T-INC001', startTime: new Date(), severity: 'Minor', creatorId: 'u1', description: '' }).getValue();
+    const inc = Incident.create({ incidentTypeId: 'T-INC001', startTime: futureDate, severity: 'Minor', creatorId: 'u1', description: '' }).getValue();
     mockRepo.findAll.mockResolvedValueOnce([inc]);
     const all = await service.getAllIncidents();
     expect(all.isSuccess).toBeTruthy();
@@ -112,7 +112,7 @@ describe('Incident Application Use Cases', () => {
     const r1 = await service.deleteIncident('INC-404');
     expect(r1.isFailure).toBeTruthy();
 
-    const incident = Incident.create({ incidentTypeId: 'T-INC001', startTime: new Date(), severity: 'Minor', creatorId: 'u1', description: '' }).getValue();
+    const incident = Incident.create({ incidentTypeId: 'T-INC001', startTime: futureDate, severity: 'Minor', creatorId: 'u1', description: '' }).getValue();
     mockRepo.findByDomainId.mockResolvedValueOnce(incident);
     mockRepo.deleteById.mockResolvedValueOnce(true);
     const r2 = await service.deleteIncident('INC-2025-00001');

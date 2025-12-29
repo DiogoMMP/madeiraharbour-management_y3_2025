@@ -7,7 +7,7 @@
 import { describe, it, expect, beforeEach, jest } from '@jest/globals';
 import VveService from '../../../services/VveService.js';
 import type IVveRepo from '../../../services/IRepos/IVveRepo.js';
-import { VesselVisitExecution } from '../../../domain/VesselVisitExecution/VesselVisitExecution.js';
+import { VesselVisitExecution } from '../../../domain/VesselVisitExecution/Entities/VesselVisitExecution.js';
 import { UniqueEntityID } from '../../../core/domain/UniqueEntityID.js';
 import type { IVveInputDTO } from '../../../dto/IVveDTO.js';
 import { VveMap } from '../../../mappers/VveMap.js';
@@ -337,5 +337,40 @@ describe('VveService Unit Tests', () => {
       (VveMap.toDomainFromDTO as any).mockRestore && (VveMap.toDomainFromDTO as any).mockRestore();
     });
   });
-});
 
+  describe('updateBerthInfo', () => {
+    it('should call repo.updateBerthInfo and return DTO on success', async () => {
+      const savedVve = createValidDomainVve('2025-APRAM-VVE000001');
+      mockRepo.updateBerthInfo = jest.fn<any>().mockResolvedValueOnce(savedVve);
+
+      const ts = new Date().toISOString();
+      const result = await service.updateBerthInfo('2025-APRAM-VVE000001', 'D00001', '2025-12-27T15:00:00Z', ts, 'operator-1', 'Docked');
+
+      expect(mockRepo.updateBerthInfo).toHaveBeenCalledWith('2025-APRAM-VVE000001', 'D00001', '2025-12-27T15:00:00Z', ts, 'operator-1', 'Docked');
+      expect(result.isSuccess).toBe(true);
+      expect(result.getValue().vveId).toBe('2025-APRAM-VVE000001');
+    });
+
+    it('should return failure when repo returns null', async () => {
+      mockRepo.updateBerthInfo = jest.fn<any>().mockResolvedValueOnce(null);
+
+      const ts = new Date().toISOString();
+      const result = await service.updateBerthInfo('2025-APRAM-VVE000001', 'D00001', '2025-12-27T15:00:00Z', ts, 'operator-1');
+
+      expect(mockRepo.updateBerthInfo).toHaveBeenCalled();
+      expect(result.isFailure).toBe(true);
+      expect(result.error).toContain('Failed to update berth information');
+    });
+
+    it('should return failure when repo throws an error', async () => {
+      mockRepo.updateBerthInfo = jest.fn<any>().mockRejectedValueOnce(new Error('DB failed'));
+
+      const ts = new Date().toISOString();
+      const result = await service.updateBerthInfo('2025-APRAM-VVE000001', 'D00001', '2025-12-27T15:00:00Z', ts, 'operator-1');
+
+      expect(mockRepo.updateBerthInfo).toHaveBeenCalled();
+      expect(result.isFailure).toBe(true);
+      expect(result.error).toContain('DB failed');
+    });
+  });
+});

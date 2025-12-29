@@ -89,7 +89,7 @@ describe('IncidentService', () => {
   });
 
   it('getAllIncidents returns dtos', async () => {
-    const incidentOr = Incident.create({ incidentTypeId: 'T-INC001', startTime: new Date(), severity: 'Minor', creatorId: 'u1', description: 'd' });
+    const incidentOr = Incident.create({ incidentTypeId: 'T-INC001', startTime: futureDate, severity: 'Minor', creatorId: 'u1', description: 'd' });
     const incident = incidentOr.getValue();
     mockRepo.findAll.mockResolvedValueOnce([incident]);
     const res = await service.getAllIncidents();
@@ -131,7 +131,7 @@ describe('IncidentService', () => {
   });
 
   it('deleteIncident flow - success', async () => {
-    const incidentOr = Incident.create({ incidentTypeId: 'T-INC001', startTime: new Date(), severity: 'Minor', creatorId: 'u1', description: 'd' });
+    const incidentOr = Incident.create({ incidentTypeId: 'T-INC001', startTime: futureDate, severity: 'Minor', creatorId: 'u1', description: 'd' });
     const incident = incidentOr.getValue();
     mockRepo.findByDomainId.mockResolvedValueOnce(incident);
     mockRepo.deleteById.mockResolvedValueOnce(true);
@@ -151,7 +151,7 @@ describe('IncidentService', () => {
   });
 
   it('getIncidentsByType returns list', async () => {
-    const incidentOr = Incident.create({ incidentTypeId: 'T-INC001', startTime: new Date(), severity: 'Minor', creatorId: 'u1', description: 'd' });
+    const incidentOr = Incident.create({ incidentTypeId: 'T-INC001', startTime: futureDate, severity: 'Minor', creatorId: 'u1', description: 'd' });
     const incident = incidentOr.getValue();
     mockRepo.findByIncidentTypeId.mockResolvedValueOnce([incident]);
     const res = await service.getIncidentsByType('T-INC001');
@@ -160,7 +160,8 @@ describe('IncidentService', () => {
   });
 
   it('getIncidentsByStatus returns list', async () => {
-    const incidentOr = Incident.create({ incidentTypeId: 'T-INC001', startTime: new Date(), severity: 'Minor', creatorId: 'u1', description: 'd', endTime: new Date(new Date().getTime() + 60000) });
+    const endTime = new Date(futureDate.getTime() + 60000);
+    const incidentOr = Incident.create({ incidentTypeId: 'T-INC001', startTime: futureDate, severity: 'Minor', creatorId: 'u1', description: 'd', endTime: endTime });
     const incident = incidentOr.getValue();
     mockRepo.findByStatus.mockResolvedValueOnce([incident]);
     const res = await service.getIncidentsByStatus('Resolved');
@@ -169,7 +170,7 @@ describe('IncidentService', () => {
   });
 
   it('getIncidentsByVveId returns list when repo provides records', async () => {
-    const incidentOr = Incident.create({ incidentTypeId: 'T-INC001', startTime: new Date(), severity: 'Minor', creatorId: 'u1', description: 'd', affectedVves: ['VVE-1'] });
+    const incidentOr = Incident.create({ incidentTypeId: 'T-INC001', startTime: futureDate, severity: 'Minor', creatorId: 'u1', description: 'd', affectedVves: ['VVE-1'] });
     const incident = incidentOr.getValue();
     mockRepo.findByVveId.mockResolvedValueOnce([incident]);
     const res = await service.getIncidentsByVveId('VVE-1');

@@ -10,7 +10,7 @@ import VveController from '../../controllers/VveController.js';
 import VveService from '../../services/VveService.js';
 import type IVveRepo from '../../services/IRepos/IVveRepo.js';
 import type IVVNService from '../../services/IServices/IVVNService.js';
-import { VesselVisitExecution } from '../../domain/VesselVisitExecution/VesselVisitExecution.js';
+import { VesselVisitExecution } from '../../domain/VesselVisitExecution/Entities/VesselVisitExecution.js';
 import { UniqueEntityID } from '../../core/domain/UniqueEntityID.js';
 import type { Request, Response, NextFunction } from 'express';
 import { Result } from '../../core/logic/Result.js';
@@ -68,6 +68,7 @@ describe('VVE Application Tests', () => {
       findAll: jest.fn<any>(),
       findByVvnId: jest.fn<any>(),
       exists: jest.fn<any>(),
+      updateBerthInfo: jest.fn<any>(),
     } as unknown as jest.Mocked<IVveRepo>;
 
     mockVvnService = {
@@ -286,6 +287,86 @@ describe('VVE Application Tests', () => {
 
       // restore spy
       (VveMap.toDomainFromDTO as any).mockRestore && (VveMap.toDomainFromDTO as any).mockRestore();
+    });
+
+    it('should update berth info successfully through full stack', async () => {
+      const updatedVve = createValidDomainVve('2025-APRAM-VVE000001');
+
+      mockRequest = {
+        params: { vveId: '2025-APRAM-VVE000001' },
+        body: {
+          dockId: 'D00001',
+          actualArrive: '2025-12-27T15:00:00Z',
+          userId: 'operator-1',
+          notes: 'Docked at berth 1'
+        }
+      } as any;
+
+      mockRepo.updateBerthInfo.mockResolvedValueOnce(updatedVve);
+
+      await controller.updateBerthInfo(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      const response = getJsonResponse();
+      expect(response).toHaveProperty('message');
+      expect(response.data.vveId).toBe('2025-APRAM-VVE000001');
+
+      // ensure repo called with an ISO timestamp in the 4th argument
+      expect(mockRepo.updateBerthInfo).toHaveBeenCalled();
+      const calls = (mockRepo.updateBerthInfo as jest.Mock).mock.calls;
+      expect(calls.length).toBeGreaterThan(0);
+      const callArgs = calls[0]!;
+      expect(callArgs[0]).toBe('2025-APRAM-VVE000001');
+      expect(callArgs[1]).toBe('D00001');
+      expect(callArgs[2]).toBe('2025-12-27T15:00:00Z');
+      const ts = String(callArgs[3]);
+      expect(typeof ts).toBe('string');
+      expect(!isNaN(Date.parse(ts))).toBe(true);
+      expect(callArgs[4]).toBe('operator-1');
+      expect(callArgs[5]).toBe('Docked at berth 1');
+    });
+
+    it('should return 400 when missing required fields for berth update', async () => {
+      mockRequest = {
+        params: { vveId: '2025-APRAM-VVE000001' },
+        body: { }
+      } as any;
+
+      await controller.updateBerthInfo(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockRepo.updateBerthInfo).not.toHaveBeenCalled();
+    });
+
+    it('should handle repository errors when updating berth info', async () => {
+      mockRequest = {
+        params: { vveId: '2025-APRAM-VVE000001' },
+        body: {
+          dockId: 'D00001',
+          actualArrive: '2025-12-27T15:00:00Z',
+          userId: 'operator-1'
+        }
+      } as any;
+
+      mockRepo.updateBerthInfo.mockRejectedValueOnce(new Error('DB failed'));
+
+      await controller.updateBerthInfo(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      const resp = getJsonResponse();
+      expect(resp).toHaveProperty('error');
     });
   });
 

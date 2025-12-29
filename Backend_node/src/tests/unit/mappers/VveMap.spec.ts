@@ -6,10 +6,12 @@
 
 import { describe, it, expect, beforeEach } from '@jest/globals';
 import { VveMap } from '../../../mappers/VveMap.js';
-import { VesselVisitExecution } from '../../../domain/VesselVisitExecution/VesselVisitExecution.js';
+import { VesselVisitExecution } from '../../../domain/VesselVisitExecution/Entities/VesselVisitExecution.js';
 import { UniqueEntityID } from '../../../core/domain/UniqueEntityID.js';
 import type { IVveDTO } from '../../../dto/IVveDTO.js';
 import type { IVvePersistence } from '../../../dataschema/IVvePersistence.js';
+import { DockID } from '../../../domain/VesselVisitExecution/ValueObjects/DockID.js';
+import { VesselVisitExecutionLog } from '../../../domain/VesselVisitExecution/ValueObjects/VesselVisitExecutionLog.js';
 
 describe('VveMap Unit Tests', () => {
   let validVve: VesselVisitExecution;
@@ -17,13 +19,20 @@ describe('VveMap Unit Tests', () => {
   let validPersistence: IVvePersistence;
 
   beforeEach(() => {
+    // Create dock VO and log VO to include in domain entity
+    const dockVo = DockID.create('D00001').getValue();
+    const logDate = new Date('2025-12-27T15:00:00Z');
+    const logVo = VesselVisitExecutionLog.createFromISO(logDate.toISOString(), 'Arrived', 'user123').getValue();
+
     // Create valid domain entity
     validVve = VesselVisitExecution.create({
       vvnId: '2025-APRAM-000005',
       vesselIMO: '9074729',
       arrivalTime: new Date('2025-12-27T14:30:00Z'),
       userId: 'user123',
-      status: 'InProgress'
+      status: 'InProgress',
+      dockId: dockVo,
+      log: logVo
     }, new UniqueEntityID('2025-APRAM-VVE000001')).getValue();
 
     // Valid DTO
@@ -33,7 +42,9 @@ describe('VveMap Unit Tests', () => {
       vesselIMO: '9074729',
       arrivalTime: new Date('2025-12-27T14:30:00Z'),
       userId: 'user123',
-      status: 'InProgress'
+      status: 'InProgress',
+      dockId: 'D00001',
+      log: { timestamp: new Date('2025-12-27T15:00:00Z'), userId: 'user123', notes: 'Arrived' }
     };
 
     // Valid persistence object
@@ -44,7 +55,9 @@ describe('VveMap Unit Tests', () => {
       vesselIMO: '9074729',
       arrivalTime: new Date('2025-12-27T14:30:00Z'),
       userId: 'user123',
-      status: 'InProgress'
+      status: 'InProgress',
+      dockId: 'D00001',
+      log: { timestamp: new Date('2025-12-27T15:00:00Z'), userId: 'user123', notes: 'Arrived' }
     };
   });
 
@@ -58,6 +71,11 @@ describe('VveMap Unit Tests', () => {
       expect(dto.arrivalTime).toEqual(new Date('2025-12-27T14:30:00Z'));
       expect(dto.userId).toBe('user123');
       expect(dto.status).toBe('InProgress');
+      expect(dto.dockId).toBe('D00001');
+      expect(dto.log).toBeDefined();
+      expect(dto.log!.userId).toBe('user123');
+      expect(dto.log!.notes).toBe('Arrived');
+      expect(dto.log!.timestamp).toBeInstanceOf(Date);
     });
 
     it('should handle different status values', () => {

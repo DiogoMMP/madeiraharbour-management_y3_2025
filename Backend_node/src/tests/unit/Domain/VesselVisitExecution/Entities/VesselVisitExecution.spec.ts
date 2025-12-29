@@ -5,8 +5,8 @@
  */
 
 import {describe, it, expect, beforeEach} from '@jest/globals';
-import {VesselVisitExecution} from '../../../../domain/VesselVisitExecution/VesselVisitExecution.js';
-import {UniqueEntityID} from '../../../../core/domain/UniqueEntityID.js';
+import {VesselVisitExecution} from '../../../../../domain/VesselVisitExecution/Entities/VesselVisitExecution.js';
+import {UniqueEntityID} from '../../../../../core/domain/UniqueEntityID.js';
 
 describe('VesselVisitExecution Entity', () => {
     let validVvnId: string;

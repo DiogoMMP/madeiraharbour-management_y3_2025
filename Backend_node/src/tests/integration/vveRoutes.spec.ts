@@ -39,6 +39,7 @@ const mockVveService = {
   getAllVves: jest.fn<any>(),
   getVvesByVvnId: jest.fn<any>(),
   updateVveStatus: jest.fn<any>(),
+  updateBerthInfo: jest.fn<any>(),
 };
 
 // Mock VVNService
@@ -384,6 +385,62 @@ describe('VVE Routes Integration', () => {
         .expect(400);
 
       expect(response.body).toHaveProperty('error');
+    });
+  });
+
+  describe('PATCH /api/vessel-visit-executions/:vveId/berth-info', () => {
+    it('should update berth info and return 200 (auto timestamp)', async () => {
+      mockVveService.updateBerthInfo.mockResolvedValueOnce(
+        Result.ok(createdVveResponse) as any
+      );
+
+      const res = await (request as any).default(app)
+        .patch('/api/vessel-visit-executions/2025-APRAM-VVE000001/berth-info')
+        .send({
+          dockId: 'D00001',
+          actualArrive: '2025-12-27T15:00:00Z',
+          userId: 'operator-1',
+          notes: 'Docked at berth 1'
+        })
+        .expect(200);
+
+      expect(res.body).toHaveProperty('message');
+      expect(res.body).toHaveProperty('data');
+
+      // ensure service called and timestamp was provided by controller
+      expect(mockVveService.updateBerthInfo).toHaveBeenCalled();
+      const calls = mockVveService.updateBerthInfo.mock.calls;
+      expect(calls.length).toBeGreaterThan(0);
+      const args = calls[0]!;
+      expect(args[0]).toBe('2025-APRAM-VVE000001');
+      expect(args[1]).toBe('D00001');
+      expect(args[2]).toBe('2025-12-27T15:00:00Z');
+      const ts = String(args[3]);
+      expect(typeof ts).toBe('string');
+      expect(!isNaN(Date.parse(ts))).toBe(true);
+      expect(args[4]).toBe('operator-1');
+      expect(args[5]).toBe('Docked at berth 1');
+    });
+
+    it('should return 400 when required fields missing', async () => {
+      const res = await (request as any).default(app)
+        .patch('/api/vessel-visit-executions/2025-APRAM-VVE000001/berth-info')
+        .send({})
+        .expect(400);
+
+      expect(res.body).toHaveProperty('error');
+      expect(mockVveService.updateBerthInfo).not.toHaveBeenCalled();
+    });
+
+    it('should return 400 when service fails to update berth info', async () => {
+      mockVveService.updateBerthInfo.mockResolvedValueOnce(Result.fail('Failed') as any);
+
+      const res = await (request as any).default(app)
+        .patch('/api/vessel-visit-executions/2025-APRAM-VVE000001/berth-info')
+        .send({ dockId: 'D00001', actualArrive: '2025-12-27T15:00:00Z', userId: 'operator-1' })
+        .expect(400);
+
+      expect(res.body).toHaveProperty('error');
     });
   });
 
