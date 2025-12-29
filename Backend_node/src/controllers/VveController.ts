@@ -271,4 +271,34 @@ export default class VveController implements IVveController {
             next(e);
         }
     }
+
+    /**
+     * PATCH /vessel-visit-executions/:vveId/operations
+     * Update executed operations for an in-progress VVE. Records operator in VVE log and resolves conflicts with other VVEs (delays/cancels) when necessary.
+     */
+    public async updateOperations(req: Request, res: Response, next: NextFunction): Promise<Response | void> {
+        try {
+            const vveId = req.params.vveId;
+            const operatorId = (req as any).currentUser?.name || req.body.operatorId || req.body.userId;
+            const operations = req.body.operations;
+            const notes = req.body.notes as string | undefined;
+
+            if (!vveId) return res.status(400).json({ error: 'VVE ID is required' });
+            if (!operatorId) return res.status(401).json({ error: 'Operator identity required' });
+            if (!operations || !Array.isArray(operations)) return res.status(400).json({ error: 'operations array is required in body' });
+
+            this.logger.info('VveController: Updating operations for VVE %s by operator %s', vveId, operatorId);
+            const result = await this.vveService.updateVveOperations(vveId, operations, operatorId, notes);
+
+            if (result.isFailure) {
+                this.logger.warn('VveController: Failed to update operations: %s', result.error);
+                return res.status(400).json({ error: result.error });
+            }
+
+            return res.status(200).json({ message: 'Operations updated', data: result.getValue() });
+        } catch (e) {
+            this.logger.error('VveController.updateOperations error: %o', e);
+            next(e);
+        }
+    }
 }

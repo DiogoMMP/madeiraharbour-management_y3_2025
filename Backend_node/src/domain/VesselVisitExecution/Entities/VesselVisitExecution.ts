@@ -4,6 +4,7 @@ import { Result } from '../../../core/logic/Result.js';
 import { Guard } from '../../../core/logic/Guard.js';
 import type {DockID} from "../ValueObjects/DockID.js";
 import type {VesselVisitExecutionLog} from "../ValueObjects/VesselVisitExecutionLog.js";
+import type { OperationVVE } from "../ValueObjects/OperationVVE.js";
 
 export interface VesselVisitExecutionProps {
     vvnId: string;
@@ -13,6 +14,7 @@ export interface VesselVisitExecutionProps {
     status: string;
     dockId?: DockID;
     log?: VesselVisitExecutionLog;
+    operations?: OperationVVE[];
 }
 
 export class VesselVisitExecution extends AggregateRoot<VesselVisitExecutionProps> {
@@ -44,6 +46,10 @@ export class VesselVisitExecution extends AggregateRoot<VesselVisitExecutionProp
         return this.props.log;
     }
 
+    get operations(): OperationVVE[] | undefined {
+        return this.props.operations;
+    }
+
     private constructor(props: VesselVisitExecutionProps, id?: UniqueEntityID) {
         super(props, id);
     }
@@ -57,6 +63,7 @@ export class VesselVisitExecution extends AggregateRoot<VesselVisitExecutionProp
             status?: string;
             dockId?: DockID;
             log?: VesselVisitExecutionLog;
+            operations?: OperationVVE[];
         },
         id?: UniqueEntityID
     ): Result<VesselVisitExecution> {
@@ -86,7 +93,8 @@ export class VesselVisitExecution extends AggregateRoot<VesselVisitExecutionProp
                 userId: props.userId,
                 status: status,
                 dockId: props.dockId,
-                log: props.log
+                log: props.log,
+                operations: props.operations
             },
             id
         );

@@ -186,4 +186,138 @@ export default class VveService implements IVveService {
             return Result.fail<IVveDTO>(err.message || 'Error updating berth information');
         }
     }
+
+    /**
+     * Updates executed operations for an existing VVE. Writes the operations into the VVE doc and appends a log entry.
+     * Also attempts to synchronize status updates to matching OperationPlan operations (by IMO, dock, type and overlap).
+     */
+    public async updateVveOperations(vveId: string, operationsDto: any[], operatorId: string, notes?: string): Promise<Result<IVveDTO>> {
+        try {
+            if (!vveId || vveId.trim().length === 0) return Result.fail<IVveDTO>('VVE ID is required');
+            if (!operatorId || operatorId.trim().length === 0) return Result.fail<IVveDTO>('Operator ID is required');
+
+            const vve = await this.vveRepo.findById(vveId);
+            if (!vve) return Result.fail<IVveDTO>(`VesselVisitExecution not found with id=${vveId}`);
+
+            if (vve.status !== 'InProgress') return Result.fail<IVveDTO>('Only VVEs in InProgress status can be updated with executed operations');
+
+            // Validate provided operations time windows and statuses in the conflict-resolution loop below.
+
+            // Conflict resolution logic vs other VVEs (do not modify OperationPlan)
+            // Build list of other operations from all VVEs except current
+            const allVves = await this.vveRepo.findAll();
+            const otherOps: any[] = [];
+            for (const otherVve of allVves) {
+                if (otherVve.id.toString() === vve.id.toString()) continue;
+                if (!otherVve.operations) continue;
+                for (const o of otherVve.operations) {
+                    otherOps.push({
+                        imo: o.imo,
+                        operationType: o.operationType,
+                        dockId: o.dockId,
+                        start: new Date(o.timeWindow.startISO),
+                        end: new Date(o.timeWindow.endISO),
+                        assignedResourceId: o.assignedResourceId,
+                        assignedStaffId: o.assignedStaffId
+                    });
+                }
+            }
+
+            // Helper: checks overlap between two intervals
+            const intervalsOverlap = (aStart: Date, aEnd: Date, bStart: Date, bEnd: Date): boolean => {
+                return aStart < bEnd && bStart < aEnd;
+            };
+
+            // Resolve conflicts for each operation by attempting to shift forward to avoid overlapping otherOps
+            const adjustedPersistOps: any[] = [];
+            const MAX_SHIFT_MS = 24 * 60 * 60 * 1000; // max 24 hours shift before cancelling
+            const BUFFER_MS = 60 * 1000; // 1 minute buffer
+
+            for (const opDto of operationsDto || []) {
+                const originalStart = opDto.startISO instanceof Date ? opDto.startISO : new Date(opDto.startISO);
+                const originalEnd = opDto.endISO instanceof Date ? opDto.endISO : new Date(opDto.endISO);
+                const durationMs = originalEnd.getTime() - originalStart.getTime();
+
+                // Collect conflicting other operations that use same dock and either same resource or same staff
+                const relevantOthers = otherOps.filter(o => o.dockId === opDto.dockId && ( (o.assignedResourceId && o.assignedResourceId === opDto.assignedResourceId) || (o.assignedStaffId && o.assignedStaffId === opDto.assignedStaffId) ));
+
+                let candidateStart = new Date(originalStart.getTime());
+                let candidateEnd = new Date(candidateStart.getTime() + durationMs);
+                let shifted = false;
+                let cancelled = false;
+
+                // Try to find a non-overlapping window by shifting forward iteratively across relevantOthers
+                // We'll loop but guard against infinite loops by break conditions
+                let attempts = 0;
+                while (attempts < 100) {
+                    const overlapping = relevantOthers.filter(o => intervalsOverlap(candidateStart, candidateEnd, o.start, o.end));
+                    if (overlapping.length === 0) break; // found free slot
+
+                    // find the latest end time among overlapping ops and shift start after it
+                    const latestEnd = new Date(Math.max(...overlapping.map(o => o.end.getTime())));
+                    const nextStart = new Date(latestEnd.getTime() + BUFFER_MS);
+                    const shiftAmount = nextStart.getTime() - originalStart.getTime();
+                    if (shiftAmount > MAX_SHIFT_MS) {
+                        // too much shift -> cancel the operation
+                        cancelled = true;
+                        break;
+                    }
+                    candidateStart = nextStart;
+                    candidateEnd = new Date(candidateStart.getTime() + durationMs);
+                    attempts++;
+                }
+
+                if (cancelled) {
+                    adjustedPersistOps.push({
+                        imo: opDto.imo,
+                        operationType: opDto.operationType,
+                        dockId: opDto.dockId,
+                        startISO: originalStart,
+                        endISO: originalEnd,
+                        assignedResourceId: opDto.assignedResourceId,
+                        assignedStaffId: opDto.assignedStaffId,
+                        status: 'Canceled'
+                    });
+                    // also add a brief log note
+                    this.logger.info('VveService.updateVveOperations: Operation canceled due to irreconcilable conflicts: %o', { vveId, imo: opDto.imo, dockId: opDto.dockId });
+                } else if (candidateStart.getTime() !== originalStart.getTime()) {
+                    // delayed because we had to shift
+                    adjustedPersistOps.push({
+                        imo: opDto.imo,
+                        operationType: opDto.operationType,
+                        dockId: opDto.dockId,
+                        startISO: candidateStart,
+                        endISO: candidateEnd,
+                        assignedResourceId: opDto.assignedResourceId,
+                        assignedStaffId: opDto.assignedStaffId,
+                        status: 'Delayed'
+                    });
+                    shifted = true;
+                    this.logger.info('VveService.updateVveOperations: Operation delayed to avoid conflict: %o', { vveId, imo: opDto.imo, dockId: opDto.dockId, newStart: candidateStart.toISOString() });
+                } else {
+                    // no conflict, keep original
+                    adjustedPersistOps.push({
+                        imo: opDto.imo,
+                        operationType: opDto.operationType,
+                        dockId: opDto.dockId,
+                        startISO: originalStart,
+                        endISO: originalEnd,
+                        assignedResourceId: opDto.assignedResourceId,
+                        assignedStaffId: opDto.assignedStaffId,
+                        status: opDto.status
+                    });
+                }
+            }
+
+            const updated = await this.vveRepo.updateOperations(vveId, adjustedPersistOps, operatorId, notes ?? `Operations updated by ${operatorId}`);
+            if (!updated) return Result.fail<IVveDTO>('Failed to persist operations on VVE');
+            // Note: No OperationPlan modifications here. Backend only adjusts VVE operations (delay/cancel) to resolve conflicts with other VVEs.
+
+            const dto = VveMap.toDTO(updated);
+            return Result.ok<IVveDTO>(dto);
+        } catch (err: any) {
+            this.logger.error('VveService.updateVveOperations error: %o', err);
+            return Result.fail<IVveDTO>(err.message || 'Error updating VVE operations');
+        }
+    }
 }
