@@ -29,6 +29,13 @@ export class MissingPlansComponent implements OnInit, OnDestroy {
   }
 
   /**
+   * Get the vessel key (IMO) from a VVN object safely
+   */
+  getVesselKey(vvn: any): string {
+    return vvn?.vesselIMO || vvn?.imo || '';
+  }
+
+  /**
    * Persist the generated schedule as operation plans (same as other generate screens).
    */
   onGenerateAndSave(algorithmLabel: 'Bruteforce' | 'Genetic' | 'Heuristic'): void {

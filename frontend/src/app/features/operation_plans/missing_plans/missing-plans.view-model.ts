@@ -531,4 +531,68 @@ export class MissingPlansViewModel extends OperationPlansGenerateMultiCraneViewM
       return null;
     }
   }
+
+  override openConfigModal(vvnKeyOrIMO: string): void;
+  override openConfigModal(item: IVVNDTO): void;
+  override openConfigModal(arg: string | IVVNDTO): void {
+    // Resolve item + key/imo
+    let item: IVVNDTO | undefined;
+    let key: string | null = null;
+
+    if (typeof arg === 'string') {
+      key = arg;
+      item = (this.allVvns$.value || []).find(v => (v.imo || v.vesselIMO || v.vvnId) === arg);
+    } else {
+      item = arg;
+      key = arg.imo || arg.vesselIMO || arg.vvnId;
+    }
+
+    if (!key) return;
+
+    const cargoManifest = item?.cargoManifest;
+
+    // Debug logging
+    console.log('[MissingPlans] Opening config for:', key);
+    console.log('[MissingPlans] CargoManifest:', cargoManifest);
+    console.log('[MissingPlans] Loading:', cargoManifest?.loading);
+    console.log('[MissingPlans] Unloading:', cargoManifest?.unloading);
+
+    // Explicitly check for true - if false or undefined, disable the field
+    const allowsLoad = cargoManifest?.loading === true;
+    const allowsUnload = cargoManifest?.unloading === true;
+
+    console.log('[MissingPlans] Allows Load:', allowsLoad);
+    console.log('[MissingPlans] Allows Unload:', allowsUnload);
+
+    // Ensure flags are updated BEFORE opening modal
+    this.modalAllowsLoad$.next(allowsLoad);
+    this.modalAllowsUnload$.next(allowsUnload);
+
+    // Let base VM open the modal / set editedSchedule
+    super.openConfigModal(key);
+
+    // Force 0 for not-allowed ops (and keep whatever for allowed ones)
+    try {
+      const edited = { ...(this.editedSchedule$.value || {}) };
+      if (!allowsUnload) edited.unloadHours = 0;
+      if (!allowsLoad) edited.loadHours = 0;
+      this.editedSchedule$.next(edited);
+    } catch {}
+  }
+
+  override saveConfigFromModal(): void {
+    // Before saving, enforce 0 for non-allowed based on current flags
+    try {
+      const edited = this.editedSchedule$?.value;
+      if (edited) {
+        // If unload is not allowed (false or undefined), force to 0
+        if (this.modalAllowsUnload$?.value !== true) edited.unloadHours = 0;
+        // If load is not allowed (false or undefined), force to 0
+        if (this.modalAllowsLoad$?.value !== true) edited.loadHours = 0;
+        this.editedSchedule$.next({ ...edited });
+      }
+    } catch {}
+
+    super.saveConfigFromModal();
+  }
 }

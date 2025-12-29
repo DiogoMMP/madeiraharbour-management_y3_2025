@@ -593,6 +593,8 @@
     "LATEST_DEPARTURE_HOUR": "Hora de salida más tardía",
     "UNLOAD_HOURS": "Horas de descarga",
     "LOAD_HOURS": "Horas de carga",
+    "NO_UNLOAD_OPERATION": "Esta VVN no tiene operación de descarga",
+    "NO_LOAD_OPERATION": "Esta VVN no tiene operación de carga",
     "RUN_BRUTEFORCE": "Generar Plan Óptimo",
     "RUN_GREEDY": "Generar Plan Rápido",
     "CLEAR_ALL": "Limpiar Todo",
@@ -651,6 +653,8 @@
     "RUN_AUTOMATIC": "Ejecución Automática",
 
     "SAVE_PLAN": "Guardar Plan",
+    "VVNS_FOR_DATE": "VVNs para la fecha seleccionada",
+    "ALL_VVNS_WITHOUT_PLANS": "Todas las VVNs sin Planes de Operación",
     "GENERATE_SAVE_SUCCESS": "Guardado {success}/{total} con éxito.",
     "GENERATE_SAVE_PARTIAL": "Guardado {success}/{total}. {errors} error(es) ocurrido(s).",
     "GENERATE_SAVE_FAILED": "Fallo al generar y guardar: {details}",

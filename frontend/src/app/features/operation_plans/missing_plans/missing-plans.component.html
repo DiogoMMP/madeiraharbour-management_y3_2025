@@ -72,6 +72,12 @@
       </div>
     </div>
   </div>
+
+  <!-- Clear All button at top -->
+  <div class="action-group" style="margin-top:1rem;">
+    <button type="button" class="secondary-btn" (click)="vm.clearAll()">{{ t.translate('OPERATION_PLANS.CLEAR_ALL') || 'Clear All' }}</button>
+  </div>
+
   <!--Regenation Action buttons -->
   <div class="action-group">
     <button type="button" *ngIf="vm.isReadyToRun" class="primary-btn" (click)="vm.runAutomatic()" [disabled]="vm.inProgress$ | async">{{ t.translate('OPERATION_PLANS.RUN_AUTOMATIC') }}</button>
@@ -180,16 +186,6 @@
     </div>
 
   </div>
-
-  <!-- Old Regeneration Section (kept for compatibility) -->
-  <div style="margin-top:3rem; padding-top:2rem; border-top:2px solid #ddd;">
-    <h3 style="margin-bottom:1rem;">{{ t.translate('OPERATION_PLANS.REGENERATE_ALL_PLANS') || 'Regenerate All Plans for Day' }}</h3>
-    <p class="muted" style="margin-bottom:1rem;">
-      {{ t.translate('OPERATION_PLANS.REGENERATE_WARNING') || 'Warning: This will delete all existing plans for the selected day and create new ones.' }}
-    </p>
-  </div>
-
-
   <div *ngIf="vm.regenerationError$ | async as regError" class="error" style="margin-top:1rem;padding:0.75rem;background:#ffebee;border-radius:4px;color:#c62828">
     {{ regError }}
   </div>
@@ -237,12 +233,13 @@
                 </svg>
                 <span class="label">{{ t.translate('COMMON.VIEW') }}</span>
               </button>
-              <button class="action-btn-edit" (click)="vm.openConfigModal(n.vesselIMO || n.imo || n.vvnId)" style="margin-left:4px;">
+              <button *ngIf="vm.selectedDate$ | async" class="action-btn-edit" (click)="vm.openConfigModal(n.vesselIMO || n.imo || n.vvnId)" style="margin-left:4px;">
                 <svg class="icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" fill="currentColor"/>
                 </svg>
                 <span class="label">{{ t.translate('OPERATION_PLANS.CONFIGURE') || 'Config' }}</span>
               </button>
+              <span *ngIf="(vm.selectedDate$ | async) && getVesselKey(n) && vm.isScheduleComplete((vm.schedules$ | async)?.[getVesselKey(n)])" class="configured-indicator">✓ {{ t.translate('OPERATION_PLANS.CONFIGURED') }}</span>
             </div>
           </td>
         </tr>
@@ -342,24 +339,34 @@
           </div>
           <div class="popup-field">
             <label>{{ t.translate('OPERATION_PLANS.UNLOAD_HOURS') }}</label>
-            <input type="number" [(ngModel)]="editedSchedule.unloadHours" min="0"/>
-            <div class="error" *ngIf="(vm.modalSubmitted$ | async) && (editedSchedule.unloadHours == null)">
-              <small>{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
+            <div [class.dimmed]="!(vm.modalAllowsUnload$ | async)">
+              <input type="number" [(ngModel)]="editedSchedule.unloadHours" min="0" [disabled]="!(vm.modalAllowsUnload$ | async)"/>
+              <div class="error" *ngIf="(vm.modalAllowsUnload$ | async) && (vm.modalSubmitted$ | async) && (editedSchedule.unloadHours == null)">
+                <small>{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
+              </div>
+              <div class="hint" *ngIf="!(vm.modalAllowsUnload$ | async)">
+                <small>{{ t.translate('OPERATION_PLANS.NO_UNLOAD_OPERATION') || 'Esta VVN não tem operação de descarga' }}</small>
+              </div>
             </div>
           </div>
           <div class="popup-field">
             <label>{{ t.translate('OPERATION_PLANS.LOAD_HOURS') }}</label>
-            <input type="number" [(ngModel)]="editedSchedule.loadHours" min="0"/>
-            <div class="error" *ngIf="(vm.modalSubmitted$ | async) && (editedSchedule.loadHours == null)">
-              <small>{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
+            <div [class.dimmed]="!(vm.modalAllowsLoad$ | async)">
+              <input type="number" [(ngModel)]="editedSchedule.loadHours" min="0" [disabled]="!(vm.modalAllowsLoad$ | async)"/>
+              <div class="error" *ngIf="(vm.modalAllowsLoad$ | async) && (vm.modalSubmitted$ | async) && (editedSchedule.loadHours == null)">
+                <small>{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
+              </div>
+              <div class="hint" *ngIf="!(vm.modalAllowsLoad$ | async)">
+                <small>{{ t.translate('OPERATION_PLANS.NO_LOAD_OPERATION') || 'Esta VVN não tem operação de carga' }}</small>
+              </div>
             </div>
           </div>
-         </div>
-       </div>
-       <div class="popup-footer">
+        </div>
+      </div>
+      <div class="popup-footer">
         <button type="button" (click)="vm.closeConfigModal()" class="popup-action-btn">{{ t.translate('COMMON.CANCEL') }}</button>
         <button type="button" (click)="vm.saveConfigFromModal()" class="popup-action-btn primary">{{ t.translate('COMMON.SAVE') }}</button>
       </div>
     </div>
-  </div>
+
 </div>
