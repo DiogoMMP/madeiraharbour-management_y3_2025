@@ -330,4 +330,99 @@ export default class VVNService implements IVVNService {
             return Result.fail<string[]>(errorMessage);
         }
     }
+
+    /**
+     * Checks if the number of VVNs for a specific day and dock is greater than the number of VVNs without operation plans.
+     * If true, deletes all operation plans for that day and dock.
+     * @param day - Day of month (1-31).
+     * @param month - Month (1-12).
+     * @param year - Year (e.g., 2025).
+     * @param dockId - The dock ID to filter by.
+     * @returns Result containing number of deleted operation plans, or 0 if no deletion occurred.
+     */
+    public async checkAndCleanupOperationPlans(
+        day: number,
+        month: number,
+        year: number,
+        dockId: string
+    ): Promise<Result<{ deleted: number; message: string }>> {
+        try {
+            this.logger.silly('VVNService: Checking and cleaning up operation plans for day %d-%d-%d and dock %s', year, month, day, dockId);
+
+            // Fetch all VVNs from main backend (only Approved)
+            const allVvns = (await this.fetchAllVVNsFromMainBackend()).filter(v => this.isApprovedVVN(v));
+
+            // Filter VVNs for the specific day and dock
+            const vvnsForDayAndDock = allVvns.filter(vvn => {
+                if (!vvn.expectedArrivalDate) return false;
+                const arrivalDate = vvn.expectedArrivalDate;
+                const matchesDate = arrivalDate.day === day &&
+                    arrivalDate.month === month &&
+                    arrivalDate.year === year;
+                
+                // Check if VVN is assigned to the specified dock
+                const assignedDock = (vvn as any).assignedDock || (vvn as any).dockId;
+                const matchesDock = assignedDock === dockId;
+                
+                return matchesDate && matchesDock;
+            });
+
+            this.logger.info('VVNService: Found %d approved VVNs for date %d-%d-%d and dock %s', vvnsForDayAndDock.length, year, month, day, dockId);
+
+            // Get all operation plans for this specific day from repository
+            const plansForDay = await this.operationPlanRepo.findByDay(day, month, year);
+            
+            // Filter operation plans for the specific dock
+            const plansForDayAndDock = plansForDay.filter(plan => {
+                const planDock = (plan as any).props?.docks?.[0] || (plan as any).docks?.[0];
+                return planDock === dockId;
+            });
+
+            this.logger.info('VVNService: Found %d operation plans for date %d-%d-%d and dock %s', plansForDayAndDock.length, year, month, day, dockId);
+
+            // Create a Set of IMOs that have operation plans for this day and dock
+            const imosWithPlans = new Set<string>();
+            plansForDayAndDock.forEach((plan) => {
+                imosWithPlans.add(plan.imo);
+            });
+
+            // Count VVNs without operation plans for this day and dock
+            const vvnsWithoutPlans = vvnsForDayAndDock.filter((vvn) => {
+                if (!vvn.imo) return false;
+                return !imosWithPlans.has(vvn.imo);
+            });
+
+            this.logger.info('VVNService: Found %d VVNs without operation plans for date %d-%d-%d and dock %s', vvnsWithoutPlans.length, year, month, day, dockId);
+
+            // Check if number of VVNs is greater than number of VVNs without plans
+            // This means some VVNs have plans, so we should check if we need to cleanup
+            const totalVvns = vvnsForDayAndDock.length;
+            const vvnsWithoutPlansCount = vvnsWithoutPlans.length;
+
+            if (totalVvns > vvnsWithoutPlansCount && vvnsWithoutPlansCount > 0) {
+                // Some VVNs have plans, but not all. This indicates incomplete planning.
+                // Delete all operation plans for this day and dock to allow regeneration.
+                this.logger.info('VVNService: Total VVNs (%d) > VVNs without plans (%d). Deleting all operation plans for date %d-%d-%d and dock %s', 
+                    totalVvns, vvnsWithoutPlansCount, year, month, day, dockId);
+                
+                const deletedCount = await this.operationPlanRepo.deleteByDayAndDock(day, month, year, dockId);
+                
+                return Result.ok<{ deleted: number; message: string }>({
+                    deleted: deletedCount,
+                    message: `Deleted ${deletedCount} operation plans for date ${year}-${month}-${day} and dock ${dockId} because planning was incomplete (${totalVvns} VVNs total, ${vvnsWithoutPlansCount} without plans).`
+                });
+            } else {
+                // Either all VVNs have plans, or none have plans, or there are no VVNs. No cleanup needed.
+                this.logger.info('VVNService: No cleanup needed. Total VVNs: %d, VVNs without plans: %d', totalVvns, vvnsWithoutPlansCount);
+                return Result.ok<{ deleted: number; message: string }>({
+                    deleted: 0,
+                    message: `No cleanup needed for date ${year}-${month}-${day} and dock ${dockId}. Total VVNs: ${totalVvns}, VVNs without plans: ${vvnsWithoutPlansCount}.`
+                });
+            }
+        } catch (e) {
+            this.logger.error('VVNService: Error checking and cleaning up operation plans: %o', e);
+            const errorMessage = e instanceof Error ? e.message : 'Error checking and cleaning up operation plans';
+            return Result.fail<{ deleted: number; message: string }>(errorMessage);
+        }
+    }
 }

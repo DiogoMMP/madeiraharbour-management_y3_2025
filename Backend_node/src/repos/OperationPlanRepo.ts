@@ -492,6 +492,32 @@ export default class OperationPlanRepo implements IOperationPlanRepo {
   }
 
   /**
+   * Deletes all OperationPlans for a specific day and dock.
+   * Used when regenerating plans for a day/dock combination.
+   * @param day - Day of month (1-31).
+   * @param month - Month (1-12).
+   * @param year - Year (e.g., 2025).
+   * @param dockId - The dock ID to filter by.
+   * @returns Number of deleted plans.
+   */
+  public async deleteByDayAndDock(day: number, month: number, year: number, dockId: string): Promise<number> {
+    const query = {
+      'day.day': day,
+      'day.month': month,
+      'day.year': year,
+      'dock': dockId
+    };
+    try {
+      const result = await this.operationPlanSchema.deleteMany(query).exec();
+      this.logger.info(`Deleted ${result.deletedCount} operation plans for date ${year}-${month}-${day} and dock ${dockId}`);
+      return result.deletedCount || 0;
+    } catch (err) {
+      this.logger.error('Error deleting operation plans by day and dock: %o', err);
+      return Promise.reject(err);
+    }
+  }
+
+  /**
    * Finds OperationPlans within a date range.
    * @param startDate - Start date.
    * @param endDate - Optional end date. If not provided, only the startDate is used.
@@ -571,4 +597,3 @@ export default class OperationPlanRepo implements IOperationPlanRepo {
 
 
 }
-

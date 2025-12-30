@@ -116,5 +116,49 @@ export default class VVNController implements IVVNController {
         }
     }
 
-  
+    /**
+     * POST /api/vvns/cleanup-plans
+     * Checks if the number of VVNs for a specific day and dock is greater than VVNs without plans.
+     * If true, deletes all operation plans for that day and dock.
+     * Body: { day: number, month: number, year: number, dockId: string }
+     */
+    public async checkAndCleanupOperationPlans(req: Request, res: Response, next: NextFunction): Promise<Response | void> {
+        try {
+            const { day, month, year, dockId } = req.body;
+
+            if (!day || !month || !year || !dockId) {
+                return res.status(400).json({error: 'day, month, year, and dockId are required in request body'});
+            }
+
+            const dayNum = parseInt(day);
+            const monthNum = parseInt(month);
+            const yearNum = parseInt(year);
+
+            if (isNaN(dayNum) || isNaN(monthNum) || isNaN(yearNum)) {
+                return res.status(400).json({error: 'day, month, and year must be numbers'});
+            }
+
+            if (dayNum < 1 || dayNum > 31 || monthNum < 1 || monthNum > 12 || yearNum < 1900) {
+                return res.status(400).json({error: 'Invalid date values'});
+            }
+
+            const result = await this.vvnService.checkAndCleanupOperationPlans(dayNum, monthNum, yearNum, dockId);
+
+            if (result.isFailure) {
+                return res.status(500).json({error: result.error});
+            }
+
+            const resultData = result.getValue();
+            return res.status(200).json({
+                day: dayNum,
+                month: monthNum,
+                year: yearNum,
+                dockId,
+                deleted: resultData.deleted,
+                message: resultData.message
+            });
+        } catch (e) {
+            next(e);
+        }
+    }
 }

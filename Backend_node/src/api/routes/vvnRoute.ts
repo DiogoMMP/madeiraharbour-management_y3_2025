@@ -4,6 +4,7 @@ import { isAuth, authorize, Role } from '../middlewares/index.js';
 import type { AuthenticatedRequest } from '../middlewares/index.js';
 import type IVVNController from '../../controllers/IControllers/IVVNController.js';
 
+
 const route = Router();
 
 export default (app: Router) => {
@@ -173,61 +174,37 @@ export default (app: Router) => {
    *     summary: Get VVNs without Operation Plans for a specific day
    *     description: |
    *       Returns a list of VVN IDs that do NOT have an Operation Plan for a specific day.
-   *
-   *       This endpoint fetches all VVNs scheduled for the specified day from the main API,
-   *       then filters out those that already have operation plans for that day,
-   *       returning only the VVN IDs that need plans to be generated.
    *     security:
    *       - bearerAuth: []
    *     parameters:
-   *       - name: day
-   *         in: query
+   *       - in: query
+   *         name: day
    *         required: true
    *         schema:
    *           type: integer
    *           minimum: 1
    *           maximum: 31
-   *         example: 17
-   *       - name: month
-   *         in: query
+   *         description: Day of month
+   *       - in: query
+   *         name: month
    *         required: true
    *         schema:
    *           type: integer
    *           minimum: 1
    *           maximum: 12
-   *         example: 12
-   *       - name: year
-   *         in: query
+   *         description: Month
+   *       - in: query
+   *         name: year
    *         required: true
    *         schema:
    *           type: integer
-   *           minimum: 2025
-   *         example: 2025
+   *           minimum: 1900
+   *         description: Year
    *     responses:
    *       200:
    *         description: List of VVN IDs without operation plans for the specified day
-   *         content:
-   *           application/json:
-   *             schema:
-   *               type: object
-   *               properties:
-   *                 day:
-   *                   type: integer
-   *                   example: 17
-   *                 month:
-   *                   type: integer
-   *                   example: 12
-   *                 year:
-   *                   type: integer
-   *                   example: 2025
-   *                 vvnIds:
-   *                   type: array
-   *                   description: Array of VVN IDs that need operation plans for this day
-   *                   items:
-   *                     type: string
-   *                   example: ["VVN-001", "VVN-002", "VVN-003"]
    *       400:
-   *         description: Invalid request parameters
+   *         description: Invalid query parameters
    *       401:
    *         description: Unauthorized
    *       403:
@@ -240,6 +217,91 @@ export default (app: Router) => {
     isAuth,
     authorize([Role.LogisticsOperator, Role.Admin]),
     (req, res, next) => ctrl.getVVNsWithoutOperationPlanByDay(req as AuthenticatedRequest, res, next)
+  );
+
+  /**
+   * @openapi
+   * /vvns/cleanup-plans:
+   *   post:
+   *     tags:
+   *       - VVNs
+   *     summary: Check and cleanup operation plans for a specific day and dock
+   *     description: |
+   *       Checks if the number of VVNs for a specific day and dock is greater than the number of VVNs without operation plans.
+   *       If true (indicating incomplete planning), deletes all operation plans for that day and dock to allow regeneration.
+   *     security:
+   *       - bearerAuth: []
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required:
+   *               - day
+   *               - month
+   *               - year
+   *               - dockId
+   *             properties:
+   *               day:
+   *                 type: integer
+   *                 minimum: 1
+   *                 maximum: 31
+   *                 example: 30
+   *               month:
+   *                 type: integer
+   *                 minimum: 1
+   *                 maximum: 12
+   *                 example: 12
+   *               year:
+   *                 type: integer
+   *                 minimum: 1900
+   *                 example: 2025
+   *               dockId:
+   *                 type: string
+   *                 example: "D-12345"
+   *     responses:
+   *       200:
+   *         description: Cleanup result
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 day:
+   *                   type: integer
+   *                 month:
+   *                   type: integer
+   *                 year:
+   *                   type: integer
+   *                 dockId:
+   *                   type: string
+   *                 deleted:
+   *                   type: integer
+   *                   description: Number of operation plans deleted
+   *                 message:
+   *                   type: string
+   *                   description: Description of the cleanup action
+   *       400:
+   *         description: Invalid request body
+   *       401:
+   *         description: Unauthorized
+   *       403:
+   *         description: Forbidden
+   *       500:
+   *         description: Internal server error
+   */
+  route.post(
+    '/cleanup-plans',
+    isAuth,
+    authorize([Role.LogisticsOperator, Role.Admin]),
+    async (req, res, next) => {
+      try {
+        await ctrl.checkAndCleanupOperationPlans(req as AuthenticatedRequest, res, next);
+      } catch (error) {
+        next(error);
+      }
+    }
   );
 };
 /**
@@ -254,4 +316,3 @@ export interface IVVNDTO {
   status?: string;
   [key: string]: any; // Allow additional properties
 }
-

@@ -34,12 +34,22 @@ export default interface IVVNService {
   getVVNsByDay(day: number, month: number, year: number): Promise<Result<IVVNDTO[]>>;
 
   /**
-   * Gets VeVN IDs that do NOT have an Opration Plan for a specific day.
+   * Gets VVN IDs that do NOT have an Operation Plan for a specific day.
    * @param day - Day of month (1-31).
    * @param month - Month (1-12).
    * @param year - Year (e.g., 2025).
    * @returns Result containing array of vvnIds without operation plans for that day.
    */
   getVVNsWithoutOperationPlanByDay(day: number, month: number, year: number): Promise<Result<string[]>>;
-}
 
+  /**
+   * Checks if the number of VVNs for a specific day and dock is greater than the number of VVNs without operation plans.
+   * If true, deletes all operation plans for that day and dock.
+   * @param day - Day of month (1-31).
+   * @param month - Month (1-12).
+   * @param year - Year (e.g., 2025).
+   * @param dockId - The dock ID to filter by.
+   * @returns Result containing number of deleted operation plans, or 0 if no deletion occurred.
+   */
+  checkAndCleanupOperationPlans(day: number, month: number, year: number, dockId: string): Promise<Result<{ deleted: number; message: string }>>;
+}

@@ -1,5 +1,6 @@
 ﻿import type { Request, Response, NextFunction } from 'express';
 
+
 /**
  * Controller interface for VVN (Vessel Visit Notification) endpoints.
  */
@@ -28,5 +29,11 @@ export default interface IVVNController {
      */
     getVVNsWithoutOperationPlanByDay(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
 
+    /**
+     * POST /api/vvns/cleanup-plans
+     * Checks if the number of VVNs for a specific day and dock is greater than VVNs without plans.
+     * If true, deletes all operation plans for that day and dock.
+     */
+    checkAndCleanupOperationPlans(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
 }
 

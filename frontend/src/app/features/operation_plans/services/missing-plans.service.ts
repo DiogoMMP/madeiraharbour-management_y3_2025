@@ -67,5 +67,17 @@ export class VvnsService {
   regeneratePlansForDay(payload: any): Observable<any> {
     return this.http.post<any>(`${this.oemBase}/vvns/regenerate-plans`, payload, { withCredentials: true });
   }
-}
 
+  /**
+   * POST /api/vvns/cleanup-plans
+   * Body: { day, month, year, dockId }
+   * Checks if there are incomplete operation plans for a day/dock and deletes them if needed.
+   * Returns: { deleted: number, message: string }
+   */
+  checkAndCleanupOperationPlans(day: number, month: number, year: number, dockId: string): Observable<any> {
+    const payload = { day, month, year, dockId };
+    const url = `${this.oemBase}/vvns/cleanup-plans`;
+    console.log('[VvnsService] checkAndCleanupOperationPlans - calling:', url, payload);
+    return this.http.post<any>(url, payload, { withCredentials: true });
+  }
+}

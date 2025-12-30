@@ -70,6 +70,17 @@ export default interface IOperationPlanRepo {
   deleteByDay(day: number, month: number, year: number): Promise<number>;
 
   /**
+   * Deletes all OperationPlans for a specific day and dock.
+   * Used when regenerating plans for a day/dock combination.
+   * @param day - Day of month (1-31).
+   * @param month - Month (1-12).
+   * @param year - Year (e.g., 2025).
+   * @param dockId - The dock ID to filter by.
+   * @returns Number of deleted plans.
+   */
+  deleteByDayAndDock(day: number, month: number, year: number, dockId: string): Promise<number>;
+
+  /**
    * Saves multiple OperationPlans and assigns them a shared groupId.
    * If groupId is not provided, repository will compute the next incremental group id (GP-1, GP-2, ...).
    */

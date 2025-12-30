@@ -56,10 +56,11 @@ export class MissingPlansComponent implements OnInit, OnDestroy {
    */
   onGenerateAndSave(algorithmLabel: 'Bruteforce' | 'Genetic' | 'Heuristic'): void {
     // author label is just metadata; keep consistent with missing plans
-    const author = 'MissingPlans';
-    this.vm.generateAndSaveAndNotifyAll(author, algorithmLabel);
+    const author = 'Jonh';
+    this.vm.generateAndSaveAndNotifyAllCheck(author, algorithmLabel);
 
     // Refresh missing list after save
     void this.vm.loadAllVvnsWithoutPlans();
   }
 }
+

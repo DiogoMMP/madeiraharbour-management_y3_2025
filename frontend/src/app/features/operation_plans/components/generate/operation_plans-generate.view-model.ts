@@ -198,6 +198,130 @@ export class OperationPlansGenerateViewModel {
   }
 
 
+
+  /**
+   * Maps the entire schedule table to an array of OperationPlanDTOs and sends them all at once.
+   * Before saving, checks if there are incomplete operation plans for the day/dock and cleans them up if needed.
+   * If plans were deleted (incomplete planning detected), aborts the save and notifies user to reload.
+   * The backend now expects an array of operation plans instead of individual calls.
+   */
+  generateAndSaveAndNotifyAllCheck(author: string, algorithm: string): void {
+    const rows = this.scheduleTable$.getValue();
+    if (!rows || rows.length === 0) {
+      this.notification.info(this.tService.translate('OPERATION_PLANS.NO_SCHEDULES_TO_PROCESS'));
+      return;
+    }
+
+    const planDate = this.selectedDate$.getValue();
+    if (!planDate) {
+      this.notification.error(this.tService.translate('OPERATION_PLANS.SELECT_DATE_FIRST'));
+      return;
+    }
+
+    // Get the selected dock
+    const selectedDock = this.filterDock$.getValue();
+    if (!selectedDock) {
+      this.notification.error(this.tService.translate('OPERATION_PLANS.SELECT_DOCK'));
+      return;
+    }
+
+    // Parse date from ISO string (YYYY-MM-DD)
+    const dateParts = planDate.split('-');
+    if (dateParts.length !== 3) {
+      this.notification.error('Invalid date format');
+      return;
+    }
+    const year = parseInt(dateParts[0], 10);
+    const month = parseInt(dateParts[1], 10);
+    const day = parseInt(dateParts[2], 10);
+
+    this.inProgress$.next(true);
+
+    // First, check and cleanup incomplete operation plans
+    // Note: This requires access to vvnsMissingService, which is only available in MissingPlansViewModel
+    // For base ViewModel, we skip this check (can be overridden in subclass)
+    const vvnsService = (this as any).vvnsMissingService;
+    if (!vvnsService || typeof vvnsService.checkAndCleanupOperationPlans !== 'function') {
+      // Service not available (not in MissingPlansViewModel), proceed directly to save
+      this.proceedWithSave(rows, author, algorithm, planDate);
+      return;
+    }
+
+    // Call cleanup endpoint
+    vvnsService.checkAndCleanupOperationPlans(day, month, year, selectedDock).subscribe({
+      next: (cleanupResult: any) => {
+        const deleted = cleanupResult?.deleted || 0;
+        const message = cleanupResult?.message || '';
+
+        if (deleted > 0) {
+          // Plans were deleted - incomplete planning detected
+          // Abort save and notify user to reload VVNs
+          this.inProgress$.next(false);
+          this.notification.info(
+            `${deleted} operation plan(s) were deleted because planning was incomplete. Please reload the VVN list to regenerate all plans.`
+          );
+
+          // Trigger reload if method exists (MissingPlansViewModel)
+          if (typeof (this as any).loadAllVvnsWithoutPlans === 'function') {
+            (this as any).loadAllVvnsWithoutPlans();
+          }
+          return;
+        }
+
+        // No plans deleted - safe to proceed with save
+        console.log('[generateAndSaveAndNotifyAllCheck] No cleanup needed, proceeding with save:', message);
+        this.proceedWithSave(rows, author, algorithm, planDate);
+      },
+      error: (err: any) => {
+        // Cleanup check failed - log warning but proceed with save anyway
+        console.warn('[generateAndSaveAndNotifyAllCheck] Cleanup check failed, proceeding anyway:', err);
+        this.notification.info('Could not verify existing plans. Proceeding with save...');
+        this.proceedWithSave(rows, author, algorithm, planDate);
+      }
+    });
+  }
+
+  /**
+   * Helper method to proceed with saving operation plans after cleanup check passes.
+   */
+  private proceedWithSave(rows: any[], author: string, algorithm: string, planDate: string): void {
+    try {
+      // Map schedule table to array of OperationPlanDTOs
+      const operationPlans = mapScheduleTableToOperationPlanDTOs(rows, author, algorithm, planDate);
+
+      if (operationPlans.length === 0) {
+        this.inProgress$.next(false);
+        this.notification.error(this.tService.translate('OPERATION_PLANS.NO_VALID_PLANS_GENERATED'));
+        return;
+      }
+
+      // Send all operation plans at once
+      this.opService.createOperationPlan(operationPlans).subscribe({
+        next: (_response) => {
+          this.inProgress$.next(false);
+          const msg = this.tService.translate('OPERATION_PLANS.GENERATE_SAVE_SUCCESS')
+            ?.replace('{success}', String(operationPlans.length))
+            ?.replace('{total}', String(rows.length));
+          this.notification.success(msg);
+        },
+        error: (err) => {
+          this.inProgress$.next(false);
+          const detail = (err && err.error && err.error.Errors)
+            ? (err.error.Errors.join('; '))
+            : (err.message || JSON.stringify(err));
+          const msg = this.tService.translate('OPERATION_PLANS.GENERATE_SAVE_FAILED')
+            ?.replace('{details}', detail);
+          this.notification.error(msg);
+        }
+      });
+    } catch (error: any) {
+      this.inProgress$.next(false);
+      const msg = this.tService.translate('OPERATION_PLANS.UNEXPECTED_ERROR_DURING_SAVE')
+        ?.replace('{error}', error.message || String(error));
+      this.notification.error(msg);
+    }
+  }
+
   // =================================================================================================
   //  HELPERS: UI
   // =================================================================================================
