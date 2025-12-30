@@ -29,7 +29,13 @@ export class VveMap implements Mapper<VesselVisitExecution> {
             // take the latest entry (last in array)
             const last = raw.log[raw.log.length - 1];
             const timestamp = last.timestamp instanceof Date ? last.timestamp : new Date(last.timestamp);
-            const logRes = VesselVisitExecutionLog.createFromDate(timestamp, last.notes, last.userId);
+            // normalize notes: pass null when empty/whitespace to avoid VO validation errors
+            let noteVal: string | null | undefined = last.notes;
+            if (typeof noteVal === 'string') {
+                noteVal = noteVal.trim();
+                if (noteVal.length === 0) noteVal = null;
+            }
+            const logRes = VesselVisitExecutionLog.createFromDate(timestamp, noteVal, last.userId);
             if (logRes.isFailure) {
                 console.error('[VveMap] Invalid log in persistence (latest):', logRes.error);
                 return null;
@@ -214,7 +220,13 @@ export class VveMap implements Mapper<VesselVisitExecution> {
             // dto.log may be an array (history) or a single object; pick the last entry as the latest
             const logEntry = Array.isArray(dto.log) ? dto.log[dto.log.length - 1] : dto.log;
             const timestamp = logEntry.timestamp instanceof Date ? logEntry.timestamp : new Date(logEntry.timestamp);
-            const logRes = VesselVisitExecutionLog.createFromDate(timestamp, logEntry.notes, logEntry.userId);
+            // normalize notes: pass null when empty/whitespace to avoid VO validation errors
+            let noteVal: string | null | undefined = logEntry.notes;
+            if (typeof noteVal === 'string') {
+                noteVal = noteVal.trim();
+                if (noteVal.length === 0) noteVal = null;
+            }
+            const logRes = VesselVisitExecutionLog.createFromDate(timestamp, noteVal, logEntry.userId);
             if (logRes.isFailure) {
                 console.error('[VveMap] Invalid log in DTO:', logRes.error);
                 return null;

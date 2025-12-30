@@ -4,7 +4,7 @@ import type { IVvePersistence } from '../../dataschema/IVvePersistence.js';
 const VesselVisitExecutionLogSchema = new Schema({
     timestamp: { type: Date, required: true },
     userId: { type: String, required: true },
-    notes: { type: String, required: true },
+    notes: { type: String, required: false },
     dockId: { type: String, required: false },
     operations: { type: [Object], required: false }
 }, {_id: false});
@@ -34,8 +34,7 @@ const VesselVisitExecutionSchema = new Schema(
         },
         vesselIMO: {
             type: String,
-            required: true,
-            index: true
+            required: true
         },
         arrivalTime: {
             type: Date,

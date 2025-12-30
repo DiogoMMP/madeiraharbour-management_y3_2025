@@ -23,10 +23,14 @@ describe('VesselVisitExecutionLog ValueObject', () => {
     expect(new Date(vo.timestamp).toISOString()).toBe(date.toISOString());
   });
 
-  it('fails when notes empty', () => {
+  // changed: whitespace-only notes are treated as absent; VO creation succeeds and notes become empty string
+  it('accepts whitespace-only notes and treats them as absent', () => {
     const iso = new Date().toISOString();
     const res = VesselVisitExecutionLog.createFromISO(iso, '   ', 'user-1');
-    expect(res.isFailure).toBe(true);
+    expect(res.isSuccess).toBe(true);
+    const vo = res.getValue();
+    // getter returns empty string when notes are null
+    expect(vo.notes).toBe('');
   });
 
   it('fails when timestamp invalid', () => {
@@ -40,4 +44,3 @@ describe('VesselVisitExecutionLog ValueObject', () => {
     expect(res.isFailure).toBe(true);
   });
 });
-

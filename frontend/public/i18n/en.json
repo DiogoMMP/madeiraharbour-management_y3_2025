@@ -935,9 +935,10 @@
     "SELECT_VVN": "Select a Vessel Visit Notification",
     "VVN_DETAILS": "VVN Details",
     "ARRIVAL_TIME_HINT": "Enter the actual time the vessel arrived at the port",
-    "NO_APPROVED_VVNS": "No approved vessel visit notifications available. Please ensure VVNs are approved before creating execution records.",
+    "NO_APPROVED_VVNS": "No approved vessel visit notifications available. Ensure VVNs are approved before creating execution records.",
     "GO_TO_VVNS": "Go to Vessel Visit Notifications",
     "ERROR_LOAD_VVNS": "Failed to load vessel visit notifications",
+    "ERROR_LOAD_VVE": "Failed to load vessel visit execution",
     "ERROR_LOAD_VVES": "Failed to load vessel visit executions",
     "CREATED": "Vessel Visit Execution {id} created successfully",
     "FAILED_CREATE": "Failed to create vessel visit execution",
@@ -953,11 +954,24 @@
     "COMPLETE_TITLE": "Complete Vessel Visit Execution",
     "CONFIRM_COMPLETE": "Are you sure you want to mark VVE {id} as completed?",
     "CONFIRM_COMPLETE_MSG": "Are you sure you want to complete this execution?",
-    "COMPLETE_NOTE": "By completing an execution, it will be marked as finished and cannot be modified afterwards.",
+    "COMPLETE_NOTE": "When completing an execution, it will be marked as finished and cannot be modified later.",
     "COMPLETED": "VVE {id} marked as completed",
     "FAILED_COMPLETE": "Failed to complete vessel visit execution",
     "ALREADY_COMPLETED": "This vessel visit execution is already completed",
     "NO_ACTIONS": "No actions available",
-    "SHOWING_COUNT": "Showing"
+    "SHOWING_COUNT": "Showing",
+
+    "UPDATE_BERTHING": {
+      "TITLE": "Update Dock Assignment",
+      "HINT": "Update the dock assignment for this vessel visit execution.",
+      "UPDATE_BUTTON": "Update Dock",
+      "DOCK_ID": "Dock ID",
+      "CURRENT_DOCK_ID": "Current Dock ID",
+      "FROM_VVN": "from VVN",
+      "SELECT_DOCK": "Select dock",
+      "ACTUAL_ARRIVE": "Actual Arrival Time",
+      "SUCCESS": "Dock information updated successfully",
+      "ERROR": "Failed to update dock assignment"
+    }
   }
 }

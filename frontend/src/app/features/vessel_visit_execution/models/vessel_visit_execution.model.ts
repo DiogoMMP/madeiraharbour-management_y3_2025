@@ -10,6 +10,7 @@ export interface VesselVisitExecutionDTO {
   arrivalTime: string; // ISO date-time string
   userId: string;
   status: VveStatus;
+  dockId?: string; // Currently assigned dock (optional)
 }
 
 /**
@@ -51,3 +52,14 @@ export interface VveResponse {
   message: string;
   data: VesselVisitExecutionDTO;
 }
+
+/**
+ * UI Model for Update Berth Info form
+ * Used in the update-berth component to hold form state
+ */
+export interface UpdateBerthInfoModel {
+  dockId: string | null;
+  actualArrive: string | null; // datetime-local format or ISO string
+  notes: string | null;
+}
+

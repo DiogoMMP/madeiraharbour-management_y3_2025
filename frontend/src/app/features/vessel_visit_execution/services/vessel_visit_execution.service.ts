@@ -9,6 +9,7 @@ import {
   VvesByVvnResponse,
   VveResponse
 } from '../models/vessel_visit_execution.model';
+import { UpdateBerthInfoDTO } from '../dto/vessel_visit_execution.dto';
 
 /**
  * Service for managing Vessel Visit Executions (VVE)
@@ -60,4 +61,15 @@ export class VesselVisitExecutionService {
   completeVve(id: string): Observable<VveResponse> {
     return this.http.put<VveResponse>(`${this.baseUrl}/${id}/complete`, {}, { withCredentials: true });
   }
+
+  /**
+   * Update berth information for a VVE
+   * Payload should contain: dockId, actualArrive, userId, notes
+   * @param vveId The VVE ID
+   * @param payload Berth info update payload
+   */
+  updateBerthInfo(vveId: string, payload: UpdateBerthInfoDTO): Observable<VveResponse> {
+    return this.http.patch<VveResponse>(`${this.baseUrl}/${vveId}/berth-info`, payload, { withCredentials: true });
+  }
 }
+

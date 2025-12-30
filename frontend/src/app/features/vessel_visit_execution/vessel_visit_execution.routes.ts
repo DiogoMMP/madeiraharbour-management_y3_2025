@@ -11,6 +11,15 @@ export const routes: Routes = [
     path: 'create',
     loadComponent: () => import('./components/create/vessel_visit_execution-create.component').then(m => m.VesselVisitExecutionCreateComponent),
     data: { allowedRoles: ['Admin', 'LogisticsOperator'] }
+  },
+
+  // redirect bare 'update-berth' to list to avoid intermediate pages
+  {
+    path: 'update-berth', redirectTo: '', pathMatch: 'full'
+  },
+  {
+    path: 'update-berth/:id',
+    loadComponent: () => import('./components/update-berth/vessel_visit_execution-update-berth.component').then(m => m.VesselVisitExecutionUpdateBerthComponent)
   }
 ];
 
