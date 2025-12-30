@@ -43,8 +43,11 @@ export class VveMap implements Mapper<VesselVisitExecution> {
             operationsVo = [];
             for (const opRaw of raw.operations) {
                 try {
-                    const start = opRaw.startISO instanceof Date ? opRaw.startISO : new Date(opRaw.startISO);
-                    const end = opRaw.endISO instanceof Date ? opRaw.endISO : new Date(opRaw.endISO);
+                    // support both shapes: { startISO, endISO } or { timeWindow: { startISO,endISO } }
+                    const startVal = opRaw.startISO ?? (opRaw.timeWindow && opRaw.timeWindow.startISO);
+                    const endVal = opRaw.endISO ?? (opRaw.timeWindow && opRaw.timeWindow.endISO);
+                    const start = startVal instanceof Date ? startVal : new Date(startVal);
+                    const end = endVal instanceof Date ? endVal : new Date(endVal);
                     const dtRes = DateTimeWindow.createFromDate(start, end);
                     if (dtRes.isFailure) {
                         console.error('[VveMap] Invalid operation time window in persistence:', dtRes.error);
@@ -116,13 +119,13 @@ export class VveMap implements Mapper<VesselVisitExecution> {
         let opsPersist: any = undefined;
         // @ts-ignore
         if (vve.operations && Array.isArray((vve as any).operations)) {
-            // @ts-ignore
             opsPersist = (vve as any).operations.map((op: any) => ({
                 imo: op.imo,
                 operationType: op.operationType,
                 dockId: op.dockId,
-                startISO: new Date(op.timeWindow.startISO),
-                endISO: new Date(op.timeWindow.endISO),
+                // support op.timeWindow or plain op.startISO
+                startISO: op.timeWindow?.startISO ? new Date(op.timeWindow.startISO) : (op.startISO ? new Date(op.startISO) : undefined),
+                endISO: op.timeWindow?.endISO ? new Date(op.timeWindow.endISO) : (op.endISO ? new Date(op.endISO) : undefined),
                 assignedResourceId: op.assignedResourceId,
                 assignedStaffId: op.assignedStaffId,
                 status: op.status
@@ -152,8 +155,8 @@ export class VveMap implements Mapper<VesselVisitExecution> {
                 imo: op.imo,
                 operationType: op.operationType,
                 dockId: op.dockId,
-                startISO: new Date(op.timeWindow.startISO),
-                endISO: new Date(op.timeWindow.endISO),
+                startISO: op.timeWindow?.startISO ? new Date(op.timeWindow.startISO) : (op.startISO ? new Date(op.startISO) : undefined),
+                endISO: op.timeWindow?.endISO ? new Date(op.timeWindow.endISO) : (op.endISO ? new Date(op.endISO) : undefined),
                 assignedResourceId: op.assignedResourceId,
                 assignedStaffId: op.assignedStaffId,
                 status: op.status
@@ -208,8 +211,10 @@ export class VveMap implements Mapper<VesselVisitExecution> {
         // map optional log
         let logVo = undefined;
         if (dto.log) {
-            const timestamp = dto.log.timestamp instanceof Date ? dto.log.timestamp : new Date(dto.log.timestamp);
-            const logRes = VesselVisitExecutionLog.createFromDate(timestamp, dto.log.notes, dto.log.userId);
+            // dto.log may be an array (history) or a single object; pick the last entry as the latest
+            const logEntry = Array.isArray(dto.log) ? dto.log[dto.log.length - 1] : dto.log;
+            const timestamp = logEntry.timestamp instanceof Date ? logEntry.timestamp : new Date(logEntry.timestamp);
+            const logRes = VesselVisitExecutionLog.createFromDate(timestamp, logEntry.notes, logEntry.userId);
             if (logRes.isFailure) {
                 console.error('[VveMap] Invalid log in DTO:', logRes.error);
                 return null;
@@ -222,31 +227,33 @@ export class VveMap implements Mapper<VesselVisitExecution> {
         if (dto.operations && Array.isArray(dto.operations)) {
             operationsVo = [];
             for (const opDto of dto.operations) {
-                const start = opDto.startISO instanceof Date ? opDto.startISO : new Date(opDto.startISO);
-                const end = opDto.endISO instanceof Date ? opDto.endISO : new Date(opDto.endISO);
-                const dtRes = DateTimeWindow.createFromDate(start, end);
-                if (dtRes.isFailure) {
-                    console.error('[VveMap] Invalid operation time window in DTO:', dtRes.error);
-                    return null;
-                }
-                const status = (opDto.status ?? '').toString();
-                const statusEnum: OperationVVEStatus = (OperationVVEStatus as any)[status as any] ?? OperationVVEStatus.Started;
-                const opRes = OperationVVE.create({
-                    imo: opDto.imo,
-                    operationType: opDto.operationType,
-                    dockId: opDto.dockId,
-                    timeWindow: dtRes.getValue(),
-                    status: statusEnum,
-                    assignedResourceId: opDto.assignedResourceId,
-                    assignedStaffId: opDto.assignedStaffId
-                });
-                if (opRes.isFailure) {
-                    console.error('[VveMap] Invalid operation VVE in DTO:', opRes.error);
-                    return null;
-                }
-                operationsVo.push(opRes.getValue());
-            }
-        }
+                const startVal = opDto.startISO ?? (opDto.timeWindow && opDto.timeWindow.startISO);
+                const endVal = opDto.endISO ?? (opDto.timeWindow && opDto.timeWindow.endISO);
+                const start = startVal instanceof Date ? startVal : new Date(startVal);
+                const end = endVal instanceof Date ? endVal : new Date(endVal);
+                 const dtRes = DateTimeWindow.createFromDate(start, end);
+                 if (dtRes.isFailure) {
+                     console.error('[VveMap] Invalid operation time window in DTO:', dtRes.error);
+                     return null;
+                 }
+                 const status = (opDto.status ?? '').toString();
+                 const statusEnum: OperationVVEStatus = (OperationVVEStatus as any)[status as any] ?? OperationVVEStatus.Started;
+                 const opRes = OperationVVE.create({
+                     imo: opDto.imo,
+                     operationType: opDto.operationType,
+                     dockId: opDto.dockId,
+                     timeWindow: dtRes.getValue(),
+                     status: statusEnum,
+                     assignedResourceId: opDto.assignedResourceId,
+                     assignedStaffId: opDto.assignedStaffId
+                 });
+                 if (opRes.isFailure) {
+                     console.error('[VveMap] Invalid operation VVE in DTO:', opRes.error);
+                     return null;
+                 }
+                 operationsVo.push(opRes.getValue());
+             }
+         }
 
         const vveResult = VesselVisitExecution.create(
             {

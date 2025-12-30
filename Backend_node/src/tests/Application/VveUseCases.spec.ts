@@ -16,6 +16,13 @@ import type { Request, Response, NextFunction } from 'express';
 import { Result } from '../../core/logic/Result.js';
 import { VveMap } from '../../mappers/VveMap.js';
 
+// helper to produce future dates for tests
+const futureDate = (days = 1, hours = 0, minutes = 0) => {
+  const now = Date.now();
+  const ms = ((days * 24 + hours) * 60 + minutes) * 60000;
+  return new Date(now + ms);
+};
+
 describe('VVE Application Tests', () => {
   let controller: VveController;
   let service: VveService;
@@ -28,14 +35,14 @@ describe('VVE Application Tests', () => {
 
   const validVveDTO = {
     vvnId: '2025-APRAM-000005',
-      vesselIMO: '9074729',
-    arrivalTime: new Date('2025-12-27T14:30:00Z')
+    vesselIMO: '9074729',
+    arrivalTime: futureDate(1,14,30)
   };
 
 
   const approvedVvnDTO = {
     vvnId: '2025-APRAM-000005',
-      vesselIMO: '9074729',
+    vesselIMO: '9074729',
     imo: '1234567',
     vesselName: 'Test Vessel',
     status: 'Approved'
@@ -46,7 +53,7 @@ describe('VVE Application Tests', () => {
     return VesselVisitExecution.create({
       vvnId: '2025-APRAM-000005',
       vesselIMO: '9074729',
-      arrivalTime: new Date('2025-12-27T14:30:00Z'),
+      arrivalTime: futureDate(1,14,30),
       userId: 'swagger-dev',
       status: 'InProgress'
     }, new UniqueEntityID(id)).getValue();
@@ -69,6 +76,7 @@ describe('VVE Application Tests', () => {
       findByVvnId: jest.fn<any>(),
       exists: jest.fn<any>(),
       updateBerthInfo: jest.fn<any>(),
+      updateOperations: jest.fn<any>(),
     } as unknown as jest.Mocked<IVveRepo>;
 
     mockVvnService = {
@@ -101,7 +109,7 @@ describe('VVE Application Tests', () => {
       const domainVve = createValidDomainVve('2025-APRAM-VVE000001');
 
       mockRequest = {
-        body: validVveDTO,
+        body: { ...validVveDTO, userId: 'swagger-dev' },
         currentUser: { id: 'swagger-dev', name: 'swagger-dev', role: 'Admin' }
       } as any;
 
@@ -127,7 +135,7 @@ describe('VVE Application Tests', () => {
 
     it('should validate VVN exists before creating VVE', async () => {
       mockRequest = {
-        body: validVveDTO,
+        body: { ...validVveDTO, userId: 'swagger-dev' },
         currentUser: { id: 'swagger-dev', name: 'swagger-dev', role: 'Admin' }
       } as any;
 
@@ -147,7 +155,7 @@ describe('VVE Application Tests', () => {
 
     it('should validate VVN is approved before creating VVE', async () => {
       mockRequest = {
-        body: validVveDTO,
+        body: { ...validVveDTO, userId: 'swagger-dev' },
         currentUser: { id: 'swagger-dev', name: 'swagger-dev', role: 'Admin' }
       } as any;
 
@@ -168,11 +176,11 @@ describe('VVE Application Tests', () => {
       expect(mockRepo.save).not.toHaveBeenCalled();
     });
 
-    it('should extract userId from authenticated user', async () => {
+    it('should create VVE when valid data provided (userId in body)', async () => {
       const domainVve = createValidDomainVve('2025-APRAM-VVE000001');
 
       mockRequest = {
-        body: validVveDTO,
+        body: { ...validVveDTO, userId: 'user-from-token' },
         currentUser: { id: 'user-from-token', name: 'user-from-token', role: 'LogisticsOperator' }
       } as any;
 
@@ -261,8 +269,8 @@ describe('VVE Application Tests', () => {
       const existingVve = createValidDomainVve('2025-APRAM-VVE000001');
       const completedVve = VesselVisitExecution.create({
         vvnId: '2025-APRAM-000005',
-      vesselIMO: '9074729',
-        arrivalTime: new Date('2025-12-27T14:30:00Z'),
+        vesselIMO: '9074729',
+        arrivalTime: futureDate(1,14,30),
         userId: 'swagger-dev',
         status: 'Completed'
       }, new UniqueEntityID('2025-APRAM-VVE000001')).getValue();
@@ -292,11 +300,14 @@ describe('VVE Application Tests', () => {
     it('should update berth info successfully through full stack', async () => {
       const updatedVve = createValidDomainVve('2025-APRAM-VVE000001');
 
+      // Use a constant variable for both request and expectation to avoid millisecond drift
+      const arrivalTimeStr = futureDate(1,15,0).toISOString();
+
       mockRequest = {
         params: { vveId: '2025-APRAM-VVE000001' },
         body: {
           dockId: 'D00001',
-          actualArrive: '2025-12-27T15:00:00Z',
+          actualArrive: arrivalTimeStr,
           userId: 'operator-1',
           notes: 'Docked at berth 1'
         }
@@ -322,10 +333,16 @@ describe('VVE Application Tests', () => {
       const callArgs = calls[0]!;
       expect(callArgs[0]).toBe('2025-APRAM-VVE000001');
       expect(callArgs[1]).toBe('D00001');
-      expect(callArgs[2]).toBe('2025-12-27T15:00:00Z');
+      // the controller injects the provided actualArrive (we used futureDate earlier in request body)
+      expect(callArgs[2]).toBe(arrivalTimeStr);
       const ts = String(callArgs[3]);
       expect(typeof ts).toBe('string');
       expect(!isNaN(Date.parse(ts))).toBe(true);
+      // timestamp should be a valid ISO and roughly now; allow small tolerance
+      expect(!isNaN(Date.parse(ts))).toBe(true);
+      const now = Date.now();
+      const delta = Math.abs(Date.parse(ts) - now);
+      expect(delta).toBeLessThanOrEqual(5000); // within 5s
       expect(callArgs[4]).toBe('operator-1');
       expect(callArgs[5]).toBe('Docked at berth 1');
     });
@@ -347,11 +364,12 @@ describe('VVE Application Tests', () => {
     });
 
     it('should handle repository errors when updating berth info', async () => {
+      const actualArriveISO2 = futureDate(1,15,0).toISOString();
       mockRequest = {
         params: { vveId: '2025-APRAM-VVE000001' },
         body: {
           dockId: 'D00001',
-          actualArrive: '2025-12-27T15:00:00Z',
+          actualArrive: actualArriveISO2,
           userId: 'operator-1'
         }
       } as any;
@@ -370,11 +388,43 @@ describe('VVE Application Tests', () => {
     });
   });
 
+  describe('Complete Update Operations Flow', () => {
+    it('should update operations through full stack and append a log entry', async () => {
+      const domainVve = createValidDomainVve('2025-APRAM-VVE900001');
+      // prepare repo to return domain object for findById and updated for updateOperations
+      const repoDoc: any = { id: domainVve.id, status: 'InProgress', operations: [], dockId: 'D1', log: [] };
+      const opStart = futureDate(1,10,0);
+      const opEnd = futureDate(1,11,0);
+      const updatedDoc: any = { ...repoDoc, operations: [{ imo: '1234567', operationType: 'Custom op', dockId: 'D1', startISO: opStart, endISO: opEnd, status: 'Started' }], log: [{ timestamp: new Date(), userId: 'operator-1', notes: 'ops updated', dockId: 'D1', operations: [] }] };
+
+      mockRequest = { params: { vveId: '2025-APRAM-VVE900001' }, body: { operatorId: 'operator-1', operations: [{ imo: '1234567', operationType: 'Custom op', dockId: 'D1', startISO: opStart, endISO: opEnd, status: 'Started' }] } } as any;
+
+      mockRepo.findById.mockResolvedValueOnce(repoDoc);
+      mockRepo.findAll.mockResolvedValueOnce([repoDoc]);
+      mockRepo.updateOperations.mockResolvedValueOnce(updatedDoc);
+
+      await controller.updateOperations(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      // controller should call service which calls repo.updateOperations; assert response
+      expect(mockRepo.updateOperations).toHaveBeenCalled();
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      const responseAny: any = (mockResponse.json as jest.Mock).mock.calls.pop()![0];
+      expect(responseAny).toHaveProperty('message', 'Operations updated');
+      expect(responseAny.data.operations).toHaveLength(1);
+      expect(responseAny.data.log).toBeDefined();
+      expect(Array.isArray(responseAny.data.log)).toBe(true);
+    });
+  });
+
   describe('Error Handling Across Layers', () => {
     it('should handle repository errors gracefully', async () => {
 
       mockRequest = {
-        body: validVveDTO,
+        body: { ...validVveDTO, userId: 'swagger-dev' },
         currentUser: { id: 'swagger-dev', name: 'swagger-dev', role: 'Admin' }
       } as any;
 
@@ -397,7 +447,7 @@ describe('VVE Application Tests', () => {
 
     it('should handle VVN service failures', async () => {
       mockRequest = {
-        body: validVveDTO,
+        body: { ...validVveDTO, userId: 'swagger-dev' },
         currentUser: { id: 'swagger-dev', name: 'swagger-dev', role: 'Admin' }
       } as any;
 
@@ -418,7 +468,7 @@ describe('VVE Application Tests', () => {
 
     it('should handle domain validation errors', async () => {
       mockRequest = {
-        body: { ...validVveDTO, vvnId: '' }, // Invalid
+        body: { ...validVveDTO, vvnId: '', userId: 'swagger-dev' }, // Invalid
         currentUser: { id: 'swagger-dev', name: 'swagger-dev', role: 'Admin' }
       } as any;
 
@@ -436,8 +486,8 @@ describe('VVE Application Tests', () => {
     it('should properly convert DTO to domain entity', async () => {
       const inputDTO = {
         vvnId: '2025-APRAM-000005',
-      vesselIMO: '9074729',
-        arrivalTime: new Date('2025-12-27T14:30:00Z'),
+        vesselIMO: '9074729',
+        arrivalTime: futureDate(1,14,30),
         userId: 'test-user',
         status: 'InProgress'
       };
@@ -455,7 +505,7 @@ describe('VVE Application Tests', () => {
       const invalidDTO = {
         vvnId: '', // Invalid - empty
         vesselIMO: '9074729',
-        arrivalTime: new Date('2025-12-27T14:30:00Z'),
+        arrivalTime: futureDate(1,14,30),
         userId: 'test-user',
         status: 'InProgress'
       };
@@ -473,7 +523,7 @@ describe('VVE Application Tests', () => {
       const domainVve = createValidDomainVve('2025-APRAM-VVE000001');
 
       mockRequest = {
-        body: validVveDTO,
+        body: { ...validVveDTO, userId: 'swagger-dev' },
         currentUser: { id: 'swagger-dev', name: 'swagger-dev', role: 'Admin' }
       } as any;
 
@@ -493,4 +543,3 @@ describe('VVE Application Tests', () => {
     });
   });
 });
-

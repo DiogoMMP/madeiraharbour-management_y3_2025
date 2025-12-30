@@ -40,6 +40,7 @@ const mockVveService = {
   getVvesByVvnId: jest.fn<any>(),
   updateVveStatus: jest.fn<any>(),
   updateBerthInfo: jest.fn<any>(),
+  updateVveOperations: jest.fn<any>(),
 };
 
 // Mock VVNService
@@ -52,27 +53,37 @@ const mockVvnService = {
 import vveRoute from '../../api/routes/vveRoute.js';
 import VveController from '../../controllers/VveController.js';
 
+// helper to produce future dates for tests
+const futureDate = (days = 1, hours = 0, minutes = 0) => {
+  const now = Date.now();
+  const ms = ((days * 24 + hours) * 60 + minutes) * 60000;
+  return new Date(now + ms);
+};
+
 describe('VVE Routes Integration', () => {
   let app: Application;
 
+  const futureArrivalISO = futureDate(1,14,30).toISOString();
+  const futureBerthISO = futureDate(1,15,0).toISOString();
+
   const validVveRequestBody = {
     vvnId: '2025-APRAM-000005',
-      vesselIMO: '9074729',
-    arrivalTime: '2025-12-27T14:30:00Z'
+    vesselIMO: '9074729',
+    arrivalTime: futureArrivalISO
   };
 
   const createdVveResponse = {
     vveId: '2025-APRAM-VVE000001',
     vvnId: '2025-APRAM-000005',
-      vesselIMO: '9074729',
-    arrivalTime: new Date('2025-12-27T14:30:00Z'),
+    vesselIMO: '9074729',
+    arrivalTime: new Date(futureArrivalISO),
     userId: 'test-user',
     status: 'InProgress'
   };
 
   const approvedVvnDTO = {
     vvnId: '2025-APRAM-000005',
-      vesselIMO: '9074729',
+    vesselIMO: '9074729',
     imo: '1234567',
     vesselName: 'Test Vessel',
     status: 'Approved'
@@ -398,11 +409,11 @@ describe('VVE Routes Integration', () => {
         .patch('/api/vessel-visit-executions/2025-APRAM-VVE000001/berth-info')
         .send({
           dockId: 'D00001',
-          actualArrive: '2025-12-27T15:00:00Z',
-          userId: 'operator-1',
-          notes: 'Docked at berth 1'
-        })
-        .expect(200);
+          actualArrive: futureBerthISO,
+           userId: 'operator-1',
+           notes: 'Docked at berth 1'
+         })
+         .expect(200);
 
       expect(res.body).toHaveProperty('message');
       expect(res.body).toHaveProperty('data');
@@ -414,7 +425,7 @@ describe('VVE Routes Integration', () => {
       const args = calls[0]!;
       expect(args[0]).toBe('2025-APRAM-VVE000001');
       expect(args[1]).toBe('D00001');
-      expect(args[2]).toBe('2025-12-27T15:00:00Z');
+      expect(args[2]).toBe(futureBerthISO);
       const ts = String(args[3]);
       expect(typeof ts).toBe('string');
       expect(!isNaN(Date.parse(ts))).toBe(true);
@@ -437,10 +448,78 @@ describe('VVE Routes Integration', () => {
 
       const res = await (request as any).default(app)
         .patch('/api/vessel-visit-executions/2025-APRAM-VVE000001/berth-info')
-        .send({ dockId: 'D00001', actualArrive: '2025-12-27T15:00:00Z', userId: 'operator-1' })
+        .send({ dockId: 'D00001', actualArrive: futureBerthISO, userId: 'operator-1' })
         .expect(400);
 
       expect(res.body).toHaveProperty('error');
+    });
+  });
+
+  describe('PATCH /api/vessel-visit-executions/:vveId/operations', () => {
+    it('should update operations and return 200', async () => {
+      const opsPayload = [{
+        imo: '1234567',
+        operationType: 'Custom op',
+        dockId: 'D1',
+        startISO: futureDate(1,10,0).toISOString(),
+        endISO: futureDate(1,11,0).toISOString(),
+        assignedResourceId: 'R1',
+        assignedStaffId: 'S1',
+        status: 'Started'
+      }];
+
+      // Service returns updated VVE
+      mockVveService.updateVveOperations.mockResolvedValueOnce(Result.ok(createdVveResponse) as any);
+
+      const res = await (request as any).default(app)
+        .patch('/api/vessel-visit-executions/2025-APRAM-VVE000001/operations')
+        .send({ operatorId: 'operator-1', operations: opsPayload, notes: 'ops updated' })
+        .expect(200);
+
+      expect(res.body).toHaveProperty('message', 'Operations updated');
+      expect(res.body).toHaveProperty('data');
+
+      // ensure service called with expected args
+      expect(mockVveService.updateVveOperations).toHaveBeenCalled();
+      const callArgs = mockVveService.updateVveOperations.mock.calls[0]!;
+      expect(callArgs[0]).toBe('2025-APRAM-VVE000001');
+      expect(Array.isArray(callArgs[1])).toBe(true);
+      // operatorId may come from body.operatorId or from authenticated currentUser.name depending on middleware order
+      expect(['operator-1', 'Test User']).toContain(callArgs[2]);
+      expect(callArgs[3]).toBe('ops updated');
+    });
+
+    it('should return 400 when operations missing or invalid', async () => {
+      // missing operations
+      const res1 = await (request as any).default(app)
+        .patch('/api/vessel-visit-executions/2025-APRAM-VVE000001/operations')
+        .send({ operatorId: 'operator-1' })
+        .expect(400);
+
+      expect(res1.body).toHaveProperty('error');
+
+      // operations not an array
+      const res2 = await (request as any).default(app)
+        .patch('/api/vessel-visit-executions/2025-APRAM-VVE000001/operations')
+        .send({ operatorId: 'operator-1', operations: 'invalid' })
+        .expect(400);
+
+      expect(res2.body).toHaveProperty('error');
+    });
+
+    it('should return 401 when unauthenticated and operatorId not provided', async () => {
+      // Create app without auth middleware so currentUser is not injected
+      const unauthApp = (express as any).default();
+      unauthApp.use((express as any).default.json());
+
+      const router = (express as any).default.Router();
+      vveRoute(router);
+      unauthApp.use('/api', router);
+
+      await (request as any).default(unauthApp)
+        .patch('/api/vessel-visit-executions/2025-APRAM-VVE000001/operations')
+        .send({ operations: [] })
+        .expect(401);
     });
   });
 

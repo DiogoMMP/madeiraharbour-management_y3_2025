@@ -8,6 +8,13 @@ import {describe, it, expect, beforeEach} from '@jest/globals';
 import {VesselVisitExecution} from '../../../../../domain/VesselVisitExecution/Entities/VesselVisitExecution.js';
 import {UniqueEntityID} from '../../../../../core/domain/UniqueEntityID.js';
 
+// helper to produce future dates
+const futureDate = (days = 1, hours = 0, minutes = 0) => {
+  const now = Date.now();
+  const ms = ((days * 24 + hours) * 60 + minutes) * 60000;
+  return new Date(now + ms);
+};
+
 describe('VesselVisitExecution Entity', () => {
     let validVvnId: string;
     let validVesselIMO: string;
@@ -18,7 +25,7 @@ describe('VesselVisitExecution Entity', () => {
     beforeEach(() => {
         validVvnId = '2025-APRAM-000005';
         validVesselIMO = '2345674';
-        validArrivalTime = new Date('2025-12-27T14:30:00Z');
+        validArrivalTime = futureDate(1,14,30);
         validUserId = 'user123';
         validStatus = 'InProgress';
     });

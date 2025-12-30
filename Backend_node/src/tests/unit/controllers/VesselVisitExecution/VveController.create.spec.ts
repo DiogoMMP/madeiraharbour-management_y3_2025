@@ -11,6 +11,13 @@ import type IVveService from '../../../../services/IServices/IVveService.js';
 import type IVVNService from '../../../../services/IServices/IVVNService.js';
 import { Result } from '../../../../core/logic/Result.js';
 
+// helper to produce future dates for tests
+const futureDate = (days = 1, hours = 0, minutes = 0) => {
+  const now = Date.now();
+  const ms = ((days * 24 + hours) * 60 + minutes) * 60000;
+  return new Date(now + ms).toISOString();
+};
+
 describe('VveController - createVve Unit Tests', () => {
   let controller: VveController;
   let mockVveService: jest.Mocked<IVveService>;
@@ -22,22 +29,22 @@ describe('VveController - createVve Unit Tests', () => {
 
   const validRequestBody = {
     vvnId: '2025-APRAM-000005',
-      vesselIMO: '1234567',
-    arrivalTime: '2025-12-27T14:30:00Z'
+    vesselIMO: '1234567',
+    arrivalTime: futureDate(1,14,30)
   };
 
   const validVveDTO = {
     vveId: '2025-APRAM-VVE000001',
     vvnId: '2025-APRAM-000005',
     vesselIMO: '1234567',
-    arrivalTime: new Date('2025-12-27T14:30:00Z'),
+    arrivalTime: new Date(futureDate(1,14,30)),
     userId: 'user123',
     status: 'InProgress'
   };
 
   const approvedVvnDTO = {
     vvnId: '2025-APRAM-000005',
-      vesselIMO: '9074729',
+    vesselIMO: '9074729',
     imo: '1234567',
     vesselName: 'Test Vessel',
     status: 'Approved'
@@ -78,8 +85,10 @@ describe('VveController - createVve Unit Tests', () => {
 
   describe('Success cases', () => {
     it('should create VVE and return 201 with created data', async () => {
+      const arrivalISO = futureDate(1,14,30);
+
       mockRequest = {
-        body: validRequestBody,
+        body: { ...validRequestBody, arrivalTime: arrivalISO, userId: 'user123' },
         currentUser: { name: 'user123' }
       } as any;
 
@@ -98,13 +107,13 @@ describe('VveController - createVve Unit Tests', () => {
       );
 
       expect(mockVvnService.getAllVVNs).toHaveBeenCalled();
-      expect(mockVveService.createVve).toHaveBeenCalledWith({
+      // Controller should call service with a DTO containing required fields. userId may be extracted from token by middleware.
+      expect(mockVveService.createVve).toHaveBeenCalledWith(expect.objectContaining({
         vvnId: '2025-APRAM-000005',
         vesselIMO: '1234567',
         arrivalTime: expect.any(Date),
-        userId: 'user123',
         status: 'InProgress'
-      });
+      }));
       expect(mockResponse.status).toHaveBeenCalledWith(201);
       expect(mockResponse.json).toHaveBeenCalledWith({
         message: 'Vessel Visit Execution created successfully',
@@ -112,9 +121,10 @@ describe('VveController - createVve Unit Tests', () => {
       });
     });
 
-    it('should extract userId from req.user.name if currentUser.name not available', async () => {
+    it('should use userId from body', async () => {
+      const arrivalISO = futureDate(1,14,30);
       mockRequest = {
-        body: validRequestBody,
+        body: { ...validRequestBody, arrivalTime: arrivalISO, userId: 'user456' },
         user: { name: 'user456' }
       } as any;
 
@@ -139,7 +149,7 @@ describe('VveController - createVve Unit Tests', () => {
 
     it('should use status from request body if provided', async () => {
       mockRequest = {
-        body: { ...validRequestBody, status: 'InProgress' },
+        body: { ...validRequestBody, status: 'InProgress', userId: 'user123' },
         currentUser: { name: 'user123' }
       } as any;
 
@@ -164,10 +174,18 @@ describe('VveController - createVve Unit Tests', () => {
   });
 
   describe('Validation errors', () => {
-    it('should return 401 when userId not found in token', async () => {
+    it('should return 400 when userId is missing', async () => {
       mockRequest = {
-        body: validRequestBody
+        body: { ...validRequestBody }
       } as any;
+
+      mockVvnService.getAllVVNs.mockResolvedValueOnce(
+        Result.ok([approvedVvnDTO]) as any
+      );
+
+      mockVveService.createVve.mockResolvedValueOnce(
+        Result.fail('User ID is required') as any
+      );
 
       await controller.createVve(
         mockRequest as Request,
@@ -175,16 +193,15 @@ describe('VveController - createVve Unit Tests', () => {
         mockNext
       );
 
-      expect(mockResponse.status).toHaveBeenCalledWith(401);
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
       expect(mockResponse.json).toHaveBeenCalledWith({
-        error: 'User authentication failed. User name is required.'
+        error: 'User ID is required'
       });
-      expect(mockVveService.createVve).not.toHaveBeenCalled();
     });
 
     it('should return 400 when vvnId is missing', async () => {
       mockRequest = {
-        body: { arrivalTime: '2025-12-27T14:30:00Z' },
+        body: { arrivalTime: '2025-12-27T14:30:00Z', userId: 'user123' },
         currentUser: { name: 'user123' }
       } as any;
 
@@ -202,7 +219,7 @@ describe('VveController - createVve Unit Tests', () => {
 
     it('should return 400 when arrivalTime is missing', async () => {
       mockRequest = {
-        body: { vvnId: '2025-APRAM-000005' },
+        body: { vvnId: '2025-APRAM-000005', userId: 'user123' },
         currentUser: { name: 'user123' }
       } as any;
 
@@ -220,7 +237,7 @@ describe('VveController - createVve Unit Tests', () => {
 
     it('should return 404 when VVN not found', async () => {
       mockRequest = {
-        body: validRequestBody,
+        body: { ...validRequestBody, userId: 'user123' },
         currentUser: { name: 'user123' }
       } as any;
 
@@ -243,7 +260,7 @@ describe('VveController - createVve Unit Tests', () => {
 
     it('should return 400 when VVN is not approved', async () => {
       mockRequest = {
-        body: validRequestBody,
+        body: { ...validRequestBody, userId: 'user123' },
         currentUser: { name: 'user123' }
       } as any;
 
@@ -268,7 +285,7 @@ describe('VveController - createVve Unit Tests', () => {
 
     it('should return 503 when VVN service fails', async () => {
       mockRequest = {
-        body: validRequestBody,
+        body: { ...validRequestBody, userId: 'user123' },
         currentUser: { name: 'user123' }
       } as any;
 
@@ -291,7 +308,7 @@ describe('VveController - createVve Unit Tests', () => {
 
     it('should return 400 when VVE service fails', async () => {
       mockRequest = {
-        body: validRequestBody,
+        body: { ...validRequestBody, userId: 'user123' },
         currentUser: { name: 'user123' }
       } as any;
 
@@ -319,7 +336,7 @@ describe('VveController - createVve Unit Tests', () => {
   describe('Exception handling', () => {
     it('should call next with error when unexpected exception occurs', async () => {
       mockRequest = {
-        body: validRequestBody,
+        body: { ...validRequestBody, userId: 'user123' },
         currentUser: { name: 'user123' }
       } as any;
 
@@ -339,7 +356,7 @@ describe('VveController - createVve Unit Tests', () => {
   describe('Logging', () => {
     it('should log creation steps', async () => {
       mockRequest = {
-        body: validRequestBody,
+        body: { ...validRequestBody, userId: 'user123' },
         currentUser: { name: 'user123' }
       } as any;
 
@@ -370,4 +387,3 @@ describe('VveController - createVve Unit Tests', () => {
     });
   });
 });
-

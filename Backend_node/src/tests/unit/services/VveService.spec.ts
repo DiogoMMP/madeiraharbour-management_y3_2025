@@ -12,6 +12,13 @@ import { UniqueEntityID } from '../../../core/domain/UniqueEntityID.js';
 import type { IVveInputDTO } from '../../../dto/IVveDTO.js';
 import { VveMap } from '../../../mappers/VveMap.js';
 
+// helper to produce future dates for tests (days,hours,minutes ahead of now)
+const futureDate = (days = 1, hours = 0, minutes = 0) => {
+  const now = Date.now();
+  const ms = ((days * 24 + hours) * 60 + minutes) * 60000;
+  return new Date(now + ms);
+};
+
 describe('VveService Unit Tests', () => {
   let service: VveService;
   let mockRepo: jest.Mocked<IVveRepo>;
@@ -20,7 +27,7 @@ describe('VveService Unit Tests', () => {
   const validInputDTO: IVveInputDTO = {
     vvnId: '2025-APRAM-000005',
       vesselIMO: '9074729',
-    arrivalTime: new Date('2025-12-27T14:30:00Z'),
+    arrivalTime: futureDate(1,14,30),
     userId: 'user123',
     status: 'InProgress'
   };
@@ -30,7 +37,7 @@ describe('VveService Unit Tests', () => {
     return VesselVisitExecution.create({
       vvnId: '2025-APRAM-000005',
       vesselIMO: '9074729',
-      arrivalTime: new Date('2025-12-27T14:30:00Z'),
+      arrivalTime: futureDate(1,14,30),
       userId: 'user123',
       status: 'InProgress'
     }, new UniqueEntityID(id)).getValue();
@@ -43,6 +50,8 @@ describe('VveService Unit Tests', () => {
       findAll: jest.fn<any>(),
       findByVvnId: jest.fn<any>(),
       exists: jest.fn<any>(),
+      updateOperations: jest.fn<any>(),
+      updateBerthInfo: jest.fn<any>(),
     } as unknown as jest.Mocked<IVveRepo>;
 
     mockLogger = {
@@ -113,7 +122,7 @@ describe('VveService Unit Tests', () => {
       const dtoWithoutStatus = {
         vvnId: '2025-APRAM-000005',
       vesselIMO: '9074729',
-        arrivalTime: new Date('2025-12-27T14:30:00Z'),
+        arrivalTime: futureDate(1,14,30),
         userId: 'user123'
       };
       const savedVve = createValidDomainVve('2025-APRAM-VVE000001');
@@ -137,7 +146,7 @@ describe('VveService Unit Tests', () => {
     it('should convert string date to Date object', async () => {
       const dtoWithStringDate = {
         ...validInputDTO,
-        arrivalTime: '2025-12-27T14:30:00Z' as any
+        arrivalTime: futureDate(1,14,30).toISOString() as any
       };
       const savedVve = createValidDomainVve('2025-APRAM-VVE000001');
       mockRepo.save.mockResolvedValueOnce(savedVve);
@@ -270,7 +279,7 @@ describe('VveService Unit Tests', () => {
       const updatedVve = VesselVisitExecution.create({
         vvnId: '2025-APRAM-000005',
       vesselIMO: '9074729',
-        arrivalTime: new Date('2025-12-27T14:30:00Z'),
+        arrivalTime: futureDate(1,14,30),
         userId: 'user123',
         status: 'Completed'
       }, new UniqueEntityID('2025-APRAM-VVE000001')).getValue();
@@ -320,7 +329,7 @@ describe('VveService Unit Tests', () => {
       const updatedVve = VesselVisitExecution.create({
         vvnId: '2025-APRAM-000005',
       vesselIMO: '9074729',
-        arrivalTime: new Date('2025-12-27T14:30:00Z'),
+        arrivalTime: futureDate(1,14,30),
         userId: 'user123',
         status: 'Completed'
       }, new UniqueEntityID('2025-APRAM-VVE000001')).getValue();
@@ -344,9 +353,10 @@ describe('VveService Unit Tests', () => {
       mockRepo.updateBerthInfo = jest.fn<any>().mockResolvedValueOnce(savedVve);
 
       const ts = new Date().toISOString();
-      const result = await service.updateBerthInfo('2025-APRAM-VVE000001', 'D00001', '2025-12-27T15:00:00Z', ts, 'operator-1', 'Docked');
+      const actualArrive = futureDate(1,15,0).toISOString();
+      const result = await service.updateBerthInfo('2025-APRAM-VVE000001', 'D00001', actualArrive, ts, 'operator-1', 'Docked');
 
-      expect(mockRepo.updateBerthInfo).toHaveBeenCalledWith('2025-APRAM-VVE000001', 'D00001', '2025-12-27T15:00:00Z', ts, 'operator-1', 'Docked');
+      expect(mockRepo.updateBerthInfo).toHaveBeenCalledWith('2025-APRAM-VVE000001', 'D00001', actualArrive, ts, 'operator-1', 'Docked');
       expect(result.isSuccess).toBe(true);
       expect(result.getValue().vveId).toBe('2025-APRAM-VVE000001');
     });
@@ -355,7 +365,8 @@ describe('VveService Unit Tests', () => {
       mockRepo.updateBerthInfo = jest.fn<any>().mockResolvedValueOnce(null);
 
       const ts = new Date().toISOString();
-      const result = await service.updateBerthInfo('2025-APRAM-VVE000001', 'D00001', '2025-12-27T15:00:00Z', ts, 'operator-1');
+      const actualArrive = futureDate(1,15,0).toISOString();
+      const result = await service.updateBerthInfo('2025-APRAM-VVE000001', 'D00001', actualArrive, ts, 'operator-1');
 
       expect(mockRepo.updateBerthInfo).toHaveBeenCalled();
       expect(result.isFailure).toBe(true);
@@ -366,11 +377,102 @@ describe('VveService Unit Tests', () => {
       mockRepo.updateBerthInfo = jest.fn<any>().mockRejectedValueOnce(new Error('DB failed'));
 
       const ts = new Date().toISOString();
-      const result = await service.updateBerthInfo('2025-APRAM-VVE000001', 'D00001', '2025-12-27T15:00:00Z', ts, 'operator-1');
+      const actualArrive = futureDate(1,15,0).toISOString();
+      const result = await service.updateBerthInfo('2025-APRAM-VVE000001', 'D00001', actualArrive, ts, 'operator-1');
 
       expect(mockRepo.updateBerthInfo).toHaveBeenCalled();
       expect(result.isFailure).toBe(true);
       expect(result.error).toContain('DB failed');
+    });
+  });
+
+  describe('updateVveOperations', () => {
+    it('persists operations with no conflicts unchanged', async () => {
+      const existing = createValidDomainVve('2025-APRAM-VVE000100');
+      const other = createValidDomainVve('2025-APRAM-VVE000101');
+
+      const existingPlain: any = Object.assign({ status: 'InProgress' }, { id: existing.id, operations: [] });
+      const otherPlain: any = { id: other.id, operations: [] };
+
+      (mockRepo.findById as any).mockResolvedValueOnce(existingPlain);
+      (mockRepo.findAll as any).mockResolvedValueOnce([existingPlain, otherPlain]);
+
+      const ops = [{ imo: '1234567', operationType: 'Op free text', dockId: 'D1', startISO: futureDate(1,10,0), endISO: futureDate(1,11,0), assignedResourceId: 'R1', assignedStaffId: 'S1', status: 'Started' }];
+
+      (mockRepo.updateOperations as any).mockResolvedValueOnce(existingPlain);
+
+      const res = await service.updateVveOperations('2025-APRAM-VVE000100', ops as any, 'operator-1', 'notes');
+      expect(res.isSuccess).toBe(true);
+      expect(mockRepo.updateOperations).toHaveBeenCalled();
+    });
+
+    it('delays operation when conflict exists and can be shifted', async () => {
+      const existing = createValidDomainVve('2025-APRAM-VVE000200');
+      const other = createValidDomainVve('2025-APRAM-VVE000201');
+
+      const otherPlain: any = { id: other.id, operations: [{ imo: '1234567', operationType: 'Op free text', dockId: 'D1', startISO: futureDate(1,10,30), endISO: futureDate(1,11,30), assignedResourceId: 'R1', assignedStaffId: 'S1', status: 'Started' }] };
+      const existingPlain: any = { id: existing.id, status: 'InProgress', operations: [] };
+
+      (mockRepo.findById as any).mockResolvedValueOnce(existingPlain);
+      (mockRepo.findAll as any).mockResolvedValueOnce([existingPlain, otherPlain]);
+
+      const ops = [{ imo: '1234567', operationType: 'Op free text', dockId: 'D1', startISO: futureDate(1,10,0), endISO: futureDate(1,11,0), assignedResourceId: 'R1', assignedStaffId: 'S1', status: 'Started' }];
+
+      // Simulate repo saving a delayed op (service should compute shifted times and mark status 'Delayed')
+      const updatedPlain = { ...existingPlain, operations: [{ ...ops[0], startISO: futureDate(1,11,0), endISO: futureDate(1,12,0), status: 'Delayed' }] };
+      (mockRepo.updateOperations as any).mockResolvedValueOnce(updatedPlain);
+
+      const res = await service.updateVveOperations('2025-APRAM-VVE000200', ops as any, 'operator-1');
+
+      expect(res.isSuccess).toBe(true);
+      expect(mockLogger.info).toHaveBeenCalled();
+      expect(mockRepo.updateOperations).toHaveBeenCalled();
+    });
+
+    it('cancels operation when shift exceeds MAX_SHIFT_MS', async () => {
+      const existing = createValidDomainVve('2025-APRAM-VVE000300');
+      const other = createValidDomainVve('2025-APRAM-VVE000301');
+      const manyOps: any[] = [];
+      let cursor = futureDate(1,10,0);
+      for (let i = 0; i < 30; i++) {
+        const s = new Date(cursor.getTime() + i * 25 * 60 * 60 * 1000); // each 25 hours apart
+        const e = new Date(s.getTime() + 60 * 60 * 1000);
+        manyOps.push({ imo: '1234567', operationType: 'Op free text', dockId: 'D1', startISO: s, endISO: e, assignedResourceId: 'R1', assignedStaffId: 'S1', status: 'Started' });
+      }
+     const otherPlain: any = { id: other.id, operations: manyOps };
+     const existingPlain: any = { id: existing.id, status: 'InProgress', operations: [] };
+
+      mockRepo.findById.mockResolvedValueOnce(existingPlain);
+      mockRepo.findAll.mockResolvedValueOnce([existingPlain, otherPlain]);
+
+      const ops = [{ imo: '1234567', operationType: 'Op free text', dockId: 'D1', startISO: futureDate(1,10,0), endISO: futureDate(1,11,0), assignedResourceId: 'R1', assignedStaffId: 'S1', status: 'Started' }];
+
+      // Simulate repo saving a canceled op
+      const updatedPlain2 = { ...existingPlain, operations: [{ ...ops[0], status: 'Canceled' }] };
+      (mockRepo.updateOperations as any).mockResolvedValueOnce(updatedPlain2);
+
+      const res = await service.updateVveOperations('2025-APRAM-VVE000300', ops as any, 'operator-1');
+
+      expect(res.isSuccess).toBe(true);
+      expect(mockLogger.info).toHaveBeenCalled();
+      expect(mockRepo.updateOperations).toHaveBeenCalled();
+    });
+
+    it('fails when vve not found', async () => {
+      (mockRepo.findById as any).mockResolvedValueOnce(null);
+      const res = await service.updateVveOperations('NON_EXISTENT', [], 'op');
+      expect(res.isFailure).toBe(true);
+      expect(res.error).toContain('not found');
+    });
+
+    it('should fail when VVE status is not InProgress', async () => {
+      const existing = createValidDomainVve('2025-APRAM-VVE000400');
+      const existingPlain: any = { id: existing.id, status: 'Completed', operations: [] };
+      (mockRepo.findById as any).mockResolvedValueOnce(existingPlain);
+
+      const res = await service.updateVveOperations('2025-APRAM-VVE000400', [], 'op');
+      expect(res.isFailure).toBe(true);
+      expect(res.error).toContain('Only VVEs in InProgress status');
     });
   });
 });

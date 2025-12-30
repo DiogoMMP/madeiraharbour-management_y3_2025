@@ -13,6 +13,13 @@ import type { IVvePersistence } from '../../../dataschema/IVvePersistence.js';
 import { DockID } from '../../../domain/VesselVisitExecution/ValueObjects/DockID.js';
 import { VesselVisitExecutionLog } from '../../../domain/VesselVisitExecution/ValueObjects/VesselVisitExecutionLog.js';
 
+// helper to produce future dates for tests
+const futureDate = (days = 1, hours = 0, minutes = 0) => {
+  const now = Date.now();
+  const ms = ((days * 24 + hours) * 60 + minutes) * 60000;
+  return new Date(now + ms);
+};
+
 describe('VveMap Unit Tests', () => {
   let validVve: VesselVisitExecution;
   let validDTO: IVveDTO;
@@ -21,14 +28,14 @@ describe('VveMap Unit Tests', () => {
   beforeEach(() => {
     // Create dock VO and log VO to include in domain entity
     const dockVo = DockID.create('D00001').getValue();
-    const logDate = new Date('2025-12-27T15:00:00Z');
+    const logDate = futureDate(1, 1, 0);
     const logVo = VesselVisitExecutionLog.createFromISO(logDate.toISOString(), 'Arrived', 'user123').getValue();
 
     // Create valid domain entity
     validVve = VesselVisitExecution.create({
       vvnId: '2025-APRAM-000005',
       vesselIMO: '9074729',
-      arrivalTime: new Date('2025-12-27T14:30:00Z'),
+      arrivalTime: futureDate(1, 2, 30),
       userId: 'user123',
       status: 'InProgress',
       dockId: dockVo,
@@ -40,11 +47,11 @@ describe('VveMap Unit Tests', () => {
       vveId: '2025-APRAM-VVE000001',
       vvnId: '2025-APRAM-000005',
       vesselIMO: '9074729',
-      arrivalTime: new Date('2025-12-27T14:30:00Z'),
+      arrivalTime: futureDate(1, 2, 30),
       userId: 'user123',
       status: 'InProgress',
       dockId: 'D00001',
-      log: { timestamp: new Date('2025-12-27T15:00:00Z'), userId: 'user123', notes: 'Arrived' }
+      log: [{ timestamp: futureDate(1, 3, 0), userId: 'user123', notes: 'Arrived' }]
     };
 
     // Valid persistence object
@@ -53,11 +60,11 @@ describe('VveMap Unit Tests', () => {
       domainId: '2025-APRAM-VVE000001',
       vvnId: '2025-APRAM-000005',
       vesselIMO: '9074729',
-      arrivalTime: new Date('2025-12-27T14:30:00Z'),
+      arrivalTime: futureDate(1, 2, 30),
       userId: 'user123',
       status: 'InProgress',
       dockId: 'D00001',
-      log: { timestamp: new Date('2025-12-27T15:00:00Z'), userId: 'user123', notes: 'Arrived' }
+      log: [{ timestamp: futureDate(1, 3, 0), userId: 'user123', notes: 'Arrived' } as any]
     };
   });
 
@@ -68,14 +75,15 @@ describe('VveMap Unit Tests', () => {
       expect(dto).toBeDefined();
       expect(dto.vveId).toBe('2025-APRAM-VVE000001');
       expect(dto.vvnId).toBe('2025-APRAM-000005');
-      expect(dto.arrivalTime).toEqual(new Date('2025-12-27T14:30:00Z'));
+      expect(dto.arrivalTime).toEqual(validVve.arrivalTime);
       expect(dto.userId).toBe('user123');
       expect(dto.status).toBe('InProgress');
       expect(dto.dockId).toBe('D00001');
       expect(dto.log).toBeDefined();
-      expect(dto.log!.userId).toBe('user123');
-      expect(dto.log!.notes).toBe('Arrived');
-      expect(dto.log!.timestamp).toBeInstanceOf(Date);
+      expect(Array.isArray(dto.log)).toBe(true);
+      expect((dto.log as any[])[0].userId).toBe('user123');
+      expect((dto.log as any[])[0].notes).toBe('Arrived');
+      expect((dto.log as any[])[0].timestamp).toBeInstanceOf(Date);
     });
 
     it('should handle different status values', () => {
@@ -85,7 +93,7 @@ describe('VveMap Unit Tests', () => {
         const vve = VesselVisitExecution.create({
           vvnId: '2025-APRAM-000005',
       vesselIMO: '9074729',
-          arrivalTime: new Date('2025-12-27T14:30:00Z'),
+          arrivalTime: futureDate(1,14,30),
           userId: 'user123',
           status: status
         }, new UniqueEntityID('2025-APRAM-VVE000001')).getValue();
@@ -104,9 +112,11 @@ describe('VveMap Unit Tests', () => {
       expect(domain).not.toBeNull();
       expect(domain!.id.toString()).toBe('2025-APRAM-VVE000001');
       expect(domain!.vvnId).toBe('2025-APRAM-000005');
-      expect(domain!.arrivalTime).toEqual(new Date('2025-12-27T14:30:00Z'));
+      expect(domain!.arrivalTime).toEqual(validPersistence.arrivalTime);
       expect(domain!.userId).toBe('user123');
       expect(domain!.status).toBe('InProgress');
+      // domain should have log VO when persistence had log array
+      expect(domain!.log).toBeDefined();
     });
 
     it('should return null when persistence object is null', () => {
@@ -122,7 +132,7 @@ describe('VveMap Unit Tests', () => {
     it('should handle date as string and convert to Date', () => {
       const persistence = {
         ...validPersistence,
-        arrivalTime: '2025-12-27T14:30:00Z' as any
+        arrivalTime: validPersistence.arrivalTime.toISOString() as any
       };
 
       const domain = VveMap.toDomain(persistence);
@@ -149,9 +159,13 @@ describe('VveMap Unit Tests', () => {
       expect(persistence).toBeDefined();
       expect(persistence.domainId).toBe('2025-APRAM-VVE000001');
       expect(persistence.vvnId).toBe('2025-APRAM-000005');
-      expect(persistence.arrivalTime).toEqual(new Date('2025-12-27T14:30:00Z'));
+      expect(persistence.arrivalTime).toEqual(validVve.arrivalTime);
       expect(persistence.userId).toBe('user123');
       expect(persistence.status).toBe('InProgress');
+      // log in persistence should be an array when present
+      if (persistence.log) {
+        expect(Array.isArray(persistence.log)).toBe(true);
+      }
     });
 
     it('should not include _id field from domain', () => {
@@ -170,16 +184,18 @@ describe('VveMap Unit Tests', () => {
       expect(domain).not.toBeNull();
       expect(domain!.id.toString()).toBe('2025-APRAM-VVE000001');
       expect(domain!.vvnId).toBe('2025-APRAM-000005');
-      expect(domain!.arrivalTime).toEqual(new Date('2025-12-27T14:30:00Z'));
+      expect(domain!.arrivalTime).toEqual(validDTO.arrivalTime);
       expect(domain!.userId).toBe('user123');
       expect(domain!.status).toBe('InProgress');
+      // domain.log should be defined from DTO log array
+      expect(domain!.log).toBeDefined();
     });
 
     it('should create domain entity without ID when vveId is not provided', () => {
       const dtoWithoutId = {
         vvnId: '2025-APRAM-000005',
       vesselIMO: '9074729',
-        arrivalTime: new Date('2025-12-27T14:30:00Z'),
+        arrivalTime: futureDate(1,14,30),
         userId: 'user123',
         status: 'InProgress'
       };
@@ -193,7 +209,7 @@ describe('VveMap Unit Tests', () => {
     it('should handle date as string and convert to Date', () => {
       const dtoWithStringDate = {
         ...validDTO,
-        arrivalTime: '2025-12-27T14:30:00Z' as any
+        arrivalTime: validDTO.arrivalTime.toISOString() as any
       };
 
       const domain = VveMap.toDomainFromDTO(dtoWithStringDate);
@@ -223,6 +239,7 @@ describe('VveMap Unit Tests', () => {
       expect(reconstructedDomain!.arrivalTime).toEqual(validVve.arrivalTime);
       expect(reconstructedDomain!.userId).toBe(validVve.userId);
       expect(reconstructedDomain!.status).toBe(validVve.status);
+      expect(reconstructedDomain!.log).toBeDefined();
     });
 
     it('should maintain data integrity through domain -> persistence -> domain', () => {
@@ -234,6 +251,7 @@ describe('VveMap Unit Tests', () => {
       expect(reconstructedDomain!.arrivalTime).toEqual(validVve.arrivalTime);
       expect(reconstructedDomain!.userId).toBe(validVve.userId);
       expect(reconstructedDomain!.status).toBe(validVve.status);
+      expect(reconstructedDomain!.log).toBeDefined();
     });
   });
 });

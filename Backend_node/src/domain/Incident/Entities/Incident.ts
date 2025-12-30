@@ -98,19 +98,20 @@ export class Incident extends AggregateRoot<IncidentProps> {
       return Result.fail<Incident>(guardResult.message);
     }
 
-     // Disallow dates before the present time
+    // Disallow dates before the present time
     const now = new Date();
     if (isNaN(props.startTime.getTime())) {
       return Result.fail<Incident>('startTime must be a valid Date');
     }
-    if (props.startTime.getTime() < now.getTime()) {
+    if (!id && props.startTime.getTime() < now.getTime()) {
       return Result.fail<Incident>('startTime cannot be before the present time');
     }
+
     if (props.endTime) {
       if (isNaN(props.endTime.getTime())) {
         return Result.fail<Incident>('endTime must be a valid Date');
       }
-      if (props.endTime.getTime() < now.getTime()) {
+      if (!id && props.endTime.getTime() < now.getTime()) {
         return Result.fail<Incident>('endTime cannot be before the present time');
       }
       if (props.endTime.getTime() < props.startTime.getTime()) {

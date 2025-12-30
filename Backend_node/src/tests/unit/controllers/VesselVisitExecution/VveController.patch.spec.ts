@@ -11,6 +11,13 @@ import type IVveService from '../../../../services/IServices/IVveService.js';
 import type IVVNService from '../../../../services/IServices/IVVNService.js';
 import { Result } from '../../../../core/logic/Result.js';
 
+// helper to produce future dates
+const futureDate = (days = 1, hours = 0, minutes = 0) => {
+  const now = Date.now();
+  const ms = ((days * 24 + hours) * 60 + minutes) * 60000;
+  return new Date(now + ms).toISOString();
+};
+
 describe('VveController - updateBerthInfo Unit Tests', () => {
   let controller: VveController;
   let mockVveService: jest.Mocked<IVveService>;
@@ -24,7 +31,7 @@ describe('VveController - updateBerthInfo Unit Tests', () => {
     vveId: '2025-APRAM-VVE000001',
     vvnId: '2025-APRAM-000005',
     vesselIMO: '1234567',
-    arrivalTime: new Date('2025-12-27T14:30:00Z'),
+    arrivalTime: new Date(futureDate(1,14,30)),
     userId: 'operator-1',
     status: 'InProgress'
   };
@@ -65,11 +72,12 @@ describe('VveController - updateBerthInfo Unit Tests', () => {
 
   describe('Success cases', () => {
     it('should update berth info and return 200 with data (auto timestamp)', async () => {
+      const actualArriveISO = futureDate(1,15,0);
       mockRequest = {
         params: { vveId: '2025-APRAM-VVE000001' },
         body: {
           dockId: 'D00001',
-          actualArrive: '2025-12-27T15:00:00Z',
+          actualArrive: actualArriveISO,
           userId: 'operator-1',
           notes: 'Docked at berth 1'
         }
@@ -91,7 +99,7 @@ describe('VveController - updateBerthInfo Unit Tests', () => {
       const args = calls[0]!;
       expect(args[0]).toBe('2025-APRAM-VVE000001');
       expect(args[1]).toBe('D00001');
-      expect(args[2]).toBe('2025-12-27T15:00:00Z');
+      expect(args[2]).toBe(actualArriveISO);
       // controller should inject a timestamp string as 4th argument
       expect(typeof args[3]).toBe('string');
       expect(!isNaN(Date.parse(String(args[3])))).toBe(true);
@@ -122,11 +130,12 @@ describe('VveController - updateBerthInfo Unit Tests', () => {
     });
 
     it('should return 400 when service returns failure', async () => {
+      const actualArriveISO2 = futureDate(1,15,0);
       mockRequest = {
         params: { vveId: '2025-APRAM-VVE000001' },
         body: {
           dockId: 'D00001',
-          actualArrive: '2025-12-27T15:00:00Z',
+          actualArrive: actualArriveISO2,
           userId: 'operator-1'
         }
       } as any;
@@ -145,11 +154,12 @@ describe('VveController - updateBerthInfo Unit Tests', () => {
     });
 
     it('should call next when service throws', async () => {
+      const actualArriveISO3 = futureDate(1,15,0);
       mockRequest = {
         params: { vveId: '2025-APRAM-VVE000001' },
         body: {
           dockId: 'D00001',
-          actualArrive: '2025-12-27T15:00:00Z',
+          actualArrive: actualArriveISO3,
           userId: 'operator-1'
         }
       } as any;
@@ -164,6 +174,72 @@ describe('VveController - updateBerthInfo Unit Tests', () => {
       );
 
       expect(mockNext).toHaveBeenCalledWith(error);
+    });
+  });
+
+  describe('VveController.updateOperations', () => {
+    let controller: VveController;
+    let mockVveService: any;
+    let mockVvnService: any;
+    let mockLogger: any;
+    let mockRequest: Partial<Request>;
+    let mockResponse: Partial<Response>;
+    let mockNext: NextFunction;
+
+    beforeEach(() => {
+      mockVveService = {
+        updateVveStatus: jest.fn(),
+        updateBerthInfo: jest.fn(),
+        updateVveOperations: jest.fn()
+      };
+      mockVvnService = {};
+      mockLogger = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() };
+
+      controller = new VveController(mockVveService as any, mockVvnService as any, mockLogger);
+
+      mockResponse = {
+        status: jest.fn().mockReturnThis() as any,
+        json: jest.fn().mockReturnThis() as any
+      };
+
+      mockNext = jest.fn();
+    });
+
+    it('returns 400 when vveId missing', async () => {
+      mockRequest = { params: {}, body: {} } as any;
+      await controller.updateOperations(mockRequest as any, mockResponse as any, mockNext);
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+    });
+
+    it('returns 401 when operatorId missing', async () => {
+      mockRequest = { params: { vveId: 'VVE-1' }, body: { operations: [] } } as any;
+      await controller.updateOperations(mockRequest as any, mockResponse as any, mockNext);
+      expect(mockResponse.status).toHaveBeenCalledWith(401);
+    });
+
+    it('returns 400 when operations not array', async () => {
+      mockRequest = { params: { vveId: 'VVE-1' }, body: { operatorId: 'op', operations: 'invalid' } } as any;
+      await controller.updateOperations(mockRequest as any, mockResponse as any, mockNext);
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+    });
+
+    it('calls service and returns 200 on success', async () => {
+      mockRequest = { params: { vveId: 'VVE-1' }, body: { operatorId: 'op', operations: [] } } as any;
+      mockVveService.updateVveOperations.mockResolvedValueOnce(Result.ok({ vveId: 'VVE-1' }));
+
+      await controller.updateOperations(mockRequest as any, mockResponse as any, mockNext);
+
+      expect(mockVveService.updateVveOperations).toHaveBeenCalledWith('VVE-1', [], 'op', undefined);
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+    });
+
+    it('returns 400 when service returns failure', async () => {
+      mockRequest = { params: { vveId: 'VVE-1' }, body: { operatorId: 'op', operations: [] } } as any;
+      mockVveService.updateVveOperations.mockResolvedValueOnce(Result.fail('error'));
+
+      await controller.updateOperations(mockRequest as any, mockResponse as any, mockNext);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
     });
   });
 });
