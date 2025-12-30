@@ -1,0 +1,89 @@
+﻿<section class="complementary-task-register">
+  <div class="card">
+    <header class="card-header">
+      <div class="header-text">
+        <h1 class="title">{{ isEditMode() ? t.translate('COMPLEMENTARY_TASKS.EDIT_TITLE') : t.translate('COMPLEMENTARY_TASKS.CREATE_TITLE') }}</h1>
+        <p class="subtitle">{{ t.translate('COMPLEMENTARY_TASKS.REGISTER_HINT') }}</p>
+      </div>
+    </header>
+
+    <div class="card-body">
+      <form class="grid-form" [formGroup]="form" (ngSubmit)="submit()">
+
+        <!-- Category -->
+        <div class="row">
+          <label>{{ t.translate('COMPLEMENTARY_TASKS.CATEGORY') }}</label>
+          <select formControlName="taskCategoryId">
+            <option value="">{{ t.translate('COMMON.SELECT') }}</option>
+            <option *ngFor="let cat of categoriesOptions()" [value]="cat.categoryId">
+              {{ cat.categoryName }}
+            </option>
+          </select>
+        </div>
+
+        <!-- VVE -->
+        <div class="row">
+          <label>{{ t.translate('COMPLEMENTARY_TASKS.VVE') }}</label>
+          <select formControlName="vveId">
+            <option value="">{{ t.translate('COMMON.SELECT') }}</option>
+            <option *ngFor="let vve of vvesOptions()" [value]="vve.vveId">
+              {{ vve.vveId }} - {{ vve.vesselIMO }} ({{ vve.status }})
+            </option>
+          </select>
+        </div>
+
+        <!-- Assigned Staff -->
+        <div class="row">
+          <label>{{ t.translate('COMPLEMENTARY_TASKS.ASSIGNED_STAFF') }}</label>
+          <input type="text" formControlName="assignedStaff"
+                 placeholder="{{ t.translate('COMPLEMENTARY_TASKS.STAFF_HELP') }}">
+        </div>
+
+        <!-- Start Date -->
+        <div class="row">
+          <label>{{ t.translate('COMPLEMENTARY_TASKS.START_DATE') }}</label>
+          <input type="date" formControlName="startDate" />
+        </div>
+
+        <!-- Start Time -->
+        <div class="row">
+          <label>{{ t.translate('COMPLEMENTARY_TASKS.START_TIME') }}</label>
+          <input type="time" formControlName="startTime" />
+        </div>
+
+        <!-- Execution Mode -->
+        <div class="row">
+          <label>{{ t.translate('COMPLEMENTARY_TASKS.EXECUTION_MODE') }}</label>
+          <select formControlName="executionMode">
+            <option value="Parallel">{{ t.translate('COMPLEMENTARY_TASKS.MODE_PARALLEL') }}</option>
+            <option value="Blocking">{{ t.translate('COMPLEMENTARY_TASKS.MODE_BLOCKING') }}</option>
+          </select>
+        </div>
+
+        <!-- Notes -->
+        <div class="row">
+          <label>{{ t.translate('COMPLEMENTARY_TASKS.NOTES') }}</label>
+          <textarea formControlName="notes" rows="3"></textarea>
+        </div>
+
+        <!-- Actions -->
+        <div class="card-actions">
+          <button type="submit"
+                  [disabled]="form.invalid || submitting()"
+                  class="primary-btn resource-save-btn">
+            <svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+              <path d="M5 4h14v2H5V4zm3 6h8v8H8v-8z" fill="currentColor"/>
+            </svg>
+            <span>{{ t.translate('COMMON.SAVE') }}</span>
+          </button>
+          <button type="button"
+                  [routerLink]="['/complementary-tasks']"
+                  class="secondary-btn resource-cancel-btn">
+            {{ t.translate('COMMON.CANCEL') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+

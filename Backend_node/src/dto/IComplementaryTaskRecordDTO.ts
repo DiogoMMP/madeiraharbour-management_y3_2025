@@ -1,0 +1,49 @@
+﻿/**
+ * DTO for ComplementaryTaskRecord
+ */
+export interface IComplementaryTaskRecordDTO {
+  taskRecordId: string;
+  taskCategoryId: string;
+  vveId: string;
+  createdBy: string;
+  assignedStaff: string[];
+  startTime: string; // ISO string
+  endTime?: string;  // ISO string, optional
+  status: string;    // TaskStatusEnum value
+  executionMode: string; // TaskExecutionModeEnum value
+  notes?: string;
+  durationMinutes?: number | null;
+  blocksCargoOperations: boolean;
+  createdAt: string; // ISO string
+  updatedAt: string; // ISO string
+}
+
+/**
+ * Input DTO for creating a ComplementaryTaskRecord
+ */
+export interface ICreateComplementaryTaskRecordDTO {
+  taskCategoryId: string;
+  vveId: string;
+  createdBy: string;
+  assignedStaff: string[];
+  startTime: string; // ISO string
+  executionMode: 'Parallel' | 'Blocking';
+  notes?: string;
+}
+
+/**
+ * Input DTO for updating a ComplementaryTaskRecord
+ */
+export interface IUpdateComplementaryTaskRecordDTO {
+  assignedStaff?: string[];
+  notes?: string;
+}
+
+/**
+ * Input DTO for updating task status
+ */
+export interface IUpdateTaskStatusDTO {
+  status: 'Scheduled' | 'InProgress' | 'Completed' | 'Cancelled' | 'Suspended';
+  endTime?: string; // ISO string, required when status is 'Completed'
+}
+
