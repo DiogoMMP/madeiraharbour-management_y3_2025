@@ -21,9 +21,9 @@ Analysis: ✅ Done
 
 Design: ✅ Done
 
-Implement: 📝 To Do
+Implement: ✅ Done
 
-Test: 📝 To Do
+Test: ✅ Done
 
 ---
 
@@ -229,7 +229,91 @@ capturing the change, the author, and the server-side timestamp.
 
 ## 5. Implementation
 
-Todo
+This section describes the actual implementation delivered for US 4.1.8. It covers the end-to-end flow (frontend → 
+backend → persistence), the main design choices, relevant files, and how to run and validate the change locally.
+
+### 5.1 Overview
+
+- Purpose: allow a Logistics Operator to update an in-progress Vessel Visit Execution (VVE) with the actual berth time 
+and the actual dock used, detect discrepancies versus the planned dock (VVN), and persist an auditable log entry with 
+author and timestamp.
+- Scope: the feature spans the OEM backend (Node.js + TypeScript + Mongoose) and the Angular frontend. The backend is 
+the source of truth for discrepancy detection and persistence; the frontend performs UI-side convenience (auto-generate 
+notes, normalize payload) before calling the API.
+
+### 5.2 API contract
+
+- Endpoint: PATCH /oem-api/vessel-visit-executions/{vveId}/berth-info
+- Payload (UpdateBerthInfoDTO):
+  - dockId: string (e.g. "D00001")
+  - actualArrive: ISO datetime string (e.g. "2025-12-27T15:00:00Z")
+  - userId: string (authenticated user name or id)
+  - notes: optional string — included only when a dock change happens and a meaningful note exists; otherwise omitted.
+- Success: 200 OK with updated VVE DTO
+- Errors: 4xx for validation (missing fields, invalid state), 5xx for server errors
+
+Files (frontend/back-end) referencing the contract:
+- Frontend: `frontend/src/app/features/vessel_visit_execution/services/vessel_visit_execution.service.ts`
+- Backend: `Backend_node/src/api/routes/...` and `Backend_node/src/controllers/VveController.ts`
+- DTO definitions: `Backend_node/src/dto/IVveDTO.ts` and `Backend_node/src/dataschema/IVvePersistence.ts`.
+
+### 5.3 Backend implementation (high level)
+
+1. Controller & routing
+   - `VveController` exposes the PATCH endpoint and forwards validation to the service layer. Route registered under OEM 
+   API prefix (`/oem-api/...`).
+   - Middlewares apply authentication/authorization (LogisticsOperator role).
+
+2. Service layer
+   - Responsible for business orchestration:
+     - Loads the `VesselVisitExecution` aggregate from the repository by `vveId`.
+     - Validates VVE state (only `InProgress` allowed for updates).
+     - Compares incoming `dockId` with the `plannedDock` retrieved from the associated `VesselVisitNotification` (VVN) 
+     when necessary.
+     - If a discrepancy is detected (actual ≠ planned) the service creates a note describing the change and appends an 
+     audit `log` entry (timestamp + userId + notes).
+     - Updates `arrivalTime` and `dockId` on the aggregate and saves via repository.
+   - Key location: `Backend_node/src/services/*` and `Backend_node/src/controllers/VveController.ts`.
+
+3. Domain objects and value objects
+   - `VesselVisitExecution` aggregate: encapsulates execution state, dock assignment, arrival time, and log history.
+   - `VesselVisitExecutionLog` value object: immutable representation of a log entry (timestamp, notes, userId). 
+   Validation ensures timestamp validity and notes constraints.
+   - Value objects and creation flows are in `Backend_node/src/domain/VesselVisitExecution/ValueObjects`.
+
+4. Persistence and mapping
+   - Mongoose schema: `Backend_node/src/persistence/schemas/vesselVisitExecutionSchema.ts`. Stores `domainId`, `vvnId`, 
+   `vesselIMO`, `arrivalTime`, `userId`, `status`, optional `dockId`, `log` (array of subdocuments), and `operations`.
+   - Mapper: `Backend_node/src/mappers/VveMap.ts` converts between persistence documents and domain aggregates / DTOs. 
+   The mapper normalizes `notes` (omits empty/whitespace) and converts timestamps reliably.
+   - Repository: `Backend_node/src/persistence/repos/*` implements loading/saving aggregates using the schema and the 
+   mapper.
+
+5. Validation and edge cases
+   - The backend enforces that updates are only allowed in valid states (e.g., `InProgress`).
+   - Notes: the backend accepts `notes` omitted; the mapper will not persist empty/whitespace notes. The VO validates 
+   timestamps and user identity.
+
+### 5.4 Frontend implementation (high level)
+
+1. Component & ViewModel
+   - Component: `frontend/src/app/features/vessel_visit_execution/components/update-berth/vessel_visit_execution-update-berth.component.ts` with template `...html` and `...css`.
+   - ViewModel: `.../update-berth.view-model.ts` encapsulates reactive UI state, loads a VVE, loads docks, prepares the 
+   payload and calls the service.
+   - The component registers the ViewModel as a provider so unit tests can instantiate it via DI.
+
+2. Client-side rules (important)
+   - The UI pre-populates the dock selection with the current assigned dock (VVE.dockId) if present or with a fallback 
+   dock from the VVN when VVE lacks one.
+   - Notes are only sent when the selected `dockId` differs from the currently assigned dock (VVE.dockId or fallback 
+   from VVN). In that case, the UI may auto-generate a note explaining the change: e.g. "Dock changed from D00002 to 
+   D00003 at 2025-12-27T16:00:00Z by operator-1".
+   - If the note is empty or whitespace it is omitted from the payload (the frontend strips empty/whitespace `notes`).
+
+3. Mapper & service
+   - Mapper `frontend/.../vessel_visit_execution.mapper.ts` converts the UI model to `UpdateBerthInfoDTO` and formats 
+   `actualArrive` as an ISO string.
+   - HTTP call: `VesselVisitExecutionService.updateBerthInfo(vveId, payload)` performs `PATCH /oem-api/vessel-visit-executions/{vveId}/berth-info`.
 
 ---
 
