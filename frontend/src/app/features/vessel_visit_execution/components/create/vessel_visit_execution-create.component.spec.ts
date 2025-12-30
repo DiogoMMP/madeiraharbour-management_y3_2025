@@ -4,10 +4,10 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { VesselVisitExecutionCreateComponent } from './vessel_visit_execution-create.component';
-import { VesselVisitExecutionService } from '../data/vessel_visit_execution.service';
-import { VesselVisitNotificationsService } from '../../vessel_visit_notification/data/vessel_visit_notifications.service';
-import { TranslationService } from '../../../services/translation/translation.service';
-import { NotificationService } from '../../../services/notification/notification.service';
+import { VesselVisitExecutionService } from '../../services/vessel_visit_execution.service';
+import { VesselVisitNotificationsService } from '../../../vessel_visit_notification/data/vessel_visit_notifications.service';
+import { TranslationService } from '../../../../services/translation/translation.service';
+import { NotificationService } from '../../../../services/notification/notification.service';
 
 describe('VesselVisitExecutionCreateComponent', () => {
   let component: VesselVisitExecutionCreateComponent;

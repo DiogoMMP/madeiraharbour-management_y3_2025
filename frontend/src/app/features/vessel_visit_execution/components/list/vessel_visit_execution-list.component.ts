@@ -2,10 +2,10 @@ import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { VesselVisitExecutionService } from '../data/vessel_visit_execution.service';
-import { TranslationService } from '../../../services/translation/translation.service';
-import { NotificationService } from '../../../services/notification/notification.service';
-import { VesselVisitExecutionDTO } from '../data/vessel_visit_execution.model';
+import { VesselVisitExecutionService } from '../../services/vessel_visit_execution.service';
+import { TranslationService } from '../../../../services/translation/translation.service';
+import { NotificationService } from '../../../../services/notification/notification.service';
+import { VesselVisitExecutionDTO } from '../../models/vessel_visit_execution.model';
 
 /**
  * Component for listing all Vessel Visit Executions (VVE)

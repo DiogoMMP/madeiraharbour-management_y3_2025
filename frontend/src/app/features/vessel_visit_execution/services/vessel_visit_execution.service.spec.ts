@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { VesselVisitExecutionService } from './vessel_visit_execution.service';
 import { environment } from '../../../../environments/environment';
-import { CreateVveDTO, VveStatus } from './vessel_visit_execution.model';
+import { CreateVveDTO, VveStatus } from '../models/vessel_visit_execution.model';
 
 describe('VesselVisitExecutionService', () => {
   let service: VesselVisitExecutionService;

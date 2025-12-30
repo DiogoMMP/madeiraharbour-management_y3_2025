@@ -2,13 +2,13 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
-import { VesselVisitExecutionService } from '../data/vessel_visit_execution.service';
-import { VesselVisitNotificationsService } from '../../vessel_visit_notification/data/vessel_visit_notifications.service';
-import { TranslationService } from '../../../services/translation/translation.service';
-import { NotificationService } from '../../../services/notification/notification.service';
-import { AuthService } from '../../../services/auth/auth.service';
-import { CreateVveDTO } from '../data/vessel_visit_execution.model';
-import { VesselVisitNotificationDTO } from '../../vessel_visit_notification/data/vessel_visit_notifications.model';
+import { VesselVisitExecutionService } from '../../services/vessel_visit_execution.service';
+import { VesselVisitNotificationsService } from '../../../vessel_visit_notification/data/vessel_visit_notifications.service';
+import { TranslationService } from '../../../../services/translation/translation.service';
+import { NotificationService } from '../../../../services/notification/notification.service';
+import { AuthService } from '../../../../services/auth/auth.service';
+import { CreateVveDTO } from '../../models/vessel_visit_execution.model';
+import { VesselVisitNotificationDTO } from '../../../vessel_visit_notification/data/vessel_visit_notifications.model';
 
 /**
  * Component for creating a new Vessel Visit Execution (VVE)

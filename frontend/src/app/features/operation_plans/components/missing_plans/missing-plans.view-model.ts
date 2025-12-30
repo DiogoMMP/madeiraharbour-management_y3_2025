@@ -1,14 +1,14 @@
 ﻿import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, firstValueFrom } from 'rxjs';
 
-import { OperationPlansGenerateMultiCraneViewModel } from '../components/generate/multi-crane/operation_plans-generate-multi-crane.view-model';
-import { VvnsService } from '../services/missing-plans.service';
-import { TranslationService } from '../../../services/translation/translation.service';
-import { mapToMultiCraneSchedulingPayloadDTO } from '../mappers/operation-plan-scheduling.mapper';
+import { OperationPlansGenerateMultiCraneViewModel } from '../generate/multi-crane/operation_plans-generate-multi-crane.view-model';
+import { VvnsService } from '../../services/missing-plans.service';
+import { TranslationService } from '../../../../services/translation/translation.service';
+import { mapToMultiCraneSchedulingPayloadDTO } from '../../mappers/operation-plan-scheduling.mapper';
 import {
   VesselVisitNotificationDTO,
   CargoManifestDTO,
-} from '../../vessel_visit_notification/data/vessel_visit_notifications.model';
+} from '../../../vessel_visit_notification/data/vessel_visit_notifications.model';
 
 // Keep a local convenience type that matches what this screen uses,
 // but ensure cargoManifest is strongly typed.

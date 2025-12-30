@@ -33,7 +33,7 @@ export const routes: Routes = [
   },
   {
     path: 'missing-plans',
-    loadComponent: () => import('./missing_plans/missing-plans.component')
+    loadComponent: () => import('./components/missing_plans/missing-plans.component')
       .then(m => m.MissingPlansComponent)
   }
 ];

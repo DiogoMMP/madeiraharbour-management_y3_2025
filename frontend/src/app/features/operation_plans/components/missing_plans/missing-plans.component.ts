@@ -2,7 +2,7 @@
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
-import { TranslationService } from '../../../services/translation/translation.service';
+import { TranslationService } from '../../../../services/translation/translation.service';
 import { MissingPlansViewModel } from './missing-plans.view-model';
 
 @Component({

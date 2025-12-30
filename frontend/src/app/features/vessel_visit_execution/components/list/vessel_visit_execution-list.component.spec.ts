@@ -3,10 +3,10 @@ import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { ActivatedRoute } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { VesselVisitExecutionListComponent } from './vessel_visit_execution-list.component';
-import { VesselVisitExecutionService } from '../data/vessel_visit_execution.service';
-import { TranslationService } from '../../../services/translation/translation.service';
-import { NotificationService } from '../../../services/notification/notification.service';
-import { VesselVisitExecutionDTO, VveStatus } from '../data/vessel_visit_execution.model';
+import { VesselVisitExecutionService } from '../../services/vessel_visit_execution.service';
+import { TranslationService } from '../../../../services/translation/translation.service';
+import { NotificationService } from '../../../../services/notification/notification.service';
+import { VesselVisitExecutionDTO, VveStatus } from '../../models/vessel_visit_execution.model';
 
 describe('VesselVisitExecutionListComponent', () => {
   let component: VesselVisitExecutionListComponent;

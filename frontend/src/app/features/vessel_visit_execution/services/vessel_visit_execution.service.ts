@@ -8,7 +8,7 @@ import {
   VveListResponse,
   VvesByVvnResponse,
   VveResponse
-} from './vessel_visit_execution.model';
+} from '../models/vessel_visit_execution.model';
 
 /**
  * Service for managing Vessel Visit Executions (VVE)
