@@ -65,6 +65,26 @@ export default async ({expressApp}: { expressApp: Application }) => {
         path: config.repos.complementaryTaskCategory.path
     };
 
+    const complementaryTaskRecordSchema = {
+        name: 'complementaryTaskRecordSchema',
+        schema: '../persistence/schemas/complementaryTaskRecordSchema.js'
+    };
+
+    const complementaryTaskRecordController = {
+        name: config.controllers.complementaryTaskRecord.name,
+        path: config.controllers.complementaryTaskRecord.path
+    };
+
+    const complementaryTaskRecordRepo = {
+        name: config.repos.complementaryTaskRecord.name,
+        path: config.repos.complementaryTaskRecord.path
+    };
+
+    const complementaryTaskRecordService = {
+        name: config.services.complementaryTaskRecord.name,
+        path: config.services.complementaryTaskRecord.path
+    };
+
     const vveRepo = {
         name: config.repos.vve.name,
         path: config.repos.vve.path
@@ -100,6 +120,12 @@ export default async ({expressApp}: { expressApp: Application }) => {
         path: config.services.vve.path
     };
 
+    // VVE Metrics Service for calculating performance metrics
+    const vveMetricsService = {
+        name: 'VVEMetricsService',
+        path: '../services/VVEMetricsService.js'
+    };
+
     const incidentSchema = {
         name: 'incidentSchema',
         schema: '../persistence/schemas/incidentSchema.js'
@@ -126,6 +152,7 @@ export default async ({expressApp}: { expressApp: Application }) => {
             operationPlanSchema,
             incidentTypeSchema,
             complementaryTaskCategorySchema,
+            complementaryTaskRecordSchema,
             vesselVisitExecutionSchema,
             incidentSchema
         ],
@@ -133,6 +160,7 @@ export default async ({expressApp}: { expressApp: Application }) => {
             operationPlanController,
             incidentTypeController,
             complementaryTaskController,
+            complementaryTaskRecordController,
             vvnController,
             vveController,
             incidentController
@@ -141,6 +169,7 @@ export default async ({expressApp}: { expressApp: Application }) => {
             operationPlanRepo,
             incidentTypeRepo,
             complementaryTaskCategoryRepo,
+            complementaryTaskRecordRepo,
             vveRepo,
             incidentRepo
         ],
@@ -148,9 +177,11 @@ export default async ({expressApp}: { expressApp: Application }) => {
             operationPlanService,
             incidentTypeService,
             complementaryTaskCategoryService,
+            complementaryTaskRecordService,
             vvnService,
             vveService,
-            incidentService
+            incidentService,
+            vveMetricsService
         ]
     });
     Logger.info('✌️ Schemas, Controllers, Repositories, Services, etc. loaded');

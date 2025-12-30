@@ -5,6 +5,7 @@ import vvnRoute from './routes/vvnRoute.js';
 import incidentTypeRoute from "./routes/incidentTypeRoute.js";
 import vveRoute from './routes/vveRoute.js';
 import complementaryTaskCategoryRoute from "./routes/complementaryTaskCategoryRoute.js";
+import complementaryTaskRecordRoute from "./routes/complementaryTaskRecordRoute.js";
 import incidentRoute from './routes/incidentRoute.js';
 
 export default () => {
@@ -24,6 +25,9 @@ export default () => {
 
 	// Register ComplementaryTaskCategory routes with authentication
 	complementaryTaskCategoryRoute(app);
+
+	// Register ComplementaryTaskRecord routes with authentication
+	complementaryTaskRecordRoute(app);
 
 	// Register VVN routes with authentication
 	vvnRoute(app);

@@ -53,6 +53,9 @@ export const routes: Routes = [
       // Operation plans
       { path: 'operation-plans', loadChildren: () => import('./features/operation_plans/operation_plans.routes').then(m => m.routes), data: { allowedRoles: ['Admin','LogisticsOperator'] } },
 
+      // Complementary tasks
+      { path: 'complementary-tasks', loadChildren: () => import('./features/complementary_tasks/complementary_tasks.routes').then(m => m.complementaryTasksRoutes), data: { allowedRoles: ['Admin','LogisticsOperator'] } },
+
       // Incident types management
       { path: 'incident-types', loadChildren: () => import('./features/incident_types/incident_types.routes').then(m => m.routes), data: { allowedRoles: ['Admin','PortAuthority'] } },
 

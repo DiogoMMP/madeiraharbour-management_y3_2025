@@ -70,6 +70,10 @@
     "OPERATION_PLAN_AUTOMATIC": "Plano de Operação Automático",
     "OPERATION_PLAN_MISSING": "Planos de Operação em Falta",
 
+    "COMPLEMENTARY_TASKS": "Tarefas Complementares",
+    "COMPLEMENTARY_TASKS_LIST": "Lista de Tarefas",
+    "CREATE_COMPLEMENTARY_TASK": "Criar Tarefa",
+
     "PHYSICAL_RESOURCES": "Recursos Físicos",
     "PHYSICAL_RESOURCES_LIST": "Lista de Recursos",
     "ADD_PHYSICAL_RESOURCE": "Adicionar Recurso",
@@ -891,6 +895,60 @@
     "BACK_TO_HOME": "Voltar ao Início",
 
     "NEW_VERSION_NOTIFICATION": "Existe uma nova versão da Política de Privacidade (v{version})."
+  },
+
+  "COMPLEMENTARY_TASKS": {
+    "TITLE": "Tarefas Complementares",
+    "SUBTITLE": "Gestão de tarefas não-cargo durante visitas de navios",
+    "CREATE_NEW": "Criar Nova Tarefa",
+    "CREATE_TITLE": "Criar Tarefa Complementar",
+    "EDIT_TITLE": "Editar Tarefa Complementar",
+    "LIST_TITLE": "Tarefas Complementares",
+
+    "BLOCKING_ALERT": "Alerta de Bloqueio",
+    "BLOCKING_TASKS_ACTIVE": "tarefa(s) atualmente a impactar operações",
+    "BLOCKING": "A Bloquear",
+    "BLOCKING_TOOLTIP": "Esta tarefa está a bloquear operações de carga/descarga",
+
+    "FILTER_STATUS": "Filtrar por Estado",
+    "FILTER_VVE": "Filtrar por VVE",
+    "FILTER_START_DATE": "Data de Início",
+    "FILTER_END_DATE": "Data de Fim",
+    "SHOW_ONLY_BLOCKING": "Mostrar apenas tarefas a bloquear",
+
+    "STATUS_SCHEDULED": "Agendada",
+    "STATUS_IN_PROGRESS": "Em Progresso",
+    "STATUS_COMPLETED": "Concluída",
+    "STATUS_CANCELLED": "Cancelada",
+    "STATUS_SUSPENDED": "Suspensa",
+
+    "VVE": "VVE",
+    "CATEGORY": "Categoria",
+    "START_TIME": "Hora de Início",
+    "START_DATE": "Data de Início",
+    "END_TIME": "Hora de Fim",
+    "DURATION": "Duração",
+    "ASSIGNED_STAFF": "Staff Atribuído",
+    "STAFF_HELP": "Insira IDs de staff separados por vírgula (ex: staff-1, staff-2)",
+    "NOTES": "Notas",
+    "NOTES_PLACEHOLDER": "Insira notas adicionais sobre a tarefa...",
+
+    "EXECUTION_MODE": "Modo de Execução",
+    "MODE_PARALLEL": "Paralelo",
+    "MODE_PARALLEL_DESC": "Corre em paralelo com operações de carga",
+    "MODE_BLOCKING": "Bloqueante",
+    "MODE_BLOCKING_DESC": "⚠️ Suspende operações de carga até ser concluída",
+
+    "NO_TASKS": "Sem tarefas complementares",
+    "ERROR_LOAD": "Erro ao carregar tarefas",
+    "CREATE_SUCCESS": "Tarefa criada com sucesso",
+    "CREATE_FAILED": "Falha ao criar tarefa",
+    "UPDATE_SUCCESS": "Tarefa atualizada com sucesso",
+    "UPDATE_FAILED": "Falha ao atualizar tarefa",
+    "DELETED": "Tarefa {id} eliminada com sucesso",
+    "DELETE_FAILED": "Falha ao eliminar tarefa",
+    "DELETE_CONFIRM_TITLE": "Confirmar Eliminação",
+    "DELETE_CONFIRM_MESSAGE": "Tem a certeza que pretende eliminar esta tarefa?"
   },
 
   "INCIDENT_TYPES": {

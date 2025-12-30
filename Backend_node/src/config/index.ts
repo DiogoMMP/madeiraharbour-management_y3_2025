@@ -70,6 +70,10 @@ export default {
         complementaryTaskCategory: {
             name: 'ComplementaryTaskCategoryRepo',
             path: '../repos/ComplementaryTaskCategoryRepo.js'
+        },
+        complementaryTaskRecord: {
+            name: 'ComplementaryTaskRecordRepo',
+            path: '../repos/ComplementaryTaskRecordRepo.js'
         }
     },
 
@@ -89,6 +93,10 @@ export default {
         complementaryTaskCategory: {
             name: 'ComplementaryTaskCategoryService',
             path: '../services/ComplementaryTaskCategoryService.js'
+        },
+        complementaryTaskRecord: {
+            name: 'ComplementaryTaskRecordService',
+            path: '../services/ComplementaryTaskRecordService.js'
         },
         // VVN Service does not have a repository because it fetches data from the main backend via API
         vvnService: {
@@ -117,6 +125,10 @@ export default {
         complementaryTaskCategory: {
             name: 'ComplementaryTaskCategoryController',
             path: '../controllers/ComplementaryTaskCategoryController.js'
+        },
+        complementaryTaskRecord: {
+            name: 'ComplementaryTaskRecordController',
+            path: '../controllers/ComplementaryTaskRecordController.js'
         },
         vvn: {
             name: 'VVNController',

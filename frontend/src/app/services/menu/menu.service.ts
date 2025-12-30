@@ -148,6 +148,28 @@ export class MenuService {
       ]
     },
 
+    // Complementary Tasks
+    {
+      id: 'complementary-tasks',
+      labelKey: 'MENU.COMPLEMENTARY_TASKS',
+      route: '/complementary-tasks',
+      roles: ['Admin', 'LogisticsOperator'],
+      children: [
+        {
+          id: 'complementary-tasks.list',
+          labelKey: 'MENU.COMPLEMENTARY_TASKS_LIST',
+          route: '/complementary-tasks',
+          roles: ['Admin', 'LogisticsOperator']
+        },
+        {
+          id: 'complementary-tasks.create',
+          labelKey: 'MENU.CREATE_COMPLEMENTARY_TASK',
+          route: '/complementary-tasks/create',
+          roles: ['Admin', 'LogisticsOperator']
+        }
+      ]
+    },
+
     // Incident Types (only List and Create accessible via menu)
     {
       id: 'incident-types',

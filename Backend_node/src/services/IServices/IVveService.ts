@@ -60,3 +60,4 @@ export default interface IVveService {
      */
     updateVveOperations(vveId: string, operations: any[], operatorId: string, notes?: string): Promise<Result<IVveDTO>>;
 }
+
