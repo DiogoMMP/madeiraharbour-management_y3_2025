@@ -125,8 +125,7 @@ async function run() {
     const incidentRepo: any = new IncidentRepoClass(IncidentModel, logger);
 
     // --- Data Generation Helpers ---
-    const now = new Date();
-    const today = { day: now.getDate(), month: now.getMonth() + 1, year: now.getFullYear() };
+    // note: We intentionally do not create a global `today` object here because generated plans use the VVE arrival day
 
     // 1. Generate Complementary Task Categories
     const complementaryTaskCategories = [
@@ -228,197 +227,223 @@ async function run() {
       { resourceId: 'CR-005', staffId: '200000020', resDesc: 'Additional ship-to-shore crane' }  // CraneOperator M
     ];
 
+    // Keep operationPlans empty for now; generation moved to after VVEs are persisted so we can link plans to actual VVEs
     const operationPlans: any[] = [];
 
-    // Generate Operation Plans (Limit to 12 distinct plans based on vessel count)
-    for (let i = 0; i < realVessels.length; i++) {
-      const selectedVessel = realVessels[i];
-      const selectedDock = realDocks[i % realDocks.length];
-      const pair = resourceStaffPairs[i % resourceStaffPairs.length];
+    // Accumulator for VVEs created from CSV and helper arrays used by seeding logic
+    const vesselVisitExecutions: any[] = [];
+    // simple list of creator names used for generated userId fields
+    const creators = [
+      'auto-seed-user-1',
+      'auto-seed-user-2',
+      'auto-seed-user-3',
+      'auto-seed-user-4'
+    ];
 
-      // Runtime guards to satisfy TypeScript strict checks and prevent runtime exceptions
-      if (!selectedVessel) {
-        Logger.warn('seed: selectedVessel undefined for index %d - skipping operation plan', i);
-        continue;
-      }
-      if (!pair) {
-        Logger.warn('seed: resource/staff pair undefined for index %d - skipping operation plan', i);
-        continue;
-      }
-
-      operationPlans.push({
-        imo: selectedVessel.imo,
-        day: today,
-        author: `auto-seed-${i + 1}`,
-        algorithm: i % 2 === 0 ? 'Heuristic' : 'Genetic',
-        docks: [{ dockId: selectedDock }],
-        resources: [{
-          resourceId: pair.resourceId,
-          dockId: selectedDock,
-          assignedStaffId: pair.staffId
-        }],
-        staff: [{
-          staffId: pair.staffId,
-          dockId: selectedDock,
-          assignedResourceId: pair.resourceId
-        }],
-        operations: [
-          {
-            imo: selectedVessel.imo,
-            operationType: i % 2 === 0 ? 'Loading' : 'Unloading',
-            dockId: selectedDock,
-            timeWindow: { startHour: 8 + (i % 5), endHour: 10 + (i % 5) },
-            assignedResourceId: pair.resourceId,
-            assignedStaffId: pair.staffId
-          }
-        ],
-        createdAt: today,
-        changeLogs: [],
-        groupId: `GP-${i + 1}`
-      });
-    }
+    // Helper to pick a vve status: prefer provided status if valid, otherwise choose randomly
+    const allowedVveStatuses = ['InProgress', 'Submitted', 'Approved', 'Rejected'];
+    const chooseRandomStatus = (preferred?: string) => {
+      if (preferred && allowedVveStatuses.includes(preferred)) return preferred;
+      return allowedVveStatuses[Math.floor(Math.random() * allowedVveStatuses.length)];
+    };
 
     // 4. Generate Vessel Visit Executions (Updated with CSV Data)
     // -----------------------------------------------------------------------------
 
-    // Data extracted from VesselVisitNotification.csv
+    // CSV data simplified: we only keep vvn, status and vessel index; date fields are generated automatically below
     const csvData = [
-      { vvn: '2025-APRAM-000001', status: 'InProgress', vesselIdx: 0, year: 2025, month: 12, day: 30 },
-      { vvn: '2025-APRAM-000002', status: 'Submitted', vesselIdx: 1, year: 2026, month: 1, day: 4 },
-      { vvn: '2025-APRAM-000003', status: 'Approved', vesselIdx: 1, year: 2025, month: 12, day: 25 },
-      { vvn: '2025-APRAM-000004', status: 'Rejected', vesselIdx: 0, year: 2025, month: 12, day: 26 },
-      { vvn: '2025-APRAM-000005', status: 'Approved', vesselIdx: 1, year: 2025, month: 12, day: 31 },
-      { vvn: '2025-APRAM-000007', status: 'Approved', vesselIdx: 0, year: 2026, month: 1, day: 14 },
-      { vvn: '2025-APRAM-000008', status: 'Approved', vesselIdx: 1, year: 2026, month: 1, day: 14 },
-      { vvn: '2025-APRAM-000009', status: 'Approved', vesselIdx: 2, year: 2026, month: 1, day: 14 },
-      { vvn: '2025-APRAM-000010', status: 'Approved', vesselIdx: 3, year: 2026, month: 1, day: 14 },
-      { vvn: '2025-APRAM-000011', status: 'Approved', vesselIdx: 4, year: 2026, month: 1, day: 14 },
-      { vvn: '2025-APRAM-000012', status: 'Approved', vesselIdx: 5, year: 2026, month: 1, day: 15 },
-      { vvn: '2025-APRAM-000013', status: 'Approved', vesselIdx: 6, year: 2026, month: 1, day: 15 },
-      { vvn: '2025-APRAM-000014', status: 'Approved', vesselIdx: 7, year: 2026, month: 1, day: 15 },
-      { vvn: '2025-APRAM-000015', status: 'Approved', vesselIdx: 8, year: 2026, month: 1, day: 15 },
-      { vvn: '2025-APRAM-000016', status: 'Approved', vesselIdx: 9, year: 2026, month: 1, day: 15 },
-      { vvn: '2025-APRAM-000032', status: 'Approved', vesselIdx: 0, year: 2026, month: 1, day: 19 },
-      { vvn: '2025-APRAM-000033', status: 'Approved', vesselIdx: 1, year: 2026, month: 1, day: 19 },
-      { vvn: '2025-APRAM-000034', status: 'Approved', vesselIdx: 2, year: 2026, month: 1, day: 19 },
-      { vvn: '2025-APRAM-000035', status: 'Approved', vesselIdx: 3, year: 2026, month: 1, day: 19 },
-      { vvn: '2025-APRAM-000036', status: 'Approved', vesselIdx: 4, year: 2026, month: 1, day: 19 },
-      { vvn: '2025-APRAM-000037', status: 'Approved', vesselIdx: 5, year: 2026, month: 1, day: 19 },
-      { vvn: '2025-APRAM-000038', status: 'Approved', vesselIdx: 6, year: 2026, month: 1, day: 19 },
-      { vvn: '2025-APRAM-000039', status: 'Approved', vesselIdx: 7, year: 2026, month: 1, day: 19 },
-      { vvn: '2025-APRAM-000040', status: 'Approved', vesselIdx: 8, year: 2026, month: 1, day: 19 },
-      { vvn: '2025-APRAM-000041', status: 'Approved', vesselIdx: 9, year: 2026, month: 1, day: 19 },
-      { vvn: '2025-APRAM-000052', status: 'Approved', vesselIdx: 0, year: 2026, month: 1, day: 24 },
-      { vvn: '2025-APRAM-000053', status: 'Approved', vesselIdx: 1, year: 2026, month: 1, day: 24 },
-      { vvn: '2025-APRAM-000054', status: 'Approved', vesselIdx: 2, year: 2026, month: 1, day: 24 },
-      { vvn: '2025-APRAM-000055', status: 'Approved', vesselIdx: 3, year: 2026, month: 1, day: 24 },
-      { vvn: '2025-APRAM-000056', status: 'Approved', vesselIdx: 4, year: 2026, month: 1, day: 24 },
-      { vvn: '2025-APRAM-000057', status: 'Approved', vesselIdx: 5, year: 2026, month: 1, day: 24 },
-      { vvn: '2025-APRAM-000058', status: 'Approved', vesselIdx: 6, year: 2026, month: 1, day: 24 },
-      { vvn: '2025-APRAM-000059', status: 'Approved', vesselIdx: 7, year: 2026, month: 1, day: 24 },
-      { vvn: '2025-APRAM-000060', status: 'Approved', vesselIdx: 8, year: 2026, month: 1, day: 24 },
-      { vvn: '2025-APRAM-000061', status: 'Approved', vesselIdx: 9, year: 2026, month: 1, day: 24 },
-      { vvn: '2025-APRAM-000062', status: 'Approved', vesselIdx: 10, year: 2026, month: 1, day: 24 },
-      { vvn: '2025-APRAM-000063', status: 'Approved', vesselIdx: 11, year: 2026, month: 1, day: 24 },
-      { vvn: '2025-APRAM-000064', status: 'Approved', vesselIdx: 0, year: 2026, month: 1, day: 24 },
-      { vvn: '2025-APRAM-000065', status: 'Approved', vesselIdx: 1, year: 2026, month: 1, day: 24 },
-      { vvn: '2025-APRAM-000066', status: 'Approved', vesselIdx: 2, year: 2026, month: 1, day: 24 },
-      { vvn: '2025-APRAM-000082', status: 'Approved', vesselIdx: 0, year: 2026, month: 1, day: 29 },
-      { vvn: '2025-APRAM-000083', status: 'Approved', vesselIdx: 1, year: 2026, month: 1, day: 29 },
-      { vvn: '2025-APRAM-000084', status: 'Approved', vesselIdx: 2, year: 2026, month: 1, day: 29 },
-      { vvn: '2025-APRAM-000085', status: 'Approved', vesselIdx: 3, year: 2026, month: 1, day: 29 },
-      { vvn: '2025-APRAM-000086', status: 'Approved', vesselIdx: 4, year: 2026, month: 1, day: 29 },
-      { vvn: '2025-APRAM-000087', status: 'Approved', vesselIdx: 5, year: 2026, month: 1, day: 29 },
-      { vvn: '2025-APRAM-000088', status: 'Approved', vesselIdx: 6, year: 2026, month: 1, day: 29 },
-      { vvn: '2025-APRAM-000089', status: 'Approved', vesselIdx: 7, year: 2026, month: 1, day: 29 },
-      { vvn: '2025-APRAM-000090', status: 'Approved', vesselIdx: 8, year: 2026, month: 1, day: 29 },
-      { vvn: '2025-APRAM-000091', status: 'Approved', vesselIdx: 9, year: 2026, month: 1, day: 29 },
-      { vvn: '2025-APRAM-000092', status: 'Approved', vesselIdx: 10, year: 2026, month: 1, day: 29 },
-      { vvn: '2025-APRAM-000093', status: 'Approved', vesselIdx: 11, year: 2026, month: 1, day: 29 },
-      { vvn: '2025-APRAM-000094', status: 'Approved', vesselIdx: 0, year: 2026, month: 1, day: 29 },
-      { vvn: '2025-APRAM-000095', status: 'Approved', vesselIdx: 1, year: 2026, month: 1, day: 29 },
-      { vvn: '2025-APRAM-000096', status: 'Approved', vesselIdx: 2, year: 2026, month: 1, day: 29 },
-      { vvn: '2025-APRAM-000097', status: 'Approved', vesselIdx: 3, year: 2026, month: 1, day: 29 },
-      { vvn: '2025-APRAM-000098', status: 'Approved', vesselIdx: 4, year: 2026, month: 1, day: 29 },
-      { vvn: '2025-APRAM-000099', status: 'Approved', vesselIdx: 5, year: 2026, month: 1, day: 29 },
-      { vvn: '2025-APRAM-000100', status: 'Approved', vesselIdx: 6, year: 2026, month: 1, day: 29 },
-      { vvn: '2025-APRAM-000101', status: 'Approved', vesselIdx: 7, year: 2026, month: 1, day: 29 },
-      { vvn: '2025-APRAM-000102', status: 'Approved', vesselIdx: 8, year: 2026, month: 1, day: 29 },
-      { vvn: '2025-APRAM-000103', status: 'Approved', vesselIdx: 9, year: 2026, month: 1, day: 29 },
-      { vvn: '2025-APRAM-000104', status: 'Approved', vesselIdx: 10, year: 2026, month: 1, day: 29 },
-      { vvn: '2025-APRAM-000105', status: 'Approved', vesselIdx: 11, year: 2026, month: 1, day: 29 },
-      { vvn: '2025-APRAM-000106', status: 'Approved', vesselIdx: 0, year: 2026, month: 1, day: 29 },
-      { vvn: '2025-APRAM-000107', status: 'Approved', vesselIdx: 1, year: 2026, month: 1, day: 29 },
-      { vvn: '2025-APRAM-000108', status: 'Approved', vesselIdx: 2, year: 2026, month: 1, day: 29 },
-      { vvn: '2025-APRAM-000109', status: 'Approved', vesselIdx: 3, year: 2026, month: 1, day: 29 },
-      { vvn: '2025-APRAM-000110', status: 'Approved', vesselIdx: 4, year: 2026, month: 1, day: 29 },
-      { vvn: '2025-APRAM-000111', status: 'Approved', vesselIdx: 5, year: 2026, month: 1, day: 29 }
+      { vvn: '2025-APRAM-000001', status: 'InProgress', vesselIdx: 0 },
+      { vvn: '2025-APRAM-000002', status: 'Submitted', vesselIdx: 1 },
+      { vvn: '2025-APRAM-000003', status: 'Approved', vesselIdx: 1 },
+      { vvn: '2025-APRAM-000004', status: 'Rejected', vesselIdx: 0 },
+      { vvn: '2025-APRAM-000005', status: 'Approved', vesselIdx: 1 },
+      { vvn: '2025-APRAM-000007', status: 'Approved', vesselIdx: 0 },
+      { vvn: '2025-APRAM-000008', status: 'Approved', vesselIdx: 1 },
+      { vvn: '2025-APRAM-000009', status: 'Approved', vesselIdx: 2 },
+      { vvn: '2025-APRAM-000010', status: 'Approved', vesselIdx: 3 },
+      { vvn: '2025-APRAM-000011', status: 'Approved', vesselIdx: 4 },
+      { vvn: '2025-APRAM-000012', status: 'Approved', vesselIdx: 5 },
+      { vvn: '2025-APRAM-000013', status: 'Approved', vesselIdx: 6 },
+      { vvn: '2025-APRAM-000014', status: 'Approved', vesselIdx: 7 },
+      { vvn: '2025-APRAM-000015', status: 'Approved', vesselIdx: 8 },
+      { vvn: '2025-APRAM-000016', status: 'Approved', vesselIdx: 9 },
+      { vvn: '2025-APRAM-000032', status: 'Approved', vesselIdx: 0 },
+      { vvn: '2025-APRAM-000033', status: 'Approved', vesselIdx: 1 },
+      { vvn: '2025-APRAM-000034', status: 'Approved', vesselIdx: 2 },
+      { vvn: '2025-APRAM-000035', status: 'Approved', vesselIdx: 3 },
+      { vvn: '2025-APRAM-000036', status: 'Approved', vesselIdx: 4 },
+      { vvn: '2025-APRAM-000037', status: 'Approved', vesselIdx: 5 },
+      { vvn: '2025-APRAM-000038', status: 'Approved', vesselIdx: 6 },
+      { vvn: '2025-APRAM-000039', status: 'Approved', vesselIdx: 7 },
+      { vvn: '2025-APRAM-000040', status: 'Approved', vesselIdx: 8 },
+      { vvn: '2025-APRAM-000041', status: 'Approved', vesselIdx: 9 },
+      { vvn: '2025-APRAM-000052', status: 'Approved', vesselIdx: 0 },
+      { vvn: '2025-APRAM-000053', status: 'Approved', vesselIdx: 1 },
+      { vvn: '2025-APRAM-000054', status: 'Approved', vesselIdx: 2 },
+      { vvn: '2025-APRAM-000055', status: 'Approved', vesselIdx: 3 },
+      { vvn: '2025-APRAM-000056', status: 'Approved', vesselIdx: 4 },
+      { vvn: '2025-APRAM-000057', status: 'Approved', vesselIdx: 5 },
+      { vvn: '2025-APRAM-000058', status: 'Approved', vesselIdx: 6 },
+      { vvn: '2025-APRAM-000059', status: 'Approved', vesselIdx: 7 },
+      { vvn: '2025-APRAM-000060', status: 'Approved', vesselIdx: 8 },
+      { vvn: '2025-APRAM-000061', status: 'Approved', vesselIdx: 9 },
+      { vvn: '2025-APRAM-000062', status: 'Approved', vesselIdx: 10 },
+      { vvn: '2025-APRAM-000063', status: 'Approved', vesselIdx: 11 },
+      { vvn: '2025-APRAM-000064', status: 'Approved', vesselIdx: 0 },
+      { vvn: '2025-APRAM-000065', status: 'Approved', vesselIdx: 1 },
+      { vvn: '2025-APRAM-000066', status: 'Approved', vesselIdx: 2 },
+      { vvn: '2025-APRAM-000082', status: 'Approved', vesselIdx: 0 },
+      { vvn: '2025-APRAM-000083', status: 'Approved', vesselIdx: 1 },
+      { vvn: '2025-APRAM-000084', status: 'Approved', vesselIdx: 2 },
+      { vvn: '2025-APRAM-000085', status: 'Approved', vesselIdx: 3 },
+      { vvn: '2025-APRAM-000086', status: 'Approved', vesselIdx: 4 },
+      { vvn: '2025-APRAM-000087', status: 'Approved', vesselIdx: 5 },
+      { vvn: '2025-APRAM-000088', status: 'Approved', vesselIdx: 6 },
+      { vvn: '2025-APRAM-000089', status: 'Approved', vesselIdx: 7 },
+      { vvn: '2025-APRAM-000090', status: 'Approved', vesselIdx: 8 },
+      { vvn: '2025-APRAM-000091', status: 'Approved', vesselIdx: 9 },
+      { vvn: '2025-APRAM-000092', status: 'Approved', vesselIdx: 10 },
+      { vvn: '2025-APRAM-000093', status: 'Approved', vesselIdx: 11 },
+      { vvn: '2025-APRAM-000094', status: 'Approved', vesselIdx: 0 },
+      { vvn: '2025-APRAM-000095', status: 'Approved', vesselIdx: 1 },
+      { vvn: '2025-APRAM-000096', status: 'Approved', vesselIdx: 2 },
+      { vvn: '2025-APRAM-000097', status: 'Approved', vesselIdx: 3 },
+      { vvn: '2025-APRAM-000098', status: 'Approved', vesselIdx: 4 },
+      { vvn: '2025-APRAM-000099', status: 'Approved', vesselIdx: 5 },
+      { vvn: '2025-APRAM-000100', status: 'Approved', vesselIdx: 6 },
+      { vvn: '2025-APRAM-000101', status: 'Approved', vesselIdx: 7 },
+      { vvn: '2025-APRAM-000102', status: 'Approved', vesselIdx: 8 },
+      { vvn: '2025-APRAM-000103', status: 'Approved', vesselIdx: 9 },
+      { vvn: '2025-APRAM-000104', status: 'Approved', vesselIdx: 10 },
+      { vvn: '2025-APRAM-000105', status: 'Approved', vesselIdx: 11 },
+      { vvn: '2025-APRAM-000106', status: 'Approved', vesselIdx: 0 },
+      { vvn: '2025-APRAM-000107', status: 'Approved', vesselIdx: 1 },
+      { vvn: '2025-APRAM-000108', status: 'Approved', vesselIdx: 2 },
+      { vvn: '2025-APRAM-000109', status: 'Approved', vesselIdx: 3 },
+      { vvn: '2025-APRAM-000110', status: 'Approved', vesselIdx: 4 },
+      { vvn: '2025-APRAM-000111', status: 'Approved', vesselIdx: 5 }
     ];
 
-    const vesselVisitExecutions: any[] = [];
+    // Helper: build a date in the future using only day/month from CSV rows.
+    // (Replaced by ensureFutureDate which handles day/month objects and full dates.)
 
-    // Prepare a small pool of creators
-    const creators: string[] = [];
-    for (let c = 0; c < 10; c++) creators.push(`U-${1001 + c}`);
+    // New helper: ensure any provided date (Date | ISO string | day/month object) results in a Date strictly in the future
+    const ensureFutureDate = (input: any): Date => {
+      const todayLocal = new Date();
+      const todayDateOnly = new Date(todayLocal.getFullYear(), todayLocal.getMonth(), todayLocal.getDate());
 
-    // Loop through CSV data and create seed objects
-    const mapCsvStatusToVveStatus = (s: any) => {
-      if (!s || typeof s !== 'string') return 'InProgress';
-      const norm = s.trim().toLowerCase();
-      // Accepted internal statuses: InProgress, Completed, Cancelled
-      if (norm === 'inprogress' || norm === 'in-progress' || norm === 'in progress') return 'InProgress';
-      if (norm === 'completed' || norm === 'complete' || norm === 'approved') return 'Completed';
-      if (norm === 'cancelled' || norm === 'canceled' || norm === 'rejected') return 'Cancelled';
-      // fallback: treat submissions and other transient states as InProgress
-      return 'InProgress';
-    };
-
-    // Make status assignment more random during seeding.
-    // Keep the mapped status most of the time, but with a configurable probability pick a random allowed status.
-    const allowedStatuses = ['InProgress', 'Completed', 'Cancelled'];
-    const STATUS_RANDOMIZE_PROBABILITY = 0.35; // 35% of entries will get a randomized status
-
-    const chooseRandomStatus = (originalStatus: any) => {
-      const mapped = mapCsvStatusToVveStatus(originalStatus);
-      if (Math.random() < STATUS_RANDOMIZE_PROBABILITY) {
-        // pick a different status than mapped if possible
-        const options = allowedStatuses.filter(s => s !== mapped);
-        if (options.length === 0) return mapped;
-        return options[Math.floor(Math.random() * options.length)];
+      // If input is an object with day/month (CSV style)
+      if (input && typeof input === 'object' && input.day !== undefined && input.month !== undefined) {
+        let candidate = new Date(todayLocal.getFullYear(), (input.month - 1) || 0, input.day || 1);
+        const candidateDateOnly = new Date(candidate.getFullYear(), candidate.getMonth(), candidate.getDate());
+        if (candidateDateOnly.getTime() <= todayDateOnly.getTime()) {
+          candidate = new Date(candidate.getFullYear() + 1, candidate.getMonth(), candidate.getDate());
+        }
+        return candidate;
       }
-      return mapped;
+
+      // If input is a Date or an ISO string, normalize to Date
+      let candidate: Date;
+      if (input instanceof Date) {
+        candidate = new Date(input.getTime());
+      } else if (typeof input === 'string') {
+        candidate = new Date(input);
+        if (isNaN(candidate.getTime())) candidate = new Date();
+      } else {
+        candidate = new Date();
+      }
+
+      // Compare date-only. If candidate is not strictly in the future, advance by one year until it is.
+      // This preserves time-of-day for full Date inputs while ensuring the calendar date is in the future.
+      let candidateDateOnly = new Date(candidate.getFullYear(), candidate.getMonth(), candidate.getDate());
+      while (candidateDateOnly.getTime() <= todayDateOnly.getTime()) {
+        candidate.setFullYear(candidate.getFullYear() + 1);
+        candidateDateOnly = new Date(candidate.getFullYear(), candidate.getMonth(), candidate.getDate());
+      }
+      return candidate;
     };
 
+    // Build VVEs from CSV rows but only include those from serial >= 7
+    // We'll compute arrival dates relative to today in batches to mimic the C# injector's approach
+    const addDays = (d: Date, days: number) => { const n = new Date(d); n.setDate(n.getDate() + days); return n; };
+    const filteredRows = [] as any[];
     for (let i = 0; i < csvData.length; i++) {
       const row = csvData[i];
-      if (!row) {
-        Logger.warn('seed: csvData row undefined for index %d - skipping', i);
-        continue;
-      }
-      // Map vesselIdx to realVessels array
+      if (!row) continue;
+      const serialMatch = (row.vvn || '').match(/-(\d{6})$/);
+      const serialStr = serialMatch?.[1] ?? String(i + 1).padStart(6, '0');
+      const serialNum = parseInt(serialStr as string, 10);
+      if (isNaN(serialNum)) continue;
+      // Only include vvns starting at id 7 (i.e., serial >= 7)
+      if (serialNum < 7) continue;
+      // Keep the serial and source row for further processing
+      filteredRows.push({ row, serialStr, serialNum });
+    }
+
+    // Sort by serial number so mapping to day batches is deterministic (independent of CSV day/month fields)
+    filteredRows.sort((a, b) => (a.serialNum as number) - (b.serialNum as number));
+
+    // Now compute arrival dates for filtered rows using the same batch layout as the C# injector
+    // Grouping (after initial A..E in C#):
+    // - first 10 entries => first 5 on day1 (+15), next 5 on day2 (+16)
+    // - next 10 entries => singleDay (+20)
+    // - next 15 entries => day3 (+25)
+    // - next 30 entries => day4 (+30)
+    // Any remaining entries will be placed on day4 as well (+30)
+    const todayBase = new Date();
+    for (let idx = 0; idx < filteredRows.length; idx++) {
+      const { row, serialStr } = filteredRows[idx];
       const selectedVessel = realVessels[row.vesselIdx];
       if (!selectedVessel) {
-        Logger.warn('seed: selectedVessel undefined for csv row index %d (vesselIdx=%s) - skipping', i, String(row.vesselIdx));
+        Logger.warn('seed: selectedVessel undefined for csv filtered row index %d (vesselIdx=%s) - skipping', idx, String(row.vesselIdx));
         continue;
       }
 
-      // Construct Arrival Date (Months are 0-indexed in JS Date)
-      const arrivalDate = new Date(row.year, row.month - 1, row.day);
+      let offsetDays: number;
+      if (idx < 10) {
+        // first 10: split into two days
+        offsetDays = idx < 5 ? 15 : 16;
+      } else if (idx < 20) {
+        offsetDays = 20;
+      } else if (idx < 35) {
+        offsetDays = 25;
+      } else {
+        offsetDays = 30;
+      }
+
+      const arrivalDate = ensureFutureDate(addDays(todayBase, offsetDays));
+      const vvnYeared = `${arrivalDate.getFullYear()}-APRAM-${serialStr}`;
 
       vesselVisitExecutions.push({
-        vvnId: row.vvn,
+        vvnId: vvnYeared,
         vesselIMO: selectedVessel.imo,
         arrivalTime: arrivalDate,
-        userId: creators[i % creators.length],
-        // Use randomized status to introduce variety in the bootstrap dataset
+        userId: creators[idx % creators.length],
         status: chooseRandomStatus(row.status)
       });
     }
 
     // Persist VVEs and collect their generated domainIds (VVE domain ids)
     const vveDomainIds: string[] = [];
+    // Map saved VVE domainId -> original vve raw object (contains vesselIMO and arrivalTime)
+    const vveMap = new Map<string, any>();
     for (const vveRaw of vesselVisitExecutions) {
       try {
+        // Defensive normalization: make sure arrivalTime is a Date strictly in the future
+        try {
+          if (vveRaw && vveRaw.arrivalTime) {
+            const ensured = ensureFutureDate(vveRaw.arrivalTime);
+            vveRaw.arrivalTime = ensured;
+            // Also ensure the vvnId year matches the computed arrival year
+            const serialMatch = (String(vveRaw.vvnId || '')).match(/-(\d{6})$/);
+            const serialPart = serialMatch ? serialMatch[1] : null;
+            if (serialPart) {
+              vveRaw.vvnId = `${ensured.getFullYear()}-APRAM-${serialPart}`;
+            }
+          }
+        } catch (normErr) {
+          Logger.debug('seed: failed to normalize vve arrivalTime: %o', normErr);
+        }
         const vveDomain = (VveMap as any).toDomainFromDTO ? (VveMap as any).toDomainFromDTO(vveRaw) : VveMap.toDomain(vveRaw);
         if (!vveDomain) {
           Logger.error('VVE mapping returned falsy value for raw VVE: %o', vveRaw);
@@ -427,15 +452,69 @@ async function run() {
         const savedVve = await vveRepo.save(vveDomain);
         // Informational log for seeded VVE: vvn, chosen status, and generated domain id
         try {
-          Logger.info('Seed: created VVE vvn=%s status=%s domainId=%s', vveRaw.vvnId, vveRaw.status, savedVve.id.toString());
+          const arrivalStr = (vveRaw.arrivalTime instanceof Date) ? vveRaw.arrivalTime.toISOString() : String(vveRaw.arrivalTime);
+          Logger.info('Seed: created VVE vvn=%s status=%s arrival=%s domainId=%s', vveRaw.vvnId, vveRaw.status, arrivalStr, savedVve.id.toString());
         } catch (logErr) {
           // Logging should never break seeding; swallow but record debug
           Logger.debug('Seed: VVE created but failed to log info: %o', logErr);
         }
-        vveDomainIds.push(savedVve.id.toString());
+        const savedId = savedVve.id.toString();
+        vveDomainIds.push(savedId);
+        // store mapping so we can generate operation plans tied to this VVE's vessel and day
+        vveMap.set(savedId, vveRaw);
       } catch (e) {
         Logger.error('Error saving VVE during seed: %o', e);
         // Continue seeding others even if one fails
+      }
+    }
+
+    // Generate Operation Plans for each saved VVE (0..3 plans per VVE)
+    // Ensure each generated plan references the same vessel IMO and the same day as the VVE arrival
+    for (const vveId of vveDomainIds) {
+      const vveRaw = vveMap.get(vveId);
+      if (!vveRaw || !vveRaw.arrivalTime) continue;
+
+      // random number between 0 and 3 inclusive
+      const plansCount = Math.floor(Math.random() * 4);
+      for (let j = 0; j < plansCount; j++) {
+        const dock = realDocks[Math.floor(Math.random() * realDocks.length)];
+        const pair = resourceStaffPairs[Math.floor(Math.random() * resourceStaffPairs.length)];
+        // runtime guards to satisfy TS strict checks and prevent runtime exceptions
+        if (!dock) {
+          Logger.warn('seed: selected dock undefined for vve %s - skipping plan', vveId);
+          continue;
+        }
+        if (!pair) {
+          Logger.warn('seed: resource/staff pair undefined for vve %s - skipping plan', vveId);
+          continue;
+        }
+        // create day object matching the VVE arrivalTime
+        const arrivalDate = (vveRaw.arrivalTime instanceof Date) ? vveRaw.arrivalTime : new Date(vveRaw.arrivalTime);
+        const dayObj = { day: arrivalDate.getDate(), month: arrivalDate.getMonth() + 1, year: arrivalDate.getFullYear() };
+        const opType = Math.random() < 0.5 ? 'Loading' : 'Unloading';
+
+        operationPlans.push({
+          imo: vveRaw.vesselIMO,
+          day: dayObj,
+          author: `auto-seed-op-${vveId}-${j + 1}`,
+          algorithm: j % 2 === 0 ? 'Heuristic' : 'Genetic',
+          docks: [{ dockId: dock }],
+          resources: [{ resourceId: pair.resourceId, dockId: dock, assignedStaffId: pair.staffId }],
+          staff: [{ staffId: pair.staffId, dockId: dock, assignedResourceId: pair.resourceId }],
+          operations: [
+            {
+              imo: vveRaw.vesselIMO,
+              operationType: opType,
+              dockId: dock,
+              timeWindow: { startHour: 8 + (j % 5), endHour: 10 + (j % 5) },
+              assignedResourceId: pair.resourceId,
+              assignedStaffId: pair.staffId
+            }
+          ],
+          createdAt: dayObj,
+          changeLogs: [],
+          groupId: `GP-${String(vveId).slice(-6)}-${j + 1}`
+        });
       }
     }
 
@@ -450,38 +529,121 @@ async function run() {
       'Communication failure with vessel.'
     ];
 
-    // Create incidents for a subset of the new VVEs
+    // Create incidents grouped by VVE arrival day so each incident can affect multiple VVEs.
+    // Build map: dayKey (YYYY-MM-DD) -> array of vve domain ids
+    const vvesByDay = new Map<string, string[]>();
     for (const vveId of vveDomainIds) {
-      // 50% chance to have an incident for a visit
-      if (Math.random() > 0.5) continue;
+      const raw = vveMap.get(vveId);
+      if (!raw || !raw.arrivalTime) continue;
+      const at = (raw.arrivalTime instanceof Date) ? raw.arrivalTime : new Date(raw.arrivalTime);
+      const dayKey = `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`;
+      const arr = vvesByDay.get(dayKey) ?? [];
+      arr.push(vveId);
+      vvesByDay.set(dayKey, arr);
+    }
 
-      const start = new Date();
-      start.setMinutes(start.getMinutes() + Math.floor(Math.random() * 120));
+    // For each day group create 0..3 incidents. Each incident affects 1..min(4, groupSize) VVEs from that same day.
+    for (const [dayKey, groupVves] of vvesByDay.entries()) {
+      // number of incidents for this day: 1..3 (ensure more incidents overall)
+      const incidentsCount = 1 + Math.floor(Math.random() * 3); // 1..3
+      for (let c = 0; c < incidentsCount; c++) {
+        if (groupVves.length === 0) continue;
 
+        // choose how many VVEs this incident affects (increase max to 6 for broader impact)
+        const maxAffected = Math.min(6, groupVves.length);
+        const affectedCount = 1 + Math.floor(Math.random() * maxAffected);
+
+        // pick a random sample of vve ids from the group
+        const shuffled = groupVves.slice().sort(() => 0.5 - Math.random());
+        const affectedVves = shuffled.slice(0, affectedCount);
+
+        // determine a start time on that day between 08:00 and 20:00
+        const sampleVveId = affectedVves[0];
+        if (!sampleVveId) continue; // defensive: shouldn't happen but satisfies TS
+        const sampleVveRaw = vveMap.get(sampleVveId);
+        const arrival = (sampleVveRaw && sampleVveRaw.arrivalTime) ? ((sampleVveRaw.arrivalTime instanceof Date) ? sampleVveRaw.arrivalTime : new Date(sampleVveRaw.arrivalTime)) : new Date();
+        const startBase = new Date(arrival.getFullYear(), arrival.getMonth(), arrival.getDate(), 8, 0, 0, 0);
+        const minuteOffset = Math.floor(Math.random() * (12 * 60)); // up to 12 hours
+        let start = new Date(startBase.getTime() + minuteOffset * 60 * 1000);
+        start = ensureFutureDate(start);
+
+        // duration 30..240 minutes
+        const durationMin = 30 + Math.floor(Math.random() * 211); // 30..240
+        const end = new Date(start.getTime() + durationMin * 60 * 1000);
+
+        const incidentTypeId = incidentTypeIds[Math.floor(Math.random() * incidentTypeIds.length)];
+        const severity = severities[Math.floor(Math.random() * severities.length)];
+        const description = incidentDescriptions[Math.floor(Math.random() * incidentDescriptions.length)];
+        const creatorForIncident = creators[Math.floor(Math.random() * creators.length)];
+        const isResolved = Math.random() < 0.4; // slightly less likely to be resolved at creation
+
+        const incidentObj: any = {
+          incidentTypeId: incidentTypeId,
+          startTime: start,
+          severity: severity,
+          description: description,
+          creatorId: creatorForIncident,
+          affectedVves: affectedVves,
+          status: isResolved ? 'Resolved' : 'Active',
+          duration: durationMin
+        };
+
+        if (isResolved) {
+          incidentObj.endTime = end;
+        }
+
+        incidents.push(incidentObj);
+        try {
+          Logger.info('Seed: incident prepared day=%s start=%s duration=%d affected=%o', dayKey, start.toISOString(), durationMin, affectedVves);
+        } catch (e) {
+          Logger.debug('Seed: failed to log prepared incident: %o', e);
+        }
+      }
+    }
+
+    // Additionally, occasionally create cross-day incidents that affect VVEs on adjacent days (25% chance per pair)
+    const dayKeys = Array.from(vvesByDay.keys());
+    for (let i = 0; i < dayKeys.length - 1; i++) {
+      if (Math.random() > 0.25) continue;
+      const keyA = dayKeys[i];
+      const keyB = dayKeys[i + 1];
+      if (!keyA || !keyB) continue;
+      const a = vvesByDay.get(keyA) ?? [];
+      const b = vvesByDay.get(keyB) ?? [];
+      if (a.length === 0 || b.length === 0) continue;
+      // affect up to 3 vves across both days
+      const pool = a.concat(b);
+      const affected = pool.sort(() => 0.5 - Math.random()).slice(0, Math.min(3, pool.length));
+      // pick incident time at the midpoint day
+      const refId = affected[0];
+      if (!refId) continue;
+      const refRaw = vveMap.get(refId);
+      const refArrival = (refRaw && refRaw.arrivalTime) ? ((refRaw.arrivalTime instanceof Date) ? refRaw.arrivalTime : new Date(refRaw.arrivalTime)) : new Date();
+      const start = ensureFutureDate(new Date(refArrival.getFullYear(), refArrival.getMonth(), refArrival.getDate(), 10, 0, 0, 0));
+      const durationMin = 60 + Math.floor(Math.random() * 180);
+      const end = new Date(start.getTime() + durationMin * 60 * 1000);
       const incidentTypeId = incidentTypeIds[Math.floor(Math.random() * incidentTypeIds.length)];
       const severity = severities[Math.floor(Math.random() * severities.length)];
       const description = incidentDescriptions[Math.floor(Math.random() * incidentDescriptions.length)];
       const creatorForIncident = creators[Math.floor(Math.random() * creators.length)];
       const isResolved = Math.random() < 0.5;
-
       const incidentObj: any = {
-        incidentTypeId: incidentTypeId,
+        incidentTypeId,
         startTime: start,
-        severity: severity,
-        description: description,
+        severity,
+        description,
         creatorId: creatorForIncident,
-        affectedVves: [vveId],
-        status: isResolved ? 'Resolved' : 'Active'
+        affectedVves: affected,
+        status: isResolved ? 'Resolved' : 'Active',
+        duration: durationMin
       };
-
-      if (isResolved) {
-        const end = new Date(start);
-        end.setHours(end.getHours() + 2);
-        incidentObj.endTime = end;
-        incidentObj.duration = 120;
-      }
-
+      if (isResolved) incidentObj.endTime = end;
       incidents.push(incidentObj);
+      try {
+        Logger.info('Seed: cross-day incident prepared days=%s,%s start=%s duration=%d affected=%o', dayKeys[i], dayKeys[i+1], start.toISOString(), durationMin, affected);
+      } catch (e) {
+        Logger.debug('Seed: failed to log cross-day incident: %o', e);
+      }
     }
 
     // Generic helper to seed via repo using mapper -> domain -> repo.save
@@ -571,3 +733,4 @@ async function run() {
 }
 
 run();
+
