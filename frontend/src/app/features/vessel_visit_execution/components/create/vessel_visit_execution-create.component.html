@@ -8,29 +8,29 @@
     </header>
 
     <div class="card-body">
-      @if (vvnsLoading()) {
+      @if (vm.vvnsLoading$ | async) {
         <div class="loading">
           <p>{{ t.translate('COMMON.LOADING') }}</p>
         </div>
       }
-      @if (vvnsError()) {
+      @if (vm.vvnsError$ | async; as error) {
         <div class="error">
-          <p>{{ vvnsError() }}</p>
+          <p>{{ error }}</p>
         </div>
       }
-      @if (!vvnsLoading() && availableVvns().length === 0) {
+      @if (!(vm.vvnsLoading$ | async) && (vm.availableVvns$ | async)?.length === 0) {
         <div class="info">
           <p>{{ t.translate('VVE.NO_APPROVED_VVNS') }}</p>
           <a routerLink="/vessel-visit-notifications">{{ t.translate('VVE.GO_TO_VVNS') }}</a>
         </div>
       }
-      @if (!vvnsLoading() && availableVvns().length > 0) {
+      @if (!(vm.vvnsLoading$ | async) && (vm.availableVvns$ | async)!.length > 0) {
         <form [formGroup]="form" (ngSubmit)="onSubmit()" class="grid-form" novalidate>
           <div class="row">
             <label for="vvnId">{{ t.translate('VVE.VVN_ID') }} *</label>
             <select id="vvnId" formControlName="vvnId">
               <option value="">{{ t.translate('VVE.SELECT_VVN') }}</option>
-              @for (vvn of availableVvns(); track vvn.vesselVisitNotificationId) {
+              @for (vvn of (vm.availableVvns$ | async); track vvn.vesselVisitNotificationId) {
                 <option [value]="vvn.vesselVisitNotificationId">
                   {{ vvn.vesselVisitNotificationId }} - {{ vvn.vesselIMO }}
                 </option>
@@ -76,9 +76,9 @@
             <div class="hint"><small>{{ t.translate('VVE.ARRIVAL_TIME_HINT') }}</small></div>
           </div>
 
-          @if (errorMessage()) {
+          @if (vm.errorMessage$ | async; as error) {
             <div class="error">
-              <p>{{ errorMessage() }}</p>
+              <p>{{ error }}</p>
             </div>
           }
 
@@ -86,9 +86,9 @@
             <button
               type="submit"
               class="primary-btn resource-save-btn"
-              [disabled]="submitting() || form.invalid"
+              [disabled]="(vm.submitting$ | async) || form.invalid"
             >
-              @if (submitting()) {
+              @if (vm.submitting$ | async) {
                 <span>{{ t.translate('COMMON.LOADING') }}</span>
               } @else {
                 <span>{{ t.translate('COMMON.CREATE') }}</span>
@@ -98,7 +98,7 @@
               type="button"
               class="secondary-btn resource-cancel-btn"
               (click)="onCancel()"
-              [disabled]="submitting()"
+              [disabled]="vm.submitting$ | async"
             >
               {{ t.translate('COMMON.CANCEL') }}
             </button>

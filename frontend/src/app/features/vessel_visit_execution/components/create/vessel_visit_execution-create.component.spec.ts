@@ -4,10 +4,12 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { VesselVisitExecutionCreateComponent } from './vessel_visit_execution-create.component';
+import { VesselVisitExecutionCreateViewModel } from './vessel_visit_execution-create.view-model';
 import { VesselVisitExecutionService } from '../../services/vessel_visit_execution.service';
 import { VesselVisitNotificationsService } from '../../../vessel_visit_notification/data/vessel_visit_notifications.service';
 import { TranslationService } from '../../../../services/translation/translation.service';
 import { NotificationService } from '../../../../services/notification/notification.service';
+import { AuthService } from '../../../../services/auth/auth.service';
 
 describe('VesselVisitExecutionCreateComponent', () => {
   let component: VesselVisitExecutionCreateComponent;
@@ -16,6 +18,7 @@ describe('VesselVisitExecutionCreateComponent', () => {
   let mockVvnService: jasmine.SpyObj<VesselVisitNotificationsService>;
   let mockNotificationService: jasmine.SpyObj<NotificationService>;
   let mockTranslationService: jasmine.SpyObj<TranslationService>;
+  let mockAuthService: jasmine.SpyObj<AuthService>;
   let mockRouter: jasmine.SpyObj<Router>;
 
   const mockApprovedVvns = [
@@ -51,9 +54,11 @@ describe('VesselVisitExecutionCreateComponent', () => {
     mockTranslationService = jasmine.createSpyObj('TranslationService', [
       'translate'
     ]);
+    mockAuthService = jasmine.createSpyObj('AuthService', ['user']);
     mockRouter = jasmine.createSpyObj('Router', ['navigate']);
 
     mockTranslationService.translate.and.returnValue('Translated text');
+    mockAuthService.user.and.returnValue(null);
     mockVvnService.getAll.and.returnValue(of(mockApprovedVvns));
 
     await TestBed.configureTestingModule({
@@ -63,10 +68,12 @@ describe('VesselVisitExecutionCreateComponent', () => {
         ReactiveFormsModule
       ],
       providers: [
+        VesselVisitExecutionCreateViewModel,
         { provide: VesselVisitExecutionService, useValue: mockVveService },
         { provide: VesselVisitNotificationsService, useValue: mockVvnService },
         { provide: NotificationService, useValue: mockNotificationService },
         { provide: TranslationService, useValue: mockTranslationService },
+        { provide: AuthService, useValue: mockAuthService },
         { provide: Router, useValue: mockRouter }
       ]
     }).compileComponents();
@@ -92,8 +99,8 @@ describe('VesselVisitExecutionCreateComponent', () => {
       fixture.detectChanges();
 
       expect(mockVvnService.getAll).toHaveBeenCalled();
-      expect(component.availableVvns()).toEqual(mockApprovedVvns);
-      expect(component.vvnsLoading()).toBe(false);
+      expect(component.vm.availableVvns$.getValue()).toEqual(mockApprovedVvns);
+      expect(component.vm.vvnsLoading$.getValue()).toBe(false);
     });
 
     it('should filter only approved VVNs', () => {
@@ -112,8 +119,8 @@ describe('VesselVisitExecutionCreateComponent', () => {
       mockVvnService.getAll.and.returnValue(of(mixedVvns));
       fixture.detectChanges();
 
-      expect(component.availableVvns().length).toBe(2);
-      expect(component.availableVvns().every((v: any) => v.vvnStatus === 'APPROVED')).toBe(true);
+      expect(component.vm.availableVvns$.getValue().length).toBe(2);
+      expect(component.vm.availableVvns$.getValue().every((v: any) => v.vvnStatus === 'APPROVED')).toBe(true);
     });
 
     it('should set default arrival time to current date and time', () => {
@@ -201,31 +208,31 @@ describe('VesselVisitExecutionCreateComponent', () => {
       fixture.detectChanges();
     });
 
-    it('should not submit if form is invalid', () => {
+    it('should not submit if form is invalid', async () => {
       component.form.patchValue({
         vvnId: '',
         arrivalTime: ''
       });
 
-      component.onSubmit();
+      await component.onSubmit();
 
       expect(mockVveService.createVve).not.toHaveBeenCalled();
-      expect(component.errorMessage()).toBeTruthy();
+      expect(component.vm.errorMessage$.getValue()).toBeTruthy();
     });
 
-    it('should not submit if already submitting', () => {
+    it('should not submit if already submitting', async () => {
       component.form.patchValue({
         vvnId: '2025-APRAM-000003',
         arrivalTime: '2025-12-20T08:00'
       });
 
-      component.submitting.set(true);
-      component.onSubmit();
+      component.vm.submitting$.next(true);
+      await component.onSubmit();
 
       expect(mockVveService.createVve).not.toHaveBeenCalled();
     });
 
-    it('should create VVE with valid data', () => {
+    it('should create VVE with valid data', async () => {
       const formData = {
         vvnId: '2025-APRAM-000003',
         arrivalTime: '2025-12-20T08:00'
@@ -247,7 +254,7 @@ describe('VesselVisitExecutionCreateComponent', () => {
         })
       );
 
-      component.onSubmit();
+      await component.onSubmit();
 
       expect(mockVveService.createVve).toHaveBeenCalledWith(
         jasmine.objectContaining({
@@ -257,7 +264,7 @@ describe('VesselVisitExecutionCreateComponent', () => {
       );
     });
 
-    it('should convert arrivalTime to ISO format', () => {
+    it('should convert arrivalTime to ISO format', async () => {
       component.form.patchValue({
         vvnId: '2025-APRAM-000003',
         arrivalTime: '2025-12-20T08:00'
@@ -277,13 +284,13 @@ describe('VesselVisitExecutionCreateComponent', () => {
         })
       );
 
-      component.onSubmit();
+      await component.onSubmit();
 
       const callArgs = mockVveService.createVve.calls.mostRecent().args[0];
       expect(callArgs.arrivalTime).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}.\d{3}Z$/);
     });
 
-    it('should show success notification and navigate on success', () => {
+    it('should show success notification and navigate on success', async () => {
       component.form.patchValue({
         vvnId: '2025-APRAM-000003',
         arrivalTime: '2025-12-20T08:00'
@@ -303,13 +310,13 @@ describe('VesselVisitExecutionCreateComponent', () => {
         })
       );
 
-      component.onSubmit();
+      await component.onSubmit();
 
       expect(mockNotificationService.success).toHaveBeenCalled();
       expect(mockRouter.navigate).toHaveBeenCalledWith(['/vessel-visit-executions']);
     });
 
-    it('should handle error when creation fails', () => {
+    it('should handle error when creation fails', async () => {
       component.form.patchValue({
         vvnId: '2025-APRAM-000003',
         arrivalTime: '2025-12-20T08:00'
@@ -323,13 +330,13 @@ describe('VesselVisitExecutionCreateComponent', () => {
 
       mockVveService.createVve.and.returnValue(throwError(() => error));
 
-      component.onSubmit();
+      await component.onSubmit();
 
-      expect(component.errorMessage()).toBeTruthy();
-      expect(component.submitting()).toBe(false);
+      expect(component.vm.errorMessage$.getValue()).toBeTruthy();
+      expect(component.vm.submitting$.getValue()).toBe(false);
     });
 
-    it('should set submitting flag correctly', () => {
+    it('should set submitting flag correctly', async () => {
       component.form.patchValue({
         vvnId: '2025-APRAM-000003',
         arrivalTime: '2025-12-20T08:00'
@@ -349,9 +356,9 @@ describe('VesselVisitExecutionCreateComponent', () => {
         })
       );
 
-      expect(component.submitting()).toBe(false);
+      expect(component.vm.submitting$.getValue()).toBe(false);
 
-      component.onSubmit();
+      await component.onSubmit();
 
       // Note: In actual implementation, submitting would be set to true briefly
       // but since the observable completes synchronously in tests, it's already false
@@ -418,7 +425,7 @@ describe('VesselVisitExecutionCreateComponent', () => {
       mockVvnService.getAll.and.returnValue(of([]));
       component.ngOnInit();
 
-      expect(component.availableVvns()).toEqual([]);
+      expect(component.vm.availableVvns$.getValue()).toEqual([]);
     });
 
     it('should handle VVN list with no approved VVNs', () => {
@@ -436,7 +443,7 @@ describe('VesselVisitExecutionCreateComponent', () => {
       mockVvnService.getAll.and.returnValue(of(rejectedVvns));
       component.ngOnInit();
 
-      expect(component.availableVvns().length).toBe(0);
+      expect(component.vm.availableVvns$.getValue().length).toBe(0);
     });
   });
 });
