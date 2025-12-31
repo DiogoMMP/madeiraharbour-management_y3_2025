@@ -5,7 +5,7 @@ import { environment } from '../../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class ComplementaryTaskCategoryService {
-  private apiBase = `${environment.oemApiBaseUrl}/complementary-task-categories`;
+  private apiBase = `${environment.oemApiBaseUrl}/complementary_task_categories`;
   private http = inject(HttpClient);
 
   /**

@@ -74,7 +74,8 @@ export default class ComplementaryTaskCategoryController implements IComplementa
             if (result.isFailure) {
                 return res.status(500).json({ error: result.error });
             }
-            return res.status(200).json(result.getValue());
+            // Return in format expected by frontend: { data: [...] }
+            return res.status(200).json({ data: result.getValue() });
         } catch (e) {
             next(e);
         }

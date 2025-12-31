@@ -1,0 +1,112 @@
+﻿<div class="complementary-task-update">
+  <header class="card-header">
+    <button class="secondary-btn" (click)="vm.cancel()">
+      ← {{ t.translate('COMMON.BACK') }}
+    </button>
+    <h1>{{ t.translate('COMPLEMENTARY_TASKS.EDIT_TITLE') }}</h1>
+  </header>
+
+  <!-- Loading -->
+  <div *ngIf="vm.loading$()" class="loading">
+    {{ t.translate('COMMON.LOADING') }}...
+  </div>
+
+  <!-- Error -->
+  <div *ngIf="vm.errorMessage$()" class="error">
+    {{ vm.errorMessage$() }}
+  </div>
+
+  <!-- Form -->
+  <form *ngIf="!vm.loading$()" (ngSubmit)="vm.onSubmit()" class="task-form">
+    <!-- Task Info (Read-only) -->
+    <div class="form-section">
+      <h2>{{ t.translate('COMPLEMENTARY_TASKS.TASK_INFO') || 'Task Information' }}</h2>
+
+      <div class="form-row readonly">
+        <label>{{ t.translate('PHYSICAL_RESOURCES.ID') }}</label>
+        <div class="readonly-value">{{ task()?.taskRecordId }}</div>
+      </div>
+
+      <div class="form-row readonly">
+        <label>{{ t.translate('COMPLEMENTARY_TASKS.CATEGORY') }}</label>
+        <div class="readonly-value">{{ vm.getCategoryName(task()?.taskCategoryId) }}</div>
+      </div>
+
+      <div class="form-row readonly">
+        <label>{{ t.translate('COMPLEMENTARY_TASKS.VVE') }}</label>
+        <div class="readonly-value">{{ task()?.vveId }}</div>
+      </div>
+
+      <div class="form-row readonly">
+        <label>{{ t.translate('COMPLEMENTARY_TASKS.ASSIGNED_STAFF') }}</label>
+        <div class="readonly-value">{{ task()?.assignedStaff?.join(', ') }}</div>
+      </div>
+
+      <div class="form-row readonly">
+        <label>{{ t.translate('COMPLEMENTARY_TASKS.START_TIME') }}</label>
+        <div class="readonly-value">{{ vm.formatDateTime(task()?.startTime) }}</div>
+      </div>
+
+      <div class="form-row readonly">
+        <label>{{ t.translate('COMPLEMENTARY_TASKS.EXECUTION_MODE') }}</label>
+        <div class="readonly-value">
+          {{ t.translate('COMPLEMENTARY_TASKS.MODE_' + (task()?.executionMode || '').toUpperCase()) }}
+        </div>
+      </div>
+    </div>
+
+    <!-- Editable Fields -->
+    <div class="form-section">
+      <h2>{{ t.translate('COMPLEMENTARY_TASKS.UPDATE_FIELDS') || 'Update Fields' }}</h2>
+
+      <!-- Status -->
+      <div class="form-row">
+        <label class="required">{{ t.translate('COMMON.STATUS') }}</label>
+        <select [(ngModel)]="vm.status$" name="status" required>
+          <option value="">{{ t.translate('COMMON.SELECT') }}</option>
+          <option *ngFor="let s of vm.statusOptions$()" [value]="s">
+            {{ t.translate('COMPLEMENTARY_TASKS.STATUS_' + s.toUpperCase()) }}
+          </option>
+        </select>
+        <div class="error" *ngIf="vm.submitted$() && !vm.status$()">
+          <small>{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
+        </div>
+      </div>
+
+      <!-- End Date (Optional) -->
+      <div class="form-row">
+        <label>{{ t.translate('COMPLEMENTARY_TASKS.END_DATE') }} ({{ t.translate('COMMON.OPTIONAL') }})</label>
+        <input type="date" [(ngModel)]="vm.endDate$" name="endDate" />
+      </div>
+
+      <!-- End Time (Optional) -->
+      <div class="form-row">
+        <label>{{ t.translate('COMPLEMENTARY_TASKS.END_TIME') }} ({{ t.translate('COMMON.OPTIONAL') }})</label>
+        <input type="time" [(ngModel)]="vm.endTime$" name="endTime" />
+        <small class="help-text">{{ t.translate('COMPLEMENTARY_TASKS.END_TIME_HELP') || 'Set end time to mark task as completed' }}</small>
+      </div>
+
+      <!-- Notes -->
+      <div class="form-row">
+        <label>{{ t.translate('COMPLEMENTARY_TASKS.NOTES') }}</label>
+        <textarea
+          [(ngModel)]="vm.notes$"
+          name="notes"
+          rows="4"
+          [placeholder]="t.translate('COMPLEMENTARY_TASKS.NOTES_PLACEHOLDER')">
+        </textarea>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="form-actions">
+      <button type="button" class="secondary-btn" (click)="vm.cancel()">
+        {{ t.translate('COMMON.CANCEL') }}
+      </button>
+      <button type="submit" class="primary-btn" [disabled]="vm.saving$()">
+        {{ vm.saving$() ? t.translate('COMMON.SAVING') : t.translate('COMMON.UPDATE') }}
+      </button>
+    </div>
+  </form>
+</div>
+

@@ -903,6 +903,10 @@
     "CREATE_NEW": "Criar Nova Tarefa",
     "CREATE_TITLE": "Criar Tarefa Complementar",
     "EDIT_TITLE": "Editar Tarefa Complementar",
+    "TASK_INFO": "Informação da Tarefa",
+    "UPDATE_FIELDS": "Campos Editáveis",
+    "END_TIME_HELP": "Defina a hora de fim para marcar a tarefa como concluída",
+    "REGISTER_HINT": "Preencha os campos abaixo para criar/editar uma tarefa complementar",
     "LIST_TITLE": "Tarefas Complementares",
 
     "BLOCKING_ALERT": "Alerta de Bloqueio",
@@ -926,6 +930,7 @@
     "CATEGORY": "Categoria",
     "START_TIME": "Hora de Início",
     "START_DATE": "Data de Início",
+    "END_DATE": "Data de Fim",
     "END_TIME": "Hora de Fim",
     "DURATION": "Duração",
     "ASSIGNED_STAFF": "Staff Atribuído",
