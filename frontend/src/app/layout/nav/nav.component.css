@@ -22,7 +22,7 @@
   padding: 0 1rem;
   /* Limit maximum width so the last menu item wraps to a new row earlier
      and submenus don't get cut off on very wide screens. Adjust as needed. */
-  max-width: 1100px;
+  max-width: 1350px;
   margin: 0 auto;
 }
 
