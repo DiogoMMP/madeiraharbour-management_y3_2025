@@ -5,7 +5,7 @@ import { Incident } from '../domain/Incident/Entities/Incident.js';
 import { IncidentMap } from '../mappers/IncidentMap.js';
 import type {IIncidentPersistence} from '../dataschema/IIncidentPersistence.js';
 import config from '../config/index.js';
-import { createIdRegexString, extractSequenceNumber, generateNextId } from '../utils/IdGenerator.js';
+import { createIdRegexString, extractSequenceNumber } from '../utils/IdGenerator.js';
 
 /**
  * Repository implementation for Incident aggregate.
@@ -50,7 +50,6 @@ export default class IncidentRepo implements IIncidentRepo {
     const counters = this.incidentSchema.db.collection('id_counters');
 
     // First ensure counter document exists (set to maxNum if inserting)
-    this.logger.debug('IncidentRepo.getNextId: ensuring counter %s exists with init=%d', counterKey, maxNum);
     await counters.findOneAndUpdate(
       { _id: counterKey } as any,
       { $setOnInsert: { seq: maxNum } } as any,
@@ -65,7 +64,6 @@ export default class IncidentRepo implements IIncidentRepo {
     );
 
     const seq = incRes && incRes.value && typeof incRes.value.seq === 'number' ? incRes.value.seq : (maxNum + 1);
-    this.logger.debug('IncidentRepo.getNextId: counter %s incremented, new seq=%d', counterKey, seq);
     const padded = String(seq).padStart(5, '0');
     return `${prefix}-${year}-${padded}`;
   }
@@ -87,7 +85,6 @@ export default class IncidentRepo implements IIncidentRepo {
         const pattern = new RegExp(createIdRegexString(prefix, year));
         if (!raw.domainId || !pattern.test(raw.domainId)) {
           raw.domainId = await this.getNextId();
-          this.logger.info('IncidentRepo.save: assigned generated domainId %s for temp id %s', raw.domainId, incident.id.toString());
         }
 
         const incidentCreated = await this.incidentSchema.create(raw);

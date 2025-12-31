@@ -339,6 +339,33 @@ async function run() {
     for (let c = 0; c < 10; c++) creators.push(`U-${1001 + c}`);
 
     // Loop through CSV data and create seed objects
+    const mapCsvStatusToVveStatus = (s: any) => {
+      if (!s || typeof s !== 'string') return 'InProgress';
+      const norm = s.trim().toLowerCase();
+      // Accepted internal statuses: InProgress, Completed, Cancelled
+      if (norm === 'inprogress' || norm === 'in-progress' || norm === 'in progress') return 'InProgress';
+      if (norm === 'completed' || norm === 'complete' || norm === 'approved') return 'Completed';
+      if (norm === 'cancelled' || norm === 'canceled' || norm === 'rejected') return 'Cancelled';
+      // fallback: treat submissions and other transient states as InProgress
+      return 'InProgress';
+    };
+
+    // Make status assignment more random during seeding.
+    // Keep the mapped status most of the time, but with a configurable probability pick a random allowed status.
+    const allowedStatuses = ['InProgress', 'Completed', 'Cancelled'];
+    const STATUS_RANDOMIZE_PROBABILITY = 0.35; // 35% of entries will get a randomized status
+
+    const chooseRandomStatus = (originalStatus: any) => {
+      const mapped = mapCsvStatusToVveStatus(originalStatus);
+      if (Math.random() < STATUS_RANDOMIZE_PROBABILITY) {
+        // pick a different status than mapped if possible
+        const options = allowedStatuses.filter(s => s !== mapped);
+        if (options.length === 0) return mapped;
+        return options[Math.floor(Math.random() * options.length)];
+      }
+      return mapped;
+    };
+
     for (let i = 0; i < csvData.length; i++) {
       const row = csvData[i];
       if (!row) {
@@ -360,7 +387,8 @@ async function run() {
         vesselIMO: selectedVessel.imo,
         arrivalTime: arrivalDate,
         userId: creators[i % creators.length],
-        status: row.status
+        // Use randomized status to introduce variety in the bootstrap dataset
+        status: chooseRandomStatus(row.status)
       });
     }
 
@@ -374,6 +402,13 @@ async function run() {
           continue; // skip this item but continue seeding others
         }
         const savedVve = await vveRepo.save(vveDomain);
+        // Informational log for seeded VVE: vvn, chosen status, and generated domain id
+        try {
+          Logger.info('Seed: created VVE vvn=%s status=%s domainId=%s', vveRaw.vvnId, vveRaw.status, savedVve.id.toString());
+        } catch (logErr) {
+          // Logging should never break seeding; swallow but record debug
+          Logger.debug('Seed: VVE created but failed to log info: %o', logErr);
+        }
         vveDomainIds.push(savedVve.id.toString());
       } catch (e) {
         Logger.error('Error saving VVE during seed: %o', e);
