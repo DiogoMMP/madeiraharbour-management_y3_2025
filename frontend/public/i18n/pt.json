@@ -64,6 +64,7 @@
 
     "OPERATION_PLAN": "Planos de Operação",
     "OPERATION_PLAN_GENERATE": "Gerar Plano de Operação",
+    "OPERATION_PLAN_LIST": "Listar Planos de Operação",
     "OPERATION_PLAN_SINGLE_CRANE": "Plano de Operação com 1 Grua",
     "OPERATION_PLAN_MULTI_CRANE": "Plano de Operação com Múltiplas Gruas",
     "OPERATION_PLAN_ADAPTIVE": "Plano de Operação Adaptativo",
@@ -696,7 +697,46 @@
     "VVNS": "VVNs",
     "VESSEL": "Navio",
     "ARRIVAL": "Chegada",
-    "STATUS": "Estado"
+    "STATUS": "Estado",
+
+    "LIST": {
+      "TITLE": "Pesquisar e Listar Planos de Operação",
+      "SUBTITLE": "Pesquise planos de operação por intervalo de datas e/ou identificador de navio",
+      "SEARCH_FILTERS": "Filtros de Pesquisa",
+      "START_DATE": "Data de Início",
+      "START_DATE_HINT": "Selecione a data de início do período de pesquisa",
+      "END_DATE": "Data de Fim (Opcional)",
+      "END_DATE_HINT": "Deixe vazio para pesquisar apenas a data de início",
+      "VESSEL_IMO": "IMO do Navio (Opcional)",
+      "VESSEL_IMO_HINT": "Introduza o número IMO de 7 dígitos",
+      "SEARCH_BUTTON": "Pesquisar Planos",
+      "CLEAR_BUTTON": "Limpar",
+      "EXPORT_CSV": "Exportar para CSV",
+      "LOADING": "A pesquisar...",
+      "LOADING_PLANS": "A carregar planos de operação...",
+      "RESULTS_TITLE": "Planos de Operação Encontrados",
+      "NO_RESULTS": "Nenhum plano de operação encontrado",
+      "NO_RESULTS_HINT": "Tente ajustar os seus critérios de pesquisa ou selecionar um intervalo de datas diferente",
+      "INITIAL_STATE_TITLE": "Pesquisar Planos de Operação",
+      "INITIAL_STATE_MESSAGE": "Use os filtros de pesquisa acima para encontrar planos de operação por intervalo de datas e/ou identificador de navio. Deixe todos os campos vazios para visualizar todos os planos guardados.",
+      "BACK_BUTTON": "Voltar aos Planos de Operação",
+      "TABLE": {
+        "ID": "ID do Plano",
+        "VESSEL_IMO": "IMO do Navio",
+        "DATE": "Data",
+        "START_TIME": "Hora de Início",
+        "END_TIME": "Hora de Fim",
+        "DOCKS": "Docas",
+        "RESOURCES": "Recursos (Gruas)",
+        "STAFF": "Pessoal",
+        "ALGORITHM": "Algoritmo",
+        "AUTHOR": "Autor"
+      }
+    },
+
+    "NO_PLANS_FOUND": "Nenhum plano de operação encontrado para os critérios especificados",
+    "PLANS_LOADED": "{count} plano(s) de operação carregado(s) com sucesso",
+    "SEARCH_ERROR": "Falha ao pesquisar planos de operação. Por favor, tente novamente."
   },
 
   "SHARED": {

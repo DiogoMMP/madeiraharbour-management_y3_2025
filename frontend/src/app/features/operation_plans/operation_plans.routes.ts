@@ -7,6 +7,11 @@ export const routes: Routes = [
       .then(m => m.OperationPlansGenerateSingleCraneComponent)
   },
   {
+    path: 'list',
+    loadComponent: () => import('./components/list/operation_plans-list.component')
+      .then(m => m.OperationPlansListComponent)
+  },
+  {
     path: 'generate',
     loadComponent: () => import('./components/generate/generate-menu/operation_plans-generate-menu.component')
       .then(m => m.OperationPlansGenerateMenuComponent)
@@ -37,3 +42,5 @@ export const routes: Routes = [
       .then(m => m.MissingPlansComponent)
   }
 ];
+
+

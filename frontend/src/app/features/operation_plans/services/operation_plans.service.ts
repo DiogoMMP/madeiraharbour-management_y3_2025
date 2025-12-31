@@ -105,4 +105,67 @@ export class OperationPlansService {
   generateFromCargoManifest(cargoManifestDTO: ICargoManifestDTO): Observable<any> {
     return this.http.post<any>(`${this.oemBase}/generate`, cargoManifestDTO, { withCredentials: true });
   }
+
+  // --- US 4.1.3: List and Search Operation Plans ---
+
+  /**
+   * GET /oem-api/operationplans
+   * Returns all stored operation plans
+   */
+  getAllOperationPlans(): Observable<IOperationPlanDTO[]> {
+    return this.http.get<IOperationPlanDTO[]>(`${this.oemBase}`, { withCredentials: true });
+  }
+
+  /**
+   * GET /oem-api/operationplans/date-range
+   * Returns operation plans within a date range
+   * @param startDate - Start date in YYYY-MM-DD format
+   * @param endDate - Optional end date in YYYY-MM-DD format
+   */
+  getOperationPlansByDateRange(startDate: string, endDate?: string): Observable<IOperationPlanDTO[]> {
+    let params: any = { startDate };
+    if (endDate) {
+      params.endDate = endDate;
+    }
+    return this.http.get<IOperationPlanDTO[]>(`${this.oemBase}/date-range`, {
+      params,
+      withCredentials: true
+    });
+  }
+
+  /**
+   * GET /oem-api/operationplans/vvn/:imo
+   * Returns operation plans for a specific vessel IMO
+   * @param imo - Vessel IMO number (7 digits)
+   */
+  getOperationPlansByVesselImo(imo: string): Observable<IOperationPlanDTO[]> {
+    return this.http.get<IOperationPlanDTO[]>(`${this.oemBase}/vvn/${imo}`, { withCredentials: true });
+  }
+
+  /**
+   * GET /oem-api/operationplans/vvn/:imo/date-range
+   * Returns operation plans for a specific vessel IMO within a date range
+   * @param imo - Vessel IMO number (7 digits)
+   * @param startDate - Start date in YYYY-MM-DD format
+   * @param endDate - Optional end date in YYYY-MM-DD format
+   */
+  getOperationPlansByVesselImoAndDateRange(imo: string, startDate: string, endDate?: string): Observable<IOperationPlanDTO[]> {
+    let params: any = { startDate };
+    if (endDate) {
+      params.endDate = endDate;
+    }
+    return this.http.get<IOperationPlanDTO[]>(`${this.oemBase}/vvn/${imo}/date-range`, {
+      params,
+      withCredentials: true
+    });
+  }
+
+  /**
+   * GET /oem-api/operationplans/:id
+   * Returns a specific operation plan by ID
+   * @param id - Operation Plan ID (e.g., OP-2025-00001)
+   */
+  getOperationPlanById(id: string): Observable<IOperationPlanDTO> {
+    return this.http.get<IOperationPlanDTO>(`${this.oemBase}/${id}`, { withCredentials: true });
+  }
 }
