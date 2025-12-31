@@ -240,10 +240,26 @@ async function run() {
       'auto-seed-user-4'
     ];
 
-    // Helper to pick a vve status: prefer provided status if valid, otherwise choose randomly
-    const allowedVveStatuses = ['InProgress', 'Submitted', 'Approved', 'Rejected'];
+    // Helper to pick a VVE status. The domain/frontend expect VVE status to be one of:
+    // 'InProgress', 'Completed', 'Cancelled' (note UK spelling Cancelled in frontend types).
+    // CSV/VVN statuses (Submitted, Approved, Rejected) are mapped to sensible VVE statuses:
+    // - Submitted/Approved/InProgress => InProgress
+    // - Rejected => Cancelled
+    // If a VVE-specific status is provided directly and valid, use it.
+    const allowedVveStatuses = ['InProgress', 'Completed', 'Cancelled'];
+    const mapVvnToVve = (s?: string): string | undefined => {
+      if (!s) return undefined;
+      const normalized = s.toString().trim();
+      if (allowedVveStatuses.includes(normalized)) return normalized;
+      const upper = normalized.toLowerCase();
+      if (upper === 'rejected' || upper === 'refused' || upper === 'cancelled' || upper === 'canceled') return 'Cancelled';
+      if (upper === 'completed' || upper === 'done') return 'Completed';
+      // For Submitted/Approved/InProgress and most VVN statuses, treat as InProgress
+      return 'InProgress';
+    };
     const chooseRandomStatus = (preferred?: string) => {
-      if (preferred && allowedVveStatuses.includes(preferred)) return preferred;
+      const mapped = mapVvnToVve(preferred);
+      if (mapped) return mapped;
       return allowedVveStatuses[Math.floor(Math.random() * allowedVveStatuses.length)];
     };
 
