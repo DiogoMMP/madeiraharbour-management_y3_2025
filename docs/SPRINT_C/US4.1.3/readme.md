@@ -265,11 +265,178 @@ to the frontend.
 
 ## 5. Implementation
 
-Todo
+### 5.1 Backend Implementation
+
+The backend implementation follows the design specified in the sequence diagrams. The following endpoints were implemented in the **Operations & Execution Management (OEM)** module:
+
+#### REST API Endpoints
+
+1. **GET /api/operationplans** - Returns all stored operation plans
+2. **GET /api/operationplans/date-range?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD** - Returns plans within a date range
+3. **GET /api/operationplans/vvn/:imo** - Returns plans for a specific vessel IMO
+4. **GET /api/operationplans/vvn/:imo/date-range?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD** - Returns plans for a specific vessel within a date range
+5. **GET /api/operationplans/:id** - Returns a specific operation plan by ID
+
+All endpoints require authentication and authorization (LogisticsOperator or Admin role).
+
+#### Service Layer
+
+The `OperationPlanService` implements the following methods:
+- `getOperationPlansByDateRange(startDate, endDate?)` - Queries plans by date range
+- `getOperationPlansByVvnImo(imo)` - Queries plans by vessel IMO
+- `getOperationPlansByDateAndVvnImo(imo, startDate, endDate?)` - Combined query
+- `getAllOperationPlans()` - Returns all plans
+
+#### Repository Layer
+
+The `OperationPlanRepo` provides specialized query methods:
+- `findByDate(startDate, endDate?)` - MongoDB query with date range filters
+- `findByVesselId(imo)` - MongoDB query by vessel IMO
+- `findByDateAndVesselId(imo, startDate, endDate?)` - Combined MongoDB query
+
+### 5.2 Frontend Implementation
+
+The frontend implementation follows the MVVM (Model-View-ViewModel) pattern and includes the following components:
+
+#### Files Created/Modified
+
+**New Files:**
+- `frontend/src/app/features/operation_plans/components/list/operation_plans-list.component.ts`
+- `frontend/src/app/features/operation_plans/components/list/operation_plans-list.component.html`
+- `frontend/src/app/features/operation_plans/components/list/operation_plans-list.component.css`
+- `frontend/src/app/features/operation_plans/components/list/operation_plans-list.view-model.ts`
+- `frontend/src/app/features/operation_plans/components/list/operation_plans-list.view-model.spec.ts`
+- `frontend/src/app/features/operation_plans/components/list/operation_plans-list.component.spec.ts`
+
+**Modified Files:**
+- `frontend/src/app/features/operation_plans/services/operation_plans.service.ts` - Added search methods
+- `frontend/src/app/features/operation_plans/operation_plans.routes.ts` - Added list route
+- `frontend/src/app/features/operation_plans/components/generate/generate-menu/operation_plans-generate-menu.component.ts` - Added list menu item
+- `frontend/public/i18n/en.json` - Added translations
+- `frontend/public/i18n/pt.json` - Added translations
+
+#### Architecture
+
+**ViewModel (`operation_plans-list.view-model.ts`)**
+- Manages state using RxJS BehaviorSubjects:
+  - `searchStartDate$`, `searchEndDate$`, `searchVesselImo$` - Search criteria
+  - `operationPlans$`, `filteredPlans$` - Results
+  - `loading$`, `error$`, `hasSearched$` - UI state
+  - `sortField$`, `sortDirection$` - Sorting state
+- Implements search logic with support for:
+  - Date range only
+  - Vessel IMO only
+  - Combined date range + vessel IMO
+  - All plans (no filters)
+- Implements client-side sorting by:
+  - Vessel IMO
+  - Date
+  - Start time
+  - End time
+  - Dock
+  - Algorithm
+  - Author
+- Provides helper methods for data formatting and summarization
+
+**Component (`operation_plans-list.component.ts`)**
+- Uses reactive forms for search filters
+- Delegates business logic to ViewModel
+- Implements CSV export functionality
+- Handles UI interactions (search, sort, clear)
+
+**Service (`operation_plans.service.ts`)**
+- Added methods to call backend endpoints:
+  - `getAllOperationPlans()`
+  - `getOperationPlansByDateRange(startDate, endDate?)`
+  - `getOperationPlansByVesselImo(imo)`
+  - `getOperationPlansByVesselImoAndDateRange(imo, startDate, endDate?)`
+  - `getOperationPlanById(id)`
+
+#### Features Implemented
+
+1. **Search Filters**
+   - Start date (required for date-based searches)
+   - End date (optional - if omitted, searches single day)
+   - Vessel IMO (optional - 7-digit validation)
+   - All filters optional - if all empty, returns all plans
+
+2. **Results Table**
+   - Displays plan summaries with key information:
+     - Plan ID
+     - Vessel IMO
+     - Date
+     - Start time (earliest operation)
+     - End time (latest operation)
+     - Assigned docks
+     - Assigned resources (cranes)
+     - Assigned staff
+     - Algorithm used
+     - Author
+   - Responsive design with horizontal scroll on small screens
+
+3. **Sorting**
+   - Click column headers to sort
+   - Toggle between ascending/descending
+   - Visual indicators (▲/▼)
+   - Supports sorting by multiple fields
+
+4. **Export**
+   - CSV export functionality
+   - Includes all displayed columns
+   - Downloads with timestamp in filename
+
+5. **User Feedback**
+   - Loading indicators during API calls
+   - Success/error notifications
+   - Empty state messages
+   - Result count badge
+
+6. **Internationalization**
+   - Full support for English and Portuguese
+   - All UI text externalized to translation files
+
+#### Route
+
+The list view is accessible at: `/operation-plans/list`
+
+Added to the operation plans menu with translation key: `MENU.OPERATION_PLAN_LIST`
 
 ---
 
-## 7. Observations
+## 6. Observations
 
-Todo
+### **Back-end Technology Stack**
 
+* **Architectures:**
+* The primary back-end follows **Onion Architecture** principles to ensure a decoupled and testable system.
+* The second back-end (**OEM module**) is implemented as an independent and modular service.
+
+* **Frameworks & Libraries:**
+* **ASP.NET Core (Web API):** Used for developing the main **RESTful APIs**.
+* **Node.js & TypeScript:** Utilised for the **OEM back-end module** to ensure a scalable and type-safe environment.
+* **Entity Framework Core:** The **ORM** for the main module, supporting relational providers and **InMemory** databases.
+* **Mongoose:** Employed in the **OEM module** for object modelling and data persistence.
+* **Domain-Driven Design (DDD):** Implementation of lightweight **DDD patterns**, including **Entities**,
+  **Value Objects**, and **Repositories**.
+
+* **Databases:**
+* A relational database (e.g. SQL Server) for core business logic.
+* **MongoDB:** A NoSQL database used exclusively by the **OEM module** to store operational execution data and logs.
+
+### **Front-end Technology Stack**
+
+* **Architecture:** A **modular and feature-based structure** designed for scalability, following Angular best practices.
+* **Frameworks & Libraries:**
+* **Angular:** The primary framework for the **Single Page Application (SPA)**.
+* **Angular Router:** Manages navigation within the application.
+* **Angular HttpClient:** Handles communication with both back-end **REST APIs**.
+
+* **Design & UI:** **Angular Material** is used to provide a consistent and responsive interface based on **Material
+  Design** guidelines.
+* **Internationalisation (i18n):** **ngx-translate** provides multilingual support for **English**, **Portuguese**,
+  and **Spanish**.
+* **Development Setup:**
+* **Node.js & npm:** For dependency management and build automation.
+* **Angular CLI:** Used for project generation and development tasks.
+
+* **Coding Standards:** **TypeScript strict mode** and **ESLint** are adopted to ensure code quality and robustness.
