@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { RouterModule, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { VesselVisitExecutionService } from '../../services/vessel_visit_execution.service';
 import { TranslationService } from '../../../../services/translation/translation.service';
@@ -20,6 +20,7 @@ import { VesselVisitExecutionDTO } from '../../models/vessel_visit_execution.mod
 export class VesselVisitExecutionListComponent implements OnInit {
   private vveService = inject(VesselVisitExecutionService);
   private notificationService = inject(NotificationService);
+  private router = inject(Router);
 
   public t = inject(TranslationService);
 
@@ -157,5 +158,36 @@ export class VesselVisitExecutionListComponent implements OnInit {
     this.searchVesselImo.set('');
     this.searchStatus.set('');
   }
-}
 
+  // Navigate helper to go to update operations page
+  navigateToUpdateOperations(vveId: string) {
+    if (!vveId) return;
+    console.debug('Attempting navigation to update-operations for VVE:', vveId);
+    // First try the normal navigate with array (respects Router config)
+    this.router.navigate(['/vessel-visit-executions', 'update-operations', vveId]).then(success => {
+      if (!success) {
+        // Fallback: try navigateByUrl with encoded id
+        console.warn('Router.navigate returned false; falling back to navigateByUrl');
+        this.router.navigateByUrl(`/vessel-visit-executions/update-operations/${encodeURIComponent(vveId)}`).catch(err => {
+          console.error('Fallback navigateByUrl failed', err);
+          this.notificationService.error(this.t.translate('ERRORS.NAVIGATION_FAILED') || 'Navigation failed.');
+        });
+      }
+    }).catch(err => {
+      console.error('Router.navigate threw error, trying fallback', err);
+      this.router.navigateByUrl(`/vessel-visit-executions/update-operations/${encodeURIComponent(vveId)}`).catch(err2 => {
+        console.error('Fallback navigateByUrl failed', err2);
+        // Final hard fallback: force a full page load to the target URL. This bypasses Angular router and helps
+        // determine whether the route/route chunk or guards are at fault.
+        try {
+          const target = `/vessel-visit-executions/update-operations/${encodeURIComponent(vveId)}`;
+          console.warn('Forcing full-page navigation to', target);
+          window.location.href = target;
+        } catch (err3) {
+          console.error('Hard navigation fallback failed', err3);
+          this.notificationService.error(this.t.translate('ERRORS.NAVIGATION_FAILED') || 'Navigation failed.');
+        }
+      });
+    });
+  }
+}

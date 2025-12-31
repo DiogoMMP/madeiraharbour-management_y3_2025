@@ -1033,6 +1033,13 @@
       "ACTUAL_ARRIVE": "Hora Real de Chegada",
       "SUCCESS": "Informação de doca atualizada com sucesso",
       "ERROR": "Falha ao atualizar a atribuição de doca"
+    },
+    "UPDATE_OPERATIONS": {
+      "TITLE": "Gerir Operações Executadas",
+      "HINT": "Ver e gerir as operações executadas durante esta visita de embarcação.",
+      "UPDATE_BUTTON": "Atualizar Operações",
+      "SUCCESS": "Operações atualizadas com sucesso",
+      "ERROR": "Falha ao atualizar as operações"
     }
   }
 }

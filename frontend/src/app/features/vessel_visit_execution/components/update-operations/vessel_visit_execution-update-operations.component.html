@@ -1,0 +1,153 @@
+<section class="update-operations-container">
+  <header style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1em;">
+    <div>
+      <h1>Update Operations</h1>
+      <p class="text-muted" *ngIf="vm.vve() as vve">Vessel: {{vve.vesselIMO}} | VVE: {{vve.vveId}}</p>
+    </div>
+    <div class="action-group">
+      <label for="dock-select" style="margin-right:0.5rem; align-self:center;">Dock</label>
+      <select id="dock-select" #dockSelect (change)="vm.loadCranesForDock(dockSelect.value)">
+        <option value="">-- Select dock --</option>
+        <option *ngFor="let d of vm.docks()" [value]="d.dockId || d.id || d.DockId">{{d.name || d.dockId || d.DockId}}</option>
+      </select>
+      <label for="plan-select" style="margin-left:1rem; margin-right:0.5rem; align-self:center;">Load Plan</label>
+      <select id="plan-select" #planSelect (change)="vm.applyPlan(planSelect.value)">
+        <option value="">-- Select plan --</option>
+        <option value="custom">Custom (create manual logs)</option>
+        <option *ngFor="let p of vm.plans()" [value]="p.id || p.planId">{{p.name || p.title || (p.id || p.planId)}}</option>
+      </select>
+      <button class="primary-btn" (click)="vm.save()" [disabled]="vm.isLoading()">
+        Save Execution
+      </button>
+      <button class="secondary-btn" routerLink="/vessel-visit-executions">Back</button>
+    </div>
+  </header>
+
+  <div class="notifications-bar" *ngIf="vm.conflicts().length > 0">
+    <div *ngFor="let msg of vm.conflicts()"
+         [ngClass]="{'alert-critical': msg.type === 'Critical', 'alert-warning': msg.type !== 'Critical'}"
+         style="padding: 0.8rem; margin-bottom: 0.5rem; border-radius: 8px; font-weight: bold; color:white;">
+      <span *ngIf="msg.type === 'Critical'">⛔</span>
+      <span *ngIf="msg.type !== 'Critical'">⚠️</span>
+      {{msg.message}}
+    </div>
+  </div>
+
+  <div class="operations-panel" style="background: rgba(255,255,255,0.05); border-radius: 12px; padding: 1rem;">
+
+    <table class="list-table" style="width: 100%;">
+      <thead>
+      <tr>
+        <th>Operation</th>
+        <th>Resource</th>
+        <th>Start Time</th>
+        <th>End Time</th>
+        <th>Status</th>
+        <th>Impact</th>
+        <th style="width: 100px;">Actions</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr *ngFor="let op of vm.operations()" [ngClass]="op.uiClass || ''">
+        <td>{{op.operationType}}</td>
+        <td>{{op.resourceName}}</td>
+        <td>
+          {{formatDate(op.startTime)}}
+        </td>
+        <td>
+          {{formatDate(op.endTime)}}
+        </td>
+        <td>
+            <span class="status-badge"
+                  [ngClass]="{'status-completed': op.status === 'Completed', 'status-in-progress': op.status === 'InProgress', 'status-cancelled': op.status === 'Cancelled'}">
+              {{op.status}}
+            </span>
+        </td>
+        <td>
+          <span *ngIf="op.delayMinutes > 0 && op.delayMinutes < 900" style="color: #ffc107;">+{{op.delayMinutes}}m Delay</span>
+          <span *ngIf="op.delayMinutes >= 9999" style="color: #ff4444;">SUSPENDED</span>
+        </td>
+        <td>
+          <div class="action-group">
+            <button class="secondary-btn" (click)="openEditModal(op)">✎</button>
+            <button class="secondary-btn" style="background:#d32f2f;" (click)="vm.removeOperation(op.id!)">✕</button>
+          </div>
+        </td>
+      </tr>
+      </tbody>
+    </table>
+
+    <div style="margin-top: 1rem; text-align: center; border-top: 1px dashed rgba(255,255,255,0.2); padding-top: 1rem;">
+      <button class="add-btn" (click)="openCreateModal()">
+        <span style="font-size: 1.2rem; margin-right: 0.5rem;">+</span> Add Operation Log
+      </button>
+    </div>
+  </div>
+
+  <div class="persistent-log" style="margin-top: 2rem;">
+    <h3>Active Context & Conflicts</h3>
+    <div class="log-container" style="max-height: 200px; overflow-y: auto; background: rgba(0,0,0,0.2); border-radius: 8px; padding: 1rem;">
+      <div *ngIf="vm.conflicts().length === 0" class="text-muted">No active conflicts detected.</div>
+      <div *ngFor="let c of vm.conflicts()" style="margin-bottom: 0.5rem; border-left: 3px solid orange; padding-left: 0.5rem;">
+        <small style="text-transform: uppercase; opacity: 0.7;">{{c.source}}</small>
+        <div>{{c.message}}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="popup-overlay" *ngIf="showModal" (click)="closeModal()">
+    <div class="popup-dialog" (click)="$event.stopPropagation()">
+      <div class="popup-header">
+        <h2 class="popup-title">{{isEditMode ? 'Edit' : 'Record'}} Operation</h2>
+        <button class="popup-close-btn" (click)="closeModal()">✕</button>
+      </div>
+
+      <div class="popup-body">
+        <form [formGroup]="form" class="grid-form">
+          <div class="row">
+            <label>Operation Type</label>
+            <input type="text" formControlName="operationType" placeholder="e.g. Loading, CustomOperation" />
+          </div>
+          <div class="row">
+            <label>Crane (optional)</label>
+            <select #craneSelect formControlName="resourceId" (change)="vm.loadStaffForResource(craneSelect.value)">
+              <option value="">-- None --</option>
+              <option *ngFor="let c of vm.cranes()" [value]="c.PhysicalResourceId || c.Id || c.physicalResourceId">{{c.PhysicalResourceId || c.Description || c.PhysicalResourceId}}</option>
+            </select>
+          </div>
+          <div class="row">
+            <label>Staff (optional)</label>
+            <select formControlName="staffId">
+              <option value="">-- None --</option>
+              <option *ngFor="let s of vm.staffList()" [value]="s.staffId || s.id || s.StaffId">{{s.name || s.displayName || s.staffId}}</option>
+            </select>
+          </div>
+          <div class="row">
+            <label>Start Time</label>
+            <input type="datetime-local" formControlName="startTime">
+          </div>
+          <div class="row">
+             <label>End Time</label>
+             <input type="datetime-local" formControlName="endTime">
+           </div>
+           <div class="row">
+             <label>Status</label>
+            <select formControlName="status">
+              <option value="Pending">Pending</option>
+              <option value="InProgress">In Progress</option>
+              <option value="Completed">Completed</option>
+              <option value="Delayed">Delayed</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+           </div>
+         </form>
+       </div>
+
+      <div class="popup-footer">
+        <button class="popup-action-btn secondary-btn" (click)="closeModal()">Cancel</button>
+        <button class="popup-action-btn primary" (click)="onSubmitForm()" [disabled]="form.invalid">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+</section>

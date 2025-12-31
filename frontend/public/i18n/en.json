@@ -972,6 +972,13 @@
       "ACTUAL_ARRIVE": "Actual Arrival Time",
       "SUCCESS": "Dock information updated successfully",
       "ERROR": "Failed to update dock assignment"
+    },
+    "UPDATE_OPERATIONS": {
+      "TITLE": "Manage Executed Operations",
+      "HINT": "View and manage operations executed during this vessel visit.",
+      "UPDATE_BUTTON": "Update Operations",
+      "SUCCESS": "Operations updated successfully",
+      "ERROR": "Failed to update operations"
     }
   }
 }

@@ -9,11 +9,11 @@ export class StaffService {
 
   // GET /api/Staff/assigned/{physicalResourceId}
   getStaffAssignedToPhysicalResource(physicalResourceId: string): Observable<any[]> {
-    return this.http.get<any[]>(`${this.base}/assigned/${encodeURIComponent(physicalResourceId)}`);
+    return this.http.get<any[]>(`${this.base}/assigned/${encodeURIComponent(physicalResourceId)}`, { withCredentials: true });
   }
 
   // GET /api/Staff/{id}
   getById(id: string): Observable<any> {
-    return this.http.get<any>(`${this.base}/${encodeURIComponent(id)}`);
+    return this.http.get<any>(`${this.base}/${encodeURIComponent(id)}`, { withCredentials: true });
   }
 }

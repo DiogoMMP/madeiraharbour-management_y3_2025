@@ -20,6 +20,11 @@ export const routes: Routes = [
   {
     path: 'update-berth/:id',
     loadComponent: () => import('./components/update-berth/vessel_visit_execution-update-berth.component').then(m => m.VesselVisitExecutionUpdateBerthComponent)
+  },
+  {
+    path: 'update-operations/:id',
+    loadComponent: () => import('./components/update-operations/vessel_visit_execution-update-operations.component').then(m => m.VesselVisitExecutionUpdateOperationsComponent),
+    data: { allowedRoles: ['LogisticsOperator', 'Admin'] }
   }
 ];
 

@@ -945,6 +945,13 @@
       "ACTUAL_ARRIVE": "Hora Real de Llegada",
       "SUCCESS": "Información de muelle actualizada con éxito",
       "ERROR": "Fallo al actualizar la asignación de muelle"
+    },
+    "UPDATE_OPERATIONS": {
+      "TITLE": "Gestionar Operaciones Ejecutadas",
+      "HINT": "Ver y gestionar las operaciones ejecutadas durante esta visita de embarcación.",
+      "UPDATE_BUTTON": "Actualizar Operaciones",
+      "SUCCESS": "Operaciones actualizadas con éxito",
+      "ERROR": "Fallo al actualizar las operaciones"
     }
   }
 }
