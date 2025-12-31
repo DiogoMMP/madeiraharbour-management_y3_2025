@@ -142,27 +142,50 @@ async function run() {
       });
     }
 
+    // Build list prefix for incident types (used when constructing parent references)
+    const incidentTypePrefix = config.idGeneration.incidentType.prefix || 'T-INC';
+
     // 2. Generate Incident Types
-    const incidentTypes = [
-      { name: 'Incident Type 1', description: 'Seeded incident type 1', parentIncidentType: null, severityLevel: 'Minor' },
-      { name: 'Incident Type 2', description: 'Seeded incident type 2', parentIncidentType: { parentIncidentTypeId: 'T-INC001', level: 2 }, severityLevel: 'Major' }
-    ];
-    // Add 15 more varied incident types
+    // We'll build incidentTypes with correct hierarchy levels.
+    const incidentTypes: any[] = [];
+    const incidentTypeLevels: number[] = []; // parallel array storing each type's own level
+
+    // Seed two base incident types: first is top-level (level 1), second is a child of the first (level 2)
+    incidentTypes.push({ name: 'Incident Type 1', description: 'Seeded incident type 1', parentIncidentType: null, severityLevel: 'Minor' });
+    incidentTypeLevels.push(1); // level for Incident Type 1
+
+    // Second type will reference the first as its parent (parent level = 1)
+    incidentTypes.push({ name: 'Incident Type 2', description: 'Seeded incident type 2', parentIncidentType: { parentIncidentTypeId: `${incidentTypePrefix}001`, level: 1 }, severityLevel: 'Major' });
+    incidentTypeLevels.push(2); // second type's own level is parent(1) + 1
+
+    // Add 15 more varied incident types, wiring parents and levels correctly.
     const severities = ['Minor', 'Major', 'Critical'];
     for (let i = 1; i <= 15; i++) {
-      // Ensure we always have a defined string (TS array index may return undefined)
       const severity = severities[i % severities.length] ?? 'Minor';
+
+      // Decide whether this type should be a child of the previous one (introduce some hierarchy)
+      const makeChild = (i % 3 === 0);
+      let parentIncidentType = null;
+      let currentLevel = 1;
+
+      if (makeChild && incidentTypes.length > 0) {
+        const parentIndex = incidentTypes.length - 1; // use the most-recent type as parent
+        const parentLevel = incidentTypeLevels[parentIndex] ?? 1;
+        // parentIncidentType.level stores the parent's level in the hierarchy
+        parentIncidentType = { parentIncidentTypeId: `${incidentTypePrefix}${String(parentIndex + 1).padStart(3, '0')}`, level: parentLevel };
+        currentLevel = parentLevel + 1; // this type's own level is parent's level + 1
+      }
+
       incidentTypes.push({
         name: `Auto Incident ${i}`,
         description: `Generated incident type definition ${i}`,
-        // parentIncidentTypeId must follow pattern T-INC###; pad numeric part to 3 digits
-        parentIncidentType: i % 3 === 0 ? { parentIncidentTypeId: `T-INC${String(i - 1).padStart(3, '0')}`, level: 1 } : null,
+        parentIncidentType,
         severityLevel: severity
       });
+      incidentTypeLevels.push(currentLevel);
     }
 
     // Build list of candidate incidentTypeIds (strings) for randomized assignment when seeding incidents
-    const incidentTypePrefix = config.idGeneration.incidentType.prefix || 'T-INC';
     const incidentTypeIds: string[] = [];
     const totalIncidentTypes = incidentTypes.length;
     for (let idx = 1; idx <= totalIncidentTypes; idx++) {
