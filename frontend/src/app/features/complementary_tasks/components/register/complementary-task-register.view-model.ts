@@ -197,8 +197,14 @@ export class ComplementaryTaskRegisterViewModel {
       .map((s: string) => s.trim())
       .filter((s: string) => s.length > 0);
 
-    // Combine date and time
+    // Combine date and time for startTime
     const startTimeISO = `${data.startDate}T${data.startTime}:00Z`;
+
+    // Combine date and time for endTime (if provided)
+    let endTimeISO: string | undefined = undefined;
+    if (data.endDate && data.endTime) {
+      endTimeISO = `${data.endDate}T${data.endTime}:00Z`;
+    }
 
     const payload: CreateComplementaryTaskDTO = {
       taskCategoryId: data.taskCategoryId,
@@ -206,6 +212,7 @@ export class ComplementaryTaskRegisterViewModel {
       createdBy: 'current-user', // TODO: Get from auth service
       assignedStaff: staffIds,
       startTime: startTimeISO,
+      endTime: endTimeISO,
       executionMode: data.executionMode as TaskExecutionMode,
       notes: data.notes || undefined
     };

@@ -46,6 +46,7 @@ export interface CreateComplementaryTaskDTO {
   createdBy: string;
   assignedStaff: string[];
   startTime: string;
+  endTime?: string;  // Optional - can be specified at creation
   executionMode: TaskExecutionMode;
   notes?: string;
 }
@@ -54,7 +55,9 @@ export interface CreateComplementaryTaskDTO {
  * DTO for updating a task
  */
 export interface UpdateComplementaryTaskDTO {
+  status?: TaskStatus;
   assignedStaff?: string[];
+  endTime?: string;  // ISO string
   notes?: string;
 }
 

@@ -15,8 +15,8 @@
           <label>{{ t.translate('COMPLEMENTARY_TASKS.CATEGORY') }}</label>
           <select formControlName="taskCategoryId">
             <option value="">{{ t.translate('COMMON.SELECT') }}</option>
-            <option *ngFor="let cat of categoriesOptions()" [value]="cat.categoryId">
-              {{ cat.categoryName }}
+            <option *ngFor="let cat of categoriesOptions()" [value]="cat.id">
+              {{ cat.name }}
             </option>
           </select>
         </div>
@@ -49,6 +49,18 @@
         <div class="row">
           <label>{{ t.translate('COMPLEMENTARY_TASKS.START_TIME') }}</label>
           <input type="time" formControlName="startTime" />
+        </div>
+
+        <!-- End Date (Optional) -->
+        <div class="row">
+          <label>{{ t.translate('COMPLEMENTARY_TASKS.END_DATE') }} ({{ t.translate('COMMON.OPTIONAL') }})</label>
+          <input type="date" formControlName="endDate" />
+        </div>
+
+        <!-- End Time (Optional) -->
+        <div class="row">
+          <label>{{ t.translate('COMPLEMENTARY_TASKS.END_TIME') }} ({{ t.translate('COMMON.OPTIONAL') }})</label>
+          <input type="time" formControlName="endTime" />
         </div>
 
         <!-- Execution Mode -->

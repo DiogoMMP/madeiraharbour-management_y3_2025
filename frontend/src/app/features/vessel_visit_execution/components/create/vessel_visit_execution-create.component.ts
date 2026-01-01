@@ -2,12 +2,8 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
-import { VesselVisitExecutionService } from '../../services/vessel_visit_execution.service';
-import { VesselVisitNotificationsService } from '../../../vessel_visit_notification/data/vessel_visit_notifications.service';
 import { TranslationService } from '../../../../services/translation/translation.service';
-import { NotificationService } from '../../../../services/notification/notification.service';
-import { AuthService } from '../../../../services/auth/auth.service';
-import { CreateVveDTO } from '../../models/vessel_visit_execution.model';
+import { VesselVisitExecutionCreateViewModel } from './vessel_visit_execution-create.view-model';
 import { VesselVisitNotificationDTO } from '../../../vessel_visit_notification/data/vessel_visit_notifications.model';
 
 /**
@@ -17,29 +13,19 @@ import { VesselVisitNotificationDTO } from '../../../vessel_visit_notification/d
   selector: 'app-vve-create',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, RouterModule],
+  providers: [VesselVisitExecutionCreateViewModel],
   templateUrl: './vessel_visit_execution-create.component.html',
   styleUrls: ['./vessel_visit_execution-create.component.css']
 })
 export class VesselVisitExecutionCreateComponent implements OnInit {
   private fb = inject(FormBuilder);
-  private vveService = inject(VesselVisitExecutionService);
-  private vvnService = inject(VesselVisitNotificationsService);
   private router = inject(Router);
-  private notificationService = inject(NotificationService);
-  private authService = inject(AuthService);
-
+  public vm = inject(VesselVisitExecutionCreateViewModel);
   public t = inject(TranslationService);
 
   form!: FormGroup;
-  submitting = signal(false);
-  errorMessage = signal<string | null>(null);
 
-  // Available VVNs (only approved ones should be shown)
-  vvnsLoading = signal(true);
-  vvnsError = signal<string | null>(null);
-  availableVvns = signal<VesselVisitNotificationDTO[]>([]);
-
-  // Selected VVN details
+  // Selected VVN details (signal for reactivity)
   selectedVvn = signal<VesselVisitNotificationDTO | null>(null);
 
   ngOnInit(): void {
@@ -64,8 +50,14 @@ export class VesselVisitExecutionCreateComponent implements OnInit {
 
     // Watch for VVN selection changes
     this.form.get('vvnId')?.valueChanges.subscribe(vvnId => {
-      const vvn = this.availableVvns().find(v => v.vesselVisitNotificationId === vvnId);
-      this.selectedVvn.set(vvn || null);
+      this.vm.selectVvn(vvnId);
+      // Update local signal for template bindings
+      this.selectedVvn.set(this.vm.selectedVvn$.value);
+    });
+
+    // Also subscribe to ViewModel's selectedVvn$ to keep signal in sync
+    this.vm.selectedVvn$.subscribe((vvn: VesselVisitNotificationDTO | null) => {
+      this.selectedVvn.set(vvn);
     });
   }
 
@@ -73,68 +65,30 @@ export class VesselVisitExecutionCreateComponent implements OnInit {
    * Load approved VVNs from the service
    */
   private loadApprovedVvns(): void {
-    this.vvnsLoading.set(true);
-    this.vvnsError.set(null);
-
-    this.vvnService.getAll().subscribe({
-      next: (vvns: any) => {
-        // Filter only approved VVNs
-        const approved = vvns.filter((v: any) =>
-          v.vvnStatus?.toLowerCase() === 'approved'
-        );
-        this.availableVvns.set(approved);
-        this.vvnsLoading.set(false);
-      },
-      error: (err: any) => {
-        console.error('Failed to load VVNs', err);
-        this.vvnsError.set(this.t.translate('VVE.ERROR_LOAD_VVNS'));
-        this.vvnsLoading.set(false);
-      }
-    });
+    this.vm.loadApprovedVvns();
   }
 
   /**
    * Submit the form
    */
-  onSubmit(): void {
+  async onSubmit(): Promise<void> {
     if (this.form.invalid) {
-      this.errorMessage.set(this.t.translate('ERRORS.FILL_REQUIRED'));
+      this.vm.errorMessage$.next(this.t.translate('ERRORS.FILL_REQUIRED'));
       return;
     }
 
-    if (this.submitting()) {
+    if (this.vm.submitting$.value) {
       return;
     }
-
-    this.submitting.set(true);
-    this.errorMessage.set(null);
 
     const formValue = this.form.value;
-    const dto: CreateVveDTO = {
-      vvnId: formValue.vvnId,
-      arrivalTime: new Date(formValue.arrivalTime).toISOString()
-    };
 
-    // Include authenticated user's name (if available)
-    const user = this.authService.user();
-    if (user && user.name) dto.userId = user.name;
-
-    this.vveService.createVve(dto).subscribe({
-      next: (response: any) => {
-        this.notificationService.success(
-          this.t.translate('VVE.CREATED').replace('{id}', response.data.vveId)
-        );
-        void this.router.navigate(['/vessel-visit-executions']);
-      },
-      error: (err: any) => {
-        console.error('Failed to create VVE', err);
-        const errorMsg = err.error?.error || err.error?.message || err.message;
-        this.errorMessage.set(
-          this.t.translate('VVE.FAILED_CREATE') + (errorMsg ? ': ' + errorMsg : '')
-        );
-        this.submitting.set(false);
-      }
-    });
+    try {
+      await this.vm.createVve(formValue.vvnId, formValue.arrivalTime);
+      await this.router.navigate(['/vessel-visit-executions']);
+    } catch (err) {
+      // Error already handled in ViewModel
+    }
   }
 
   /**
@@ -148,11 +102,6 @@ export class VesselVisitExecutionCreateComponent implements OnInit {
    * Format date for display
    */
   formatDate(dateDto: any): string {
-    if (!dateDto) return 'N/A';
-    if (dateDto.date) return dateDto.date;
-    if (dateDto.year && dateDto.month && dateDto.day) {
-      return `${dateDto.year}-${String(dateDto.month).padStart(2, '0')}-${String(dateDto.day).padStart(2, '0')}`;
-    }
-    return 'N/A';
+    return this.vm.formatDate(dateDto);
   }
 }

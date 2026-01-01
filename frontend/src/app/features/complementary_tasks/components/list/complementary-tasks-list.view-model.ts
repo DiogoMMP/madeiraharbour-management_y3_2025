@@ -1,6 +1,7 @@
 ﻿import { Injectable, inject, signal, computed } from '@angular/core';
 import { Router } from '@angular/router';
 import { ComplementaryTaskService } from '../../services/complementary-task.service';
+import { ComplementaryTaskCategoryService } from '../../services/complementary-task-category.service';
 import { TranslationService } from '../../../../services/translation/translation.service';
 import { NotificationService } from '../../../../services/notification/notification.service';
 import type { ComplementaryTaskRecord } from '../../models/complementary-task.model';
@@ -11,6 +12,7 @@ import type { ComplementaryTaskRecord } from '../../models/complementary-task.mo
 @Injectable()
 export class ComplementaryTasksListViewModel {
   private taskService = inject(ComplementaryTaskService);
+  private categoryService = inject(ComplementaryTaskCategoryService);
   private notificationService = inject(NotificationService);
   private router = inject(Router);
   public t = inject(TranslationService);
@@ -20,6 +22,8 @@ export class ComplementaryTasksListViewModel {
   readonly errorMessage$ = signal<string | null>(null);
   readonly allTasks$ = signal<ComplementaryTaskRecord[]>([]);
   readonly taskToDelete$ = signal<ComplementaryTaskRecord | null>(null);
+  readonly selectedTask$ = signal<ComplementaryTaskRecord | null>(null);
+  readonly categories$ = signal<any[]>([]);
 
   // Filters
   readonly filterStatus$ = signal<string>('');
@@ -70,6 +74,7 @@ export class ComplementaryTasksListViewModel {
    */
   init(): void {
     this.loadTasks();
+    this.loadCategories();
   }
 
   /**
@@ -88,6 +93,20 @@ export class ComplementaryTasksListViewModel {
         console.error('[ComplementaryTasksListVM] Failed to load tasks', err);
         this.errorMessage$.set(this.t.translate('COMPLEMENTARY_TASKS.ERROR_LOAD'));
         this.loading$.set(false);
+      }
+    });
+  }
+
+  /**
+   * Load categories for display
+   */
+  private loadCategories(): void {
+    this.categoryService.getAllCategories().subscribe({
+      next: (response: any) => {
+        this.categories$.set(response.data || []);
+      },
+      error: (err: any) => {
+        console.error('[ComplementaryTasksListVM] Failed to load categories', err);
       }
     });
   }
@@ -189,7 +208,7 @@ export class ComplementaryTasksListViewModel {
   /**
    * Format date-time for display
    */
-  formatDateTime(isoString: string): string {
+  formatDateTime(isoString: string | undefined): string {
     if (!isoString) return 'N/A';
     try {
       const date = new Date(isoString);
@@ -208,5 +227,27 @@ export class ComplementaryTasksListViewModel {
     const mins = minutes % 60;
     return hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
   }
-}
 
+  /**
+   * Get category name by ID
+   */
+  getCategoryName(categoryId: string | undefined): string {
+    if (!categoryId) return '-';
+    const category = this.categories$().find(c => c.id === categoryId);
+    return category ? category.name : categoryId;
+  }
+
+  /**
+   * Open view modal
+   */
+  openView(task: ComplementaryTaskRecord): void {
+    this.selectedTask$.set(task);
+  }
+
+  /**
+   * Close view modal
+   */
+  closeView(): void {
+    this.selectedTask$.set(null);
+  }
+}
