@@ -29,7 +29,7 @@ namespace Api.routes
         /// </summary>
         /// <returns>A collection of VesselDTO representing all vessel.</returns>
         [HttpGet]
-        [Authorize(Roles = "Admin, PortAuthority, ShippingAgentRepresentative")]
+        [Authorize(Roles = "Admin, PortAuthority, ShippingAgentRepresentative, LogisticsOperator")]
         public async Task<ActionResult<IEnumerable<VesselDto>>> GetAll()
         {
             var vessels = await _vesselService.GetAllVtAsync();
@@ -43,7 +43,7 @@ namespace Api.routes
         /// <param name="vesselImo">The IMO number of the vessel.</param>
         /// <returns>The VesselDto if found; otherwise NotFound.</returns>
         [HttpGet("{vesselImo}")]
-        [Authorize(Roles = "Admin, PortAuthority")]
+        [Authorize(Roles = "Admin, PortAuthority, LogisticsOperator")]
         public async Task<ActionResult<VesselDto>> GetVesselByImo([FromRoute] string vesselImo)
         {
             var vessel = await _vesselService.GetVesselByImoAsync(vesselImo);

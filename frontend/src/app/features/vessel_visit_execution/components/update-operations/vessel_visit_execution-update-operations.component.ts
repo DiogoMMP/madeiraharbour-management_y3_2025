@@ -35,6 +35,10 @@ export class VesselVisitExecutionUpdateOperationsComponent implements OnInit {
   editId: string | null = null;
   form: FormGroup;
 
+  // Save Motive Modal State
+  showSaveMotiveModal = false;
+  saveMotive: string = '';
+
   constructor() {
     this.form = this.fb.group({
       operationType: ['Loading', Validators.required],
@@ -78,14 +82,29 @@ export class VesselVisitExecutionUpdateOperationsComponent implements OnInit {
             this.selectedPlanId = null;
             try { if (typeof window !== 'undefined' && window.localStorage) window.localStorage.removeItem(`vve_selected_plan_${id}`); } catch {}
           } else {
-            // If a plan was previously selected and saved, restore selection
-            // guard localStorage for SSR
-            let saved: string | null;
-            try { saved = (typeof localStorage === 'undefined') ? null : localStorage.getItem(`vve_selected_plan_${id}`); } catch { saved = null; }
-            if (saved) {
-              this.selectedPlanId = saved;
+            // Check if VVE has existing operations loaded - if so, select 'custom'
+            const vve = this.vm.vve();
+            const hasExistingOps = vve?.operations && Array.isArray(vve.operations) && vve.operations.length > 0;
+
+            if (hasExistingOps) {
+              // VVE has existing operations in database - show as 'custom'
+              this.selectedPlanId = 'custom';
             } else {
-              this.selectedPlanId = null;
+              // First check if VM has a current plan from applied plan
+              const vmCurrentPlan = this.vm.currentPlanId();
+              if (vmCurrentPlan) {
+                this.selectedPlanId = vmCurrentPlan;
+              } else {
+                // If a plan was previously selected and saved, restore selection
+                // guard localStorage for SSR
+                let saved: string | null;
+                try { saved = (typeof localStorage === 'undefined') ? null : localStorage.getItem(`vve_selected_plan_${id}`); } catch { saved = null; }
+                if (saved) {
+                  this.selectedPlanId = saved;
+                } else {
+                  this.selectedPlanId = null;
+                }
+              }
             }
           }
         })();
@@ -260,5 +279,25 @@ export class VesselVisitExecutionUpdateOperationsComponent implements OnInit {
   formatDate(d: string) {
     if(!d) return '-';
     return new Date(d).toLocaleString();
+  }
+
+  // --- Save Motive Modal ---
+  openSaveMotiveModal() {
+    this.saveMotive = '';
+    this.showSaveMotiveModal = true;
+  }
+
+  closeSaveMotiveModal() {
+    this.showSaveMotiveModal = false;
+    this.saveMotive = '';
+  }
+
+  confirmSave() {
+    if (!this.saveMotive.trim()) {
+      this.notification.error('Please provide a motive/reason for saving.');
+      return;
+    }
+    this.closeSaveMotiveModal();
+    this.vm.save(this.saveMotive.trim());
   }
 }

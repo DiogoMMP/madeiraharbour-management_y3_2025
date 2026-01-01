@@ -19,22 +19,37 @@ skinparam database {
 
 participant "Backend Api" as API <<component>> <<container (C4)>>
 participant "Middleware" as Middleware <<middleware>>
+participant "DockController" as DockController <<component>> <<controller>>
+participant "PhysicalResourceController" as PRController <<component>> <<controller>>
+participant "StaffController" as StaffController <<component>> <<controller>>
 participant "VveController" as Controller <<component>> <<controller>>
 participant "OperationalPlanController" as OpController <<component>> <<controller>>
 participant "IncidentController" as IncidentController <<component>> <<controller>>
 participant "ComplementaryTasksController" as ComplementaryController <<component>> <<controller>>
+participant "DockService" as DockService <<component>> <<service>>
+participant "PhysicalResourceService" as PRService <<component>> <<service>>
+participant "StaffService" as StaffService <<component>> <<service>>
 participant "VveService" as Service <<component>> <<service>>
 participant "OperationalPlanService" as OpService <<component>> <<service>>
 participant "IncidentService" as IncidentService <<component>> <<service>>
 participant "ComplementaryTasksService" as ComplementaryService <<component>> <<service>>
+participant "DockMap" as DockMapper <<component>> <<mapper>>
+participant "PhysicalResourceMap" as PRMapper <<component>> <<mapper>>
+participant "StaffMap" as StaffMapper <<component>> <<mapper>>
 participant "VveMap" as Mapper <<component>> <<mapper>>
 participant "OperationalPlanMap" as OpMapper <<component>> <<mapper>>
 participant "IncidentMap" as IncidentMapper <<component>> <<mapper>>
 participant "ComplementaryTasksMap" as ComplementaryMapper <<component>> <<mapper>>
+participant "DockEntity" as DockDomain <<component>> <<domain>>
+participant "PhysicalResourceEntity" as PRDomain <<component>> <<domain>>
+participant "StaffEntity" as StaffDomain <<component>> <<domain>>
 participant "VveEntity" as Domain <<component>> <<domain>>
 participant "OperationalPlanEntity" as OpDomain <<component>> <<domain>>
 participant "IncidentEntity" as IncidentDomain <<component>> <<domain>>
 participant "ComplementaryTasksEntity" as ComplementaryDomain <<component>> <<domain>>
+participant "DockRepo" as DockRepository <<component>> <<repository>>
+participant "PhysicalResourceRepo" as PRRepository <<component>> <<repository>>
+participant "StaffRepo" as StaffRepository <<component>> <<repository>>
 participant "VveRepo" as Repository <<component>> <<repository>>
 participant "OperationalPlanRepo" as OpRepository <<component>> <<repository>>
 participant "IncidentRepo" as IncidentRepository <<component>> <<repository>>
@@ -74,6 +89,96 @@ deactivate OpController
 deactivate API
 
 == Compare Values ==
+
+-> API: Get /api/Docks
+activate API
+API -> Middleware: isAuth / authorize
+activate Middleware
+Middleware --> API: Authorized
+deactivate Middleware
+API -> DockController: getDocks(req, res, next)
+activate DockController
+DockController -> DockService: fetchDocks()
+activate DockService
+DockService -> DockRepository: findAll()
+activate DockRepository
+DockRepository -> DB: Query
+activate DB
+DB --> DockRepository: List<Dock Entity>
+deactivate DB
+DockRepository --> DockService: List<Dock Entity>
+deactivate DockRepository
+' MAPPER NA LEITURA (Entity -> DTO)
+DockService -> DockMapper: toDTOList(dockEntities)
+activate DockMapper
+DockMapper --> DockService: List<IDockDTO>
+deactivate DockMapper
+DockService --> DockController: Result.ok(List<IDockDTO>)
+deactivate DockService
+DockController --> API: 200 OK (List<IDockDTO>)
+deactivate DockController
+<-- API: Returns List
+deactivate API
+
+-> API: Get /api/PhysicalResources
+activate API
+API -> Middleware: isAuth / authorize
+activate Middleware
+Middleware --> API: Authorized
+deactivate Middleware
+API -> PRController: getPhysicalResources(req, res, next)
+activate PRController
+PRController -> PRService: fetchPhysicalResources()
+activate PRService
+PRService -> PRRepository: findAll()
+activate PRRepository
+PRRepository -> DB: Query
+activate DB
+DB --> PRRepository: List<Physical Resource Entity>
+deactivate DB
+PRRepository --> PRService: List<Physical Resource Entity>
+deactivate PRRepository
+' MAPPER NA LEITURA (Entity -> DTO)
+PRService -> PRMapper: toDTOList(prEntities)
+activate PRMapper
+PRMapper --> PRService: List<IPhysicalResourceDTO>
+deactivate PRMapper
+PRService --> PRController: Result.ok(List<IPhysicalResourceDTO>)
+deactivate PRService
+PRController --> API: 200 OK (List<IPhysicalResourceDTO>)
+deactivate PRController
+<-- API: Returns List
+deactivate API
+
+-> API: Get /api/Staff
+activate API
+API -> Middleware: isAuth / authorize
+activate Middleware
+Middleware --> API: Authorized
+deactivate Middleware
+API -> StaffController: getStaff(req, res, next)
+activate StaffController
+StaffController -> StaffService: fetchStaff()
+activate StaffService
+StaffService -> StaffRepository: findAll()
+activate StaffRepository
+StaffRepository -> DB: Query
+activate DB
+DB --> StaffRepository: List<Staff Entity>
+deactivate DB
+StaffRepository --> StaffService: List<Staff Entity>
+deactivate StaffRepository
+' MAPPER NA LEITURA (Entity -> DTO)
+StaffService -> StaffMapper: toDTOList(staffEntities)
+activate StaffMapper
+StaffMapper --> StaffService: List<IStaffDTO>
+deactivate StaffMapper
+StaffService --> StaffController: Result.ok(List<IStaffDTO>)
+deactivate StaffService
+StaffController --> API: 200 OK (List<IStaffDTO>)
+deactivate StaffController
+<-- API: Returns List
+deactivate API
 
 -> API: Get /api/vessel-visit-executions
 activate API

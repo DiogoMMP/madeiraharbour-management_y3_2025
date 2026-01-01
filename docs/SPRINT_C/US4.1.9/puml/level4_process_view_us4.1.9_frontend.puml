@@ -16,8 +16,14 @@ actor "Logistics Operator" as User <<user (C4)>>
 participant "View (HTML)" as View <<component (C4)>>
 participant "VveUpdate\nComponent" as Component <<component (C4)>>
 participant "VveUpdate\nViewModel" as ViewModel <<component (C4)>>
+participant "DockMapper" as DockMapper <<component (C4)>>
+participant "PhysicalResourceMapper" as PRMapper <<component (C4)>>
+participant "StaffMapper" as StaffMapper <<component (C4)>>
 participant "OperationalPlanMapper" as VvnMapper <<component (C4)>>
 participant "VveMapper" as VveMapper <<component (C4)>>
+participant "DockService" as DockService <<component (C4)>>
+participant "PhysicalResourceService" as PRService <<component (C4)>>
+participant "StaffService" as StaffService <<component (C4)>>
 participant "VveService" as VveService <<component (C4)>>
 participant "OperationalPlanService" as VvnService <<component (C4)>>
 participant "Backend API" as BackendAPI <<component (C4)>>
@@ -56,6 +62,80 @@ Component --> View : Render List
 deactivate Component
 
 == Compare Values ==
+
+View -> Component : ngOnEdit()
+activate Component
+Component -> ViewModel : loadDocks()
+activate ViewModel
+ViewModel -> DockService : getDocks()
+activate DockService
+DockService -> BackendAPI : GET /api/docks
+activate BackendAPI
+BackendAPI --> DockService : List<IDockDTO>
+deactivate BackendAPI
+DockService --> ViewModel : Observable<IDockDTO[]>
+deactivate DockService
+loop Convert DTOs to UI Models
+    ViewModel -> DockMapper : toViewModel(DockDto)
+    activate DockMapper
+    DockMapper --> ViewModel : DockUIModel
+    deactivate DockMapper
+end
+ViewModel -> ViewModel : DockList$ = DockUIModels
+ViewModel --> Component : Data Loaded
+deactivate ViewModel
+Component --> View : Render List
+deactivate Component
+
+
+View -> Component : ngOnEdit()
+activate Component
+Component -> ViewModel : loadPhysicalResources()
+activate ViewModel
+ViewModel -> PRService : getPhysicalResources()
+activate PRService
+PRService -> BackendAPI : GET /api/physical-resources
+activate BackendAPI
+BackendAPI --> PRService : List<IPhysicalResourceDTO>
+deactivate BackendAPI
+PRService --> ViewModel : Observable<IPhysicalResourceDTO[]>
+deactivate PRService
+loop Convert DTOs to UI Models
+    ViewModel -> PRMapper : toViewModel(PRDto)
+    activate PRMapper
+    PRMapper --> ViewModel : PhysicalResourceUIModel
+    deactivate PRMapper
+end
+ViewModel -> ViewModel : PhysicalResourceList$ = PhysicalResourceUIModels
+ViewModel --> Component : Data Loaded
+deactivate ViewModel
+Component --> View : Render List
+deactivate Component
+
+View -> Component : ngOnEdit()
+activate Component
+Component -> ViewModel : loadStaff()
+activate ViewModel
+ViewModel -> StaffService : getStaff()
+activate StaffService
+StaffService -> BackendAPI : GET /api/staff
+activate BackendAPI
+BackendAPI --> StaffService : List<IStaffDTO>
+deactivate BackendAPI
+StaffService --> ViewModel : Observable<IStaffDTO[]>
+deactivate StaffService
+loop Convert DTOs to UI Models
+    ViewModel -> StaffMapper : toViewModel(StaffDto)
+    activate StaffMapper
+    StaffMapper --> ViewModel : StaffUIModel
+    deactivate StaffMapper
+end
+ViewModel -> ViewModel : StaffList$ = StaffUIModels
+ViewModel --> Component : Data Loaded
+deactivate ViewModel
+Component --> View : Render List
+deactivate Component
+
 
 View -> Component : ngOnEdit()
 activate Component

@@ -1084,7 +1084,95 @@
       "HINT": "Ver e gerir as operações executadas durante esta visita de embarcação.",
       "UPDATE_BUTTON": "Atualizar Operações",
       "SUCCESS": "Operações atualizadas com sucesso",
-      "ERROR": "Falha ao atualizar as operações"
+      "ERROR": "Falha ao atualizar as operações",
+      "PAGE_TITLE": "Atualizar Operações",
+      "VESSEL_LABEL": "Embarcação",
+      "LOAD_PLAN": "Carregar Plano",
+      "SELECT_PLAN": "-- Selecionar plano --",
+      "CUSTOM_PLAN": "Personalizado",
+      "CURRENT_OPERATIONS": "operações atuais",
+      "CREATE_MANUAL_LOGS": "criar registos manuais",
+      "SAVE_EXECUTION": "Guardar Execução",
+      "BACK": "Voltar",
+      "NO_ACTIVE_CONFLICTS": "Nenhum conflito ativo detetado.",
+      "ACTIVE_CONTEXT_CONFLICTS": "Contexto Ativo e Conflitos",
+      "ACTIVE_INCIDENTS": "Incidentes Ativos (que afetam as operações atuais)",
+      "NO_INCIDENTS_TODAY": "Sem incidentes para o dia atual.",
+      "ACTIVE_TASKS": "Tarefas Complementares Ativas (que afetam as operações atuais)",
+      "NO_TASKS_FOR_VVE": "Sem tarefas complementares para esta VVE.",
+      "ADD_OPERATION_LOG": "Adicionar Registo de Operação",
+      "TABLE": {
+        "OPERATION": "Operação",
+        "DOCK": "Doca",
+        "RESOURCE_ID": "ID do Recurso",
+        "STAFF_ID": "ID do Staff",
+        "START_TIME": "Hora de Início",
+        "ACTUAL_START": "Início Real",
+        "END_TIME": "Hora de Fim",
+        "ACTUAL_END": "Fim Real",
+        "STATUS": "Estado",
+        "IMPACT": "Impacto",
+        "INCIDENT": "Incidente",
+        "TASK": "Tarefa",
+        "CROSS_VVE": "Cross-VVE",
+        "ACTIONS": "Ações"
+      },
+      "IMPACT": {
+        "SUSPENDED": "SUSPENSO (Incidente)",
+        "UNTIL": "até",
+        "TOTAL": "total"
+      },
+      "INCIDENT_DETAILS": {
+        "AFFECTS": "Afeta",
+        "ONGOING": "(em curso)",
+        "INCIDENT_LABEL": "Incidente",
+        "CLOSED": "Fechado"
+      },
+      "TASK_DETAILS": {
+        "AFFECTS": "Afeta",
+        "ONGOING": "(em curso)",
+        "TASK_LABEL": "Tarefa",
+        "COMPLETED": "Concluída",
+        "IN_PROGRESS": "Em Progresso",
+        "STAFF_CONFLICT": "Conflito de staff - operação bloqueada"
+      },
+      "CROSS_VVE_DETAILS": {
+        "VVE_CONFLICT": "Conflito VVE",
+        "DELAY": "atraso",
+        "OVERLAP": "sobreposição",
+        "CONFLICTS_WITH": "Conflita com"
+      },
+      "MODAL": {
+        "RECORD_OPERATION": "Registar Operação",
+        "EDIT_OPERATION": "Editar Operação",
+        "OPERATION_TYPE": "Tipo de Operação",
+        "OPERATION_TYPE_PLACEHOLDER": "ex.: Carga, OperaçãoPersonalizada",
+        "DOCK_PER_OPERATION": "Doca (por operação)",
+        "DEFAULT_NONE": "-- Padrão/Nenhum --",
+        "CRANE_REQUIRED": "Grua (obrigatório APÓS doca)",
+        "NONE": "-- Nenhum --",
+        "STAFF_OPTIONAL": "Staff (opcional, disponível APÓS grua)",
+        "START_TIME": "Hora de Início",
+        "END_TIME": "Hora de Fim",
+        "STATUS": "Estado",
+        "CANCEL": "Cancelar",
+        "CONFIRM": "Confirmar"
+      },
+      "SAVE_MODAL": {
+        "TITLE": "Guardar Execução de Operações",
+        "PROMPT": "Por favor, forneça um motivo para guardar estas operações:",
+        "MOTIVE_LABEL": "Motivo",
+        "MOTIVE_PLACEHOLDER": "Introduza o motivo para esta atualização (ex.: 'Tempos de operação corrigidos após atraso da embarcação', 'Estado atualizado após conclusão')...",
+        "CANCEL": "Cancelar",
+        "SAVE": "Guardar",
+        "SAVING": "A guardar..."
+      },
+      "STATUS_OPTIONS": {
+        "STARTED": "Iniciado",
+        "COMPLETED": "Concluído",
+        "DELAYED": "Atrasado",
+        "CANCELED": "Cancelado"
+      }
     }
   }
 }

@@ -63,6 +63,106 @@ deactivate API
 
 == Phase 2: Compare Values (Read) ==
 
+-> API: 1b. GET /api/docks
+activate API
+
+API -> Controller: 2b. getDocks()
+activate Controller
+
+Controller -> Service: 3b. fetch()
+activate Service
+
+Service -> Repository: 4b. findAll()
+activate Repository
+Repository -> DB: 5b. Query
+activate DB
+DB --> Repository: 6b. List<Dock Entity>
+deactivate DB
+Repository --> Service: 7b. List<Dock Entity>
+deactivate Repository
+
+' MAPPER NA LEITURA (Entity -> DTO)
+Service -> Mapper: 8b. toDTOList(DocksEntities)
+activate Mapper
+Mapper --> Service: 9b. List<IDockDTO>
+deactivate Mapper
+
+Service --> Controller: 10b. Result.ok(List<DockDTO>)
+deactivate Service
+
+Controller --> API: 11b. 200 OK (List<DockDTO>)
+deactivate Controller
+
+ <- API: 12b. Returns List
+deactivate API
+
+-> API: 1b. GET /api/Physical_Resources
+activate API
+
+API -> Controller: 2b. getPhysical_Resources()
+activate Controller
+
+Controller -> Service: 3b. fetch()
+activate Service
+
+Service -> Repository: 4b. findAll()
+activate Repository
+Repository -> DB: 5b. Query
+activate DB
+DB --> Repository: 6b. List<Physical_Resources Entity>
+deactivate DB
+Repository --> Service: 7b. List<Physical_Resources Entity>
+deactivate Repository
+
+' MAPPER NA LEITURA (Entity -> DTO)
+Service -> Mapper: 8b. toDTOList(Physical_ResourcesEntities)
+activate Mapper
+Mapper --> Service: 9b. List<IPhysical_ResourcesDTO>
+deactivate Mapper
+
+Service --> Controller: 10b. Result.ok(List<Physical_ResourcesDTO>)
+deactivate Service
+
+Controller --> API: 11b. 200 OK (List<Physical_ResourcesDTO>)
+deactivate Controller
+
+ <- API: 12b. Returns List
+deactivate API
+
+-> API: 1b. GET /api/Staff
+activate API
+
+API -> Controller: 2b. getStaff()
+activate Controller
+
+Controller -> Service: 3b. fetch()
+activate Service
+
+Service -> Repository: 4b. findAll()
+activate Repository
+Repository -> DB: 5b. Query
+activate DB
+DB --> Repository: 6b. List<Staff Entity>
+deactivate DB
+Repository --> Service: 7b. List<Staff Entity>
+deactivate Repository
+
+' MAPPER NA LEITURA (Entity -> DTO)
+Service -> Mapper: 8b. toDTOList(StaffEntities)
+activate Mapper
+Mapper --> Service: 9b. List<IStaffDTO>
+deactivate Mapper
+
+Service --> Controller: 10b. Result.ok(List<StaffDTO>)
+deactivate Service
+
+Controller --> API: 11b. 200 OK (List<StaffDTO>)
+deactivate Controller
+
+ <- API: 12b. Returns List
+deactivate API
+
+
  -> API: 1b. GET /api/vves
 activate API
 

@@ -12,6 +12,7 @@ import { IncidentTypeMap } from '../mappers/IncidentTypeMap.js';
 import { ComplementaryTaskCategoryMap } from '../mappers/ComplementaryTaskCategoryMap.js';
 import { VveMap } from '../mappers/VveMap.js';
 import { IncidentMap } from '../mappers/IncidentMap.js';
+import { ComplementaryTaskRecordMap } from '../mappers/ComplementaryTaskRecordMap.js';
 
 async function run() {
   try {
@@ -56,6 +57,11 @@ async function run() {
       schema: '../persistence/schemas/IncidentSchema.js'
     };
 
+    const complementaryTaskRecordSchema = {
+      name: 'complementaryTaskRecordSchema',
+      schema: '../persistence/schemas/complementaryTaskRecordSchema.js'
+    };
+
     const operationPlanRepoConf = {
       name: config.repos.operationPlan.name,
       path: config.repos.operationPlan.path,
@@ -81,6 +87,11 @@ async function run() {
       path: '../repos/IncidentRepo.js'
     };
 
+    const complementaryTaskRecordRepoConf = {
+      name: 'ComplementaryTaskRecordRepo',
+      path: '../repos/ComplementaryTaskRecordRepo.js'
+    };
+
     // We don't need controllers/services for seeding; pass minimal arrays
     await dependencyInjectorLoader({
       mongoConnection,
@@ -89,7 +100,8 @@ async function run() {
         incidentTypeSchema,
         complementaryTaskCategorySchema,
         vesselVisitExecutionSchema,
-        incidentSchema
+        incidentSchema,
+        complementaryTaskRecordSchema
       ],
       controllers: [],
       repos: [
@@ -97,7 +109,8 @@ async function run() {
         incidentTypeRepoConf,
         complementaryTaskCategoryRepoConf,
         vveRepoConf,
-        incidentRepoConf
+        incidentRepoConf,
+        complementaryTaskRecordRepoConf
       ],
       services: []
     });
@@ -107,6 +120,7 @@ async function run() {
     const IncidentTypeModel: any = Container.get('incidentTypeSchema');
     const OperationPlanModel: any = Container.get('operationPlanSchema');
     const VesselVisitExecutionModel: any = Container.get('vesselVisitExecutionSchema');
+    const ComplementaryTaskRecordModel: any = Container.get('complementaryTaskRecordSchema');
 
     // Instantiate repo classes manually using the Mongoose models and logger
     const { default: ComplementaryTaskCategoryRepoClass } = await import('../repos/ComplementaryTaskCategoryRepo.js');
@@ -114,6 +128,7 @@ async function run() {
     const { default: OperationPlanRepoClass } = await import('../repos/OperationPlanRepo.js');
     const { default: VveRepoClass } = await import('../repos/VveRepo.js');
     const { default: IncidentRepoClass } = await import('../repos/IncidentRepo.js');
+    const { default: ComplementaryTaskRecordRepoClass } = await import('../repos/ComplementaryTaskRecordRepo.js');
 
     const logger = Container.get('logger');
 
@@ -123,6 +138,7 @@ async function run() {
     const vveRepo: any = new VveRepoClass(VesselVisitExecutionModel, logger);
     const IncidentModel: any = Container.get('incidentSchema');
     const incidentRepo: any = new IncidentRepoClass(IncidentModel, logger);
+    const complementaryTaskRecordRepo: any = new ComplementaryTaskRecordRepoClass(ComplementaryTaskRecordModel, logger);
 
     // --- Data Generation Helpers ---
     // note: We intentionally do not create a global `today` object here because generated plans use the VVE arrival day
@@ -246,7 +262,8 @@ async function run() {
     csvDocks.forEach(d => dockIdMap.set(d.id, d.dockId));
 
     // 2. Map Resources to Docks strictly using the CSV internal IDs
-    const assignedDockByResource: Record<string, string> = {};
+    // allow undefined when a resource has no assigned dock
+    const assignedDockByResource: Record<string, string | undefined> = {};
     const physicalResourceDocs: any[] = [];
 
     csvResources.forEach(r => {
@@ -753,43 +770,47 @@ async function run() {
     }
 
     // Generic helper to seed via repo using mapper -> domain -> repo.save
-    async function seedViaRepo(repo: any, mapper: any, items: any[], name: string) {
+    // Updated: Returns the list of saved IDs
+    async function seedViaRepo(repo: any, mapper: any, items: any[], name: string): Promise<string[]> {
       Logger.info(`${name}: seeding ${items.length} items via repo...`);
       let seedCounter = 0;
+      const savedIds: string[] = [];
+
       for (const it of items) {
         let domainObj: any = null;
         try {
           // If seeding incidents, make sure start/end times meet domain constraints at mapping time
-          if (name === 'Incident') {
-            const nowCheck = new Date();
-            // Ensure a safety offset (5 minutes) plus seedCounter seconds so items remain in future during long runs
-            const baseMs = nowCheck.getTime() + 5 * 60 * 1000 + (seedCounter * 1000);
-            if (it.startTime) {
-              it.startTime = (it.startTime instanceof Date) ? it.startTime : new Date(it.startTime);
-            } else {
-              it.startTime = new Date(baseMs);
+          if (name === 'Incident' || name === 'ComplementaryTaskRecord') {
+            // Basic time adjustments if needed, similar to incidents
+            if (it.startTime && !(it.startTime instanceof Date)) {
+              it.startTime = new Date(it.startTime);
             }
-            // If computed startTime is still before baseMs, set it to baseMs
-            if ((it.startTime as Date).getTime() < baseMs) {
-              it.startTime = new Date(baseMs);
-            }
-            if (it.endTime) {
-              it.endTime = (it.endTime instanceof Date) ? it.endTime : new Date(it.endTime);
-              if ((it.endTime as Date).getTime() <= (it.startTime as Date).getTime()) {
-                it.endTime = new Date((it.startTime as Date).getTime() + 2 * 60 * 60 * 1000); // +2 hours
+            if (name === 'Incident') {
+              const nowCheck = new Date();
+              const baseMs = nowCheck.getTime() + 5 * 60 * 1000 + (seedCounter * 1000);
+              if (it.startTime.getTime() < baseMs) {
+                it.startTime = new Date(baseMs);
               }
+              if (it.endTime) {
+                it.endTime = (it.endTime instanceof Date) ? it.endTime : new Date(it.endTime);
+                if (it.endTime.getTime() <= it.startTime.getTime()) {
+                  it.endTime = new Date(it.startTime.getTime() + 2 * 60 * 60 * 1000);
+                }
+              }
+              seedCounter++;
             }
-            if (it.duration !== undefined && it.duration < 0) {
-              it.duration = undefined;
-            }
-            seedCounter++;
           }
+
           // Prefer mapper.toDomainFromDTO, then mapper.toDomain, otherwise use raw
+          // Await mapper calls because many mappers are async and return Promises.
           if (mapper && typeof mapper.toDomainFromDTO === 'function') {
-            domainObj = mapper.toDomainFromDTO(it);
+            // toDomainFromDTO may be async
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+            domainObj = await mapper.toDomainFromDTO(it);
           } else if (mapper && typeof mapper.toDomain === 'function') {
-            // toDomain accepts persistence or DTO shapes
-            domainObj = mapper.toDomain(it);
+            // toDomain accepts persistence or DTO shapes and may be async
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+            domainObj = await mapper.toDomain(it);
           } else {
             domainObj = it;
           }
@@ -806,21 +827,168 @@ async function run() {
         try {
           const saved = await repo.save(domainObj);
           Logger.info(`${name}: saved via repo with id %s`, saved.id.toString());
+          savedIds.push(saved.id.toString());
         } catch (saveErr) {
           Logger.error(`${name}: repo.save error for %o: %o`, it, saveErr);
           throw saveErr;
         }
       }
+      return savedIds;
     }
 
     // Run seeds through repos for all entities
     try {
-      await seedViaRepo(complementaryTaskCategoryRepo, ComplementaryTaskCategoryMap, complementaryTaskCategories, 'ComplementaryTaskCategory');
+      const categoryIds = await seedViaRepo(complementaryTaskCategoryRepo, ComplementaryTaskCategoryMap, complementaryTaskCategories, 'ComplementaryTaskCategory');
       await seedViaRepo(incidentTypeRepo, IncidentTypeMap, incidentTypes, 'IncidentType');
       await seedViaRepo(operationPlanRepo, OperationPlanMap, operationPlans, 'OperationPlan');
       // VVEs already created above and their domainIds collected; skip re-seeding them here
       // Seed the generated incidents (use IncidentMap toDomain)
       await seedViaRepo(incidentRepo, IncidentMap, incidents, 'Incident');
+
+      // 6. Generate Complementary Task Records
+      // Two tasks per VVE: one Parallel, one Blocking
+      const complementaryTasks: any[] = [];
+
+      if (categoryIds.length > 0 && csvStaff.length > 0) {
+        const maxStaffPerTask = 3;
+        const pickStaffIds = (maxCount: number): string[] => {
+          const ids = csvStaff.map(s => s.staffId).filter(Boolean);
+          if (ids.length === 0) return [];
+          const shuffled = ids.slice().sort(() => 0.5 - Math.random());
+          const count = Math.max(1, Math.min(maxCount, shuffled.length));
+          return shuffled.slice(0, count);
+        };
+        for (const vveId of vveDomainIds) {
+          const vveRaw = vveMap.get(vveId);
+          const arrival = (vveRaw && vveRaw.arrivalTime) ? ((vveRaw.arrivalTime instanceof Date) ? vveRaw.arrivalTime : new Date(vveRaw.arrivalTime)) : new Date();
+
+          // Ensure task times are in the future, shortly after arrival
+          const startParallel = ensureFutureDate(new Date(arrival.getTime() + 60 * 60 * 1000)); // 1 hour after arrival
+          const startBlocking = ensureFutureDate(new Date(arrival.getTime() + 2 * 60 * 60 * 1000)); // 2 hours after arrival
+          const endParallel = new Date(startParallel.getTime() + 90 * 60 * 1000); // 1.5h duration
+          const endBlocking = new Date(startBlocking.getTime() + 120 * 60 * 1000); // 2h duration
+
+          // Pick random category and staff (allow multiple staff per task)
+          const catIdParallel = categoryIds[Math.floor(Math.random() * categoryIds.length)];
+          const catIdBlocking = categoryIds[Math.floor(Math.random() * categoryIds.length)];
+
+          const staffParallelList = pickStaffIds(maxStaffPerTask);
+          const staffBlockingList = pickStaffIds(maxStaffPerTask);
+          if (staffParallelList.length === 0 || staffBlockingList.length === 0) {
+            Logger.warn('Skipping ComplementaryTaskRecord: no staff available');
+            continue;
+          }
+
+          // Task 1: Parallel (completed)
+          complementaryTasks.push({
+            taskCategoryId: catIdParallel,
+            vveId: vveId,
+            createdBy: creators[Math.floor(Math.random() * creators.length)],
+            assignedStaff: staffParallelList,
+            startTime: startParallel,
+            endTime: endParallel,
+            status: 'Completed',
+            executionMode: 'Parallel',
+            notes: `Auto-generated parallel task for VVE ${vveId}`,
+            createdAt: new Date(),
+            updatedAt: new Date()
+          });
+
+          // Task 2: Blocking (completed)
+          complementaryTasks.push({
+            taskCategoryId: catIdBlocking,
+            vveId: vveId,
+            createdBy: creators[Math.floor(Math.random() * creators.length)],
+            assignedStaff: staffBlockingList,
+            startTime: startBlocking,
+            endTime: endBlocking,
+            status: 'Completed',
+            executionMode: 'Blocking',
+            notes: `Auto-generated blocking task for VVE ${vveId}`,
+            createdAt: new Date(),
+            updatedAt: new Date()
+          });
+        }
+
+        // ComplementaryTaskRecord seeding: construct domain objects directly to avoid depending
+        // on ComplementaryTaskRecordMap.toDomainFromDTO (which isn't implemented here).
+        try {
+          const { ComplementaryTaskRecord } = await import('../domain/ComplementaryTaskRecord/Entities/ComplementaryTaskRecord.js');
+          const { TaskStartTime } = await import('../domain/ComplementaryTaskRecord/ValueObjects/TaskStartTime.js');
+          const { TaskEndTime } = await import('../domain/ComplementaryTaskRecord/ValueObjects/TaskEndTime.js');
+          const { TaskStatus } = await import('../domain/ComplementaryTaskRecord/ValueObjects/TaskStatus.js');
+          const { TaskExecutionMode } = await import('../domain/ComplementaryTaskRecord/ValueObjects/TaskExecutionMode.js');
+
+          let createdCount = 0;
+          for (const ct of complementaryTasks) {
+            try {
+              // Normalize times to Date objects
+              if (ct.startTime && !(ct.startTime instanceof Date)) ct.startTime = new Date(ct.startTime);
+              if (ct.endTime && !(ct.endTime instanceof Date)) ct.endTime = new Date(ct.endTime);
+
+              const startRes = TaskStartTime.create(ct.startTime);
+              if (startRes.isFailure) {
+                Logger.warn('Skipping ComplementaryTaskRecord due to invalid startTime: %o', ct);
+                continue;
+              }
+              let endVo: any = undefined;
+              if (ct.endTime) {
+                const endRes = TaskEndTime.create(ct.endTime);
+                if (endRes.isFailure) {
+                  Logger.warn('Skipping ComplementaryTaskRecord due to invalid endTime: %o', ct);
+                  continue;
+                }
+                endVo = endRes.getValue();
+              }
+
+              // Map seed-only "Pending" to domain-supported "Scheduled"
+              const statusRaw = ct.status === 'Pending' ? 'Scheduled' : (ct.status || 'Scheduled');
+              const statusRes = TaskStatus.create(statusRaw);
+              if (statusRes.isFailure) {
+                Logger.warn('Skipping ComplementaryTaskRecord due to invalid status: %o', ct);
+                continue;
+              }
+              const execRes = TaskExecutionMode.create(ct.executionMode);
+              if (execRes.isFailure) {
+                Logger.warn('Skipping ComplementaryTaskRecord due to invalid executionMode: %o', ct);
+                continue;
+              }
+
+              const domainResult = ComplementaryTaskRecord.create({
+                taskCategoryId: ct.taskCategoryId,
+                vveId: ct.vveId,
+                createdBy: ct.createdBy,
+                assignedStaff: ct.assignedStaff || [],
+                startTime: startRes.getValue(),
+                endTime: endVo,
+                status: statusRes.getValue(),
+                executionMode: execRes.getValue(),
+                notes: ct.notes,
+                createdAt: ct.createdAt || new Date(),
+                updatedAt: ct.updatedAt || new Date()
+              });
+
+              if (domainResult.isFailure) {
+                Logger.warn('Skipping ComplementaryTaskRecord due to domain creation failure: %o', domainResult.error);
+                continue;
+              }
+
+              const saved = await complementaryTaskRecordRepo.save(domainResult.getValue());
+              createdCount++;
+              Logger.info('ComplementaryTaskRecord: saved seeded record id=%s', saved.id.toString());
+            } catch (e) {
+              Logger.error('Error saving seeded ComplementaryTaskRecord: %o', e);
+            }
+          }
+          Logger.info('Seed: inserted %d ComplementaryTaskRecord documents via repo', createdCount);
+        } catch (e) {
+          Logger.error('ComplementaryTaskRecord seeding failed: %o', e);
+          return process.exit(1);
+        }
+      } else {
+        Logger.warn('Skipping ComplementaryTaskRecord seeding: No categories or staff available.');
+      }
+
     } catch (err) {
       Logger.error('Seeding failed: %o', err);
       await mongoose.disconnect();

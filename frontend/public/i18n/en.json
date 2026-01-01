@@ -1018,7 +1018,95 @@
       "HINT": "View and manage operations executed during this vessel visit.",
       "UPDATE_BUTTON": "Update Operations",
       "SUCCESS": "Operations updated successfully",
-      "ERROR": "Failed to update operations"
+      "ERROR": "Failed to update operations",
+      "PAGE_TITLE": "Update Operations",
+      "VESSEL_LABEL": "Vessel",
+      "LOAD_PLAN": "Load Plan",
+      "SELECT_PLAN": "-- Select plan --",
+      "CUSTOM_PLAN": "Custom",
+      "CURRENT_OPERATIONS": "current operations",
+      "CREATE_MANUAL_LOGS": "create manual logs",
+      "SAVE_EXECUTION": "Save Execution",
+      "BACK": "Back",
+      "NO_ACTIVE_CONFLICTS": "No active conflicts detected.",
+      "ACTIVE_CONTEXT_CONFLICTS": "Active Context & Conflicts",
+      "ACTIVE_INCIDENTS": "Active Incidents (affecting current operations)",
+      "NO_INCIDENTS_TODAY": "No incidents for current day.",
+      "ACTIVE_TASKS": "Active Complementary Tasks (affecting current operations)",
+      "NO_TASKS_FOR_VVE": "No complementary tasks for this VVE.",
+      "ADD_OPERATION_LOG": "Add Operation Log",
+      "TABLE": {
+        "OPERATION": "Operation",
+        "DOCK": "Dock",
+        "RESOURCE_ID": "Resource ID",
+        "STAFF_ID": "Staff ID",
+        "START_TIME": "Start Time",
+        "ACTUAL_START": "Actual Start",
+        "END_TIME": "End Time",
+        "ACTUAL_END": "Actual End",
+        "STATUS": "Status",
+        "IMPACT": "Impact",
+        "INCIDENT": "Incident",
+        "TASK": "Task",
+        "CROSS_VVE": "Cross-VVE",
+        "ACTIONS": "Actions"
+      },
+      "IMPACT": {
+        "SUSPENDED": "SUSPENDED (Incident)",
+        "UNTIL": "until",
+        "TOTAL": "total"
+      },
+      "INCIDENT_DETAILS": {
+        "AFFECTS": "Affects",
+        "ONGOING": "(ongoing)",
+        "INCIDENT_LABEL": "Incident",
+        "CLOSED": "Closed"
+      },
+      "TASK_DETAILS": {
+        "AFFECTS": "Affects",
+        "ONGOING": "(ongoing)",
+        "TASK_LABEL": "Task",
+        "COMPLETED": "Completed",
+        "IN_PROGRESS": "InProgress",
+        "STAFF_CONFLICT": "Staff conflict - operation blocked"
+      },
+      "CROSS_VVE_DETAILS": {
+        "VVE_CONFLICT": "VVE Conflict",
+        "DELAY": "delay",
+        "OVERLAP": "overlap",
+        "CONFLICTS_WITH": "Conflicts with"
+      },
+      "MODAL": {
+        "RECORD_OPERATION": "Record Operation",
+        "EDIT_OPERATION": "Edit Operation",
+        "OPERATION_TYPE": "Operation Type",
+        "OPERATION_TYPE_PLACEHOLDER": "e.g. Loading, CustomOperation",
+        "DOCK_PER_OPERATION": "Dock (per-operation)",
+        "DEFAULT_NONE": "-- Default/None --",
+        "CRANE_REQUIRED": "Crane (required AFTER dock)",
+        "NONE": "-- None --",
+        "STAFF_OPTIONAL": "Staff (optional, available AFTER crane)",
+        "START_TIME": "Start Time",
+        "END_TIME": "End Time",
+        "STATUS": "Status",
+        "CANCEL": "Cancel",
+        "CONFIRM": "Confirm"
+      },
+      "SAVE_MODAL": {
+        "TITLE": "Save Operations Execution",
+        "PROMPT": "Please provide a reason/motive for saving these operations:",
+        "MOTIVE_LABEL": "Motive",
+        "MOTIVE_PLACEHOLDER": "Enter the reason for this update (e.g., 'Corrected operation times after vessel delay', 'Updated status after completion')...",
+        "CANCEL": "Cancel",
+        "SAVE": "Save",
+        "SAVING": "Saving..."
+      },
+      "STATUS_OPTIONS": {
+        "STARTED": "Started",
+        "COMPLETED": "Completed",
+        "DELAYED": "Delayed",
+        "CANCELED": "Canceled"
+      }
     }
   }
 }

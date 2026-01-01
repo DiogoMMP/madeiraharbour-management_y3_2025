@@ -1,6 +1,20 @@
 // Model definitions for Vessel Visit Execution (VVE)
 
 /**
+ * Operation stored in VVE
+ */
+export interface VveOperationDTO {
+  imo?: string;
+  operationType: string;
+  dockId?: string;
+  startISO?: string;
+  endISO?: string;
+  assignedResourceId?: string;
+  assignedStaffId?: string;
+  status?: string;
+}
+
+/**
  * Vessel Visit Execution DTO
  */
 export interface VesselVisitExecutionDTO {
@@ -11,6 +25,7 @@ export interface VesselVisitExecutionDTO {
   userId: string;
   status: VveStatus;
   dockId?: string; // Currently assigned dock (optional)
+  operations?: VveOperationDTO[]; // Operations executed for this VVE
 }
 
 /**

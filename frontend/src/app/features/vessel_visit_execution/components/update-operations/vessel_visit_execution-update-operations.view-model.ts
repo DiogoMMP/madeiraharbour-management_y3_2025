@@ -9,6 +9,8 @@ import { forkJoin, catchError, of } from 'rxjs';
 import { PhysicalResourcesService } from '../../../physical_resources/data/physical_resources.service';
 import { StaffService } from '../../../../services/staff/staff.service';
 import { DocksService } from '../../../docks/data/docks.service';
+import { ComplementaryTaskService } from '../../../complementary_tasks/services/complementary-task.service';
+import { ComplementaryTaskRecord, TaskExecutionMode, TaskStatus } from '../../../complementary_tasks/models/complementary-task.model';
 
 export interface ExtendedOperation extends ExecutedOperationDTO {
   isEditing?: boolean;
@@ -28,11 +30,16 @@ export interface ExtendedOperation extends ExecutedOperationDTO {
   // Detailed list of incidents that affected this operation (id/type/description)
   // effectStart/effectEnd = the actual overlap window between incident and operation
   affectedIncidents?: { id?: string; type?: string; description?: string; startTime?: string; endTime?: string; status?: string; effectStart?: string; effectEnd?: string; delayMinutes?: number }[];
+  // Detailed list of complementary tasks that affected this operation
+  affectedTasks?: { id?: string; type?: string; executionMode?: string; description?: string; startTime?: string; endTime?: string; status?: string; effectStart?: string; effectEnd?: string; delayMinutes?: number; blocksOperation?: boolean; staffConflict?: boolean }[];
+  // Cross-VVE conflicts (operations from other VVEs using same dock/resource/staff)
+  crossVveConflicts?: { vveId?: string; type?: string; description?: string; startTime?: string; endTime?: string; overlapMinutes?: number; delayMinutes?: number }[];
+  hasCrossVveConflict?: boolean;
   // Suspension metadata for critical incidents
   isSuspended?: boolean;
   suspendedUntil?: string; // ISO time when suspension ends (if known)
   suspendedMinutes?: number; // approximate minutes remaining
-  // Total impact minutes (actualEnd - plannedEnd), includes shifts + incident delays
+  // Total impact minutes (actualEnd - plannedEnd), includes shifts + incident delays + task delays
   impactMinutes?: number | undefined;
 }
 
@@ -48,6 +55,7 @@ export class VveUpdateOperationsViewModel {
   private physicalResources = inject(PhysicalResourcesService);
   private staffService = inject(StaffService);
   private docksService = inject(DocksService);
+  private complementaryTaskService = inject(ComplementaryTaskService);
   private notification = inject(NotificationService);
   private router = inject(Router);
 
@@ -55,6 +63,9 @@ export class VveUpdateOperationsViewModel {
   vve = signal<VesselVisitExecutionDTO | null>(null);
   operations = signal<ExtendedOperation[]>([]);
   incidents = signal<IncidentCheckDTO[]>([]);
+  complementaryTasks = signal<ComplementaryTaskRecord[]>([]);
+  // Other VVEs for cross-VVE conflict detection
+  otherVves = signal<VesselVisitExecutionDTO[]>([]);
   // Indicates whether operations were restored from local draft
   restoredDraft = signal(false);
   // Operation plans that may match this VVE (for selection)
@@ -162,7 +173,56 @@ export class VveUpdateOperationsViewModel {
       }
     }
 
-    // 3. Show resolved resource/staff conflicts from affectedIncidents (informational)
+    // 3. Check cross-VVE conflicts (operations from other VVEs using same dock, resource, or staff)
+    const otherVves = this.otherVves();
+    const currentVveId = this.vve()?.vveId;
+
+    otherVves.forEach(otherVve => {
+      if (otherVve.vveId === currentVveId) return;
+      if (!otherVve.operations || !Array.isArray(otherVve.operations)) return;
+
+      otherVve.operations.forEach((otherOp: any) => {
+        const otherStart = otherOp.startISO ? new Date(otherOp.startISO).getTime() : null;
+        const otherEnd = otherOp.endISO ? new Date(otherOp.endISO).getTime() : null;
+        if (!otherStart || !otherEnd) return;
+
+        ops.forEach(op => {
+          const opStart = op.actualStartTime ?? op.plannedStartTime ?? op.startTime;
+          const opEnd = op.actualEndTime ?? op.plannedEndTime ?? op.endTime;
+
+          if (!opStart || !opEnd) return;
+
+          const opStartMs = new Date(opStart).getTime();
+          const opEndMs = new Date(opEnd).getTime();
+
+          // Check if time windows overlap
+          if (opStartMs >= otherEnd || otherStart >= opEndMs) return; // No overlap
+
+          const overlapStart = Math.max(opStartMs, otherStart);
+          const overlapEnd = Math.min(opEndMs, otherEnd);
+          const overlapMin = Math.ceil((overlapEnd - overlapStart) / 60000);
+
+          // Check for dock conflict
+          const sameDock = op.dockId && otherOp.dockId && op.dockId === otherOp.dockId;
+          // Check for resource conflict
+          const sameResource = op.resourceId && otherOp.assignedResourceId && op.resourceId === otherOp.assignedResourceId;
+          // Check for staff conflict
+          const sameStaff = op.staffId && otherOp.assignedStaffId && op.staffId === otherOp.assignedStaffId;
+
+          if (sameDock || sameResource || sameStaff) {
+            const conflictTypes: string[] = [];
+            if (sameDock) conflictTypes.push(`Dock ${op.dockId}`);
+            if (sameResource) conflictTypes.push(`Resource ${op.resourceId}`);
+            if (sameStaff) conflictTypes.push(`Staff ${op.staffId}`);
+
+            const msg = `CROSS-VVE CONFLICT with ${otherVve.vveId}: ${conflictTypes.join(', ')} - overlap ${overlapMin}m (${new Date(overlapStart).toLocaleTimeString()} - ${new Date(overlapEnd).toLocaleTimeString()})`;
+            msgs.push({ type: 'Critical', message: msg, source: 'Cross-VVE' });
+          }
+        });
+      });
+    });
+
+    // 4. Show resolved resource/staff conflicts from affectedIncidents (informational)
     ops.forEach(op => {
       if (op.affectedIncidents) {
         op.affectedIncidents.forEach(ai => {
@@ -177,21 +237,80 @@ export class VveUpdateOperationsViewModel {
       }
     });
 
+    // 5. Check Complementary Tasks affecting operations
+    // Only consider completed tasks (those with end time) for conflict detection
+    const tasks = this.complementaryTasks();
+    tasks.forEach(task => {
+      // Skip tasks without end time (only completed tasks should be shown)
+      if (!task.endTime || task.status === TaskStatus.Cancelled) return;
+
+      const taskId = task.taskRecordId || 'unknown-task';
+      const isBlocking = task.executionMode === TaskExecutionMode.Blocking || task.blocksCargoOperations;
+      const isParallel = task.executionMode === TaskExecutionMode.Parallel && !task.blocksCargoOperations;
+
+      ops.forEach(op => {
+        const opStart = op.actualStartTime ?? op.plannedStartTime ?? op.startTime;
+        const opEnd = op.actualEndTime ?? op.plannedEndTime ?? op.endTime;
+
+        if (this.isOverlapping(opStart, opEnd, task.startTime, task.endTime)) {
+          if (isBlocking) {
+            // Blocking tasks halt all operations during their window
+            const baseMsg = `BLOCKING TASK (${taskId}): ${task.notes || 'Complementary task completed'}`;
+            msgs.push({ type: 'Warning', message: baseMsg + '. Operations were delayed.', source: 'Task' });
+          } else if (isParallel) {
+            // Parallel tasks only cause issues if staff overlap
+            const taskStaff = task.assignedStaff || [];
+            const opStaff = op.staffId;
+
+            // Check for staff conflict - compare normalized strings
+            const normalizedOpStaff = opStaff ? String(opStaff).trim().toLowerCase() : '';
+            const normalizedTaskStaff = taskStaff.map((s: string) => String(s).trim().toLowerCase());
+            const hasStaffOverlap = normalizedOpStaff && normalizedTaskStaff.some((ts: string) =>
+              ts === normalizedOpStaff || ts.includes(normalizedOpStaff) || normalizedOpStaff.includes(ts)
+            );
+
+            if (hasStaffOverlap) {
+              const baseMsg = `STAFF CONFLICT - TASK (${taskId}): Staff ${opStaff} was assigned to both operation and parallel task`;
+              msgs.push({ type: 'Warning', message: baseMsg + '. Operation was delayed.', source: 'Task' });
+            }
+          }
+        }
+      });
+    });
+
+    // 5. Show task-related conflicts from affectedTasks
+    ops.forEach(op => {
+      if (op.affectedTasks) {
+        op.affectedTasks.forEach(at => {
+          if (at.blocksOperation) {
+            msgs.push({
+              type: 'Warning',
+              message: `${at.description || 'Complementary task conflict'} (${at.startTime ? 'from ' + new Date(at.startTime).toLocaleTimeString() : ''} ${at.endTime ? 'to ' + new Date(at.endTime).toLocaleTimeString() : 'ongoing'})`,
+              source: 'Task'
+            });
+          }
+        });
+      }
+    });
+
     return msgs;
   });
 
   loadData(vveId: string) {
     this.isLoading.set(true);
     this.restoredDraft.set(false);
+    // Reset complementary tasks
+    this.complementaryTasks.set([]);
+
     return new Promise<void>((resolve) => {
       // Make incidents call resilient: if the incidents endpoint returns an error (e.g., 404 no active incidents),
       // treat incidents as an empty array to avoid redirecting the user away from the update page.
       forkJoin({
         vve: this.service.getVveById(vveId),
         incidents: this.service.getActiveIncidents().pipe(
-          catchError(() => {
+          catchError((err) => {
             // Log and continue with empty incident list
-            this.notification.info('No active incidents found or incidents service unavailable.');
+            console.debug('No active incidents found or incidents service unavailable:', err);
             return of([] as any[]);
           })
         )
@@ -201,6 +320,12 @@ export class VveUpdateOperationsViewModel {
           this.incidents.set(incidents || []);
           // load docks list for user selection
           this.loadDocks();
+
+          // Load complementary tasks separately (non-blocking)
+          this.loadComplementaryTasks(vveId);
+
+          // Load other VVEs for cross-VVE conflict detection (non-blocking)
+          this.loadOtherVves(vveId);
 
           // Try load from local storage first
           // Try load legacy single-draft from local storage first (backwards compatibility)
@@ -214,6 +339,32 @@ export class VveUpdateOperationsViewModel {
               this.operations.set([]);
               this.restoredDraft.set(false);
             }
+          } else if (vve && vve.operations && Array.isArray(vve.operations) && vve.operations.length > 0) {
+            // Load existing operations from VVE (database) - this is the "custom" state
+            const mapped: ExtendedOperation[] = vve.operations.map((op: any, idx: number) => {
+              const startTime = op.startISO ? new Date(op.startISO).toISOString() : (op.startTime || vve.arrivalTime);
+              const endTime = op.endISO ? new Date(op.endISO).toISOString() : (op.endTime || new Date(new Date(startTime).getTime() + 60*60*1000).toISOString());
+
+              return {
+                id: `vve-op-${idx}-${Date.now()}`,
+                operationType: op.operationType || 'Operation',
+                startTime: startTime,
+                endTime: endTime,
+                plannedStartTime: startTime,
+                plannedEndTime: endTime,
+                resourceName: op.assignedResourceId || 'Resource',
+                resourceId: op.assignedResourceId,
+                staffId: op.assignedStaffId,
+                dockId: op.dockId || vve.dockId,
+                status: op.status || OperationVVEStatus.Started,
+                delayMinutes: 0
+              } as ExtendedOperation;
+            });
+
+            this.operations.set(mapped);
+            this.currentPlanId.set(null); // Set to custom since these are existing operations
+            this.restoredDraft.set(false);
+            this.notification.info(`Loaded ${mapped.length} existing operation(s) from database.`);
           } else {
             // Initialize empty by default; per-plan or custom drafts are restored when a plan is applied
             this.operations.set([]);
@@ -375,6 +526,7 @@ export class VveUpdateOperationsViewModel {
           this.vve.set(null);
           this.operations.set([]);
           this.incidents.set([]);
+          this.complementaryTasks.set([]);
           this.plans.set([]);
           this.isLoading.set(false);
           // leave the user on the page so they can see the error and retry/save diagnostics
@@ -385,27 +537,139 @@ export class VveUpdateOperationsViewModel {
   }
 
   /**
+   * Load other VVEs for cross-VVE conflict detection (non-blocking)
+   */
+  private loadOtherVves(currentVveId: string): void {
+    this.service.getAllVves().pipe(
+      catchError((err) => {
+        console.debug('Could not load other VVEs for conflict detection:', err);
+        return of({ data: [] } as any);
+      })
+    ).subscribe({
+      next: (response) => {
+        // Handle both array response and wrapped response { data: [...] }
+        const allVves = Array.isArray(response) ? response : (response?.data || []);
+        // Filter out the current VVE and only keep InProgress VVEs with operations
+        const others = allVves.filter((v: VesselVisitExecutionDTO) =>
+          v.vveId !== currentVveId &&
+          v.status === 'InProgress' &&
+          v.operations &&
+          Array.isArray(v.operations) &&
+          v.operations.length > 0
+        );
+        this.otherVves.set(others);
+        // Recalculate impacts to include cross-VVE conflicts
+        this.recalculateImpacts();
+      },
+      error: (err) => {
+        console.error('Failed to load other VVEs:', err);
+        this.otherVves.set([]);
+      }
+    });
+  }
+
+  /**
+   * Load complementary tasks for the VVE (separate, non-blocking call)
+   */
+  private loadComplementaryTasks(vveId: string): void {
+    this.complementaryTaskService.getTasksByVVE(vveId).pipe(
+      catchError((err) => {
+        console.debug('No complementary tasks found or service unavailable:', err);
+        return of([] as any[]);
+      })
+    ).subscribe({
+      next: (tasks) => {
+        // Handle both array response and wrapped response { data: [...] }
+        const taskArray = Array.isArray(tasks) ? tasks : (tasks?.data || tasks?.tasks || []);
+        this.complementaryTasks.set(taskArray || []);
+        // Recalculate impacts now that tasks are loaded
+        this.recalculateImpacts();
+      },
+      error: (err) => {
+        console.error('Failed to load complementary tasks:', err);
+        this.complementaryTasks.set([]);
+      }
+    });
+  }
+
+  /**
    * Apply an operation plan (selected by the user) to the current VVE operations list.
-   * If plan is null or 'custom', it clears operations so user can enter custom logs.
+   * If plan is null or 'custom', it loads the existing operations from the VVE (database).
    */
   applyPlan(planIdOrCustom: string) {
+    // Save current operations to their appropriate key before switching
+    // This ensures we don't lose operations when switching between plans
+    const currentOps = this.operations();
+    if (currentOps && currentOps.length > 0) {
+      const currentPlan = this.currentPlanId();
+      if (currentPlan) {
+        // Save to plan-specific key
+        this.safeSetItem(`${this.storageKey}.plan.${currentPlan}`, JSON.stringify(currentOps));
+      } else {
+        // Save to custom key
+        this.safeSetItem(`${this.storageKey}.custom`, JSON.stringify(currentOps));
+      }
+    }
+
     // Normalize plan id and set currentPlanId
     if (!planIdOrCustom || planIdOrCustom === 'custom') {
       this.currentPlanId.set(null);
+
       // Try to restore custom draft if present
       const key = `${this.storageKey}.custom`;
       const saved = this.safeGetItem(key);
       if (saved) {
-        try { this.operations.set(JSON.parse(saved)); this.restoredDraft.set(true); this.notification.info('Restored custom draft.'); this.recalculateImpacts(); return; } catch { /* fallthrough */ }
+        try {
+          const parsedOps = JSON.parse(saved);
+          if (parsedOps && parsedOps.length > 0) {
+            this.operations.set(parsedOps);
+            this.restoredDraft.set(true);
+            this.notification.info('Restored custom operations.');
+            this.recalculateImpacts();
+            return;
+          }
+        } catch { /* fallthrough */ }
       }
-      // no saved custom draft
+
+      // Load existing operations from VVE (database)
+      const vve = this.vve();
+      if (vve && vve.operations && Array.isArray(vve.operations) && vve.operations.length > 0) {
+        const mapped: ExtendedOperation[] = vve.operations.map((op: any, idx: number) => {
+          // Map VVE operation to ExtendedOperation format
+          const startTime = op.startISO ? new Date(op.startISO).toISOString() : (op.startTime || vve.arrivalTime);
+          const endTime = op.endISO ? new Date(op.endISO).toISOString() : (op.endTime || new Date(new Date(startTime).getTime() + 60*60*1000).toISOString());
+
+          return {
+            id: `vve-op-${idx}-${Date.now()}`,
+            operationType: op.operationType || 'Operation',
+            startTime: startTime,
+            endTime: endTime,
+            plannedStartTime: startTime,
+            plannedEndTime: endTime,
+            resourceName: op.assignedResourceId || 'Resource',
+            resourceId: op.assignedResourceId,
+            staffId: op.assignedStaffId,
+            dockId: op.dockId || vve.dockId,
+            status: op.status || OperationVVEStatus.Started,
+            delayMinutes: 0
+          } as ExtendedOperation;
+        });
+
+        this.operations.set(mapped);
+        this.notification.info(`Loaded ${mapped.length} existing operation(s) from database.`);
+        this.saveToLocal();
+        this.recalculateImpacts();
+        return;
+      }
+
+      // No existing operations - start with empty
       this.operations.set([]);
       this.saveToLocal();
       this.recalculateImpacts();
       return;
     }
 
-    const plan = this.plans().find(p => p.id === planIdOrCustom || p.planId === planIdOrCustom);
+    const plan = this.plans().find(p => p.id === planIdOrCustom || p.planId === planIdOrCustom || p.domainId === planIdOrCustom);
     if (!plan) {
       this.notification.error('Selected plan not found');
       return;
@@ -567,15 +831,30 @@ export class VveUpdateOperationsViewModel {
     this.recalculateImpacts();
   }
 
-  save() {
+  save(notes?: string) {
     const vve = this.vve();
     if (!vve) return;
 
     this.isLoading.set(true);
+
+    // Transform operations to match backend expected format
+    const transformedOperations = this.operations().map(op => ({
+      imo: vve.vesselIMO,
+      operationType: op.operationType,
+      dockId: op.dockId || vve.dockId,
+      startISO: op.actualStartTime || op.startTime,
+      endISO: op.actualEndTime || op.endTime,
+      assignedResourceId: op.resourceId,
+      assignedStaffId: op.staffId,
+      status: op.status,
+      delayMinutes: op.delayMinutes || 0
+    }));
+
     const payload: SaveOperationsDTO = {
       vveId: vve.vveId,
       operatorId: vve.userId || 'unknown',
-      operations: this.operations()
+      operations: transformedOperations as any,
+      notes: notes
     };
 
     this.service.updateExecutedOperations(vve.vveId, payload).subscribe({
@@ -585,10 +864,12 @@ export class VveUpdateOperationsViewModel {
         try { this.safeRemoveItem(this.storageKey); } catch {}
         try { this.safeRemoveItem(this.storageKey + '.custom'); } catch {}
         try { if (this.currentPlanId()) this.safeRemoveItem(`${this.storageKey}.plan.${this.currentPlanId()}`); } catch {}
+        this.isLoading.set(false);
         this.router.navigate(['/vessel-visit-executions']);
       },
-      error: () => {
-        this.notification.error('Failed to save operations.');
+      error: (err) => {
+        console.error('Failed to save operations:', err);
+        this.notification.error('Failed to save operations: ' + (err?.error?.message || err?.message || 'Unknown error'));
         this.isLoading.set(false);
       }
     });
@@ -641,6 +922,7 @@ export class VveUpdateOperationsViewModel {
   private recalculateImpacts() {
     const ops = this.operations();
     const incs = this.incidents();
+    const tasks = this.complementaryTasks();
 
     // Helper function to find incidents affecting a given time window
     const findAffectingIncidents = (startMs: number, endMs: number) => {
@@ -655,13 +937,86 @@ export class VveUpdateOperationsViewModel {
       });
     };
 
+    // Helper function to find complementary tasks affecting a given time window
+    // Only consider completed tasks (those with an end time) for impact calculation
+    const findAffectingTasks = (startMs: number, endMs: number) => {
+      return tasks.filter(t => {
+        try {
+          // Only consider completed tasks that have an end time
+          // Cancelled tasks are excluded, ongoing tasks without end time are excluded
+          if (t.status === TaskStatus.Cancelled) return false;
+          if (!t.endTime) return false;
+
+          const taskStart = t.startTime ? new Date(t.startTime).getTime() : -8640000000000000;
+          const taskEnd = new Date(t.endTime).getTime();
+          return startMs < taskEnd && taskStart < endMs;
+        } catch {
+          return false;
+        }
+      });
+    };
+
+    // Helper function to find cross-VVE conflicts for an operation
+    const otherVves = this.otherVves();
+    const currentVveId = this.vve()?.vveId;
+    const findCrossVveConflicts = (opStartMs: number, opEndMs: number, opDockId?: string, opResourceId?: string, opStaffId?: string) => {
+      const conflicts: { vveId: string; type: string; description: string; startTime: string; endTime: string; overlapMinutes: number }[] = [];
+
+      otherVves.forEach(otherVve => {
+        // Extra safety check: skip if this is somehow the current VVE
+        if (otherVve.vveId === currentVveId) return;
+        if (!otherVve.operations || !Array.isArray(otherVve.operations)) return;
+
+        otherVve.operations.forEach((otherOp: any) => {
+          const otherStart = otherOp.startISO ? new Date(otherOp.startISO).getTime() : null;
+          const otherEnd = otherOp.endISO ? new Date(otherOp.endISO).getTime() : null;
+          if (!otherStart || !otherEnd) return;
+
+          // Check if time windows overlap
+          if (opStartMs >= otherEnd || otherStart >= opEndMs) return;
+
+          const overlapStart = Math.max(opStartMs, otherStart);
+          const overlapEnd = Math.min(opEndMs, otherEnd);
+          const overlapMin = Math.ceil((overlapEnd - overlapStart) / 60000);
+
+          // Check for conflicts
+          const sameDock = opDockId && otherOp.dockId && opDockId === otherOp.dockId;
+          const sameResource = opResourceId && otherOp.assignedResourceId && opResourceId === otherOp.assignedResourceId;
+          const sameStaff = opStaffId && otherOp.assignedStaffId && opStaffId === otherOp.assignedStaffId;
+
+          if (sameDock || sameResource || sameStaff) {
+            const conflictTypes: string[] = [];
+            if (sameDock) conflictTypes.push(`Dock ${opDockId}`);
+            if (sameResource) conflictTypes.push(`Resource ${opResourceId}`);
+            if (sameStaff) conflictTypes.push(`Staff ${opStaffId}`);
+
+            conflicts.push({
+              vveId: otherVve.vveId,
+              type: 'Cross-VVE',
+              description: `Conflict with VVE ${otherVve.vveId}: ${conflictTypes.join(', ')}`,
+              startTime: new Date(otherStart).toISOString(),
+              endTime: new Date(otherEnd).toISOString(),
+              overlapMinutes: overlapMin
+            });
+          }
+        });
+      });
+
+      return conflicts;
+    };
+
     const updatedOps = ops.map(op => {
+
       let status = op.status;
       let uiClass = '';
       let hasConflict = false;
+      let hasCrossVveConflict = false;
       let incidentRef: string | undefined = undefined;
       const affected: { id?: string; type?: string; description?: string; startTime?: string; endTime?: string; status?: string; effectStart?: string; effectEnd?: string; delayMinutes?: number }[] = [];
+      const affectedTasks: { id?: string; type?: string; executionMode?: string; description?: string; startTime?: string; endTime?: string; status?: string; effectStart?: string; effectEnd?: string; delayMinutes?: number; blocksOperation?: boolean; staffConflict?: boolean }[] = [];
+      const crossVveConflicts: { vveId?: string; type?: string; description?: string; startTime?: string; endTime?: string; overlapMinutes?: number }[] = [];
       const processedIncidentIds = new Set<string>();
+      const processedTaskIds = new Set<string>();
 
       // Get planned times
       const plannedStartStr = op.plannedStartTime || op.startTime;
@@ -676,6 +1031,10 @@ export class VveUpdateOperationsViewModel {
       let hasCritical = false;
       let hasOngoingCritical = false;
       let ongoingCriticalIncident: any = null;
+
+      // Task tracking (only for completed tasks)
+      let hasBlockingTask = false;
+      let hasStaffConflictTask = false;
 
       // Track total delay added (from severity caps)
       let totalDelayMs = 0;
@@ -793,14 +1152,121 @@ export class VveUpdateOperationsViewModel {
       // Final actual end time
       const currentActualEndMs = currentActualStartMs + durationMs + totalDelayMs;
 
-      // Total delay in minutes (difference from planned end to actual end)
-      const totalDelayMin = Math.ceil((currentActualEndMs - plannedEndMs) / 60000);
-
       hasConflict = affected.length > 0;
 
       // Build incidentRef string
       if (affected.length > 0) {
         incidentRef = affected.map(a => `${a.id || 'id?'}(${a.type || 'Minor'}${a.endTime ? '' : ', ongoing'})`).join('; ');
+      }
+
+      // Process completed complementary tasks affecting this operation
+      // Blocking tasks: completely halt the operation until task ends (like critical incidents)
+      // Parallel tasks: only halt if staff is shared between operation and task
+      let taskDelayMs = 0;
+      let taskMaxIterations = 10;
+      let foundNewTask = true;
+
+      while (foundNewTask && taskMaxIterations > 0) {
+        foundNewTask = false;
+        taskMaxIterations--;
+
+        // Recompute current window including task delays
+        const currentEndWithTasksMs = currentActualStartMs + durationMs + totalDelayMs + taskDelayMs;
+        const affectingTasks = findAffectingTasks(currentActualStartMs, currentEndWithTasksMs);
+
+        for (const task of affectingTasks) {
+          const taskId = task.taskRecordId || '';
+          if (processedTaskIds.has(taskId)) continue;
+          processedTaskIds.add(taskId);
+          foundNewTask = true;
+
+          const taskStartMs = task.startTime ? new Date(task.startTime).getTime() : -8640000000000000;
+          // Task must have end time (filtered by findAffectingTasks)
+          const taskEndMs = new Date(task.endTime!).getTime();
+          const isBlocking = task.executionMode === TaskExecutionMode.Blocking || task.blocksCargoOperations;
+          const isParallel = task.executionMode === TaskExecutionMode.Parallel && !task.blocksCargoOperations;
+
+          // Compute where the task starts affecting the operation
+          const effectStart = Math.max(taskStartMs, currentActualStartMs);
+
+          let taskDelayMin = 0;
+          let effectEndMs: number = taskEndMs;
+          let blocksOperation = false;
+          let staffConflict = false;
+
+          if (isBlocking) {
+            // Blocking task: halts operation completely until task ends
+            hasBlockingTask = true;
+            blocksOperation = true;
+
+            // Task has ended - delay = time from effect start to task end
+            const delayMs = Math.max(0, taskEndMs - effectStart);
+            taskDelayMin = Math.ceil(delayMs / 60000);
+            taskDelayMs += taskDelayMin * 60000;
+            effectEndMs = taskEndMs;
+          } else if (isParallel) {
+            // Parallel task: only affects operation if staff overlaps
+            // task.assignedStaff is an array of staff IDs assigned to this task
+            const taskStaff: string[] = Array.isArray(task.assignedStaff) ? task.assignedStaff : [];
+            const opStaff = op.staffId;
+
+            // Check for staff conflict - the operation's staff must be one of the task's assigned staff
+            const normalizedOpStaff = opStaff ? String(opStaff).trim().toLowerCase() : '';
+            const normalizedTaskStaff = taskStaff.map((s: any) => String(s || '').trim().toLowerCase()).filter(Boolean);
+
+            // Check if the operation's staff member is in the task's assigned staff list
+            const hasStaffOverlap = normalizedOpStaff !== '' && normalizedTaskStaff.length > 0 &&
+              normalizedTaskStaff.some((ts: string) =>
+                ts === normalizedOpStaff ||
+                ts.includes(normalizedOpStaff) ||
+                normalizedOpStaff.includes(ts)
+              );
+
+            if (hasStaffOverlap) {
+              // Staff conflict - operation was blocked until task ended
+              staffConflict = true;
+              hasStaffConflictTask = true;
+              blocksOperation = true;
+
+              const delayMs = Math.max(0, taskEndMs - effectStart);
+              taskDelayMin = Math.ceil(delayMs / 60000);
+              taskDelayMs += taskDelayMin * 60000;
+              effectEndMs = taskEndMs;
+            } else {
+              // No staff conflict - parallel task runs without affecting operation
+              effectEndMs = taskEndMs;
+              taskDelayMin = 0;
+            }
+          } else {
+            // Unknown mode - treat as parallel without conflict
+            effectEndMs = taskEndMs;
+            taskDelayMin = 0;
+          }
+
+          // Add to affected tasks list
+          affectedTasks.push({
+            id: taskId,
+            type: task.executionMode || 'Parallel',
+            executionMode: task.executionMode,
+            description: task.notes || `Task ${task.taskCategoryId}`,
+            startTime: task.startTime,
+            endTime: task.endTime,
+            status: task.status,
+            effectStart: new Date(effectStart).toISOString(),
+            effectEnd: new Date(effectEndMs).toISOString(),
+            delayMinutes: taskDelayMin,
+            blocksOperation: blocksOperation,
+            staffConflict: staffConflict
+          });
+        }
+      }
+
+      // Update total delay with task delays
+      totalDelayMs += taskDelayMs;
+
+      // Update hasConflict if tasks affect the operation
+      if (affectedTasks.some(t => t.blocksOperation)) {
+        hasConflict = true;
       }
 
       // Determine status and UI class based on severity
@@ -838,6 +1304,7 @@ export class VveUpdateOperationsViewModel {
           hasConflict: hasConflict,
           incidentRef: incidentRef,
           affectedIncidents: affected,
+          affectedTasks: affectedTasks,
           isSuspended: true,
           suspendedUntil: suspendedUntil,
           suspendedMinutes: suspendedMinutes
@@ -845,32 +1312,90 @@ export class VveUpdateOperationsViewModel {
       } else if (hasCritical) {
         if (status !== 'Completed') status = 'Delayed';
         uiClass = 'row-critical';
+      } else if (hasBlockingTask) {
+        // Blocking task that has ended - operation was delayed
+        if (status !== 'Completed') status = 'Delayed';
+        uiClass = 'row-critical';
       } else if (isMajor) {
         if (status !== 'Completed') status = 'Delayed';
         uiClass = 'row-major';
-      } else if (affected.length > 0) {
+      } else if (affected.length > 0 || affectedTasks.some(t => t.blocksOperation)) {
         if (status !== 'Completed') status = 'Delayed';
         uiClass = 'row-minor';
       }
 
+      // Check for cross-VVE conflicts BEFORE computing final times
+      // Cross-VVE conflicts cause the operation to be delayed until after the conflicting operation ends
+      let crossVveDelayMs = 0;
+      const crossVveConflictsFound = findCrossVveConflicts(
+        currentActualStartMs,
+        currentActualStartMs + durationMs + totalDelayMs, // totalDelayMs already includes taskDelayMs
+        op.dockId,
+        op.resourceId,
+        op.staffId
+      );
+
+      if (crossVveConflictsFound.length > 0) {
+        hasCrossVveConflict = true;
+        hasConflict = true;
+
+        // Find the latest end time of all conflicting operations
+        // Our operation must start after all conflicts end
+        let latestConflictEnd = currentActualStartMs;
+        crossVveConflictsFound.forEach(c => {
+          if (c.endTime) {
+            const conflictEndMs = new Date(c.endTime).getTime();
+            if (conflictEndMs > latestConflictEnd) {
+              latestConflictEnd = conflictEndMs;
+            }
+          }
+        });
+
+        // Calculate delay needed to wait for conflicts to clear
+        if (latestConflictEnd > currentActualStartMs) {
+          crossVveDelayMs = latestConflictEnd - currentActualStartMs;
+          // Update each conflict with its delay contribution
+          crossVveConflictsFound.forEach(c => {
+            (c as any).delayMinutes = c.overlapMinutes;
+          });
+        }
+      }
+
+      crossVveConflicts.push(...crossVveConflictsFound);
+
+      // Final actual times including cross-VVE delays
+      // Note: totalDelayMs already includes incident delays AND task delays (added on line 1265)
+      const finalActualStartMs = currentActualStartMs;
+      const finalActualEndMs = currentActualStartMs + durationMs + totalDelayMs + crossVveDelayMs;
+      const finalTotalDelayMin = Math.max(0, Math.ceil((finalActualEndMs - plannedEndMs) / 60000));
+
       // Compute impact minutes (difference between actual end and planned end)
-      const impactMinutes = Math.max(0, Math.ceil((currentActualEndMs - plannedEndMs) / 60000));
+      const impactMinutes = Math.max(0, Math.ceil((finalActualEndMs - plannedEndMs) / 60000));
+
+      // Set status based on conflicts
+      if (hasCrossVveConflict) {
+        if (status !== 'Completed') status = 'Delayed';
+        if (!uiClass) uiClass = 'row-critical';
+      }
 
       return {
         ...op,
         plannedStartTime: plannedStartStr,
         plannedEndTime: plannedEndStr,
-        actualStartTime: new Date(currentActualStartMs).toISOString(),
-        actualEndTime: new Date(currentActualEndMs).toISOString(),
+        actualStartTime: new Date(finalActualStartMs).toISOString(),
+        actualEndTime: new Date(finalActualEndMs).toISOString(),
         startTime: plannedStartStr,
         endTime: plannedEndStr,
-        delayMinutes: totalDelayMin,
+        delayMinutes: finalTotalDelayMin,
         impactMinutes: impactMinutes,
         status: status,
         uiClass: uiClass,
         hasConflict: hasConflict,
+        hasCrossVveConflict: hasCrossVveConflict,
         incidentRef: incidentRef,
         affectedIncidents: affected,
+        affectedTasks: affectedTasks,
+        crossVveConflicts: crossVveConflicts,
         isSuspended: false
       } as ExtendedOperation;
     });

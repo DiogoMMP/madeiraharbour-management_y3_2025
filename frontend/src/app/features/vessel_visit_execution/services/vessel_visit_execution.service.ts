@@ -79,7 +79,7 @@ export class VesselVisitExecutionService {
    * Save executed operations
    */
   updateExecutedOperations(vveId: string, payload: SaveOperationsDTO): Observable<VveResponse> {
-    return this.http.put<VveResponse>(`${this.baseUrl}/${vveId}/operations`, payload, { withCredentials: true });
+    return this.http.patch<VveResponse>(`${this.baseUrl}/${vveId}/operations`, payload, { withCredentials: true });
   }
 
   /**
@@ -109,8 +109,8 @@ export class VesselVisitExecutionService {
    * Get active incidents that might affect operations
    */
   getActiveIncidents(): Observable<IncidentCheckDTO[]> {
-    // Fetching active incidents from backend
-    return this.http.get<IncidentCheckDTO[]>(`${this.incidentsUrl}/active`, { withCredentials: true });
+    // Fetching active incidents using the status filter endpoint
+    return this.http.get<IncidentCheckDTO[]>(`${this.incidentsUrl}/status?status=Active`, { withCredentials: true });
   }
 
   /**

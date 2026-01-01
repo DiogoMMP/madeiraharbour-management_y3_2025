@@ -12,7 +12,7 @@ namespace Api.routes
     /// </summary>
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = "Admin, PortAuthority")]
+    [Authorize(Roles = "Admin, PortAuthority, LogisticsOperator")]
     public class VesselTypeController : ControllerBase
     {
 

@@ -29,6 +29,7 @@ export interface SaveOperationsDTO {
   vveId: string;
   operatorId: string;
   operations: ExecutedOperationDTO[];
+  notes?: string; // Motive/reason for the update
 }
 
 /**

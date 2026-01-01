@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -95,15 +95,16 @@ describe('VesselVisitExecutionCreateComponent', () => {
       expect(component.form.get('arrivalTime')).toBeTruthy();
     });
 
-    it('should load approved VVNs', () => {
+    it('should load approved VVNs', fakeAsync(() => {
       fixture.detectChanges();
+      tick();
 
       expect(mockVvnService.getAll).toHaveBeenCalled();
       expect(component.vm.availableVvns$.getValue()).toEqual(mockApprovedVvns);
       expect(component.vm.vvnsLoading$.getValue()).toBe(false);
-    });
+    }));
 
-    it('should filter only approved VVNs', () => {
+    it('should filter only approved VVNs', fakeAsync(() => {
       const mixedVvns = [
         ...mockApprovedVvns,
         {
@@ -118,10 +119,11 @@ describe('VesselVisitExecutionCreateComponent', () => {
 
       mockVvnService.getAll.and.returnValue(of(mixedVvns));
       fixture.detectChanges();
+      tick();
 
       expect(component.vm.availableVvns$.getValue().length).toBe(2);
       expect(component.vm.availableVvns$.getValue().every((v: any) => v.vvnStatus === 'APPROVED')).toBe(true);
-    });
+    }));
 
     it('should set default arrival time to current date and time', () => {
       fixture.detectChanges();
@@ -182,9 +184,10 @@ describe('VesselVisitExecutionCreateComponent', () => {
   });
 
   describe('VVN selection', () => {
-    beforeEach(() => {
+    beforeEach(fakeAsync(() => {
       fixture.detectChanges();
-    });
+      tick();
+    }));
 
     it('should update selectedVvn when VVN is selected', () => {
       component.form.patchValue({ vvnId: '2025-APRAM-000003' });

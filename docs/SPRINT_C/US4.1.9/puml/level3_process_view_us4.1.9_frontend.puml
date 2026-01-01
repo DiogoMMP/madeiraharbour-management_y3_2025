@@ -51,6 +51,76 @@ Component --> View : Render List
 deactivate Component
 
 == Phase 2: Compare Values (Read) ==
+View -> Component : Init
+ activate Component
+ Component -> ViewModel : loadDocks()
+ activate ViewModel
+
+ ViewModel -> Service : getDocks()
+ activate Service
+ Service -> : GET /api/Docks
+ Service <-- : List<IDocksDTO>
+ Service --> ViewModel : Observable<IDocksDTO[]>
+ deactivate Service
+
+ loop For each VVN
+   ViewModel -> Mapper : toViewModel(IDocksDTO)
+   activate Mapper
+   Mapper --> ViewModel : DocksViewModel
+   deactivate Mapper
+ end
+
+ ViewModel --> Component : Update Docks List
+ deactivate ViewModel
+ Component --> View : Render List
+ deactivate Component
+View -> Component : Init
+ activate Component
+ Component -> ViewModel : loadPhysicalRecourses()
+ activate ViewModel
+
+ ViewModel -> Service : getPhysicalRecourses()
+ activate Service
+ Service -> : GET /api/PhysicalRecourses
+ Service <-- : List<IPhysicalRecoursesDTO>
+ Service --> ViewModel : Observable<IPhysicalRecoursesDTO[]>
+ deactivate Service
+
+ loop For each VVN
+   ViewModel -> Mapper : toViewModel(IPhysicalRecoursesDTO)
+   activate Mapper
+   Mapper --> ViewModel : PhysicalRecoursesViewModel
+   deactivate Mapper
+ end
+
+ ViewModel --> Component : Update PhysicalRecourses List
+ deactivate ViewModel
+ Component --> View : Render List
+ deactivate Component
+
+View -> Component : Init
+ activate Component
+ Component -> ViewModel : loadStaff()
+ activate ViewModel
+
+ ViewModel -> Service : getStaff()
+ activate Service
+ Service -> : GET /api/Staff
+ Service <-- : List<IStaffDTO>
+ Service --> ViewModel : Observable<IStaffDTO[]>
+ deactivate Service
+
+ loop For each VVN
+   ViewModel -> Mapper : toViewModel(IStaffDTO)
+   activate Mapper
+   Mapper --> ViewModel : StaffViewModel
+   deactivate Mapper
+ end
+
+ ViewModel --> Component : Update Staff List
+ deactivate ViewModel
+ Component --> View : Render List
+ deactivate Component
 
 View -> Component : Init
  activate Component

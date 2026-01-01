@@ -300,6 +300,318 @@ describe('VesselVisitExecutionService', () => {
     });
   });
 
+  describe('updateBerthInfo', () => {
+    it('should call PATCH /oem-api/vessel-visit-executions/:id/berth-info', () => {
+      const vveId = '2026-APRAM-VVE000001';
+      const payload = {
+        dockId: 'D00001',
+        actualArrive: '2026-01-15T10:00:00.000Z',
+        userId: 'operator-1',
+        notes: 'Dock changed due to maintenance'
+      };
+
+      const mockResponse = {
+        message: 'Berth info updated successfully',
+        data: {
+          vveId: vveId,
+          dockId: 'D00001',
+          arrivalTime: payload.actualArrive,
+          status: 'InProgress' as VveStatus
+        }
+      };
+
+      service.updateBerthInfo(vveId, payload).subscribe(response => {
+        expect(response.message).toBe('Berth info updated successfully');
+        expect(response.data.dockId).toBe('D00001');
+      });
+
+      const req = httpMock.expectOne(`${baseUrl}/${vveId}/berth-info`);
+      expect(req.request.method).toBe('PATCH');
+      expect(req.request.body).toEqual(payload);
+      expect(req.request.withCredentials).toBe(true);
+      req.flush(mockResponse);
+    });
+
+    it('should handle berth update without notes', () => {
+      const vveId = '2026-APRAM-VVE000002';
+      const payload = {
+        dockId: 'D00002',
+        actualArrive: '2026-01-20T14:30:00.000Z',
+        userId: 'operator-2'
+      };
+
+      const mockResponse = {
+        message: 'Berth info updated',
+        data: { vveId: vveId, dockId: 'D00002' }
+      };
+
+      service.updateBerthInfo(vveId, payload).subscribe(response => {
+        expect(response.data.dockId).toBe('D00002');
+      });
+
+      const req = httpMock.expectOne(`${baseUrl}/${vveId}/berth-info`);
+      expect(req.request.body.notes).toBeUndefined();
+      req.flush(mockResponse);
+    });
+
+    it('should handle 404 when VVE not found', () => {
+      const vveId = 'NON-EXISTENT';
+      const payload = {
+        dockId: 'D00001',
+        actualArrive: '2026-01-15T10:00:00.000Z',
+        userId: 'operator-1'
+      };
+
+      const mockError = { error: 'VVE not found' };
+
+      service.updateBerthInfo(vveId, payload).subscribe(
+        () => fail('should have failed with 404 error'),
+        error => {
+          expect(error.status).toBe(404);
+        }
+      );
+
+      const req = httpMock.expectOne(`${baseUrl}/${vveId}/berth-info`);
+      req.flush(mockError, { status: 404, statusText: 'Not Found' });
+    });
+  });
+
+  describe('updateExecutedOperations', () => {
+    it('should call PATCH /oem-api/vessel-visit-executions/:id/operations', () => {
+      const vveId = '2026-APRAM-VVE000001';
+      const payload = {
+        vveId: vveId,
+        operatorId: 'operator-1',
+        operations: [
+          {
+            operationType: 'Loading',
+            startTime: '2026-01-15T10:00:00.000Z',
+            endTime: '2026-01-15T14:00:00.000Z',
+            resourceName: 'CR-001',
+            resourceId: 'CR-001',
+            staffId: '800000005',
+            status: 'Completed',
+            delayMinutes: 0
+          }
+        ],
+        notes: 'Operations executed as planned'
+      };
+
+      const mockResponse = {
+        message: 'Operations updated successfully',
+        data: {
+          vveId: vveId,
+          operations: payload.operations,
+          status: 'InProgress' as VveStatus
+        }
+      };
+
+      service.updateExecutedOperations(vveId, payload).subscribe(response => {
+        expect(response.message).toBe('Operations updated successfully');
+        expect(response.data.operations?.length).toBe(1);
+      });
+
+      const req = httpMock.expectOne(`${baseUrl}/${vveId}/operations`);
+      expect(req.request.method).toBe('PATCH');
+      expect(req.request.body).toEqual(payload);
+      expect(req.request.withCredentials).toBe(true);
+      req.flush(mockResponse);
+    });
+
+    it('should handle multiple operations', () => {
+      const vveId = '2026-APRAM-VVE000002';
+      const payload = {
+        vveId: vveId,
+        operatorId: 'operator-1',
+        operations: [
+          {
+            operationType: 'Loading',
+            startTime: '2026-01-15T10:00:00.000Z',
+            endTime: '2026-01-15T14:00:00.000Z',
+            resourceName: 'CR-001',
+            status: 'Completed',
+            delayMinutes: 0
+          },
+          {
+            operationType: 'Unloading',
+            startTime: '2026-01-15T14:30:00.000Z',
+            endTime: '2026-01-15T18:00:00.000Z',
+            resourceName: 'CR-002',
+            status: 'Started',
+            delayMinutes: 10
+          }
+        ]
+      };
+
+      const mockResponse = {
+        message: 'Operations updated',
+        data: { vveId: vveId, operations: payload.operations }
+      };
+
+      service.updateExecutedOperations(vveId, payload).subscribe(response => {
+        expect(response.data.operations?.length).toBe(2);
+      });
+
+      const req = httpMock.expectOne(`${baseUrl}/${vveId}/operations`);
+      expect(req.request.body.operations.length).toBe(2);
+      req.flush(mockResponse);
+    });
+
+    it('should handle validation error for invalid operations', () => {
+      const vveId = '2026-APRAM-VVE000003';
+      const payload = {
+        vveId: vveId,
+        operatorId: 'operator-1',
+        operations: [
+          {
+            operationType: '',
+            startTime: 'invalid-date',
+            endTime: '2026-01-15T14:00:00.000Z',
+            resourceName: '',
+            status: 'Started',
+            delayMinutes: 0
+          }
+        ]
+      };
+
+      const mockError = {
+        error: 'Validation error',
+        message: 'Invalid operation type or times'
+      };
+
+      service.updateExecutedOperations(vveId, payload).subscribe(
+        () => fail('should have failed with 400 error'),
+        error => {
+          expect(error.status).toBe(400);
+        }
+      );
+
+      const req = httpMock.expectOne(`${baseUrl}/${vveId}/operations`);
+      req.flush(mockError, { status: 400, statusText: 'Bad Request' });
+    });
+  });
+
+  describe('getMatchingPlan', () => {
+    const plansUrl = `${environment.oemApiBaseUrl}/operationplans`;
+
+    it('should call GET /oem-api/operationplans/vvn/:imo when no date provided', () => {
+      const vesselImo = '1234567';
+      const mockPlans = [
+        {
+          id: 'PLAN-001',
+          imo: vesselImo,
+          operations: []
+        }
+      ];
+
+      service.getMatchingPlan(vesselImo).subscribe(response => {
+        expect(response.length).toBe(1);
+        expect(response[0].id).toBe('PLAN-001');
+      });
+
+      const req = httpMock.expectOne(`${plansUrl}/vvn/${vesselImo}`);
+      expect(req.request.method).toBe('GET');
+      expect(req.request.withCredentials).toBe(true);
+      req.flush(mockPlans);
+    });
+
+    it('should call GET /oem-api/operationplans/vvn/:imo/daterange when date provided', () => {
+      const vesselImo = '1234567';
+      const date = '2026-01-15';
+      const mockPlans = [
+        {
+          id: 'PLAN-002',
+          imo: vesselImo,
+          operations: []
+        }
+      ];
+
+      service.getMatchingPlan(vesselImo, date).subscribe(response => {
+        expect(response.length).toBe(1);
+        expect(response[0].id).toBe('PLAN-002');
+      });
+
+      const expectedUrl = `${plansUrl}/vvn/${vesselImo}/daterange?startDate=${date}&endDate=${date}`;
+      const req = httpMock.expectOne(expectedUrl);
+      expect(req.request.method).toBe('GET');
+      req.flush(mockPlans);
+    });
+
+    it('should return empty array when no vessel IMO provided', (done) => {
+      service.getMatchingPlan('').subscribe(response => {
+        expect(response).toEqual([]);
+        done();
+      });
+    });
+
+    it('should handle no matching plans found', () => {
+      const vesselImo = '9999999';
+
+      service.getMatchingPlan(vesselImo).subscribe(response => {
+        expect(response.length).toBe(0);
+      });
+
+      const req = httpMock.expectOne(`${plansUrl}/vvn/${vesselImo}`);
+      req.flush([]);
+    });
+  });
+
+  describe('getActiveIncidents', () => {
+    const incidentsUrl = `${environment.oemApiBaseUrl}/incidents`;
+
+    it('should call GET /oem-api/incidents/active', () => {
+      const mockIncidents = [
+        {
+          type: 'Minor',
+          description: 'Communication failure',
+          startTime: '2026-01-15T10:00:00.000Z',
+          endTime: '2026-01-15T11:00:00.000Z'
+        },
+        {
+          type: 'Major',
+          description: 'Equipment malfunction',
+          startTime: '2026-01-15T11:30:00.000Z',
+          endTime: '2026-01-15T13:00:00.000Z'
+        }
+      ];
+
+      service.getActiveIncidents().subscribe(response => {
+        expect(response.length).toBe(2);
+        expect(response[0].type).toBe('Minor');
+        expect(response[1].type).toBe('Major');
+        expect(response[0].description).toBe('Communication failure');
+      });
+
+      const req = httpMock.expectOne(`${incidentsUrl}/status?status=Active`);
+      expect(req.request.method).toBe('GET');
+      expect(req.request.withCredentials).toBe(true);
+      req.flush(mockIncidents);
+    });
+
+    it('should handle empty incidents list', () => {
+      service.getActiveIncidents().subscribe(response => {
+        expect(response.length).toBe(0);
+      });
+
+      const req = httpMock.expectOne(`${incidentsUrl}/status?status=Active`);
+      req.flush([]);
+    });
+
+    it('should handle 404 when no active incidents', () => {
+      const mockError = { error: 'No active incidents found' };
+
+      service.getActiveIncidents().subscribe(
+        () => fail('should have failed with 404 error'),
+        error => {
+          expect(error.status).toBe(404);
+        }
+      );
+
+      const req = httpMock.expectOne(`${incidentsUrl}/status?status=Active`);
+      req.flush(mockError, { status: 404, statusText: 'Not Found' });
+    });
+  });
+
   describe('Error Handling', () => {
     it('should handle network error', () => {
       service.getAllVves().subscribe(
@@ -339,6 +651,34 @@ describe('VesselVisitExecutionService', () => {
 
       const req = httpMock.expectOne(baseUrl);
       req.flush(mockError, { status: 401, statusText: 'Unauthorized' });
+    });
+
+    it('should handle 403 forbidden error', () => {
+      const vveId = '2026-APRAM-VVE000001';
+      const mockError = { error: 'Forbidden' };
+
+      service.completeVve(vveId).subscribe(
+        () => fail('should have failed with 403 error'),
+        error => {
+          expect(error.status).toBe(403);
+        }
+      );
+
+      const req = httpMock.expectOne(`${baseUrl}/${vveId}/complete`);
+      req.flush(mockError, { status: 403, statusText: 'Forbidden' });
+    });
+
+    it('should handle timeout error', () => {
+      service.getAllVves().subscribe(
+        () => fail('should have failed with timeout'),
+        error => {
+          expect(error.name).toBe('HttpErrorResponse');
+          expect(error.status).toBe(0);
+        }
+      );
+
+      const req = httpMock.expectOne(baseUrl);
+      req.error(new ProgressEvent('timeout'), { status: 0, statusText: 'Unknown Error' });
     });
   });
 });
