@@ -5,13 +5,9 @@
       <p class="text-muted" *ngIf="vm.vve() as vve">Vessel: {{vve.vesselIMO}} | VVE: {{vve.vveId}}</p>
     </div>
     <div class="action-group">
-      <label for="dock-select" style="margin-right:0.5rem; align-self:center;">Dock</label>
-      <select id="dock-select" #dockSelect (change)="vm.loadCranesForDock(dockSelect.value)">
-        <option value="">-- Select dock --</option>
-        <option *ngFor="let d of vm.docks()" [value]="d.dockId || d.id || d.DockId">{{d.name || d.dockId || d.DockId}}</option>
-      </select>
+      <!-- Dock moved into the Add/Edit Operation dialog per-request -->
       <label for="plan-select" style="margin-left:1rem; margin-right:0.5rem; align-self:center;">Load Plan</label>
-      <select id="plan-select" #planSelect (change)="vm.applyPlan(planSelect.value)">
+      <select id="plan-select" #planSelect (change)="onPlanChange(planSelect.value)">
         <option value="">-- Select plan --</option>
         <option value="custom">Custom (create manual logs)</option>
         <option *ngFor="let p of vm.plans()" [value]="p.id || p.planId">{{p.name || p.title || (p.id || p.planId)}}</option>
@@ -33,44 +29,111 @@
     </div>
   </div>
 
-  <div class="operations-panel" style="background: rgba(255,255,255,0.05); border-radius: 12px; padding: 1rem;">
+  <!-- Only show operations table when a plan has been chosen OR there are already operations -->
+  <div class="operations-panel" *ngIf="selectedPlanId || vm.operations().length > 0" style="background: rgba(255,255,255,0.05); border-radius: 12px; padding: 1rem;">
 
     <table class="list-table" style="width: 100%;">
       <thead>
       <tr>
         <th>Operation</th>
-        <th>Resource</th>
+        <th>Dock</th>
+        <th>Resource ID</th>
+        <th>Staff ID</th>
         <th>Start Time</th>
+        <th>Actual Start</th>
         <th>End Time</th>
+        <th>Actual End</th>
         <th>Status</th>
         <th>Impact</th>
+        <th>Incident</th>
         <th style="width: 100px;">Actions</th>
       </tr>
       </thead>
       <tbody>
-      <tr *ngFor="let op of vm.operations()" [ngClass]="op.uiClass || ''">
+      <tr *ngFor="let op of vm.operations()">
         <td>{{op.operationType}}</td>
-        <td>{{op.resourceName}}</td>
+        <td>{{vm.getDockLabel(op.dockId)}}</td>
+        <td>
+          {{ op.resourceId || '-' }}
+        </td>
+        <td>
+          {{ op.staffId || '-' }}
+        </td>
         <td>
           {{formatDate(op.startTime)}}
+        </td>
+        <td>
+          {{ op.actualStartTime ? formatDate(op.actualStartTime) : '-' }}
         </td>
         <td>
           {{formatDate(op.endTime)}}
         </td>
         <td>
-            <span class="status-badge"
-                  [ngClass]="{'status-completed': op.status === 'Completed', 'status-in-progress': op.status === 'InProgress', 'status-cancelled': op.status === 'Cancelled'}">
-              {{op.status}}
-            </span>
+          {{ op.actualEndTime ? formatDate(op.actualEndTime) : '-' }}
+        </td>
+        <td style="color: inherit;">
+          <!-- Show status as plain text (no color/styling) -->
+          {{ op.status }}
         </td>
         <td>
-          <span *ngIf="op.delayMinutes > 0 && op.delayMinutes < 900" style="color: #ffc107;">+{{op.delayMinutes}}m Delay</span>
-          <span *ngIf="op.delayMinutes >= 9999" style="color: #ff4444;">SUSPENDED</span>
+          <!-- Impact shows delay minutes or SUSPENDED; also list affected incidents briefly -->
+          <div *ngIf="op.isSuspended" style="font-weight:bold; color:#ff4444;">SUSPENDED
+            <div *ngIf="op.suspendedUntil" style="font-weight:normal;">until {{ formatDate(op.suspendedUntil) }}</div>
+            <div *ngIf="!op.suspendedUntil && op.suspendedMinutes" style="font-weight:normal;">(~{{op.suspendedMinutes}}m)</div>
+          </div>
+          <div *ngIf="!op.isSuspended">
+            <!-- Show total impact minutes (difference between actual end and planned end) -->
+            <div *ngIf="op.impactMinutes !== undefined && op.impactMinutes !== null && op.impactMinutes > 0">
+              <strong style="color:#ff9800;">+{{op.impactMinutes}}m total</strong>
+            </div>
+            <div *ngIf="op.impactMinutes === 0 || op.impactMinutes === undefined || op.impactMinutes === null">
+              <span *ngIf="op.delayMinutes && op.delayMinutes > 0"><strong>+{{op.delayMinutes}}m</strong></span>
+              <span *ngIf="(!op.delayMinutes || op.delayMinutes === 0)" class="text-muted">-</span>
+            </div>
+            <div *ngIf="op.affectedIncidents && op.affectedIncidents.length > 0" style="margin-top:4px; font-size:0.85em;">
+              <div *ngFor="let a of op.affectedIncidents">
+                <span style="font-weight:bold">{{ a.type || 'Inc' }}</span>
+                <span style="margin-left:6px">{{ a.id || '' }}</span>
+                <span style="margin-left:8px; opacity:0.85">{{ a.status || (a.endTime ? 'Closed' : 'Ongoing') }}</span>
+              </div>
+            </div>
+          </div>
+        </td>
+        <td>
+          <div *ngIf="op.affectedIncidents && op.affectedIncidents.length > 0; else noInc">
+            <div *ngFor="let a of op.affectedIncidents" style="display:flex; gap:0.5rem; margin-bottom:0.5rem; flex-direction:column; align-items:flex-start; padding: 4px; border-radius: 4px;"
+                 [style.background]="a.type === 'Conflict' ? 'rgba(255,152,0,0.15)' : 'rgba(198,40,40,0.1)'">
+              <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap: wrap;">
+                <small [style.color]="a.type === 'Conflict' ? '#ff9800' : '#ef5350'" style="font-weight:bold;">{{ a.type || 'Inc' }}</small>
+                <small style="font-weight:bold;">{{ a.id || 'id?' }}</small>
+                <small style="opacity:0.8;">{{ a.status || (a.endTime ? 'Closed' : 'Ongoing') }}</small>
+                <small *ngIf="a.delayMinutes" style="color:#ff9800; font-weight:bold;">+{{a.delayMinutes}}m</small>
+              </div>
+              <div *ngIf="a.description" style="font-size:0.85em; opacity:0.85; margin-left:2px;">
+                {{ a.description }}
+              </div>
+              <!-- Show effect window: the actual period this incident affects this operation -->
+              <div *ngIf="a.effectStart" style="font-size:0.8em; margin-left:2px; color:#64b5f6;">
+                <strong>Affects:</strong>
+                <span> {{ formatDate(a.effectStart) }}</span>
+                <span *ngIf="a.effectEnd"> → {{ formatDate(a.effectEnd) }}</span>
+                <span *ngIf="!a.effectEnd" style="color:#ff9800;"> → (ongoing)</span>
+              </div>
+              <!-- Show original incident time range for reference -->
+              <div style="font-size:0.75em; opacity:0.6; margin-left:2px;">
+                <span>Incident:</span>
+                <span *ngIf="a.startTime"> {{ formatDate(a.startTime) }}</span>
+                <span *ngIf="a.endTime"> → {{ formatDate(a.endTime) }}</span>
+                <span *ngIf="!a.endTime"> (ongoing)</span>
+              </div>
+            </div>
+          </div>
+          <ng-template #noInc><span class="text-muted">-</span></ng-template>
         </td>
         <td>
           <div class="action-group">
             <button class="secondary-btn" (click)="openEditModal(op)">✎</button>
-            <button class="secondary-btn" style="background:#d32f2f;" (click)="vm.removeOperation(op.id!)">✕</button>
+            <button class="secondary-btn" style="background:#d32f2f;" (click)="onRemoveOperation(op.id!)">✕</button>
           </div>
         </td>
       </tr>
@@ -95,10 +158,28 @@
     </div>
   </div>
 
-  <div class="popup-overlay" *ngIf="showModal" (click)="closeModal()">
-    <div class="popup-dialog" (click)="$event.stopPropagation()">
+  <!-- Active incidents panel: only show after at least one operation log has been added -->
+  <div *ngIf="vm.operations().length > 0" style="margin-top: 1rem;">
+    <h3>Active Incidents (affecting current operations)</h3>
+    <div style="background: rgba(255,255,255,0.03); padding: 1rem; border-radius: 8px; max-height: 200px; overflow-y: auto;">
+      <div *ngIf="vm.incidents().length === 0" class="text-muted">No incidents for current day.</div>
+      <div *ngFor="let inc of vm.incidents()" style="margin-bottom: 0.5rem; border-left: 3px solid #c62828; padding-left: 0.5rem; display:flex; gap:0.75rem; align-items:flex-start;">
+        <div style="min-width: 90px;">
+          <!-- Severity shown as plain text (no color/styling) -->
+          <small style="font-weight:bold;">{{ vm.getIncidentSeverityFromInc(inc) || inc.type || 'Incident' }}</small>
+        </div>
+        <div style="flex:1;">
+          <strong>{{inc.description}}</strong> <br/>
+          <small>From {{formatDate(inc.startTime)}} to {{ inc.endTime ? formatDate(inc.endTime) : 'Ongoing' }}</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="showModal" class="modal-overlay popup-overlay" (click)="closeModal()">
+    <div class="popup-dialog" role="dialog" aria-modal="true" aria-labelledby="operationDialogTitle" (click)="$event.stopPropagation()">
       <div class="popup-header">
-        <h2 class="popup-title">{{isEditMode ? 'Edit' : 'Record'}} Operation</h2>
+        <h2 id="operationDialogTitle" class="popup-title">{{isEditMode ? 'Edit' : 'Record'}} Operation</h2>
         <button class="popup-close-btn" (click)="closeModal()">✕</button>
       </div>
 
@@ -109,15 +190,22 @@
             <input type="text" formControlName="operationType" placeholder="e.g. Loading, CustomOperation" />
           </div>
           <div class="row">
-            <label>Crane (optional)</label>
-            <select #craneSelect formControlName="resourceId" (change)="vm.loadStaffForResource(craneSelect.value)">
+            <label>Dock (per-operation)</label>
+            <select formControlName="dockId" (change)="onDockChange($any($event.target).value)">
+              <option value="">-- Default/None --</option>
+              <option *ngFor="let d of vm.docks()" [value]="d.dockId || d.id || d.DockId">{{d.name || d.dockId || d.DockId}}</option>
+            </select>
+          </div>
+          <div class="row">
+            <label>Crane (required AFTER dock)</label>
+            <select #craneSelect formControlName="resourceId" (change)="onCraneChange(craneSelect.value)" [disabled]="!form.get('dockId')?.value">
               <option value="">-- None --</option>
               <option *ngFor="let c of vm.cranes()" [value]="c.PhysicalResourceId || c.Id || c.physicalResourceId">{{c.PhysicalResourceId || c.Description || c.PhysicalResourceId}}</option>
             </select>
           </div>
           <div class="row">
-            <label>Staff (optional)</label>
-            <select formControlName="staffId">
+            <label>Staff (optional, available AFTER crane)</label>
+            <select formControlName="staffId" [disabled]="!form.get('resourceId')?.value">
               <option value="">-- None --</option>
               <option *ngFor="let s of vm.staffList()" [value]="s.staffId || s.id || s.StaffId">{{s.name || s.displayName || s.staffId}}</option>
             </select>
@@ -133,11 +221,10 @@
            <div class="row">
              <label>Status</label>
             <select formControlName="status">
-              <option value="Pending">Pending</option>
-              <option value="InProgress">In Progress</option>
-              <option value="Completed">Completed</option>
-              <option value="Delayed">Delayed</option>
-              <option value="Cancelled">Cancelled</option>
+              <option [value]="OperationVVEStatus.Started">{{OperationVVEStatus.Started}}</option>
+              <option [value]="OperationVVEStatus.Completed">{{OperationVVEStatus.Completed}}</option>
+              <option [value]="OperationVVEStatus.Delayed">{{OperationVVEStatus.Delayed}}</option>
+              <option [value]="OperationVVEStatus.Canceled">{{OperationVVEStatus.Canceled}}</option>
             </select>
            </div>
          </form>

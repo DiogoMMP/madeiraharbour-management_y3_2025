@@ -191,10 +191,143 @@ async function run() {
       incidentTypeIds.push(`${incidentTypePrefix}${String(idx).padStart(3, '0')}`);
     }
 
-    // 3. Generate Operation Plans (Updated with Real Data from Screenshots)
+    // 3. Generate Operation Plans (Updated with Real Data from CSVs)
     // ---------------------------------------------------------------------
 
-    // Real Vessels from your Screenshot
+    // [Source: Dock.csv]
+    const csvDocks = [
+      { id: 1, dockId: 'D00001', name: 'Dock 00001', location: 'Pier 1' },
+      { id: 2, dockId: 'D00002', name: 'Dock 00002', location: 'Pier 2' },
+      { id: 3, dockId: 'D00003', name: 'Dock 00003', location: 'Pier 3' },
+      { id: 4, dockId: 'D00004', name: 'Dock 00004', location: 'Pier 4' },
+      { id: 5, dockId: 'D00005', name: 'Dock 00005', location: 'Pier 5' },
+      { id: 6, dockId: 'D00006', name: 'Dock 00006', location: 'Pier 6' },
+    ];
+
+    // [Source: physical_resources.csv]
+    // Note: assignedDockInternalId maps to the 'id' field in csvDocks
+    const csvResources = [
+      { resourceId: 'CR-001', desc: 'Ship-to-shore crane', assignedDockInternalId: 1 },
+      { resourceId: 'TR-001', desc: 'Yard truck', assignedDockInternalId: 2 },
+      { resourceId: 'GEN-001', desc: 'Generic support equipment', assignedDockInternalId: null },
+      { resourceId: 'CR-002', desc: 'Ship-to-shore crane 2', assignedDockInternalId: 2 },
+      { resourceId: 'CR-003', desc: 'Ship-to-shore crane 3', assignedDockInternalId: 3 },
+      { resourceId: 'CR-004', desc: 'Additional ship-to-shore crane', assignedDockInternalId: 2 },
+      { resourceId: 'CR-005', desc: 'Additional ship-to-shore crane', assignedDockInternalId: 2 },
+    ];
+
+    // [Source: staff.csv]
+    // Note: matches staff to a resourceId found in csvResources
+    const csvStaff = [
+      { staffId: '100000002', name: 'John Smith', resourceId: 'CR-001' },
+      { staffId: '200000004', name: 'Maria Garcia', resourceId: null },
+      { staffId: '300000006', name: 'Alex Johnson', resourceId: null },
+      { staffId: '500000000', name: 'CraneOperator A Alpha', resourceId: 'CR-001' },
+      { staffId: '600000001', name: 'CraneOperator B Bravo', resourceId: 'CR-001' },
+      { staffId: '800000005', name: 'CraneOperator C Charlie', resourceId: 'CR-001' },
+      { staffId: '900000007', name: 'CraneOperator D Alpha', resourceId: 'CR-002' },
+      { staffId: '100000010', name: 'CraneOperator E Bravo', resourceId: 'CR-002' },
+      { staffId: '200000012', name: 'CraneOperator F Charlie', resourceId: 'CR-002' },
+      { staffId: '300000014', name: 'CraneOperator G Alpha', resourceId: 'CR-003' },
+      { staffId: '500000018', name: 'CraneOperator H Bravo', resourceId: 'CR-003' },
+      { staffId: '600000010', name: 'CraneOperator I Charlie', resourceId: 'CR-003' },
+      { staffId: '800000013', name: 'CraneOperator J Alpha', resourceId: 'CR-004' },
+      { staffId: '900000015', name: 'CraneOperator K Bravo', resourceId: 'CR-004' },
+      { staffId: '100000029', name: 'CraneOperator L Charlie', resourceId: 'CR-004' },
+      { staffId: '200000020', name: 'CraneOperator M Alpha', resourceId: 'CR-005' },
+      { staffId: '300000022', name: 'CraneOperator N Bravo', resourceId: 'CR-005' },
+      { staffId: '500000026', name: 'CraneOperator O Charlie', resourceId: 'CR-005' },
+    ];
+
+    // --- Processing Relationships ---
+
+    // 1. Build Map: DockInternalId (1) -> DockId ('D00001')
+    const dockIdMap = new Map<number, string>();
+    csvDocks.forEach(d => dockIdMap.set(d.id, d.dockId));
+
+    // 2. Map Resources to Docks strictly using the CSV internal IDs
+    const assignedDockByResource: Record<string, string> = {};
+    const physicalResourceDocs: any[] = [];
+
+    csvResources.forEach(r => {
+      let assignedDockId = null;
+      // If resource has a dock assignment in CSV, resolve it to the string ID
+      if (r.assignedDockInternalId !== null && dockIdMap.has(r.assignedDockInternalId)) {
+        assignedDockId = dockIdMap.get(r.assignedDockInternalId);
+        assignedDockByResource[r.resourceId] = assignedDockId!;
+      }
+
+      physicalResourceDocs.push({
+        resourceId: r.resourceId,
+        description: r.desc,
+        dockId: assignedDockId,
+        createdAt: new Date()
+      });
+    });
+
+    // 3. Build Resource-Staff Pairs only for valid CSV assignments
+    // This creates the master list for generating valid operation plans
+    const resourceStaffPairs: { resourceId: string, staffId: string, dockId: string }[] = [];
+
+    csvStaff.forEach(s => {
+      if (s.resourceId) {
+        // Find the dock assigned to this resource
+        const dockId = assignedDockByResource[s.resourceId];
+        if (dockId) {
+          // Only add pair if the resource actually belongs to a dock
+          resourceStaffPairs.push({
+            resourceId: s.resourceId,
+            staffId: s.staffId,
+            dockId: dockId
+          });
+        }
+      }
+    });
+
+    Logger.info(`Loaded ${csvDocks.length} docks, ${physicalResourceDocs.length} resources, and ${resourceStaffPairs.length} valid staff-resource pairs.`);
+
+    // --- Persist Docks and Physical Resources ---
+
+    // Prepare Dock documents
+    const dockDocs = csvDocks.map(d => ({
+      dockId: d.dockId,
+      name: d.name,
+      location: d.location,
+      createdAt: new Date()
+    }));
+
+    // Persist docks and physical resources directly to Mongo so other parts of the app can query them.
+    try {
+      const docksColl = (mongoConnection as any).collection ? (mongoConnection as any).collection('docks') : (mongoConnection as any).db().collection('docks');
+      const prColl = (mongoConnection as any).collection ? (mongoConnection as any).collection('physical_resources') : (mongoConnection as any).db().collection('physical_resources');
+
+      if (dockDocs.length > 0) {
+        await docksColl.insertMany(dockDocs);
+        Logger.info('Seed: inserted %d dock documents into docks collection', dockDocs.length);
+      }
+      if (physicalResourceDocs.length > 0) {
+        await prColl.insertMany(physicalResourceDocs);
+        Logger.info('Seed: inserted %d physical resource documents into physical_resources collection', physicalResourceDocs.length);
+      }
+    } catch (e) {
+      Logger.warn('Seed: failed to insert docks/physical_resources directly: %o', e);
+      // Not fatal: operation plans still include dock/resource info; continue
+    }
+
+    // Keep operationPlans empty for now; generation moved to after VVEs are persisted so we can link plans to actual VVEs
+    const operationPlans: any[] = [];
+
+    // Accumulator for VVEs created from CSV and helper arrays used by seeding logic
+    const vesselVisitExecutions: any[] = [];
+    // simple list of creator names used for generated userId fields
+    const creators = [
+      'auto-seed-user-1',
+      'auto-seed-user-2',
+      'auto-seed-user-3',
+      'auto-seed-user-4'
+    ];
+
+    // Real Vessels from your Screenshot (Preserved for VVE Generation)
     const realVessels = [
       { imo: '3456781', name: 'Gamma Seeder' },
       { imo: '5679076', name: 'Iota Transporter' },
@@ -210,42 +343,7 @@ async function run() {
       { imo: '5679246', name: 'Kappa Merchant' }
     ];
 
-    // Real Docks from your Screenshot
-    const realDocks = ['D00001', 'D00002', 'D00003', 'D00004', 'D00005', 'D00006'];
-
-    // Matched pairs of Resources and Staff based on the provided tables
-    const resourceStaffPairs = [
-      { resourceId: 'CR-001', staffId: '100000002', resDesc: 'Ship-to-shore crane' }, // John Smith
-      { resourceId: 'CR-001', staffId: '500000000', resDesc: 'Ship-to-shore crane' }, // CraneOperator A
-      { resourceId: 'CR-001', staffId: '600000001', resDesc: 'Ship-to-shore crane' }, // CraneOperator B
-      { resourceId: 'CR-001', staffId: '800000005', resDesc: 'Ship-to-shore crane' }, // CraneOperator C
-      { resourceId: 'CR-002', staffId: '900000007', resDesc: 'Ship-to-shore crane 2' }, // CraneOperator D
-      { resourceId: 'CR-002', staffId: '100000010', resDesc: 'Ship-to-shore crane 2' }, // CraneOperator E
-      { resourceId: 'TR-001', staffId: '200000012', resDesc: 'Yard truck' },            // CraneOperator F
-      { resourceId: 'CR-003', staffId: '300000014', resDesc: 'Ship-to-shore crane 3' }, // CraneOperator G
-      { resourceId: 'CR-004', staffId: '800000013', resDesc: 'Additional ship-to-shore crane' }, // CraneOperator J
-      { resourceId: 'CR-005', staffId: '200000020', resDesc: 'Additional ship-to-shore crane' }  // CraneOperator M
-    ];
-
-    // Keep operationPlans empty for now; generation moved to after VVEs are persisted so we can link plans to actual VVEs
-    const operationPlans: any[] = [];
-
-    // Accumulator for VVEs created from CSV and helper arrays used by seeding logic
-    const vesselVisitExecutions: any[] = [];
-    // simple list of creator names used for generated userId fields
-    const creators = [
-      'auto-seed-user-1',
-      'auto-seed-user-2',
-      'auto-seed-user-3',
-      'auto-seed-user-4'
-    ];
-
-    // Helper to pick a VVE status. The domain/frontend expect VVE status to be one of:
-    // 'InProgress', 'Completed', 'Cancelled' (note UK spelling Cancelled in frontend types).
-    // CSV/VVN statuses (Submitted, Approved, Rejected) are mapped to sensible VVE statuses:
-    // - Submitted/Approved/InProgress => InProgress
-    // - Rejected => Cancelled
-    // If a VVE-specific status is provided directly and valid, use it.
+    // Helper to pick a VVE status.
     const allowedVveStatuses = ['InProgress', 'Completed', 'Cancelled'];
     const mapVvnToVve = (s?: string): string | undefined => {
       if (!s) return undefined;
@@ -340,9 +438,6 @@ async function run() {
       { vvn: '2025-APRAM-000111', status: 'Approved', vesselIdx: 5 }
     ];
 
-    // Helper: build a date in the future using only day/month from CSV rows.
-    // (Replaced by ensureFutureDate which handles day/month objects and full dates.)
-
     // New helper: ensure any provided date (Date | ISO string | day/month object) results in a Date strictly in the future
     const ensureFutureDate = (input: any): Date => {
       const todayLocal = new Date();
@@ -400,12 +495,6 @@ async function run() {
     filteredRows.sort((a, b) => (a.serialNum as number) - (b.serialNum as number));
 
     // Now compute arrival dates for filtered rows using the same batch layout as the C# injector
-    // Grouping (after initial A..E in C#):
-    // - first 10 entries => first 5 on day1 (+15), next 5 on day2 (+16)
-    // - next 10 entries => singleDay (+20)
-    // - next 15 entries => day3 (+25)
-    // - next 30 entries => day4 (+30)
-    // Any remaining entries will be placed on day4 as well (+30)
     const todayBase = new Date();
     for (let idx = 0; idx < filteredRows.length; idx++) {
       const { row, serialStr } = filteredRows[idx];
@@ -493,17 +582,18 @@ async function run() {
       // random number between 0 and 3 inclusive
       const plansCount = Math.floor(Math.random() * 4);
       for (let j = 0; j < plansCount; j++) {
-        const dock = realDocks[Math.floor(Math.random() * realDocks.length)];
-        const pair = resourceStaffPairs[Math.floor(Math.random() * resourceStaffPairs.length)];
-        // runtime guards to satisfy TS strict checks and prevent runtime exceptions
-        if (!dock) {
-          Logger.warn('seed: selected dock undefined for vve %s - skipping plan', vveId);
-          continue;
-        }
+        // Choose a resource-staff pair VALIDATED against the CSVs.
+        // This ensures Strict Hierarchy: Staff -> Assigned Resource -> Assigned Dock
+        const pair = resourceStaffPairs.length > 0 ? resourceStaffPairs[Math.floor(Math.random() * resourceStaffPairs.length)] : undefined;
+
         if (!pair) {
-          Logger.warn('seed: resource/staff pair undefined for vve %s - skipping plan', vveId);
+          Logger.warn('seed: no resource/staff pairs available - skipping plan for vve %s', vveId);
           continue;
         }
+
+        // dockId comes strictly from the pair (which came from the Resource->Dock mapping)
+        const dock = pair.dockId;
+
         // create day object matching the VVE arrivalTime
         const arrivalDate = (vveRaw.arrivalTime instanceof Date) ? vveRaw.arrivalTime : new Date(vveRaw.arrivalTime);
         const dayObj = { day: arrivalDate.getDate(), month: arrivalDate.getMonth() + 1, year: arrivalDate.getFullYear() };
@@ -749,4 +839,3 @@ async function run() {
 }
 
 run();
-

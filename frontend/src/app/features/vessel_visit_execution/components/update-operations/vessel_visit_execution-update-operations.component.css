@@ -16,8 +16,6 @@
 }
 .row-critical {
   background-color: rgba(244, 67, 54, 0.25); /* Red tint */
-  pointer-events: none; /* "Stop all of the actions" - user can't edit while critical? Or just visual? UI usually allows edit to cancel. */
-  pointer-events: auto; /* Re-enabling to allow cancellation */
 }
 
 .text-muted {

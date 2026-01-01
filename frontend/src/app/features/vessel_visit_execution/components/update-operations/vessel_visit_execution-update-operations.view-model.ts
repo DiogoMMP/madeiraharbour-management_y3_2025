@@ -1,4 +1,5 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
+import { OperationVVEStatus } from '../../models/vessel_visit_execution.model';
 import { VesselVisitExecutionService } from '../../services/vessel_visit_execution.service';
 import { NotificationService } from '../../../../services/notification/notification.service';
 import { Router } from '@angular/router';
@@ -16,6 +17,23 @@ export interface ExtendedOperation extends ExecutedOperationDTO {
   uiClass?: string;
   // resourceType distinguishes whether the resource is a Crane or Staff (UI-level info)
   resourceType?: 'Crane' | 'Staff' | string;
+  // Per-operation dock association (may be copied from operation plan or fall back to VVE dock)
+  dockId?: string;
+  // Computed actual times after applying incident delays
+  actualStartTime?: string;
+  actualEndTime?: string;
+  // Preserve original planned times so recalc is idempotent
+  plannedStartTime?: string;
+  plannedEndTime?: string;
+  // Detailed list of incidents that affected this operation (id/type/description)
+  // effectStart/effectEnd = the actual overlap window between incident and operation
+  affectedIncidents?: { id?: string; type?: string; description?: string; startTime?: string; endTime?: string; status?: string; effectStart?: string; effectEnd?: string; delayMinutes?: number }[];
+  // Suspension metadata for critical incidents
+  isSuspended?: boolean;
+  suspendedUntil?: string; // ISO time when suspension ends (if known)
+  suspendedMinutes?: number; // approximate minutes remaining
+  // Total impact minutes (actualEnd - plannedEnd), includes shifts + incident delays
+  impactMinutes?: number | undefined;
 }
 
 export interface ConflictMessage {
@@ -37,8 +55,12 @@ export class VveUpdateOperationsViewModel {
   vve = signal<VesselVisitExecutionDTO | null>(null);
   operations = signal<ExtendedOperation[]>([]);
   incidents = signal<IncidentCheckDTO[]>([]);
+  // Indicates whether operations were restored from local draft
+  restoredDraft = signal(false);
   // Operation plans that may match this VVE (for selection)
   plans = signal<any[]>([]);
+  // Currently applied/selected plan id (null => custom)
+  currentPlanId = signal<string | null>(null);
   // Available cranes for current dock and staff list for selected crane/resource
   cranes = signal<any[]>([]);
   staffList = signal<any[]>([]);
@@ -48,232 +70,317 @@ export class VveUpdateOperationsViewModel {
   // Persistence Key
   private get storageKey() { return `vve_ops_draft_${this.vve()?.vveId}`; }
 
+  // Safe localStorage helpers (guard for SSR / environments without window.localStorage)
+  private safeGetItem(key: string): string | null {
+    try {
+      if (typeof localStorage === 'undefined') return null;
+      return localStorage.getItem(key);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  private safeSetItem(key: string, value: string): void {
+    try {
+      if (typeof localStorage === 'undefined') return;
+      localStorage.setItem(key, value);
+    } catch (e) {
+      // ignore storage errors
+    }
+  }
+
+  private safeRemoveItem(key: string): void {
+    try {
+      if (typeof localStorage === 'undefined') return;
+      localStorage.removeItem(key);
+    } catch (e) {
+      // ignore
+    }
+  }
+
   // Computed Conflicts & Impacts
   conflicts = computed(() => {
     const msgs: ConflictMessage[] = [];
     const ops = this.operations();
     const incs = this.incidents();
 
-    // 1. Check Incidents
+    // 1. Check Incidents affecting operations
     incs.forEach(inc => {
+      const iid = this.getIncidentId(inc) || 'unknown-id';
+      const ist = this.getIncidentStatus(inc) || 'Active';
       ops.forEach(op => {
-        if (this.isOverlapping(op.startTime, op.endTime, inc.startTime, inc.endTime)) {
-          if (inc.type === 'Critical') {
-            msgs.push({ type: 'Critical', message: `CRITICAL INCIDENT: ${inc.description}. Operations Halted.`, source: 'Incident' });
+        // Check both planned and actual times for overlaps
+        const opStart = op.actualStartTime ?? op.plannedStartTime ?? op.startTime;
+        const opEnd = op.actualEndTime ?? op.plannedEndTime ?? op.endTime;
+        if (this.isOverlapping(opStart, opEnd, inc.startTime, inc.endTime)) {
+          const sev = inc.type || this.getIncidentSeverityFromInc(inc) || 'Incident';
+          const baseMsg = `${sev.toString().toUpperCase()} INCIDENT (${iid} - ${ist}): ${inc.description}`;
+          if (sev.toString().toLowerCase() === 'critical') {
+            msgs.push({ type: 'Critical', message: baseMsg + '. Operations Halted.', source: 'Incident' });
           } else {
-            msgs.push({ type: 'Warning', message: `${inc.type} Incident affecting operations: ${inc.description}`, source: 'Incident' });
+            msgs.push({ type: 'Warning', message: baseMsg, source: 'Incident' });
           }
         }
       });
     });
 
-    // 2. Check internal VVE conflicts (Resource overlap)
+    // 2. Check internal VVE conflicts (resource or staff id overlap) - only unresolved ones
+    // Use ACTUAL times after recalculation to avoid false positives after scheduling propagation
     for (let i = 0; i < ops.length; i++) {
       for (let j = i + 1; j < ops.length; j++) {
         const op1 = ops[i];
         const op2 = ops[j];
-        if (op1.resourceName === op2.resourceName && this.isOverlapping(op1.startTime, op1.endTime, op2.startTime, op2.endTime)) {
-          msgs.push({ type: 'Conflict', message: `Resource Conflict: ${op1.resourceName} double booked.`, source: 'Schedule' });
+        // Compare by resourceId (crane) and staffId only (IDs requested)
+        const sameResource = op1.resourceId && op2.resourceId && (op1.resourceId === op2.resourceId);
+        const sameStaff = op1.staffId && op2.staffId && (op1.staffId === op2.staffId);
+        if (!(sameResource || sameStaff)) continue;
+        // compute overlap window using ACTUAL times (after recalculation) if available
+        try {
+          const s1 = op1.actualStartTime ?? op1.plannedStartTime ?? op1.startTime ?? null;
+          const e1 = op1.actualEndTime ?? op1.plannedEndTime ?? op1.endTime ?? null;
+          const s2 = op2.actualStartTime ?? op2.plannedStartTime ?? op2.startTime ?? null;
+          const e2 = op2.actualEndTime ?? op2.plannedEndTime ?? op2.endTime ?? null;
+          const s1ms = s1 ? new Date(s1).getTime() : -8640000000000000;
+          const e1ms = e1 ? new Date(e1).getTime() : 8640000000000000;
+          const s2ms = s2 ? new Date(s2).getTime() : -8640000000000000;
+          const e2ms = e2 ? new Date(e2).getTime() : 8640000000000000;
+          const overlapStart = Math.max(s1ms, s2ms);
+          const overlapEnd = Math.min(e1ms, e2ms);
+          const overlapMs = overlapEnd - overlapStart;
+          // Only report conflict if there's a real overlap (> 0 ms)
+          if (overlapMs <= 0) continue;
+          const overlapMin = Math.ceil(overlapMs / 60000);
+          const who = sameResource ? (op1.resourceId) : (op1.staffId);
+          const kind = sameResource ? 'Resource' : 'Staff';
+          const msg = `${kind} Conflict: ${who} double booked between operations ${op1.id || 'id?'} and ${op2.id || 'id?'} - overlap ${overlapMin}m (${new Date(overlapStart).toISOString()} - ${new Date(overlapEnd).toISOString()})`;
+          msgs.push({ type: 'Conflict', message: msg, source: 'Schedule' });
+        } catch (e) {
+          const who = sameResource ? (op1.resourceId) : (op1.staffId);
+          const kind = sameResource ? 'Resource' : 'Staff';
+          msgs.push({ type: 'Conflict', message: `${kind} Conflict: ${who} double booked (operations ${op1.id || 'id?'} & ${op2.id || 'id?'})`, source: 'Schedule' });
         }
       }
     }
+
+    // 3. Show resolved resource/staff conflicts from affectedIncidents (informational)
+    ops.forEach(op => {
+      if (op.affectedIncidents) {
+        op.affectedIncidents.forEach(ai => {
+          if (ai.type === 'Conflict' && ai.status === 'Resolved') {
+            msgs.push({
+              type: 'Warning',
+              message: `${ai.description || 'Resource/Staff conflict'} (${ai.startTime ? 'from ' + new Date(ai.startTime).toLocaleTimeString() : ''} ${ai.endTime ? 'to ' + new Date(ai.endTime).toLocaleTimeString() : ''})`,
+              source: 'Schedule'
+            });
+          }
+        });
+      }
+    });
 
     return msgs;
   });
 
   loadData(vveId: string) {
     this.isLoading.set(true);
+    this.restoredDraft.set(false);
+    return new Promise<void>((resolve) => {
+      // Make incidents call resilient: if the incidents endpoint returns an error (e.g., 404 no active incidents),
+      // treat incidents as an empty array to avoid redirecting the user away from the update page.
+      forkJoin({
+        vve: this.service.getVveById(vveId),
+        incidents: this.service.getActiveIncidents().pipe(
+          catchError(() => {
+            // Log and continue with empty incident list
+            this.notification.info('No active incidents found or incidents service unavailable.');
+            return of([] as any[]);
+          })
+        )
+      }).subscribe({
+        next: ({ vve, incidents }) => {
+          this.vve.set(vve);
+          this.incidents.set(incidents || []);
+          // load docks list for user selection
+          this.loadDocks();
 
-    // Make incidents call resilient: if the incidents endpoint returns an error (e.g., 404 no active incidents),
-    // treat incidents as an empty array to avoid redirecting the user away from the update page.
-    forkJoin({
-      vve: this.service.getVveById(vveId),
-      incidents: this.service.getActiveIncidents().pipe(
-        catchError(() => {
-          // Log and continue with empty incident list
-          this.notification.info('No active incidents found or incidents service unavailable.');
-          return of([] as any[]);
-        })
-      )
-    }).subscribe({
-      next: ({ vve, incidents }) => {
-        this.vve.set(vve);
-        this.incidents.set(incidents || []);
-        // load docks list for user selection
-        this.loadDocks();
-
-        // Try load from local storage first
-        const savedDraft = localStorage.getItem(`vve_ops_draft_${vveId}`);
-        if (savedDraft) {
-          try {
-            this.operations.set(JSON.parse(savedDraft));
-            this.notification.info('Restored draft operations.');
-          } catch {
-            this.operations.set([]);
-          }
-        } else {
-          // Initialize empty or fetch from backend if previously saved
-          this.operations.set([]);
-        }
-
-        // after vve loaded, fetch matching plans using vessel IMO and arrivalTime
-        this.recalculateImpacts();
-        if (vve && vve.vesselIMO) {
-          // convert arrivalTime to two date-only YYYY-MM-DD candidates: local and UTC to handle timezone mismatches
-          let localDay: string | undefined = undefined;
-          let utcDay: string | undefined = undefined;
-          if (vve.arrivalTime) {
+          // Try load from local storage first
+          // Try load legacy single-draft from local storage first (backwards compatibility)
+          const legacyDraft = this.safeGetItem(`vve_ops_draft_${vveId}`);
+          if (legacyDraft) {
             try {
-              const dt = new Date(vve.arrivalTime);
-              // local
-              const lyyyy = dt.getFullYear();
-              const lmm = String(dt.getMonth() + 1).padStart(2, '0');
-              const ldd = String(dt.getDate()).padStart(2, '0');
-              localDay = `${lyyyy}-${lmm}-${ldd}`;
-              // utc
-              const uyyyy = dt.getUTCFullYear();
-              const umm = String(dt.getUTCMonth() + 1).padStart(2, '0');
-              const udd = String(dt.getUTCDate()).padStart(2, '0');
-              utcDay = `${uyyyy}-${umm}-${udd}`;
+              this.operations.set(JSON.parse(legacyDraft));
+              this.notification.info('Restored draft operations (legacy).');
+              this.restoredDraft.set(true);
             } catch {
-              localDay = undefined;
-              utcDay = undefined;
+              this.operations.set([]);
+              this.restoredDraft.set(false);
             }
+          } else {
+            // Initialize empty by default; per-plan or custom drafts are restored when a plan is applied
+            this.operations.set([]);
+            this.restoredDraft.set(false);
           }
 
-          console.debug('Requesting operation plans for IMO', vve.vesselIMO, 'candidates', { localDay, utcDay });
-          const chosenDay = localDay || utcDay;
-
-          const tryDateEndpoint = (dateCandidate?: string, onDone?: (pls:any[])=>void) => {
-            if (!dateCandidate) { onDone && onDone([]); return; }
-            this.service.getMatchingPlan(vve.vesselIMO, dateCandidate).pipe(
-              catchError((err) => {
-                console.error('Failed to fetch matching plans for date', dateCandidate, err);
-                return of([]);
-              })
-            ).subscribe(pls => onDone && onDone(pls || []));
-          };
-
-          // Try localDay first, then utcDay, then fallback to fetching all
-          tryDateEndpoint(localDay, (plsLocal) => {
-            if (plsLocal && plsLocal.length > 0) {
-              this.plans.set(plsLocal);
-              // auto-apply single plan if appropriate
-              if (plsLocal.length === 1 && (!this.operations() || this.operations().length === 0)) {
-                const pid = (plsLocal[0] as any).id || (plsLocal[0] as any).planId || (plsLocal[0] as any).domainId;
-                if (pid) setTimeout(() => this.applyPlan(pid), 50);
+          // after vve loaded, fetch matching plans using vessel IMO and arrivalTime
+          this.recalculateImpacts();
+          if (vve && vve.vesselIMO) {
+            // convert arrivalTime to two date-only YYYY-MM-DD candidates: local and UTC to handle timezone mismatches
+            let localDay: string | undefined = undefined;
+            let utcDay: string | undefined = undefined;
+            if (vve.arrivalTime) {
+              try {
+                const dt = new Date(vve.arrivalTime);
+                // local
+                const lyyyy = dt.getFullYear();
+                const lmm = String(dt.getMonth() + 1).padStart(2, '0');
+                const ldd = String(dt.getDate()).padStart(2, '0');
+                localDay = `${lyyyy}-${lmm}-${ldd}`;
+                // utc
+                const uyyyy = dt.getUTCFullYear();
+                const umm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+                const udd = String(dt.getUTCDate()).padStart(2, '0');
+                utcDay = `${uyyyy}-${umm}-${udd}`;
+              } catch {
+                localDay = undefined;
+                utcDay = undefined;
               }
-            } else if (utcDay && utcDay !== localDay) {
-              tryDateEndpoint(utcDay, (plsUtc) => {
-                if (plsUtc && plsUtc.length > 0) {
-                  this.plans.set(plsUtc);
-                  if (plsUtc.length === 1 && (!this.operations() || this.operations().length === 0)) {
-                    const pid = (plsUtc[0] as any).id || (plsUtc[0] as any).planId || (plsUtc[0] as any).domainId;
-                    if (pid) setTimeout(() => this.applyPlan(pid), 50);
-                  }
-                } else {
-                  // fallback to fetching all and filtering by either day
-                  console.debug('No plans from date endpoints; fetching all plans for fallback filter');
-                  this.service.getAllOperationPlans().pipe(
-                    catchError((err2) => { console.error('Failed to fetch all plans for fallback', err2); return of([]); })
-                  ).subscribe(all => {
-                    try {
-                      const filtered = (all || []).filter((pl: any) => {
-                        const sameImo = (pl.imo || pl.vvn || pl.vesselImo || '').toString() === vve.vesselIMO?.toString();
-                        if (!sameImo) return false;
-                        if (!pl.day) return false;
-                        const dayStr = `${pl.day.year?.toString().padStart(4,'0')}-${String(pl.day.month).padStart(2,'0')}-${String(pl.day.day).padStart(2,'0')}`;
-                        return dayStr === localDay || dayStr === utcDay;
-                      });
-                      console.debug('Plans filtered from all:', filtered);
-                      this.plans.set(filtered || []);
-                      if ((filtered || []).length === 1 && (!this.operations() || this.operations().length === 0)) {
-                        const single = filtered[0];
-                        const pid = (single as any).id || (single as any).planId || (single as any).domainId;
-                        if (pid) {
-                          console.debug('Auto-applying single filtered plan', pid);
-                          setTimeout(() => this.applyPlan(pid), 50);
-                        }
-                      }
-                      if (!filtered || filtered.length === 0) this.notification.info('No operation plans found for this VVE day.');
-                    } catch (e) { console.error('Error filtering all plans fallback', e); this.plans.set([]); }
-                  });
-                }
-              });
-            } else {
-              // fallback to fetching all and filtering
-              console.debug('No plans from date endpoint; fetching all plans for fallback filter');
-              this.service.getAllOperationPlans().pipe(
-                catchError((err2) => { console.error('Failed to fetch all plans for fallback', err2); return of([]); })
-              ).subscribe(all => {
-                try {
-                  const filtered = (all || []).filter((pl: any) => {
-                    const sameImo = (pl.imo || pl.vvn || pl.vesselImo || '').toString() === vve.vesselIMO?.toString();
-                    if (!sameImo) return false;
-                    if (!pl.day) return false;
-                    const dayStr = `${pl.day.year?.toString().padStart(4,'0')}-${String(pl.day.month).padStart(2,'0')}-${String(pl.day.day).padStart(2,'0')}`;
-                    return dayStr === localDay || dayStr === utcDay;
-                  });
-                  console.debug('Plans filtered from all:', filtered);
-                  this.plans.set(filtered || []);
-                  if ((filtered || []).length === 1 && (!this.operations() || this.operations().length === 0)) {
-                    const single = filtered[0];
-                    const pid = (single as any).id || (single as any).planId || (single as any).domainId;
-                    if (pid) {
-                      console.debug('Auto-applying single filtered plan', pid);
-                      setTimeout(() => this.applyPlan(pid), 50);
-                    }
-                  }
-                  if (!filtered || filtered.length === 0) this.notification.info('No operation plans found for this VVE day.');
-                } catch (e) { console.error('Error filtering all plans fallback', e); this.plans.set([]); }
-              });
             }
-          });
 
-          // Load incidents for the whole day (include concluded)
-          if (chosenDay) {
-            try {
-              // build local start and end ISO for the chosen day in local timezone
-              const [y, m, d] = (chosenDay as string).split('-').map((s: string) => Number(s));
-              const start = new Date(y, m - 1, d, 0, 0, 0).toISOString();
-              const end = new Date(y, m - 1, d, 23, 59, 59).toISOString();
-              console.debug('Requesting incidents for day range', start, end);
-              this.service.getIncidentsByDateRange(start, end).pipe(
+            console.debug('Requesting operation plans for IMO', vve.vesselIMO, 'candidates', { localDay, utcDay });
+            const chosenDay = localDay || utcDay;
+
+            const tryDateEndpoint = (dateCandidate?: string, onDone?: (pls:any[])=>void) => {
+              if (!dateCandidate) { onDone && onDone([]); return; }
+              this.service.getMatchingPlan(vve.vesselIMO, dateCandidate).pipe(
                 catchError((err) => {
-                  console.error('Failed to fetch incidents for date range', err);
-                  return of([] as any[]);
+                  console.error('Failed to fetch matching plans for date', dateCandidate, err);
+                  return of([]);
                 })
-              ).subscribe((incs) => {
-                console.debug('Incidents for day loaded:', incs);
-                // Set incidents including concluded so they affect operations
-                this.incidents.set(incs || []);
-                // Recalculate impacts since incidents influence delays/status
-                this.recalculateImpacts();
-              });
-            } catch (e) {
-              console.warn('Failed to create incident date-range', e);
+              ).subscribe(pls => onDone && onDone(pls || []));
+            };
+
+            // Try localDay first, then utcDay, then fallback to fetching all
+            tryDateEndpoint(localDay, (plsLocal) => {
+              if (plsLocal && plsLocal.length > 0) {
+                this.plans.set(plsLocal);
+                // auto-apply single plan if appropriate
+                if (plsLocal.length === 1 && (!this.operations() || this.operations().length === 0)) {
+                  const pid = (plsLocal[0] as any).id || (plsLocal[0] as any).planId || (plsLocal[0] as any).domainId;
+                  if (pid) setTimeout(() => this.applyPlan(pid), 50);
+                }
+              } else if (utcDay && utcDay !== localDay) {
+                tryDateEndpoint(utcDay, (plsUtc) => {
+                  if (plsUtc && plsUtc.length > 0) {
+                    this.plans.set(plsUtc);
+                    if (plsUtc.length === 1 && (!this.operations() || this.operations().length === 0)) {
+                      const pid = (plsUtc[0] as any).id || (plsUtc[0] as any).planId || (plsUtc[0] as any).domainId;
+                      if (pid) setTimeout(() => this.applyPlan(pid), 50);
+                    }
+                  } else {
+                    // fallback to fetching all and filtering by either day
+                    console.debug('No plans from date endpoints; fetching all plans for fallback filter');
+                    this.service.getAllOperationPlans().pipe(
+                      catchError((err2) => { console.error('Failed to fetch all plans for fallback', err2); return of([]); })
+                    ).subscribe(all => {
+                      try {
+                        const filtered = (all || []).filter((pl: any) => {
+                          const sameImo = (pl.imo || pl.vvn || pl.vesselImo || '').toString() === vve.vesselIMO?.toString();
+                          if (!sameImo) return false;
+                          if (!pl.day) return false;
+                          const dayStr = `${pl.day.year?.toString().padStart(4,'0')}-${String(pl.day.month).padStart(2,'0')}-${String(pl.day.day).padStart(2,'0')}`;
+                          return dayStr === localDay || dayStr === utcDay;
+                        });
+                        console.debug('Plans filtered from all:', filtered);
+                        this.plans.set(filtered || []);
+                        if ((filtered || []).length === 1 && (!this.operations() || this.operations().length === 0)) {
+                          const single = filtered[0];
+                          const pid = (single as any).id || (single as any).planId || (single as any).domainId;
+                          if (pid) {
+                            console.debug('Auto-applying single filtered plan', pid);
+                            setTimeout(() => this.applyPlan(pid), 50);
+                          }
+                        }
+                        if (!filtered || filtered.length === 0) this.notification.info('No operation plans found for this VVE day.');
+                      } catch (e) { console.error('Error filtering all plans fallback', e); this.plans.set([]); }
+                    });
+                  }
+                });
+              } else {
+                // fallback to fetching all and filtering
+                console.debug('No plans from date endpoint; fetching all plans for fallback filter');
+                this.service.getAllOperationPlans().pipe(
+                  catchError((err2) => { console.error('Failed to fetch all plans for fallback', err2); return of([]); })
+                ).subscribe(all => {
+                  try {
+                    const filtered = (all || []).filter((pl: any) => {
+                      const sameImo = (pl.imo || pl.vvn || pl.vesselImo || '').toString() === vve.vesselIMO?.toString();
+                      if (!sameImo) return false;
+                      if (!pl.day) return false;
+                      const dayStr = `${pl.day.year?.toString().padStart(4,'0')}-${String(pl.day.month).padStart(2,'0')}-${String(pl.day.day).padStart(2,'0')}`;
+                      return dayStr === localDay || dayStr === utcDay;
+                    });
+                    console.debug('Plans filtered from all:', filtered);
+                    this.plans.set(filtered || []);
+                    if ((filtered || []).length === 1 && (!this.operations() || this.operations().length === 0)) {
+                      const single = filtered[0];
+                      const pid = (single as any).id || (single as any).planId || (single as any).domainId;
+                      if (pid) {
+                        console.debug('Auto-applying single filtered plan', pid);
+                        setTimeout(() => this.applyPlan(pid), 50);
+                      }
+                    }
+                    if (!filtered || filtered.length === 0) this.notification.info('No operation plans found for this VVE day.');
+                  } catch (e) { console.error('Error filtering all plans fallback', e); this.plans.set([]); }
+                });
+              }
+            });
+
+            // Load incidents for the whole day (include concluded)
+            if (chosenDay) {
+              try {
+                // build local start and end ISO for the chosen day in local timezone
+                const [y, m, d] = (chosenDay as string).split('-').map((s: string) => Number(s));
+                const start = new Date(y, m - 1, d, 0, 0, 0).toISOString();
+                const end = new Date(y, m - 1, d, 23, 59, 59).toISOString();
+                console.debug('Requesting incidents for day range', start, end);
+                this.service.getIncidentsByDateRange(start, end).pipe(
+                  catchError((err) => {
+                    console.error('Failed to fetch incidents for date range', err);
+                    return of([] as any[]);
+                  })
+                ).subscribe((incs) => {
+                  console.debug('Incidents for day loaded:', incs);
+                  // Set incidents including concluded so they affect operations
+                  this.incidents.set(incs || []);
+                  // Recalculate impacts since incidents influence delays/status
+                  this.recalculateImpacts();
+                });
+              } catch (e) {
+                console.warn('Failed to create incident date-range', e);
+              }
+            }
+
+            // load cranes for assigned dock if present
+            if (vve.dockId) {
+              this.loadCranesForDock(vve.dockId).catch(()=>{});
             }
           }
-
-          // load cranes for assigned dock if present
-          if (vve.dockId) {
-            this.loadCranesForDock(vve.dockId).catch(()=>{});
-          }
+          this.isLoading.set(false);
+          resolve();
+        },
+        error: (err) => {
+          // If fetching the VVE itself fails, surface the error but do not redirect immediately.
+          console.error('Failed to load VVE context', err);
+          const errMsg = (err && err.error && err.error.message) ? err.error.message : 'Failed to load VVE context. Check the VVE ID or backend availability.';
+          this.notification.error(errMsg);
+          this.vve.set(null);
+          this.operations.set([]);
+          this.incidents.set([]);
+          this.plans.set([]);
+          this.isLoading.set(false);
+          // leave the user on the page so they can see the error and retry/save diagnostics
+          resolve();
         }
-        this.isLoading.set(false);
-      },
-      error: (err) => {
-        // If fetching the VVE itself fails, surface the error but do not redirect immediately.
-        console.error('Failed to load VVE context', err);
-        const errMsg = (err && err.error && err.error.message) ? err.error.message : 'Failed to load VVE context. Check the VVE ID or backend availability.';
-        this.notification.error(errMsg);
-        this.vve.set(null);
-        this.operations.set([]);
-        this.incidents.set([]);
-        this.plans.set([]);
-        this.isLoading.set(false);
-        // leave the user on the page so they can see the error and retry/save diagnostics
-      }
+      });
     });
   }
 
@@ -282,7 +389,16 @@ export class VveUpdateOperationsViewModel {
    * If plan is null or 'custom', it clears operations so user can enter custom logs.
    */
   applyPlan(planIdOrCustom: string) {
+    // Normalize plan id and set currentPlanId
     if (!planIdOrCustom || planIdOrCustom === 'custom') {
+      this.currentPlanId.set(null);
+      // Try to restore custom draft if present
+      const key = `${this.storageKey}.custom`;
+      const saved = this.safeGetItem(key);
+      if (saved) {
+        try { this.operations.set(JSON.parse(saved)); this.restoredDraft.set(true); this.notification.info('Restored custom draft.'); this.recalculateImpacts(); return; } catch { /* fallthrough */ }
+      }
+      // no saved custom draft
       this.operations.set([]);
       this.saveToLocal();
       this.recalculateImpacts();
@@ -293,6 +409,23 @@ export class VveUpdateOperationsViewModel {
     if (!plan) {
       this.notification.error('Selected plan not found');
       return;
+    }
+
+    // Set current plan id so persistence uses plan-scoped key
+    const pid = (planIdOrCustom as string);
+    this.currentPlanId.set(pid);
+
+    // Try to restore a saved draft for this specific plan
+    const planKey = `${this.storageKey}.plan.${pid}`;
+    const savedForPlan = this.safeGetItem(planKey);
+    if (savedForPlan) {
+      try {
+        this.operations.set(JSON.parse(savedForPlan));
+        this.restoredDraft.set(true);
+        this.notification.info('Restored draft for selected plan.');
+        this.recalculateImpacts();
+        return;
+      } catch { /* fall through to map plan */ }
     }
 
     // Map plan operations into ExtendedOperation shape; set defaults for missing fields
@@ -323,20 +456,30 @@ export class VveUpdateOperationsViewModel {
       const staffId = pOp.assignedStaffId || pOp.assignedStaff || pOp.staffId || undefined;
       const resourceName = pOp.resourceName || resourceId || 'Resource';
 
+      // Determine dockId fallback chain: explicit pOp.dockId, legacy pOp.dock, plan-level docks, or VVE dock
+      const determinedDockId = pOp.dockId || pOp.dock || ((plan.docks && plan.docks[0] && (plan.docks[0].dockId || plan.docks[0].dock))) || vve?.dockId || undefined;
+
       return {
         id: `plan-${(plan as any).id || (plan as any).planId || (plan as any).domainId}-${idx}-${Date.now()}`,
         operationType: pOp.operationType || 'Operation',
         startTime: pOp.startTime || startIso,
         endTime: pOp.endTime || endIso,
+        plannedStartTime: pOp.startTime || startIso,
+        plannedEndTime: pOp.endTime || endIso,
         resourceName: resourceName,
         resourceId: resourceId,
         staffId: staffId,
-        status: pOp.status || 'Pending',
+        dockId: determinedDockId,
+        // Default to Started when plan doesn't provide a status
+        status: pOp.status || OperationVVEStatus.Started,
         delayMinutes: pOp.delayMinutes || 0
       } as ExtendedOperation;
     });
 
     this.operations.set(mapped);
+    // Persist the plan baseline if no draft exists for this plan (so user has a base to edit)
+    const existing = this.safeGetItem(`${this.storageKey}.plan.${this.currentPlanId()}`);
+    if (!existing) this.saveToLocal();
     this.saveToLocal();
     this.recalculateImpacts();
     this.notification.success('Operations loaded from selected plan');
@@ -362,13 +505,58 @@ export class VveUpdateOperationsViewModel {
   // --- Actions ---
 
   addOperation(op: ExecutedOperationDTO) {
-    this.operations.update(ops => [...ops, { ...op, id: `new-${Date.now()}` }]);
+    // Ensure a new operation inherits the VVE's dock if not provided explicitly
+    const vve = this.vve();
+    const withDock: ExecutedOperationDTO = { ...op, dockId: op.dockId ?? vve?.dockId };
+    const nowId = `new-${Date.now()}`;
+    // Normalize times and ensure end >= start
+    let plannedStart = withDock.startTime || new Date().toISOString();
+    let plannedEnd = withDock.endTime || new Date(new Date(plannedStart).getTime() + 60 * 60 * 1000).toISOString();
+    try {
+      const s = new Date(plannedStart);
+      let e = new Date(plannedEnd);
+      if (isNaN(s.getTime())) plannedStart = new Date().toISOString();
+      if (isNaN(e.getTime())) plannedEnd = new Date(new Date(plannedStart).getTime() + 60 * 60 * 1000).toISOString();
+      e = new Date(plannedEnd);
+      if (e.getTime() < s.getTime()) {
+        // make end = start + 1h
+        plannedEnd = new Date(s.getTime() + 60 * 60 * 1000).toISOString();
+      }
+    } catch (e) { /* ignore - fallback defaults already set */ }
+
+    const newOp: ExtendedOperation = { ...withDock as any, id: nowId, plannedStartTime: plannedStart, plannedEndTime: plannedEnd, startTime: plannedStart, endTime: plannedEnd } as ExtendedOperation;
+    // Insert and sort operations by startTime so UI order reflects schedule
+    this.operations.update(ops => {
+      return [...ops, newOp].sort((a,b) => new Date(a.startTime || a.plannedStartTime || a.endTime).getTime() - new Date(b.startTime || b.plannedStartTime || b.endTime).getTime());
+    });
     this.saveToLocal();
     this.recalculateImpacts();
   }
 
   updateOperation(id: string, updated: Partial<ExecutedOperationDTO>) {
-    this.operations.update(ops => ops.map(op => op.id === id ? { ...op, ...updated } : op));
+    this.operations.update(ops => ops.map(op => {
+      if (op.id !== id) return op;
+      // Merge without accidentally removing existing dockId when update doesn't include it
+      const newDock = (updated as any).dockId !== undefined ? (updated as any).dockId : op.dockId;
+      let plannedStart = (updated as any).startTime ?? op.plannedStartTime ?? op.startTime;
+      let plannedEnd = (updated as any).endTime ?? op.plannedEndTime ?? op.endTime;
+      try {
+        const s = new Date(plannedStart);
+        let e = new Date(plannedEnd);
+        if (isNaN(s.getTime())) plannedStart = op.plannedStartTime || op.startTime || new Date().toISOString();
+        if (isNaN(e.getTime())) plannedEnd = new Date(new Date(plannedStart).getTime() + 60 * 60 * 1000).toISOString();
+        e = new Date(plannedEnd);
+        if (e.getTime() < s.getTime()) {
+          plannedEnd = new Date(s.getTime() + 60 * 60 * 1000).toISOString();
+        }
+      } catch {
+        // keep what we have
+      }
+
+      return { ...op, ...updated, dockId: newDock, plannedStartTime: plannedStart, plannedEndTime: plannedEnd, startTime: plannedStart, endTime: plannedEnd } as ExtendedOperation;
+    }));
+    // After update, re-sort operations in case the start time changed and reorder caused conflicts
+    this.operations.update(ops => [...ops].sort((a,b) => new Date(a.startTime || a.plannedStartTime || a.endTime).getTime() - new Date(b.startTime || b.plannedStartTime || b.endTime).getTime()));
     this.saveToLocal();
     this.recalculateImpacts();
   }
@@ -393,7 +581,10 @@ export class VveUpdateOperationsViewModel {
     this.service.updateExecutedOperations(vve.vveId, payload).subscribe({
       next: () => {
         this.notification.success('Operations execution saved successfully.');
-        localStorage.removeItem(this.storageKey); // Clear draft
+        // Clear drafts related to this VVE (custom + current plan)
+        try { this.safeRemoveItem(this.storageKey); } catch {}
+        try { this.safeRemoveItem(this.storageKey + '.custom'); } catch {}
+        try { if (this.currentPlanId()) this.safeRemoveItem(`${this.storageKey}.plan.${this.currentPlanId()}`); } catch {}
         this.router.navigate(['/vessel-visit-executions']);
       },
       error: () => {
@@ -408,70 +599,509 @@ export class VveUpdateOperationsViewModel {
   private saveToLocal() {
     const vve = this.vve();
     if (vve) {
-      localStorage.setItem(this.storageKey, JSON.stringify(this.operations()));
+      // Save drafts per-plan or as custom when no plan is selected
+      const planId = this.currentPlanId();
+      if (planId) {
+        this.safeSetItem(`${this.storageKey}.plan.${planId}`, JSON.stringify(this.operations()));
+      } else {
+        this.safeSetItem(this.storageKey + '.custom', JSON.stringify(this.operations()));
+      }
     }
   }
 
-  private isOverlapping(start1: string, end1: string, start2: string, end2: string): boolean {
-    return new Date(start1) < new Date(end2) && new Date(start2) < new Date(end1);
+  private isOverlapping(start1?: string, end1?: string, start2?: string, end2?: string): boolean {
+    // Treat missing or invalid start as very early and missing end as ongoing (far future)
+    const toDateOrMin = (s?: string) => {
+      try {
+        if (!s) return new Date(-8640000000000000); // very early
+        const d = new Date(s);
+        return isNaN(d.getTime()) ? new Date(-8640000000000000) : d;
+      } catch {
+        return new Date(-8640000000000000);
+      }
+    };
+    const toDateOrMax = (s?: string) => {
+      try {
+        if (!s) return new Date(8640000000000000); // far future (ongoing)
+        const d = new Date(s);
+        return isNaN(d.getTime()) ? new Date(8640000000000000) : d;
+      } catch {
+        return new Date(8640000000000000);
+      }
+    };
+
+    const aStart = toDateOrMin(start1);
+    const aEnd = toDateOrMax(end1);
+    const bStart = toDateOrMin(start2);
+    const bEnd = toDateOrMax(end2);
+
+    return aStart < bEnd && bStart < aEnd;
   }
 
   private recalculateImpacts() {
     const ops = this.operations();
     const incs = this.incidents();
 
+    // Helper function to find incidents affecting a given time window
+    const findAffectingIncidents = (startMs: number, endMs: number) => {
+      return incs.filter(i => {
+        try {
+          const incStart = i.startTime ? new Date(i.startTime).getTime() : -8640000000000000;
+          const incEnd = i.endTime ? new Date(i.endTime).getTime() : 8640000000000000;
+          return startMs < incEnd && incStart < endMs;
+        } catch {
+          return false;
+        }
+      });
+    };
+
     const updatedOps = ops.map(op => {
-      let delay = 0;
       let status = op.status;
       let uiClass = '';
+      let hasConflict = false;
+      let incidentRef: string | undefined = undefined;
+      const affected: { id?: string; type?: string; description?: string; startTime?: string; endTime?: string; status?: string; effectStart?: string; effectEnd?: string; delayMinutes?: number }[] = [];
+      const processedIncidentIds = new Set<string>();
 
-      // Check incidents affecting this op
-      const affectingIncidents = incs.filter(i => this.isOverlapping(op.startTime, op.endTime, i.startTime, i.endTime));
+      // Get planned times
+      const plannedStartStr = op.plannedStartTime || op.startTime;
+      const plannedEndStr = op.plannedEndTime || op.endTime;
+      const plannedStartMs = plannedStartStr ? new Date(plannedStartStr).getTime() : -8640000000000000;
+      const plannedEndMs = plannedEndStr ? new Date(plannedEndStr).getTime() : 8640000000000000;
+      let durationMs = plannedEndMs - plannedStartMs;
+      if (isNaN(durationMs) || durationMs <= 0) durationMs = 60 * 60 * 1000; // default 1h
 
-      if (affectingIncidents.length > 0) {
-        // Find worst case
-        const isCritical = affectingIncidents.some(i => i.type === 'Critical');
-        const isMajor = affectingIncidents.some(i => i.type === 'Major');
+      // Current actual window starts from planned times
+      let currentActualStartMs = plannedStartMs;
+      let hasCritical = false;
+      let hasOngoingCritical = false;
+      let ongoingCriticalIncident: any = null;
 
-        if (isCritical) {
-          status = 'Cancelled'; // Or Suspended
-          delay = 9999; // Infinite
-          uiClass = 'row-critical';
+      // Track total delay added (from severity caps)
+      let totalDelayMs = 0;
 
-          // Check if delay > 1 day logic
-          const duration = new Date(op.endTime).getTime() - new Date(op.startTime).getTime();
-          if (duration > 86400000) {
-            // Logic handled in UI to show cancel button
+      // Cascading incident check: loop until no new incidents affect the current actual window
+      let maxIterations = 10; // prevent infinite loops
+      let foundNewIncident = true;
+      while (foundNewIncident && maxIterations > 0) {
+        foundNewIncident = false;
+        maxIterations--;
+
+        // Recompute current actual end based on start + duration + accumulated delay
+        let currentActualEndMs = currentActualStartMs + durationMs + totalDelayMs;
+
+        const affectingIncidents = findAffectingIncidents(currentActualStartMs, currentActualEndMs);
+
+        for (const i of affectingIncidents) {
+          const iid = this.getIncidentId(i) || '';
+          if (processedIncidentIds.has(iid)) continue; // already processed
+          processedIncidentIds.add(iid);
+          foundNewIncident = true;
+
+          const ist = this.getIncidentStatus(i) || 'Active';
+          const itype = (i.type || this.getIncidentSeverityFromInc(i) || 'Minor');
+          const incStartMs = i.startTime ? new Date(i.startTime).getTime() : -8640000000000000;
+          const incEndMs = i.endTime ? new Date(i.endTime).getTime() : 8640000000000000;
+
+          // Compute where the incident starts affecting the operation
+          const effectStart = Math.max(incStartMs, currentActualStartMs);
+
+          // For resolved incidents: the effect ends at incident end time
+          // For ongoing incidents: effect is ongoing (will be shown in UI)
+          const isOngoing = !i.endTime;
+
+          const severity = (itype || '').toString().toLowerCase();
+
+          // Check if this is an ongoing critical
+          if (severity === 'critical') {
+            hasCritical = true;
+            if (isOngoing) {
+              hasOngoingCritical = true;
+              ongoingCriticalIncident = i;
+            }
           }
 
-        } else if (isMajor) {
-          delay = 30;
-          if (status !== 'Completed') status = 'Delayed';
-          uiClass = 'row-major';
-        } else {
-          delay = 5;
-          if (status !== 'Completed') status = 'Delayed';
-          uiClass = 'row-minor';
+          // Calculate the delay this incident adds
+          // Rules differ based on whether incident is ongoing or resolved:
+          // - Ongoing Minor/Major: fixed delay (5/30 min), effect shows from start to delayed op end
+          // - Resolved Minor/Major: delay based on incident duration, capped
+          // - Critical (ongoing): operation suspended
+          // - Critical (resolved): full duration from effect start to incident end
+          let incidentDelayMin = 0;
+          let effectEndMs: number;
+
+          if (severity === 'critical') {
+            if (isOngoing) {
+              // Ongoing critical - operation should be suspended, no delay calculated yet
+              incidentDelayMin = 0;
+              effectEndMs = 0; // Will mark as ongoing in UI
+            } else {
+              // Ended critical - delay = time from effect start to incident end
+              const delayMs = Math.max(0, incEndMs - effectStart);
+              incidentDelayMin = Math.ceil(delayMs / 60000);
+              totalDelayMs += incidentDelayMin * 60000;
+              effectEndMs = incEndMs;
+            }
+          } else if (severity === 'major') {
+            if (isOngoing) {
+              // Ongoing Major: always adds exactly 30 minutes
+              incidentDelayMin = 30;
+              // Calculate the delayed operation end to show full effect window
+              const delayedOpEndMs = currentActualStartMs + durationMs + totalDelayMs + incidentDelayMin * 60000;
+              effectEndMs = delayedOpEndMs;
+            } else {
+              // Resolved Major: delay = time from effect start to incident end, capped at 30 min
+              const delayMs = Math.max(0, incEndMs - effectStart);
+              incidentDelayMin = Math.min(Math.ceil(delayMs / 60000), 30);
+              effectEndMs = incEndMs; // Show full incident period
+            }
+            totalDelayMs += incidentDelayMin * 60000;
+          } else {
+            if (isOngoing) {
+              // Ongoing Minor: always adds exactly 5 minutes
+              incidentDelayMin = 5;
+              // Calculate the delayed operation end to show full effect window
+              const delayedOpEndMs = currentActualStartMs + durationMs + totalDelayMs + incidentDelayMin * 60000;
+              effectEndMs = delayedOpEndMs;
+            } else {
+              // Resolved Minor: delay = time from effect start to incident end, capped at 5 min
+              const delayMs = Math.max(0, incEndMs - effectStart);
+              incidentDelayMin = Math.min(Math.ceil(delayMs / 60000), 5);
+              effectEndMs = incEndMs; // Show full incident period
+            }
+            totalDelayMs += incidentDelayMin * 60000;
+          }
+
+          // Add to affected list with effect window
+          // For ongoing critical, effectEnd is 0 to indicate suspension
+          const showEffectEnd = (severity === 'critical' && isOngoing) ? undefined : new Date(effectEndMs).toISOString();
+
+          affected.push({
+            id: iid,
+            type: itype,
+            description: i.description,
+            startTime: i.startTime,
+            endTime: i.endTime,
+            status: ist,
+            effectStart: new Date(effectStart).toISOString(),
+            effectEnd: showEffectEnd,
+            delayMinutes: incidentDelayMin
+          });
         }
       }
 
-      // Apply delay logic: Extend end time if delayed
-      let realEndTime = new Date(op.endTime);
-      if (delay > 0 && delay < 9999) {
-        realEndTime = new Date(realEndTime.getTime() + delay * 60000);
+      // Final actual end time
+      const currentActualEndMs = currentActualStartMs + durationMs + totalDelayMs;
+
+      // Total delay in minutes (difference from planned end to actual end)
+      const totalDelayMin = Math.ceil((currentActualEndMs - plannedEndMs) / 60000);
+
+      hasConflict = affected.length > 0;
+
+      // Build incidentRef string
+      if (affected.length > 0) {
+        incidentRef = affected.map(a => `${a.id || 'id?'}(${a.type || 'Minor'}${a.endTime ? '' : ', ongoing'})`).join('; ');
       }
+
+      // Determine status and UI class based on severity
+      const isMajor = affected.some(a => (a.type || '').toString().toLowerCase() === 'major');
+
+      if (hasOngoingCritical) {
+        status = OperationVVEStatus.Canceled;
+        uiClass = 'row-critical';
+        // Compute suspension metadata
+        const criticalIncs = affected.filter(a => (a.type || '').toString().toLowerCase() === 'critical');
+        const endTimesMs: number[] = [];
+        criticalIncs.forEach(ci => { try { if (ci.endTime) { const t = new Date(ci.endTime).getTime(); if (!isNaN(t)) endTimesMs.push(t); } } catch {} });
+
+        let suspendedUntil: string | undefined;
+        let suspendedMinutes: number | undefined;
+        if (endTimesMs.length > 0) {
+          const latestMs = Math.max(...endTimesMs);
+          const remainingMs = Math.max(0, latestMs - Date.now());
+          suspendedUntil = new Date(latestMs).toISOString();
+          suspendedMinutes = Math.ceil(remainingMs / 60000);
+        }
+
+        return {
+          ...op,
+          plannedStartTime: plannedStartStr,
+          plannedEndTime: plannedEndStr,
+          actualStartTime: plannedStartStr,
+          actualEndTime: plannedEndStr,
+          startTime: plannedStartStr,
+          endTime: plannedEndStr,
+          delayMinutes: 0,
+          impactMinutes: 0,
+          status: status,
+          uiClass: uiClass,
+          hasConflict: hasConflict,
+          incidentRef: incidentRef,
+          affectedIncidents: affected,
+          isSuspended: true,
+          suspendedUntil: suspendedUntil,
+          suspendedMinutes: suspendedMinutes
+        } as ExtendedOperation;
+      } else if (hasCritical) {
+        if (status !== 'Completed') status = 'Delayed';
+        uiClass = 'row-critical';
+      } else if (isMajor) {
+        if (status !== 'Completed') status = 'Delayed';
+        uiClass = 'row-major';
+      } else if (affected.length > 0) {
+        if (status !== 'Completed') status = 'Delayed';
+        uiClass = 'row-minor';
+      }
+
+      // Compute impact minutes (difference between actual end and planned end)
+      const impactMinutes = Math.max(0, Math.ceil((currentActualEndMs - plannedEndMs) / 60000));
 
       return {
         ...op,
-        endTime: realEndTime.toISOString(),
-        delayMinutes: delay,
+        plannedStartTime: plannedStartStr,
+        plannedEndTime: plannedEndStr,
+        actualStartTime: new Date(currentActualStartMs).toISOString(),
+        actualEndTime: new Date(currentActualEndMs).toISOString(),
+        startTime: plannedStartStr,
+        endTime: plannedEndStr,
+        delayMinutes: totalDelayMin,
+        impactMinutes: impactMinutes,
         status: status,
-        uiClass: uiClass
-      };
+        uiClass: uiClass,
+        hasConflict: hasConflict,
+        incidentRef: incidentRef,
+        affectedIncidents: affected,
+        isSuspended: false
+      } as ExtendedOperation;
     });
 
-    this.operations.set(updatedOps);
+    // First pass sets incident-based actual times and delayMinutes.
+    // Second pass: propagate resource/staff conflicts by shifting actual starts when previous operations occupy the same resource/staff.
+    const idToOp: Record<string, ExtendedOperation> = {};
+    updatedOps.forEach(o => { if (o.id) idToOp[o.id] = { ...o }; });
+
+    const applyConflictPass = (groupBy: 'resourceId' | 'staffId') => {
+      // Build groups by id
+      const groups: Record<string, ExtendedOperation[]> = {};
+      Object.values(idToOp).forEach(o => {
+        const key = (o as any)[groupBy];
+        if (!key) return;
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(o);
+      });
+
+      Object.keys(groups).forEach(k => {
+        const list = groups[k]
+          .map(o => ({ o, start: o.actualStartTime ? new Date(o.actualStartTime).getTime() : (o.plannedStartTime ? new Date(o.plannedStartTime).getTime() : new Date(o.startTime || '').getTime()),
+                         end: o.actualEndTime ? new Date(o.actualEndTime).getTime() : (o.plannedEndTime ? new Date(o.plannedEndTime).getTime() : new Date(o.endTime || '').getTime()) }))
+          .sort((a,b) => a.start - b.start);
+
+        let maxEnd = -8640000000000000;
+        for (let i = 0; i < list.length; i++) {
+          const item = list[i];
+          const op = item.o;
+          const plannedStart = op.plannedStartTime ? new Date(op.plannedStartTime).getTime() : (op.startTime ? new Date(op.startTime).getTime() : item.start);
+          const plannedEnd = op.plannedEndTime ? new Date(op.plannedEndTime).getTime() : (op.endTime ? new Date(op.endTime).getTime() : item.end);
+          const durationMs = Math.max(0, plannedEnd - plannedStart) || 60 * 60 * 1000;
+
+          const curActualStart = op.actualStartTime ? new Date(op.actualStartTime).getTime() : plannedStart;
+          const curActualEnd = op.actualEndTime ? new Date(op.actualEndTime).getTime() : (curActualStart + durationMs + (op.delayMinutes || 0) * 60000);
+
+          // If previous maxEnd pushes this operation start
+          if (maxEnd > curActualStart) {
+            const shiftMs = Math.max(0, maxEnd - curActualStart);
+            const shiftMin = Math.ceil(shiftMs / 60000);
+            // Keep delayMinutes as the incident-induced extension only. Do not add the start shift to delayMinutes
+            const incidentDelayMinutes = op.delayMinutes || 0;
+            // compute new actualStart (move to maxEnd)
+            const newActualStartMs = curActualStart + shiftMs; // effectively maxEnd
+            // compute new actualEnd = newActualStart + duration + incidentDelay
+            const finalActualEndMs = newActualStartMs + durationMs + (incidentDelayMinutes || 0) * 60000;
+
+            // create synthetic conflict entry describing the wait caused by previous booking
+            const conflictId = `conflict-${groupBy}-${k}-${op.id}-${Date.now()}`;
+            const conflictDesc = `${groupBy === 'resourceId' ? 'Resource' : 'Staff'} ${k} double booked; operation delayed by ${shiftMin}m start shift`;
+            const conflictEntry = {
+              id: conflictId,
+              type: 'Conflict',
+              description: conflictDesc,
+              startTime: new Date(curActualStart).toISOString(),
+              endTime: new Date(newActualStartMs).toISOString(),
+              status: 'Resolved',
+              effectStart: new Date(curActualStart).toISOString(),
+              effectEnd: new Date(newActualStartMs).toISOString(),
+              delayMinutes: shiftMin
+            };
+            op.affectedIncidents = op.affectedIncidents || [];
+            op.affectedIncidents.push(conflictEntry as any);
+            // set status to Delayed unless Completed
+            if (op.status !== OperationVVEStatus.Completed) op.status = OperationVVEStatus.Delayed;
+            // set actual start and end without altering incident-based delayMinutes
+            op.actualStartTime = new Date(newActualStartMs).toISOString();
+            op.actualEndTime = new Date(finalActualEndMs).toISOString();
+
+            // Recompute impactMinutes to include this shift
+            const diffMin = Math.ceil((finalActualEndMs - plannedEnd) / 60000);
+            op.impactMinutes = diffMin > 0 ? diffMin : 0;
+            op.hasConflict = true;
+          }
+
+           // update maxEnd to be the latest actual end among processed ones
+           const updatedEnd = op.actualEndTime ? new Date(op.actualEndTime).getTime() : curActualEnd;
+           if (updatedEnd > maxEnd) maxEnd = updatedEnd;
+         }
+       });
+     };
+
+    // Apply resource conflicts first, then staff conflicts (staff conflicts may shift further)
+    applyConflictPass('resourceId');
+    applyConflictPass('staffId');
+
+    // After conflict propagation, compute impactMinutes per operation (actualEnd - plannedEnd) so UI can show total added time
+    Object.keys(idToOp).forEach(k => {
+      try {
+        const o = idToOp[k];
+        const plannedEndMs = (o.plannedEndTime ? new Date(o.plannedEndTime).getTime() : (o.endTime ? new Date(o.endTime).getTime() : NaN));
+        const actualEndMs = (o.actualEndTime ? new Date(o.actualEndTime).getTime() : NaN);
+        if (!isNaN(plannedEndMs) && !isNaN(actualEndMs)) {
+          const diffMin = Math.ceil((actualEndMs - plannedEndMs) / 60000);
+          o.impactMinutes = diffMin > 0 ? diffMin : 0;
+        } else {
+          // if actual end is not available (ongoing/suspended), leave undefined so UI can render appropriately
+          o.impactMinutes = undefined;
+        }
+      } catch (e) { /* ignore per-op compute errors */ }
+    });
+
+    // Third pass: After resource conflicts shifted operations, check if new actual windows overlap with additional incidents
+    // This handles cascading where a resource conflict pushes an operation into a new incident
+
+    Object.keys(idToOp).forEach(opId => {
+      const o = idToOp[opId];
+      if (!o.actualStartTime || !o.actualEndTime) return;
+
+      const actualStartMs = new Date(o.actualStartTime).getTime();
+      const actualEndMs = new Date(o.actualEndTime).getTime();
+      const plannedEndMs = o.plannedEndTime ? new Date(o.plannedEndTime).getTime() : (o.endTime ? new Date(o.endTime).getTime() : actualEndMs);
+      const durationMs = o.plannedEndTime && o.plannedStartTime
+        ? new Date(o.plannedEndTime).getTime() - new Date(o.plannedStartTime).getTime()
+        : 60 * 60 * 1000;
+
+      // Get already processed incident IDs from affectedIncidents
+      const alreadyProcessed = new Set<string>();
+      (o.affectedIncidents || []).forEach(ai => {
+        if (ai.id && ai.type !== 'Conflict') alreadyProcessed.add(ai.id);
+      });
+
+      // Find incidents that overlap with the CURRENT actual window
+      let currentStartMs = actualStartMs;
+      let additionalDelayMs = 0;
+      let foundNew = true;
+      let iterations = 5;
+
+      while (foundNew && iterations > 0) {
+        foundNew = false;
+        iterations--;
+
+        const currentEndMs = currentStartMs + durationMs + additionalDelayMs;
+
+        for (const inc of incs) {
+          const iid = this.getIncidentId(inc) || '';
+          if (!iid || alreadyProcessed.has(iid)) continue;
+
+          const incStartMs = inc.startTime ? new Date(inc.startTime).getTime() : -8640000000000000;
+          const incEndMs = inc.endTime ? new Date(inc.endTime).getTime() : 8640000000000000;
+
+          // Check overlap
+          if (!(currentStartMs < incEndMs && incStartMs < currentEndMs)) continue;
+
+          alreadyProcessed.add(iid);
+          foundNew = true;
+
+          const effectStart = Math.max(incStartMs, currentStartMs);
+          const itype = (inc.type || this.getIncidentSeverityFromInc(inc) || 'Minor').toString().toLowerCase();
+          const isOngoing = !inc.endTime;
+          let delayMin = 0;
+          let effectEndMs: number;
+
+          if (itype === 'critical') {
+            if (isOngoing) {
+              delayMin = 0;
+              effectEndMs = currentEndMs;
+            } else {
+              const delayMs = Math.max(0, incEndMs - effectStart);
+              delayMin = Math.ceil(delayMs / 60000);
+              effectEndMs = incEndMs;
+            }
+          } else if (itype === 'major') {
+            if (isOngoing) {
+              delayMin = 30;
+              effectEndMs = effectStart + 30 * 60000;
+            } else {
+              const delayMs = Math.max(0, incEndMs - effectStart);
+              delayMin = Math.min(Math.ceil(delayMs / 60000), 30);
+              effectEndMs = incEndMs;
+            }
+          } else {
+            if (isOngoing) {
+              delayMin = 5;
+              effectEndMs = effectStart + 5 * 60000;
+            } else {
+              const delayMs = Math.max(0, incEndMs - effectStart);
+              delayMin = Math.min(Math.ceil(delayMs / 60000), 5);
+              effectEndMs = incEndMs;
+            }
+          }
+
+          if (delayMin > 0) {
+            additionalDelayMs += delayMin * 60000;
+
+            // Add to affected list
+            o.affectedIncidents = o.affectedIncidents || [];
+            o.affectedIncidents.push({
+              id: iid,
+              type: inc.type || this.getIncidentSeverityFromInc(inc) || 'Minor',
+              description: inc.description,
+              startTime: inc.startTime,
+              endTime: inc.endTime,
+              status: this.getIncidentStatus(inc) || 'Active',
+              effectStart: new Date(effectStart).toISOString(),
+              effectEnd: new Date(effectEndMs).toISOString(),
+              delayMinutes: delayMin
+            });
+
+            o.hasConflict = true;
+            if (o.status !== OperationVVEStatus.Completed) o.status = OperationVVEStatus.Delayed;
+          }
+        }
+      }
+
+      // Update actual end time and impact if additional delays were found
+      if (additionalDelayMs > 0) {
+        const newActualEndMs = actualEndMs + additionalDelayMs;
+        o.actualEndTime = new Date(newActualEndMs).toISOString();
+        o.impactMinutes = Math.max(0, Math.ceil((newActualEndMs - plannedEndMs) / 60000));
+        o.delayMinutes = (o.delayMinutes || 0) + Math.ceil(additionalDelayMs / 60000);
+      }
+    });
+
+    // Build final operations array preserving original order
+    const finalOps = ops.map(orig => idToOp[orig.id || ''] || orig);
+    this.operations.set(finalOps);
   }
+
+  // Helper: extract a stable id from an incident object
+  getIncidentId(inc: any): string | undefined {
+    if (!inc) return undefined;
+    return inc.id || inc.incidentId || inc.domainId || inc.reference || inc.ref || inc._id || inc.uid;
+  }
+
+  // Helper: extract incident status (if available)
+  getIncidentStatus(inc: any): string | undefined {
+    if (!inc) return undefined;
+    return inc.status || inc.state || inc.incidentStatus || inc.statusType;
+  }
+
 
   async loadCranesForDock(dockId: string) {
     console.debug('Loading cranes for dock', dockId);
@@ -524,20 +1154,35 @@ export class VveUpdateOperationsViewModel {
     this.staffService.getStaffAssignedToPhysicalResource(resourceId).subscribe({
       next: (s) => {
         console.debug('Staff loaded for resource', resourceId, s);
-        this.staffList.set(s || []);
-        if (!s || s.length === 0) {
-          // fallback: check current plans for staff mapping
-          const plan = (this.plans() && this.plans().length > 0) ? this.plans()[0] : null;
-          if (plan && plan.staff) {
-            const found = (plan.staff || []).filter((st: any) => st.assignedResourceId === resourceId);
-            if (found && found.length > 0) {
-              const mapped = found.map((st: any) => ({ staffId: st.staffId, name: st.staffId, assignedResourceId: st.assignedResourceId }));
-              console.debug('Using plan.staff fallback', mapped);
-              this.staffList.set(mapped);
-              return;
+        try {
+          // Normalize different possible server shapes into { staffId, name, assignedResourceId }
+          const mapped = (s || []).map((u: any) => {
+            const id = u.staffMemberId ?? u.StaffMemberId ?? u.staffId ?? u.StaffId ?? u.userId ?? u.id ?? u._id ?? '';
+            const name = u.staffMemberName ?? u.StaffMemberName ?? u.name ?? u.displayName ?? u.email ?? id;
+            return { staffId: id, name: name, assignedResourceId: u.assignedResourceId ?? u.assignedTo ?? u.assignedResourceId ?? resourceId };
+          });
+
+          this.staffList.set(mapped || []);
+
+          if (!mapped || mapped.length === 0) {
+            // fallback: check current plans for staff mapping
+            const plan = (this.plans() && this.plans().length > 0) ? this.plans()[0] : null;
+            if (plan && plan.staff) {
+              const found = (plan.staff || []).filter((st: any) => st.assignedResourceId === resourceId);
+              if (found && found.length > 0) {
+                const mappedFromPlan = found.map((st: any) => ({ staffId: st.staffId ?? st.StaffId ?? st.id, name: st.name ?? st.staffId ?? st.StaffId, assignedResourceId: st.assignedResourceId }));
+                console.debug('Using plan.staff fallback', mappedFromPlan);
+                this.staffList.set(mappedFromPlan);
+                return;
+              }
             }
+
+            this.notification.info('No staff assigned to selected resource.');
           }
-          this.notification.info('No staff assigned to selected resource.');
+        } catch (e) {
+          console.error('Error normalizing staff response', e);
+          this.staffList.set([]);
+          this.notification.error('Failed to process staff response.');
         }
       },
       error: (e) => {
@@ -548,7 +1193,7 @@ export class VveUpdateOperationsViewModel {
           if (plan && plan.staff) {
             const found = (plan.staff || []).filter((st: any) => st.assignedResourceId === resourceId);
             if (found && found.length > 0) {
-              const mapped = found.map((st: any) => ({ staffId: st.staffId, name: st.staffId, assignedResourceId: st.assignedResourceId }));
+              const mapped = found.map((st: any) => ({ staffId: st.staffId ?? st.StaffId ?? st.id, name: st.name ?? st.staffId ?? st.StaffId, assignedResourceId: st.assignedResourceId }));
               this.staffList.set(mapped);
               return;
             }
@@ -558,9 +1203,10 @@ export class VveUpdateOperationsViewModel {
             const foundRes = (all || []).find((r: any) => (r.PhysicalResourceId || r.Id || r.physicalResourceId) === resourceId);
             if (foundRes) {
               const foundAny = foundRes as any;
-              const sid = foundAny.AssignedStaffId || foundAny.assignedStaffId || foundAny.AssignedStaff || foundAny.assignedStaff || null;
+              const sid = foundAny.AssignedStaffId ?? foundAny.assignedStaffId ?? foundAny.AssignedStaff ?? foundAny.assignedStaff ?? null;
+              const sname = foundAny.AssignedStaffName ?? foundAny.assignedStaffName ?? null;
               if (sid) {
-                this.staffList.set([{ staffId: sid, name: sid, assignedResourceId: resourceId }]);
+                this.staffList.set([{ staffId: sid, name: sname ?? sid, assignedResourceId: resourceId }]);
                 return;
               }
             }
@@ -598,5 +1244,27 @@ export class VveUpdateOperationsViewModel {
       this.docks.set([]);
     }
   }
-}
 
+  // Helper used by templates: resolve a human-friendly dock label from dockId
+  getDockLabel(dockId?: string): string {
+    if (!dockId) return '-';
+    const found = (this.docks() || []).find((d: any) => (d.dockId || d.id || d.DockId) === dockId || d.name === dockId);
+    if (found) return found.name || found.dockId || found.DockId || dockId;
+    return dockId;
+  }
+
+
+  // Derive severity for an incident object (used by the active incidents panel)
+  getIncidentSeverityFromInc(inc: IncidentCheckDTO | any): string | undefined {
+    if (!inc) return undefined;
+    // Accept multiple property names: type or severity
+    const t = (inc.type || inc.severity || inc.severityLevel || inc.severityType) as string | undefined;
+    if (t) return t;
+    // Fallback: try to parse a description prefix like "Critical: ..."
+    if (typeof inc.description === 'string') {
+      const m = inc.description.match(/^(Critical|Major|Minor)\b/i);
+      if (m) return m[0].charAt(0).toUpperCase() + m[0].slice(1).toLowerCase();
+    }
+    return undefined;
+  }
+}

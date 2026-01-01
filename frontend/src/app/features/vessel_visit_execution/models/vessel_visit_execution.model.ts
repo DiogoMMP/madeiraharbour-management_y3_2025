@@ -19,6 +19,16 @@ export interface VesselVisitExecutionDTO {
 export type VveStatus = 'InProgress' | 'Completed' | 'Cancelled';
 
 /**
+ * Allowed statuses for operations in VVE
+ */
+export enum OperationVVEStatus {
+  Started = 'Started',
+  Completed = 'Completed',
+  Delayed = 'Delayed',
+  Canceled = 'Canceled'
+}
+
+/**
  * DTO for creating a new VVE
  */
 export interface CreateVveDTO {
@@ -62,4 +72,3 @@ export interface UpdateBerthInfoModel {
   actualArrive: string | null; // datetime-local format or ISO string
   notes: string | null;
 }
-
