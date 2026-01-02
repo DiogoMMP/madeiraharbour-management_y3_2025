@@ -1151,6 +1151,24 @@
         "OVERLAP": "overlap",
         "CONFLICTS_WITH": "Conflicts with"
       },
+      "NOTIFICATIONS": {
+        "RESTORED_LEGACY_DRAFT": "Operations draft restored (legacy).",
+        "LOADED_EXISTING_OPERATIONS": "Loaded {{count}} existing operation(s) from the database.",
+        "NO_OPERATION_PLANS_FOR_VVE_DAY": "No operation plans found for this VVE day.",
+        "RESTORED_CUSTOM_OPERATIONS": "Custom operations restored.",
+        "SELECTED_PLAN_NOT_FOUND": "Selected plan not found.",
+        "RESTORED_DRAFT_FOR_PLAN": "Draft restored for the selected plan.",
+        "OPERATIONS_LOADED_FROM_PLAN": "Operations loaded from the selected plan.",
+        "SAVE_SUCCESS": "Operation execution saved successfully.",
+        "SAVE_FAILED": "Failed to save operations: {{details}}",
+        "NO_CRANES_ASSIGNED_TO_DOCK": "No cranes assigned to the selected dock.",
+        "NO_CRANES_FOUND_FOR_DOCK_FALLBACK": "No cranes found for the selected dock (fallback).",
+        "FAILED_LOAD_CRANES_FOR_DOCK": "Failed to load cranes for the selected dock.",
+        "NO_STAFF_ASSIGNED_TO_RESOURCE": "No staff assigned to the selected resource.",
+        "FAILED_PROCESS_STAFF_RESPONSE": "Failed to process staff response.",
+        "FAILED_LOAD_STAFF_FOR_RESOURCE": "Failed to load staff for the selected resource.",
+        "NO_DOCKS_AVAILABLE": "No docks available."
+      },
       "MODAL": {
         "RECORD_OPERATION": "Record Operation",
         "EDIT_OPERATION": "Edit Operation",

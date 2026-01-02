@@ -1154,6 +1154,24 @@
         "OVERLAP": "sobreposição",
         "CONFLICTS_WITH": "Conflita com"
       },
+      "NOTIFICATIONS": {
+        "RESTORED_LEGACY_DRAFT": "Rascunho de operações restaurado (legado).",
+        "LOADED_EXISTING_OPERATIONS": "Carregadas {{count}} operação(ões) existentes da base de dados.",
+        "NO_OPERATION_PLANS_FOR_VVE_DAY": "Nenhum plano de operação encontrado para este dia da VVE.",
+        "RESTORED_CUSTOM_OPERATIONS": "Operações personalizadas restauradas.",
+        "SELECTED_PLAN_NOT_FOUND": "Plano selecionado não encontrado.",
+        "RESTORED_DRAFT_FOR_PLAN": "Rascunho restaurado para o plano selecionado.",
+        "OPERATIONS_LOADED_FROM_PLAN": "Operações carregadas a partir do plano selecionado.",
+        "SAVE_SUCCESS": "Execução de operações guardada com sucesso.",
+        "SAVE_FAILED": "Falha ao guardar operações: {{details}}",
+        "NO_CRANES_ASSIGNED_TO_DOCK": "Nenhuma grua atribuída à doca selecionada.",
+        "NO_CRANES_FOUND_FOR_DOCK_FALLBACK": "Nenhuma grua encontrada para a doca selecionada (fallback).",
+        "FAILED_LOAD_CRANES_FOR_DOCK": "Falha ao carregar gruas para a doca selecionada.",
+        "NO_STAFF_ASSIGNED_TO_RESOURCE": "Nenhum staff atribuído ao recurso selecionado.",
+        "FAILED_PROCESS_STAFF_RESPONSE": "Falha ao processar a resposta do staff.",
+        "FAILED_LOAD_STAFF_FOR_RESOURCE": "Falha ao carregar staff para o recurso selecionado.",
+        "NO_DOCKS_AVAILABLE": "Nenhuma doca disponível."
+      },
       "MODAL": {
         "RECORD_OPERATION": "Registar Operação",
         "EDIT_OPERATION": "Editar Operação",

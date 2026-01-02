@@ -1085,6 +1085,24 @@
         "OVERLAP": "solapamiento",
         "CONFLICTS_WITH": "Conflicta con"
       },
+      "NOTIFICATIONS": {
+        "RESTORED_LEGACY_DRAFT": "Borrador de operaciones restaurado (legado).",
+        "LOADED_EXISTING_OPERATIONS": "Cargadas {{count}} operación(es) existentes de la base de datos.",
+        "NO_OPERATION_PLANS_FOR_VVE_DAY": "No se encontraron planes de operación para este día de la VVE.",
+        "RESTORED_CUSTOM_OPERATIONS": "Operaciones personalizadas restauradas.",
+        "SELECTED_PLAN_NOT_FOUND": "Plan seleccionado no encontrado.",
+        "RESTORED_DRAFT_FOR_PLAN": "Borrador restaurado para el plan seleccionado.",
+        "OPERATIONS_LOADED_FROM_PLAN": "Operaciones cargadas desde el plan seleccionado.",
+        "SAVE_SUCCESS": "Ejecución de operaciones guardada con éxito.",
+        "SAVE_FAILED": "Error al guardar operaciones: {{details}}",
+        "NO_CRANES_ASSIGNED_TO_DOCK": "Ninguna grúa asignada al muelle seleccionado.",
+        "NO_CRANES_FOUND_FOR_DOCK_FALLBACK": "No se encontraron grúas para el muelle seleccionado (fallback).",
+        "FAILED_LOAD_CRANES_FOR_DOCK": "Error al cargar grúas para el muelle seleccionado.",
+        "NO_STAFF_ASSIGNED_TO_RESOURCE": "Ningún personal asignado al recurso seleccionado.",
+        "FAILED_PROCESS_STAFF_RESPONSE": "Error al procesar la respuesta del personal.",
+        "FAILED_LOAD_STAFF_FOR_RESOURCE": "Error al cargar personal para el recurso seleccionado.",
+        "NO_DOCKS_AVAILABLE": "Ningún muelle disponible."
+      },
       "MODAL": {
         "RECORD_OPERATION": "Registrar Operación",
         "EDIT_OPERATION": "Editar Operación",
