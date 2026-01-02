@@ -1,49 +1,38 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-#
-# run-api.sh - Startup script running backend API in background
-# (Conexão Direta ao PostgreSQL)
-# Usage:
-#   ./run-api.sh
-#
-# Note: This script now defaults to ASPNETCORE_ENVIRONMENT=Staging unless 'production' is passed as an argument.
+# =========================================================
+# LEI SEM5 PI - Unified Startup Script (.NET + Node.js)
+# =========================================================
 
+# Setup directories
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT_DIR"
 
-# --- CRITICAL FIX: Ensure ASPNETCORE_ENVIRONMENT is set early ---
-# The .NET runtime reads the environment variable *before* the script's logic runs.
-# We must set it here to ensure CreateBuilder in Program.cs uses the correct environment.
-# We also use FORCE_STAGING as a safeguard, as seen in Program.cs.
-
-# Default to Staging
+# --- ENVIRONMENT SETUP ---
 export ASPNETCORE_ENVIRONMENT=Staging
-export FORCE_STAGING=1 # Use the safeguard variable found in Program.cs
+export FORCE_STAGING=1
+export NODE_ENV="staging"
 
-# Parse optional arguments and environment overrides
-# - If user passes 'production' as the first arg, run in Production
-# - If user passes '--bind-all', we will bind Kestrel to 0.0.0.0 for external access
-# - If user passes '--urls' or --urls="...", forward it to dotnet run and export ASPNETCORE_URLS
-# - Alternatively, set FORCE_PRODUCTION=1 or BIND_ALL=1 in the environment before calling the script
 FORCE_PRODUCTION="${FORCE_PRODUCTION:-0}"
 BIND_ALL="${BIND_ALL:-0}"
 DOTNET_URLS="${DOTNET_URLS:-}"
-# We'll also collect a user project arg (the first non-flag token) separately later
 USER_PROJECT_ARG=""
+NODE_PORT=3000
 
-# Iterate args to detect keywords and --urls. We also capture the first non-flag as USER_PROJECT_ARG
+# Unified Argument Parsing
 POSITIONAL=()
 while [[ $# -gt 0 ]]; do
   case $1 in
     production|prod)
       FORCE_PRODUCTION=1
+      export NODE_ENV="production"
       shift
       ;;
     staging|stage)
-      # Explicitly set Staging, which is now the default, but keep the option
       export ASPNETCORE_ENVIRONMENT=Staging
       export FORCE_STAGING=1
+      export NODE_ENV="staging"
       shift
       ;;
     --bind-all|-b)
@@ -51,22 +40,15 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     --urls)
-      # support: --urls "http://0.0.0.0:5137"
-      shift
-      DOTNET_URLS="$1"
-      shift
+      shift; DOTNET_URLS="$1"; shift
       ;;
     --urls=*)
-      DOTNET_URLS="${1#*=}"
-      shift
+      DOTNET_URLS="${1#*=}"; shift
       ;;
     --*)
-      # unknown flag, keep for later if needed
-      POSITIONAL+=("$1")
-      shift
+      POSITIONAL+=("$1"); shift
       ;;
     *)
-      # first non-flag token is treated as USER_PROJECT_ARG if not set
       if [ -z "$USER_PROJECT_ARG" ]; then
         USER_PROJECT_ARG="$1"
       else
@@ -76,239 +58,124 @@ while [[ $# -gt 0 ]]; do
       ;;
   esac
 done
-
-# restore positional params if needed
 set -- "${POSITIONAL[@]:-}"
 
-# Allow environment overrides to take precedence
-if [ -n "${FORCE_PRODUCTION_ENV:-}" ] && [ "${FORCE_PRODUCTION_ENV}" = "1" ]; then
-  FORCE_PRODUCTION=1
-fi
-if [ -n "${BIND_ALL_ENV:-}" ] && [ "${BIND_ALL_ENV}" = "1" ]; then
-  BIND_ALL=1
-fi
-if [ -n "${DOTNET_URLS_ENV:-}" ] && [ -n "${DOTNET_URLS_ENV}" ]; then
-  DOTNET_URLS="${DOTNET_URLS_ENV}"
-fi
-
-# Force Production environment if requested
+# Finalize Environment Logic
+if [ "${FORCE_PRODUCTION_ENV:-}" = "1" ]; then FORCE_PRODUCTION=1; fi
 if [ "$FORCE_PRODUCTION" = "1" ]; then
   export ASPNETCORE_ENVIRONMENT=Production
-  export FORCE_STAGING=0 # Disable Staging safeguard if Production is forced
+  export FORCE_STAGING=0
+  export NODE_ENV="production"
 fi
 
-# If BIND_ALL is set and the user didn't supply explicit URLs, set default URLs
-if [ "$BIND_ALL" = "1" ] && [ -z "$DOTNET_URLS" ]; then
-  DOTNET_URLS="http://0.0.0.0:5137;https://0.0.0.0:7166"
+# Define Bindings
+if [ "$BIND_ALL" = "1" ]; then
+  export HOST="0.0.0.0"
+  if [ -z "$DOTNET_URLS" ]; then
+    DOTNET_URLS="http://0.0.0.0:5137;https://0.0.0.0:7166"
+  fi
 fi
 
-# If DOTNET_URLS present, export ASPNETCORE_URLS so both env and dotnet run receive it
 if [ -n "$DOTNET_URLS" ]; then
   export ASPNETCORE_URLS="$DOTNET_URLS"
 fi
 
-# Prepare array for passing --urls to dotnet run (avoid unbound variable with set -u)
-DOTNET_RUN_URL_ARG=()
-
-echo "[INFO] ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT}"
-if [ -n "${ASPNETCORE_URLS+x}" ] && [ -n "${ASPNETCORE_URLS}" ]; then
-  echo "[INFO] ASPNETCORE_URLS=${ASPNETCORE_URLS}"
-fi
-
-echo "================================"
-echo "LEI SEM5 PI - Startup Script (sh, background)"
-echo "(Conexão Direta ao PostgreSQL)"
-echo "================================"
-
-echo "Checking for required tools: dotnet"
-
-if ! command -v dotnet >/dev/null 2>&1; then
-  echo "[ERROR] dotnet not found in PATH. Install the .NET SDK and try again."
+# --- TOOL CHECKS ---
+echo "Checking for required tools: dotnet, node, npm"
+if ! command -v dotnet >/dev/null 2>&1 || ! command -v node >/dev/null 2>&1; then
+  echo "[ERROR] dotnet or node not found."
   exit 1
 fi
 
-# Trust development HTTPS certificates (equivalent to .bat)
-echo "Trusting development HTTPS certificates..."
-dotnet dev-certs https --trust 2>/dev/null || echo "[WARN] Could not trust dev certs (may require GUI prompt or sudo)"
+# --- CLEANUP PREVIOUS PROCESSES ---
+echo "[INFO] Cleaning up previous instances..."
+pkill -f "dotnet run" || true
+pkill -f "node dist/index.js" || true
+sleep 1
 
-echo ""
-echo "ATTENTION: The Docker logic for database startup has been removed."
-echo "This script assumes the PostgreSQL database is already running and accessible."
-echo "Ensure your connection string in the .NET project is configured for a direct connection."
-echo ""
+# =========================================================
+# SECTION 1: DOTNET API
+# =========================================================
+echo "Configuring Dotnet API..."
+dotnet dev-certs https --trust 2>/dev/null || true
 
-# Allow an optional argument to force the project to run (path or keyword: api|integration)
-USER_PROJECT_ARG="${1:-}"
-if [ -n "$USER_PROJECT_ARG" ]; then
-  echo "[INFO] User requested project arg: $USER_PROJECT_ARG"
-fi
-
-# Find the project .csproj (prefer src/WebApi/Api)
+# Project Discovery
 PROJECT_PATH=""
-# If user specified an explicit path to a .csproj, prefer it
-if [ -n "$USER_PROJECT_ARG" ] && [[ "$USER_PROJECT_ARG" == *.csproj ]]; then
-  if [ -f "$USER_PROJECT_ARG" ]; then
-    PROJECT_PATH="$USER_PROJECT_ARG"
-  else
-    echo "[WARN] Provided .csproj path does not exist: $USER_PROJECT_ARG"
-  fi
-fi
-
-# If user specified 'api' or 'integration' choose accordingly
-if [ -z "$PROJECT_PATH" ] && [ -n "$USER_PROJECT_ARG" ]; then
-  case "$USER_PROJECT_ARG" in
-    api)
-      PROJECT_PATH=$(find src/WebApi/Api -maxdepth 2 -name "*.csproj" -print -quit 2>/dev/null || true)
-      ;;
-    integration)
-      PROJECT_PATH=$(find src/WebApi/Integration -maxdepth 2 -name "*.csproj" -print -quit 2>/dev/null || true)
-      ;;
-    *)
-      # no-op, continue with discovery
-      ;;
-  esac
-fi
-
-# Prefer the Api project explicitly if no user override
 if [ -z "$PROJECT_PATH" ] && [ -d "src/WebApi/Api" ]; then
   PROJECT_PATH=$(find src/WebApi/Api -maxdepth 2 -name "*.csproj" -print -quit 2>/dev/null || true)
 fi
-
-# If not found, prefer any project under src/WebApi that is not an Integration test project
-if [ -z "$PROJECT_PATH" ] && [ -d "src/WebApi" ]; then
-  PROJECT_PATH=$(find src/WebApi -maxdepth 3 -type f -name "*.csproj" ! -path "*/Integration/*" -print -quit 2>/dev/null || true)
-fi
-
-# Final fallback: pick any .csproj under src
-if [ -z "$PROJECT_PATH" ] && [ -d "src" ]; then
+if [ -z "$PROJECT_PATH" ]; then
   PROJECT_PATH=$(find src -maxdepth 3 -name "*.csproj" -print -quit 2>/dev/null || true)
 fi
 
-if [ -z "$PROJECT_PATH" ]; then
-  echo "[ERROR] Could not find any .csproj under src or src/WebApi. You can pass a path or 'api'/'integration' as the first argument to this script to select a project explicitly."
-  exit 1
-fi
-
-# If the selected project looks like an Integration project, warn the user
-if echo "$PROJECT_PATH" | grep -qi "integration"; then
-  echo "[WARN] Selected project appears to be an Integration test project: $PROJECT_PATH"
-  echo "[WARN] Integration projects often do not start the public API endpoints. If you expected the API, consider running the Api project instead:"
-  echo "       ./run-api.sh api"
-fi
-
 echo "Found project: $PROJECT_PATH"
+dotnet restore "$PROJECT_PATH"
+dotnet build "$PROJECT_PATH"
 
-# Restore, clean, build
-echo "Restoring packages..."
-if ! dotnet restore "$PROJECT_PATH"; then
-  echo "[ERROR] dotnet restore failed. Exiting."
-  exit 1
-fi
+LOG_DOTNET="$ROOT_DIR/api.log"
+LAUNCH_ARG="--no-launch-profile --environment Staging"
+DOTNET_RUN_URL_ARG=()
 
-echo "Cleaning project..."
-if ! dotnet clean "$PROJECT_PATH"; then
-  echo "[WARN] dotnet clean failed, continuing..."
-fi
-
-echo "Building project..."
-if ! dotnet build "$PROJECT_PATH"; then
-  echo "[ERROR] dotnet build failed. Exiting."
-  exit 1
-fi
-
-# -------------------------------
-# Start the API in background
-# -------------------------------
-echo "Starting the API (HTTPS launch profile) in background..."
-
-LOG_FILE="$ROOT_DIR/api.log"
-
-# Determine if the project contains launchSettings.json so we can safely pass --launch-profile
-PROJECT_DIR="$(dirname "$PROJECT_PATH")"
-LAUNCH_FILE="$PROJECT_DIR/Properties/launchSettings.json"
-
-if [ -f "$LAUNCH_FILE" ]; then
-  echo "[INFO] Found launchSettings: $LAUNCH_FILE"
-  LAUNCH_ARG="--launch-profile https"
-else
-  echo "[WARN] launchSettings.json not found at $LAUNCH_FILE. Starting without --launch-profile."
-  LAUNCH_ARG=""
-fi
-
-# If ASPNETCORE_URLS (or DOTNET_URLS) is explicitly set (or BIND_ALL used), do not use the launch profile
-# because launchSettings' applicationUrl (localhost) can override network bindings.
-if [ -n "${ASPNETCORE_URLS+x}" ] && [ -n "${ASPNETCORE_URLS}" ]; then
-  echo "[INFO] ASPNETCORE_URLS is set; ignoring launch profile to avoid localhost-only binding"
-  LAUNCH_ARG=""
-fi
-
-# If DOTNET_URLS is set, prefer passing it explicitly to dotnet run
 if [ -n "$DOTNET_URLS" ]; then
-  DOTNET_RUN_URL_ARG=("--urls" "$DOTNET_URLS")
-fi
-
-# Run dotnet in background using nohup
-# If DOTNET_RUN_URL_ARG is set, include it; otherwise run without --urls to allow launch profile in Dev
-if [ ${#DOTNET_RUN_URL_ARG[@]} -gt 0 ]; then
-  nohup dotnet run --no-build --project "$PROJECT_PATH" "${DOTNET_RUN_URL_ARG[@]}" $LAUNCH_ARG \
-    > "$LOG_FILE" 2>&1 &
+    DOTNET_RUN_URL_ARG=("--urls" "$DOTNET_URLS")
 else
-  nohup dotnet run --no-build --project "$PROJECT_PATH" $LAUNCH_ARG \
-    > "$LOG_FILE" 2>&1 &
+    DOTNET_RUN_URL_ARG=("--urls" "https://0.0.0.0:7166;http://0.0.0.0:5137")
 fi
 
-API_PID=$!
+echo "Starting .NET API in background..."
+# Run dotnet in background using nohup and redirect to api.log
+nohup dotnet run --no-build --project "$PROJECT_PATH" "${DOTNET_RUN_URL_ARG[@]}" $LAUNCH_ARG > "$LOG_DOTNET" 2>&1 &
+echo $! > "$ROOT_DIR/api.pid"
 
-# Save the PID for potential later use (e.g., by a stop script)
-echo $API_PID > "$ROOT_DIR/api.pid"
-echo "[INFO] PID saved to $ROOT_DIR/api.pid"
+# =========================================================
+# SECTION 2: NODE.JS BACKEND
+# =========================================================
+echo "Configuring Node.js Backend..."
+NODE_DIR="$ROOT_DIR/Backend_node"
+NODE_LOG="$ROOT_DIR/api-node.log"
+NODE_PID_FILE="$ROOT_DIR/api-node.pid"
 
-echo "[INFO] API process started with PID=${API_PID}"
-echo "[INFO] Logs are being written to $LOG_FILE"
+if [ -d "$NODE_DIR" ]; then
+    pushd "$NODE_DIR" > /dev/null
 
-# Wait up to 20s for Kestrel to report 'Now listening on' in the log and capture the listening URLs
-echo "[INFO] Waiting for Kestrel to report listening URLs in the log (up to 20s)..."
-LISTEN_MSG=""
-for _ in $(seq 1 20); do
-  if grep -E "Now listening on|Now listening on:|Now listening on https?://" "$LOG_FILE" >/dev/null 2>&1; then
-    LISTEN_MSG=$(grep -E "Now listening on" -m 1 "$LOG_FILE" 2>/dev/null || true)
-    break
-  fi
-  sleep 1
-done
-
-if [ -n "$LISTEN_MSG" ]; then
-  echo "[INFO] Detected server bind message: $LISTEN_MSG"
-else
-  echo "[WARN] Could not detect Kestrel listening message in $LOG_FILE. Check the log for details: tail -n 200 $LOG_FILE"
-fi
-
-# Quick health checks for expected swagger endpoints
-PROBE_OK=false
-for url in "https://localhost:7166/swagger" "http://localhost:5137/swagger"; do
-  if command -v curl >/dev/null 2>&1; then
-    if curl -sSf -k "$url" >/dev/null 2>&1; then
-      echo "[INFO] Health check succeeded: $url"
-      PROBE_OK=true
-      break
-    else
-      echo "[DEBUG] Health check failed for $url"
+    # Preparation
+    if [ ! -d "node_modules" ]; then
+      echo "[INFO] Installing Node dependencies..."
+      npm install --quiet
     fi
-  else
-    echo "[WARN] 'curl' not available to run health checks. Inspect $LOG_FILE manually."
-    break
-  fi
-done
 
-if [ "$PROBE_OK" = false ]; then
-  echo "[WARN] Health checks failed for default swagger endpoints. Possible causes: app didn't bind to expected ports, it's still starting, or it's using different URLs. Inspect $LOG_FILE and ensure the API project exposes swagger at /swagger."
-  echo "[INFO] To debug: tail -f $LOG_FILE"
+    echo "[INFO] Building Node project..."
+    npm run build
+
+    echo "Starting Node API in background..."
+    # CRITICAL FIX: Ensure Node runs in background and redirects to api-node.log
+    nohup node dist/index.js > "$NODE_LOG" 2>&1 &
+    echo $! > "$NODE_PID_FILE"
+
+    # Health Check
+    echo "[INFO] Waiting for Node API to initialize (5s)..."
+    sleep 5
+    if command -v curl >/dev/null 2>&1; then
+      if curl -sSf "http://localhost:$NODE_PORT" >/dev/null 2>&1; then
+        echo "[OK] Node Health check succeeded."
+      else
+        echo "[WARN] Node started but health check failed. Check api-node.log"
+      fi
+    fi
+    popd > /dev/null
+else
+    echo "[WARN] Node.js project directory not found at $NODE_DIR"
 fi
 
+# --- SUMMARY ---
 echo ""
-echo "The API is running in the background."
-echo "Access the following links:"
-echo "  https://localhost:7166/swagger"
-echo "  http://localhost:5137/swagger"
+echo "========================================================="
+echo "All processes initiated."
+echo "---------------------------------------------------------"
+echo "Dotnet API: https://vs354.dei.isep.ipp.pt:7166/swagger"
+echo "Log:        tail -f api.log"
 echo ""
+echo "Node.js:    http://vs354.dei.isep.ipp.pt:3000/docs/swagger"
+echo "Log:        tail -f api-node.log"
+echo "========================================================="
 echo "[OK] Done."

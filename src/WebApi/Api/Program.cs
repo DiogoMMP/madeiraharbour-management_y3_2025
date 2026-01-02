@@ -352,12 +352,6 @@ if (app.Environment.IsDevelopment())
     }
 }
 
-// Only enforce HTTPS redirection in non-development environments to allow local inter-service HTTP communication
-if (!app.Environment.IsDevelopment())
-{
-    app.UseHttpsRedirection();
-}
-
 // Helper predicates
 bool IsSwaggerAsset(HttpContext ctx)
     => ctx.Request.Path.StartsWithSegments("/swagger", StringComparison.OrdinalIgnoreCase);
