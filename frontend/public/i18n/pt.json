@@ -73,7 +73,7 @@
 
     "COMPLEMENTARY_TASKS": "Tarefas Complementares",
     "COMPLEMENTARY_TASKS_LIST": "Lista de Tarefas",
-    "CREATE_COMPLEMENTARY_TASK": "Criar Tarefa",
+    "ADD_COMPLEMENTARY_TASK": "Adicionar Tarefa",
 
     "PHYSICAL_RESOURCES": "Recursos Físicos",
     "PHYSICAL_RESOURCES_LIST": "Lista de Recursos",
@@ -128,6 +128,14 @@
     "BACK": "Voltar",
     "TABLE": "Tabela",
     "TREE": "Árvore",
+    "STATUS": "Estado",
+    "CLEAR_FILTERS": "Limpar Filtros",
+    "CREATED_BY": "Criado Por",
+    "CREATED_AT": "Criado Em",
+    "UPDATE": "Atualizar",
+    "OPTIONAL": "Opcional",
+    "SAVING": "A guardar...",
+    "RETRY": "Tentar Novamente",
 
     "NO_RESULTS": "Nenhum resultado encontrado.",
 
@@ -945,6 +953,7 @@
     "EDIT_TITLE": "Editar Tarefa Complementar",
     "TASK_INFO": "Informação da Tarefa",
     "UPDATE_FIELDS": "Campos Editáveis",
+    "UPDATE_HINT": "Atualize os campos abaixo para modificar a tarefa complementar.",
     "END_TIME_HELP": "Defina a hora de fim para marcar a tarefa como concluída",
     "REGISTER_HINT": "Preencha os campos abaixo para criar/editar uma tarefa complementar",
     "LIST_TITLE": "Tarefas Complementares",
@@ -972,6 +981,7 @@
     "START_DATE": "Data de Início",
     "END_DATE": "Data de Fim",
     "END_TIME": "Hora de Fim",
+    "TIME_INTERVAL": "Intervalo de Tempo",
     "DURATION": "Duração",
     "ASSIGNED_STAFF": "Staff Atribuído",
     "STAFF_HELP": "Insira IDs de staff separados por vírgula (ex: staff-1, staff-2)",
@@ -985,6 +995,8 @@
     "MODE_BLOCKING_DESC": "⚠️ Suspende operações de carga até ser concluída",
 
     "NO_TASKS": "Sem tarefas complementares",
+    "NO_CATEGORIES": "Sem categorias disponíveis",
+    "FAILED_LOAD_CATEGORIES": "Falha ao carregar categorias",
     "ERROR_LOAD": "Erro ao carregar tarefas",
     "CREATE_SUCCESS": "Tarefa criada com sucesso",
     "CREATE_FAILED": "Falha ao criar tarefa",

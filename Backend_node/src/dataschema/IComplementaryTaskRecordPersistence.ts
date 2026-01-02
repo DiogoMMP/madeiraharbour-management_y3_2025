@@ -7,8 +7,8 @@ export interface IComplementaryTaskRecordPersistence {
   vveId: string;
   createdBy: string;
   assignedStaff: string[];
-  startTime: string; // ISO string
-  endTime?: string;  // ISO string
+  startTime: string; // ISO string (required)
+  endTime: string;   // ISO string (required)
   status: string;
   executionMode: string;
   notes?: string;

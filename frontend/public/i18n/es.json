@@ -64,6 +64,11 @@
     "OPERATION_PLAN_MULTI_CRANE": "Plan de Operaciones con Múltiples Grúas",
     "OPERATION_PLAN_ADAPTIVE": "Plan de Operaciones Adaptativo",
     "OPERATION_PLAN_AUTOMATIC": "Plan de Operaciones Automático",
+    "OPERATION_PLAN_MISSING": "Planes de Operación Faltantes",
+
+    "COMPLEMENTARY_TASKS": "Tareas Complementarias",
+    "COMPLEMENTARY_TASKS_LIST": "Lista de Tareas",
+    "ADD_COMPLEMENTARY_TASK": "Añadir Tarea",
 
     "PHYSICAL_RESOURCES": "Recursos Físicos",
     "PHYSICAL_RESOURCES_LIST": "Lista de Recursos",
@@ -118,6 +123,14 @@
     "BACK": "Volver",
     "TABLE": "Tabla",
     "TREE": "Árbol",
+    "STATUS": "Estado",
+    "CLEAR_FILTERS": "Limpiar Filtros",
+    "CREATED_BY": "Creado Por",
+    "CREATED_AT": "Creado En",
+    "UPDATE": "Actualizar",
+    "OPTIONAL": "Opcional",
+    "SAVING": "Guardando...",
+    "RETRY": "Reintentar",
 
     "NO_RESULTS": "No se encontraron resultados.",
     "ID": "ID"
@@ -844,6 +857,69 @@
     "WEEKDAYS_ONLY_8_17": "Solo Días Laborables (8-17h)",
 
     "YES": "Sí"
+  },
+
+  "COMPLEMENTARY_TASKS": {
+    "TITLE": "Tareas Complementarias",
+    "SUBTITLE": "Gestión de tareas no-carga durante visitas de buques",
+    "CREATE_NEW": "Crear Nueva Tarea",
+    "CREATE_TITLE": "Crear Tarea Complementaria",
+    "EDIT_TITLE": "Editar Tarea Complementaria",
+    "TASK_INFO": "Información de la Tarea",
+    "UPDATE_FIELDS": "Campos Editables",
+    "UPDATE_HINT": "Actualice los campos a continuación para modificar la tarea complementaria.",
+    "END_TIME_HELP": "Establezca la hora de fin para marcar la tarea como completada",
+    "REGISTER_HINT": "Complete los campos a continuación para crear/editar una tarea complementaria",
+    "LIST_TITLE": "Tareas Complementarias",
+
+    "BLOCKING_ALERT": "Alerta de Bloqueo",
+    "BLOCKING_TASKS_ACTIVE": "tarea(s) actualmente impactando operaciones",
+    "BLOCKING": "Bloqueando",
+    "BLOCKING_TOOLTIP": "Esta tarea está bloqueando operaciones de carga",
+
+    "FILTER_STATUS": "Filtrar por Estado",
+    "FILTER_VVE": "Filtrar por VVE",
+    "FILTER_START_DATE": "Fecha de Inicio",
+    "FILTER_END_DATE": "Fecha de Fin",
+    "SHOW_ONLY_BLOCKING": "Mostrar solo tareas bloqueantes",
+
+    "STATUS_SCHEDULED": "Programada",
+    "STATUS_IN_PROGRESS": "En Progreso",
+    "STATUS_COMPLETED": "Completada",
+    "STATUS_CANCELLED": "Cancelada",
+    "STATUS_SUSPENDED": "Suspendida",
+
+    "VVE": "VVE",
+    "CATEGORY": "Categoría",
+    "START_TIME": "Hora de Inicio",
+    "START_DATE": "Fecha de Inicio",
+    "END_DATE": "Fecha de Fin",
+    "END_TIME": "Hora de Fin",
+    "TIME_INTERVAL": "Intervalo de Tiempo",
+    "DURATION": "Duración",
+    "ASSIGNED_STAFF": "Personal Asignado",
+    "STAFF_HELP": "Ingrese IDs de personal separados por coma (ej: staff-1, staff-2)",
+    "NOTES": "Notas",
+    "NOTES_PLACEHOLDER": "Ingrese notas adicionales sobre la tarea...",
+
+    "EXECUTION_MODE": "Modo de Ejecución",
+    "MODE_PARALLEL": "Paralelo",
+    "MODE_PARALLEL_DESC": "Se ejecuta en paralelo con operaciones de carga",
+    "MODE_BLOCKING": "Bloqueante",
+    "MODE_BLOCKING_DESC": "⚠️ Suspende operaciones de carga hasta que se complete",
+
+    "NO_TASKS": "Sin tareas complementarias",
+    "NO_CATEGORIES": "Sin categorías disponibles",
+    "FAILED_LOAD_CATEGORIES": "Error al cargar categorías",
+    "ERROR_LOAD": "Error al cargar tareas",
+    "CREATE_SUCCESS": "Tarea creada exitosamente",
+    "CREATE_FAILED": "Error al crear tarea",
+    "UPDATE_SUCCESS": "Tarea actualizada exitosamente",
+    "UPDATE_FAILED": "Error al actualizar tarea",
+    "DELETED": "Tarea {id} eliminada exitosamente",
+    "DELETE_FAILED": "Error al eliminar tarea",
+    "DELETE_CONFIRM_TITLE": "Confirmar Eliminación",
+    "DELETE_CONFIRM_MESSAGE": "¿Está seguro de que desea eliminar esta tarea?"
   },
 
   "PRIVACY_POLICY": {

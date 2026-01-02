@@ -14,7 +14,7 @@ export interface ComplementaryTaskRecordProps {
   createdBy: string;               // LogisticsOperator user ID
   assignedStaff: string[];         // Array of Staff IDs
   startTime: TaskStartTime;
-  endTime?: TaskEndTime;           // Optional, set when task is completed
+  endTime: TaskEndTime;            // Required - end time must be provided
   status: TaskStatus;
   executionMode: TaskExecutionMode; // Parallel or Blocking
   notes?: string;                  // Optional notes about the task
@@ -52,7 +52,7 @@ export class ComplementaryTaskRecord extends AggregateRoot<ComplementaryTaskReco
     return this.props.startTime;
   }
 
-  get endTime(): TaskEndTime | undefined {
+  get endTime(): TaskEndTime {
     return this.props.endTime;
   }
 
@@ -184,6 +184,34 @@ export class ComplementaryTaskRecord extends AggregateRoot<ComplementaryTaskReco
   }
 
   /**
+   * Update start time
+   */
+  public updateStartTime(startTime: TaskStartTime): Result<void> {
+    // Validate that start time is before end time
+    if (!startTime.isBefore(this.props.endTime)) {
+      return Result.fail<void>('Start time must be before end time');
+    }
+
+    this.props.startTime = startTime;
+    this.props.updatedAt = new Date();
+    return Result.ok<void>();
+  }
+
+  /**
+   * Update end time
+   */
+  public updateEndTime(endTime: TaskEndTime): Result<void> {
+    // Validate that end time is after start time
+    if (!endTime.isAfter(this.props.startTime)) {
+      return Result.fail<void>('End time must be after start time');
+    }
+
+    this.props.endTime = endTime;
+    this.props.updatedAt = new Date();
+    return Result.ok<void>();
+  }
+
+  /**
    * Update notes
    */
   public updateNotes(notes: string): Result<void> {
@@ -195,11 +223,7 @@ export class ComplementaryTaskRecord extends AggregateRoot<ComplementaryTaskReco
   /**
    * Calculate task duration in minutes
    */
-  public getDurationMinutes(): number | null {
-    if (!this.props.endTime) {
-      return null;
-    }
-
+  public getDurationMinutes(): number {
     const durationMs = this.props.endTime.value.getTime() - this.props.startTime.value.getTime();
     return Math.round(durationMs / (1000 * 60));
   }
@@ -222,7 +246,7 @@ export class ComplementaryTaskRecord extends AggregateRoot<ComplementaryTaskReco
       createdBy: string;
       assignedStaff: string[];
       startTime: TaskStartTime;
-      endTime?: TaskEndTime;
+      endTime: TaskEndTime;  // Required
       status?: TaskStatus;
       executionMode: TaskExecutionMode;
       notes?: string;
@@ -238,6 +262,7 @@ export class ComplementaryTaskRecord extends AggregateRoot<ComplementaryTaskReco
       { argument: props.createdBy, argumentName: 'createdBy' },
       { argument: props.assignedStaff, argumentName: 'assignedStaff' },
       { argument: props.startTime, argumentName: 'startTime' },
+      { argument: props.endTime, argumentName: 'endTime' },
       { argument: props.executionMode, argumentName: 'executionMode' }
     ];
 
@@ -251,8 +276,8 @@ export class ComplementaryTaskRecord extends AggregateRoot<ComplementaryTaskReco
       return Result.fail<ComplementaryTaskRecord>('At least one staff member must be assigned');
     }
 
-    // Validate end time if provided
-    if (props.endTime && !props.endTime.isAfter(props.startTime)) {
+    // Validate end time (now required)
+    if (!props.endTime.isAfter(props.startTime)) {
       return Result.fail<ComplementaryTaskRecord>('End time must be after start time');
     }
 

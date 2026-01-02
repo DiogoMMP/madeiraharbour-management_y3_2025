@@ -5,9 +5,6 @@
       <h1 class="title">{{ vm.t.translate('COMPLEMENTARY_TASKS.TITLE') }}</h1>
       <p class="subtitle">{{ vm.t.translate('COMPLEMENTARY_TASKS.SUBTITLE') }}</p>
     </div>
-    <button class="primary-btn" (click)="vm.createTask()">
-      <span>➕</span> {{ vm.t.translate('COMPLEMENTARY_TASKS.CREATE_NEW') }}
-    </button>
   </header>
 
   <!-- Alert for ongoing blocking tasks -->
@@ -45,11 +42,11 @@
       <input type="date" [ngModel]="vm.filterEndDate$()" (ngModelChange)="vm.filterEndDate$.set($event)"/>
     </div>
 
-    <div class="filter-block checkbox-block">
-      <label class="checkbox-label">
-        <input type="checkbox" [ngModel]="vm.showOnlyBlocking$()" (ngModelChange)="vm.showOnlyBlocking$.set($event)"/>
-        <span>{{ vm.t.translate('COMPLEMENTARY_TASKS.SHOW_ONLY_BLOCKING') }}</span>
-      </label>
+    <div class="filter-block">
+      <label>{{ vm.t.translate('COMPLEMENTARY_TASKS.SHOW_ONLY_BLOCKING') }}</label>
+      <div>
+        <input type="checkbox" [checked]="vm.showOnlyBlocking$()" (change)="vm.showOnlyBlocking$.set(!vm.showOnlyBlocking$())"/>
+      </div>
     </div>
 
     <div class="filter-block">
@@ -70,91 +67,20 @@
     <button class="secondary-btn" (click)="vm.loadTasks()">{{ vm.t.translate('COMMON.RETRY') }}</button>
   </div>
 
-  <!-- Tasks List -->
-  <div *ngIf="!vm.loading$() && !vm.errorMessage$()" class="tasks-container">
+  <!-- Tasks Table -->
+  <div *ngIf="!vm.loading$() && !vm.errorMessage$()" class="table-container">
     <div *ngIf="vm.filteredTasks$().length === 0" class="no-data">
       {{ vm.t.translate('COMPLEMENTARY_TASKS.NO_TASKS') }}
     </div>
 
-    <div class="tasks-grid" *ngIf="vm.filteredTasks$().length > 0">
-      <div *ngFor="let task of vm.filteredTasks$()" class="task-card" [class.blocking-task]="task.blocksCargoOperations">
-        <!-- Header -->
-        <div class="task-header">
-          <div class="task-id">
-            <strong>{{ task.taskRecordId }}</strong>
-            <span *ngIf="task.blocksCargoOperations" class="blocking-badge" [title]="vm.t.translate('COMPLEMENTARY_TASKS.BLOCKING_TOOLTIP')">
-              🚫 {{ vm.t.translate('COMPLEMENTARY_TASKS.BLOCKING') }}
-            </span>
-          </div>
-          <div class="task-badges">
-            <span class="badge" [ngClass]="vm.getStatusClass(task.status)">
-              {{ vm.t.translate('COMPLEMENTARY_TASKS.STATUS_' + task.status.toUpperCase()) }}
-            </span>
-            <span class="badge" [ngClass]="vm.getExecutionModeClass(task.executionMode)">
-              {{ task.executionMode }}
-            </span>
-          </div>
-        </div>
-
-        <!-- Body -->
-        <div class="task-body">
-          <div class="task-info">
-            <div class="info-row">
-              <span class="label">{{ vm.t.translate('COMPLEMENTARY_TASKS.VVE') }}:</span>
-              <span class="value">{{ task.vveId }}</span>
-            </div>
-            <div class="info-row">
-              <span class="label">{{ vm.t.translate('COMPLEMENTARY_TASKS.CATEGORY') }}:</span>
-              <span class="value">{{ vm.getCategoryName(task.taskCategoryId) }}</span>
-            </div>
-            <div class="info-row">
-              <span class="label">{{ vm.t.translate('COMPLEMENTARY_TASKS.START_TIME') }}:</span>
-              <span class="value">{{ vm.formatDateTime(task.startTime) }}</span>
-            </div>
-            <div class="info-row" *ngIf="task.endTime">
-              <span class="label">{{ vm.t.translate('COMPLEMENTARY_TASKS.END_TIME') }}:</span>
-              <span class="value">{{ vm.formatDateTime(task.endTime) }}</span>
-            </div>
-            <div class="info-row" *ngIf="task.durationMinutes != null">
-              <span class="label">{{ vm.t.translate('COMPLEMENTARY_TASKS.DURATION') }}:</span>
-              <span class="value">{{ vm.formatDuration(task.durationMinutes) }}</span>
-            </div>
-            <div class="info-row">
-              <span class="label">{{ vm.t.translate('COMPLEMENTARY_TASKS.ASSIGNED_STAFF') }}:</span>
-              <span class="value">{{ task.assignedStaff.join(', ') }}</span>
-            </div>
-            <div class="info-row" *ngIf="task.notes">
-              <span class="label">{{ vm.t.translate('COMPLEMENTARY_TASKS.NOTES') }}:</span>
-              <span class="value notes">{{ task.notes }}</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Footer -->
-        <div class="task-footer">
-          <button class="secondary-btn" (click)="vm.editTask(task)">
-            {{ vm.t.translate('COMMON.EDIT') }}
-          </button>
-          <button class="danger-btn" (click)="vm.confirmDelete(task)" *ngIf="task.status !== 'InProgress'">
-            {{ vm.t.translate('COMMON.DELETE') }}
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Table View (alternative view) -->
-  <div *ngIf="!vm.loading$() && !vm.errorMessage$()" class="table-container" style="margin-top:2rem;">
-    <h2 style="font-size:1.1rem;margin-bottom:1rem;">{{ vm.t.translate('COMPLEMENTARY_TASKS.LIST_TITLE') || 'Tasks Table' }}</h2>
-
-    <div class="table-column" style="width:100%;">
-      <table *ngIf="vm.filteredTasks$().length > 0" class="table" style="width:100%;">
+    <div class="table-column" style="width:100%;" *ngIf="vm.filteredTasks$().length > 0">
+      <table class="table" style="width:100%;">
         <thead>
         <tr>
           <th>{{ vm.t.translate('PHYSICAL_RESOURCES.ID') }}</th>
           <th>{{ vm.t.translate('COMPLEMENTARY_TASKS.CATEGORY') }}</th>
           <th>{{ vm.t.translate('COMPLEMENTARY_TASKS.VVE') }}</th>
-          <th>{{ vm.t.translate('COMPLEMENTARY_TASKS.START_TIME') }}</th>
+          <th>{{ vm.t.translate('COMPLEMENTARY_TASKS.TIME_INTERVAL') }}</th>
           <th>{{ vm.t.translate('COMMON.STATUS') }}</th>
           <th>{{ vm.t.translate('COMPLEMENTARY_TASKS.EXECUTION_MODE') }}</th>
           <th></th>
@@ -166,7 +92,12 @@
           <td>{{ task.taskRecordId }}</td>
           <td>{{ vm.getCategoryName(task.taskCategoryId) }}</td>
           <td>{{ task.vveId }}</td>
-          <td>{{ vm.formatDateTime(task.startTime) }}</td>
+          <td>
+            <div style="font-size: 0.9em;">
+              <div><strong>Início:</strong> {{ vm.formatDateTime(task.startTime) }}</div>
+              <div><strong>Fim:</strong> {{ vm.formatDateTime(task.endTime) }}</div>
+            </div>
+          </td>
           <td>
             <span class="status-badge" [class]="'status-' + task.status.toLowerCase()">
               {{ vm.t.translate('COMPLEMENTARY_TASKS.STATUS_' + task.status.toUpperCase()) }}
@@ -190,25 +121,25 @@
                 <span class="label">{{ vm.t.translate('COMMON.VIEW') }}</span>
               </button>
 
-              <button class="action-btn" (click)="vm.editTask(task)">
+              <button *ngIf="task.status !== 'Completed'" class="action-btn" (click)="vm.editTask(task)">
                 <svg class="icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25z" fill="currentColor" />
                   <path d="M20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" fill="currentColor" />
                 </svg>
                 <span class="label">{{ vm.t.translate('COMMON.EDIT') }}</span>
               </button>
-
-              <button class="action-btn-delete" (click)="vm.confirmDelete(task)">
-                <svg class="icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" fill="currentColor" />
-                </svg>
-                <span class="label">{{ vm.t.translate('COMMON.DELETE') }}</span>
-              </button>
             </div>
           </td>
         </tr>
         </tbody>
       </table>
+    </div>
+
+    <!-- Create Task Button -->
+    <div style="margin-top: 1rem; display: flex; justify-content: flex-start;">
+      <button class="primary-btn" (click)="vm.createTask()">
+        <span>➕</span> {{ vm.t.translate('COMPLEMENTARY_TASKS.CREATE_NEW') }}
+      </button>
     </div>
   </div>
 

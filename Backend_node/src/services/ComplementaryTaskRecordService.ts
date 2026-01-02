@@ -20,6 +20,7 @@ export default class ComplementaryTaskRecordService implements IComplementaryTas
   public async createTask(dto: ICreateComplementaryTaskRecordDTO): Promise<Result<IComplementaryTaskRecordDTO>> {
     try {
       this.logger.silly('ComplementaryTaskRecordService: Creating new task');
+      this.logger.debug('ComplementaryTaskRecordService: DTO received: %o', dto);
 
       // Validate required fields
       if (!dto.taskCategoryId || dto.taskCategoryId.trim().length === 0) {
@@ -42,6 +43,10 @@ export default class ComplementaryTaskRecordService implements IComplementaryTas
         return Result.fail<IComplementaryTaskRecordDTO>('Start time is required');
       }
 
+      if (!dto.endTime) {
+        return Result.fail<IComplementaryTaskRecordDTO>('End time is required');
+      }
+
       if (!dto.executionMode || !['Parallel', 'Blocking'].includes(dto.executionMode)) {
         return Result.fail<IComplementaryTaskRecordDTO>('Execution mode must be either Parallel or Blocking');
       }
@@ -50,6 +55,11 @@ export default class ComplementaryTaskRecordService implements IComplementaryTas
       const startTimeResult = TaskStartTime.create(dto.startTime);
       if (startTimeResult.isFailure) {
         return Result.fail<IComplementaryTaskRecordDTO>(startTimeResult.error);
+      }
+
+      const endTimeResult = TaskEndTime.create(dto.endTime);
+      if (endTimeResult.isFailure) {
+        return Result.fail<IComplementaryTaskRecordDTO>(endTimeResult.error);
       }
 
       const executionModeResult = TaskExecutionMode.create(dto.executionMode);
@@ -64,6 +74,7 @@ export default class ComplementaryTaskRecordService implements IComplementaryTas
         createdBy: dto.createdBy,
         assignedStaff: dto.assignedStaff,
         startTime: startTimeResult.getValue(),
+        endTime: endTimeResult.getValue(),
         executionMode: executionModeResult.getValue(),
         notes: dto.notes
       });
@@ -72,8 +83,11 @@ export default class ComplementaryTaskRecordService implements IComplementaryTas
         return Result.fail<IComplementaryTaskRecordDTO>(taskRecordResult.error);
       }
 
+      const taskRecord = taskRecordResult.getValue();
+      this.logger.debug('ComplementaryTaskRecordService: Task record created with endTime: %s', taskRecord.endTime?.toISOString());
+
       // Save to repository
-      const savedTaskRecord = await this.taskRepo.save(taskRecordResult.getValue());
+      const savedTaskRecord = await this.taskRepo.save(taskRecord);
 
       // Map to DTO
       const taskDto = ComplementaryTaskRecordMap.toDTO(savedTaskRecord);
@@ -201,6 +215,8 @@ export default class ComplementaryTaskRecordService implements IComplementaryTas
         return Result.fail<IComplementaryTaskRecordDTO>('Task ID is required');
       }
 
+      this.logger.debug('ComplementaryTaskRecordService.updateTask: Updating task %s with DTO: %o', id, dto);
+
       const taskRecord = await this.taskRepo.findById(id);
       if (!taskRecord) {
         return Result.fail<IComplementaryTaskRecordDTO>(`Task not found with id=${id}`);
@@ -209,6 +225,30 @@ export default class ComplementaryTaskRecordService implements IComplementaryTas
       // Update assigned staff if provided
       if (dto.assignedStaff && Array.isArray(dto.assignedStaff) && dto.assignedStaff.length > 0) {
         const updateResult = taskRecord.updateAssignedStaff(dto.assignedStaff);
+        if (updateResult.isFailure) {
+          return Result.fail<IComplementaryTaskRecordDTO>(updateResult.error);
+        }
+      }
+
+      // Update start time if provided
+      if (dto.startTime) {
+        const startTimeResult = TaskStartTime.create(dto.startTime);
+        if (startTimeResult.isFailure) {
+          return Result.fail<IComplementaryTaskRecordDTO>(startTimeResult.error);
+        }
+        const updateResult = taskRecord.updateStartTime(startTimeResult.getValue());
+        if (updateResult.isFailure) {
+          return Result.fail<IComplementaryTaskRecordDTO>(updateResult.error);
+        }
+      }
+
+      // Update end time if provided
+      if (dto.endTime) {
+        const endTimeResult = TaskEndTime.create(dto.endTime);
+        if (endTimeResult.isFailure) {
+          return Result.fail<IComplementaryTaskRecordDTO>(endTimeResult.error);
+        }
+        const updateResult = taskRecord.updateEndTime(endTimeResult.getValue());
         if (updateResult.isFailure) {
           return Result.fail<IComplementaryTaskRecordDTO>(updateResult.error);
         }

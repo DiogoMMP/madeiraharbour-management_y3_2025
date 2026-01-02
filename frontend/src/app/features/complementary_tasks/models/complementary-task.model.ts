@@ -7,8 +7,8 @@ export interface ComplementaryTaskRecord {
   vveId: string;
   createdBy: string;
   assignedStaff: string[];
-  startTime: string; // ISO string
-  endTime?: string;  // ISO string
+  startTime: string; // ISO string (required)
+  endTime: string;   // ISO string (required)
   status: TaskStatus;
   executionMode: TaskExecutionMode;
   notes?: string;
@@ -45,19 +45,20 @@ export interface CreateComplementaryTaskDTO {
   vveId: string;
   createdBy: string;
   assignedStaff: string[];
-  startTime: string;
-  endTime?: string;  // Optional - can be specified at creation
+  startTime: string;      // ISO string (required)
+  endTime: string;        // ISO string (required - not optional anymore)
   executionMode: TaskExecutionMode;
   notes?: string;
 }
 
 /**
  * DTO for updating a task
+ * Allows editing: assignedStaff, startTime, endTime, notes
  */
 export interface UpdateComplementaryTaskDTO {
-  status?: TaskStatus;
   assignedStaff?: string[];
-  endTime?: string;  // ISO string
+  startTime?: string;  // ISO string - editable
+  endTime?: string;    // ISO string - editable
   notes?: string;
 }
 

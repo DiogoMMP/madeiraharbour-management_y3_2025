@@ -37,7 +37,7 @@ const ComplementaryTaskRecordSchema = new Schema<IComplementaryTaskRecordPersist
     },
     endTime: {
       type: String,
-      required: false
+      required: true
     },
     status: {
       type: String,

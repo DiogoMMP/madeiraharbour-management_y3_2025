@@ -48,13 +48,20 @@ export class ComplementaryTasksListViewModel {
 
     const startDate = this.filterStartDate$();
     const endDate = this.filterEndDate$();
+    // Filter by start date (exact day)
     if (startDate) {
-      tasks = tasks.filter(t => new Date(t.startTime) >= new Date(startDate));
+      tasks = tasks.filter(t => {
+        const taskStartDate = new Date(t.startTime).toISOString().split('T')[0];
+        return taskStartDate === startDate;
+      });
     }
+
+    // Filter by end date (exact day)
     if (endDate) {
-      const endDateTime = new Date(endDate);
-      endDateTime.setHours(23, 59, 59, 999);
-      tasks = tasks.filter(t => new Date(t.startTime) <= endDateTime);
+      tasks = tasks.filter(t => {
+        const taskEndDate = new Date(t.endTime).toISOString().split('T')[0];
+        return taskEndDate === endDate;
+      });
     }
 
     if (this.showOnlyBlocking$()) {
@@ -122,6 +129,7 @@ export class ComplementaryTasksListViewModel {
    * Navigate to edit task
    */
   editTask(task: ComplementaryTaskRecord): void {
+    console.log('[ComplementaryTasksListVM] Navigating to edit task:', task.taskRecordId);
     this.router.navigate(['/complementary-tasks/edit', task.taskRecordId]);
   }
 

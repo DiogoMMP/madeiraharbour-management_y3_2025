@@ -1,10 +1,11 @@
-﻿import { Injectable, inject, signal, computed } from '@angular/core';
+﻿import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { FormGroup } from '@angular/forms';
 import { ComplementaryTaskService } from '../../services/complementary-task.service';
 import { ComplementaryTaskCategoryService } from '../../services/complementary-task-category.service';
 import { TranslationService } from '../../../../services/translation/translation.service';
 import { NotificationService } from '../../../../services/notification/notification.service';
-import type { ComplementaryTaskRecord, UpdateComplementaryTaskDTO, TaskStatus } from '../../models/complementary-task.model';
+import type { UpdateComplementaryTaskDTO, TaskExecutionMode } from '../../models/complementary-task.model';
 
 /**
  * View Model for updating Complementary Task
@@ -13,81 +14,141 @@ import type { ComplementaryTaskRecord, UpdateComplementaryTaskDTO, TaskStatus } 
 export class ComplementaryTaskUpdateViewModel {
   private taskService = inject(ComplementaryTaskService);
   private categoryService = inject(ComplementaryTaskCategoryService);
-  private notificationService = inject(NotificationService);
+  private notification = inject(NotificationService);
   private router = inject(Router);
   public t = inject(TranslationService);
 
   // State
-  readonly loading$ = signal(true);
-  readonly saving$ = signal(false);
+  readonly submitting$ = signal<boolean>(false);
   readonly errorMessage$ = signal<string | null>(null);
-  readonly task$ = signal<ComplementaryTaskRecord | null>(null);
-  readonly submitted$ = signal(false);
+  readonly loading$ = signal<boolean>(false);
 
-  // Form fields (editable)
-  readonly status$ = signal<string>('');
-  readonly endDate$ = signal<string>('');
-  readonly endTime$ = signal<string>('');
-  readonly notes$ = signal<string>('');
+  // Task ID
+  private taskId: string | null = null;
 
-  // Options for dropdowns
-  readonly statusOptions$ = signal<string[]>(['Scheduled', 'InProgress', 'Completed', 'Cancelled', 'Suspended']);
-  readonly categories$ = signal<any[]>([]);
+  // Categories
+  readonly categoriesOptions$ = signal<any[]>([]);
+  readonly categoriesLoading$ = signal<boolean>(false);
+  readonly categoriesError$ = signal<string | null>(null);
 
-  // Computed
-  readonly isEditMode$ = computed(() => this.task$() !== null);
+  // Getters
+  submitting() { return this.submitting$(); }
+  error() { return this.errorMessage$(); }
+  loading() { return this.loading$(); }
+  isEditMode() { return true; }
+  categoriesOptions() { return this.categoriesOptions$(); }
+  categoriesLoading() { return this.categoriesLoading$(); }
+  categoriesError() { return this.categoriesError$(); }
 
-  /**
-   * Initialize - load task by ID
-   */
-  init(id: string): void {
-    this.loadTask(id);
-    this.loadCategories();
+  setError(msg: string) {
+    this.errorMessage$.set(msg);
+    this.notification.error(msg);
   }
 
   /**
-   * Load task by ID
+   * Initialize - load task by ID and categories
    */
-  private loadTask(id: string): void {
-    this.loading$.set(true);
-    this.errorMessage$.set(null);
-
-    this.taskService.getTaskById(id).subscribe({
-      next: (response: any) => {
-        const task = response.data || response;
-        this.task$.set(task);
-
-        // Populate form fields
-        this.status$.set(task.status || '');
-        this.notes$.set(task.notes || '');
-
-        // Parse endTime if exists
-        if (task.endTime) {
-          const endDateTime = new Date(task.endTime);
-          this.endDate$.set(endDateTime.toISOString().split('T')[0]);
-          this.endTime$.set(endDateTime.toTimeString().substring(0, 5));
-        }
-
-        this.loading$.set(false);
-      },
-      error: (err: any) => {
-        console.error('[UpdateVM] Failed to load task', err);
-        this.errorMessage$.set(this.t.translate('COMPLEMENTARY_TASKS.ERROR_LOAD'));
-        this.loading$.set(false);
-      }
-    });
+  init(id: string): void {
+    console.log('[ComplementaryTaskUpdateViewModel] init called with ID:', id);
+    this.taskId = id;
+    this.loadCategories();
   }
 
   /**
    * Load categories
    */
   private loadCategories(): void {
+    this.categoriesLoading$.set(true);
+    this.categoriesError$.set(null);
+
     this.categoryService.getAllCategories().subscribe({
       next: (response: any) => {
-        this.categories$.set(response.data || []);
+        this.categoriesOptions$.set(response.data || []);
+        this.categoriesLoading$.set(false);
+
+        if (this.categoriesOptions().length === 0) {
+          this.categoriesError$.set(this.t.translate('COMPLEMENTARY_TASKS.NO_CATEGORIES'));
+        }
       },
       error: (err: any) => {
-        console.error('[UpdateVM] Failed to load categories', err);
+        console.error('[VM] Failed to load categories', err);
+        this.categoriesError$.set(this.t.translate('COMPLEMENTARY_TASKS.FAILED_LOAD_CATEGORIES'));
+        this.categoriesLoading$.set(false);
+      }
+    });
+  }
+
+  /**
+   * Refresh categories
+   */
+  refreshCategories(): void {
+    this.loadCategories();
+  }
+
+  /**
+   * Load task for editing
+   */
+  loadTaskForEdit(form: FormGroup): void {
+    console.log('[ComplementaryTaskUpdateViewModel] loadTaskForEdit called with taskId:', this.taskId);
+
+    if (!this.taskId) {
+      console.error('[ComplementaryTaskUpdateViewModel] No taskId set!');
+      return;
+    }
+
+    this.loading$.set(true);
+    this.errorMessage$.set(null);
+
+    console.log('[ComplementaryTaskUpdateViewModel] Fetching task from API...');
+
+    this.taskService.getTaskById(this.taskId).subscribe({
+      next: (response: any) => {
+        console.log('[ComplementaryTaskUpdateViewModel] Task loaded:', response);
+        const task = response.data || response;
+
+        // Parse datetime
+        const startDateTime = new Date(task.startTime);
+        let endDate = '';
+        let endTime = '';
+
+        if (task.endTime) {
+          const endDateTime = new Date(task.endTime);
+          endDate = endDateTime.toISOString().split('T')[0];
+          endTime = endDateTime.toTimeString().slice(0, 5);
+        }
+
+        form.patchValue({
+          taskRecordId: task.taskRecordId,
+          taskCategoryId: task.taskCategoryId,
+          vveId: task.vveId,
+          assignedStaff: task.assignedStaff.join(', '),
+          startDate: startDateTime.toISOString().split('T')[0],
+          startTime: startDateTime.toTimeString().slice(0, 5),
+          endDate: endDate,
+          endTime: endTime,
+          executionMode: task.executionMode,
+          status: task.status,
+          notes: task.notes || ''
+        });
+
+        console.log('[ComplementaryTaskUpdateViewModel] Form patched with values');
+
+        // Disable non-editable fields (ID, Category, VVE, Execution Mode, Status)
+        form.get('taskRecordId')?.disable();
+        form.get('taskCategoryId')?.disable();
+        form.get('vveId')?.disable();
+        form.get('executionMode')?.disable();
+        form.get('status')?.disable();
+
+        this.loading$.set(false);
+        console.log('[ComplementaryTaskUpdateViewModel] Loading set to false, form should be visible now');
+      },
+      error: (err: any) => {
+        console.error('[UpdateVM] Failed to load task', err);
+        this.errorMessage$.set(this.t.translate('COMPLEMENTARY_TASKS.ERROR_LOAD'));
+        this.notification.error(this.t.translate('COMPLEMENTARY_TASKS.ERROR_LOAD'));
+        this.loading$.set(false);
+        this.router.navigate(['/complementary-tasks']);
       }
     });
   }
@@ -97,87 +158,59 @@ export class ComplementaryTaskUpdateViewModel {
    */
   getCategoryName(categoryId: string | undefined): string {
     if (!categoryId) return '-';
-    const category = this.categories$().find(c => c.id === categoryId);
+    const category = this.categoriesOptions().find(c => c.id === categoryId);
     return category ? category.name : categoryId;
   }
 
   /**
    * Submit form
    */
-  onSubmit(): void {
-    this.submitted$.set(true);
+  submit(form: FormGroup): void {
+    this.submitting$.set(true);
+    this.errorMessage$.set(null);
 
-    const task = this.task$();
-    if (!task) return;
-
-    // Validate status
-    if (!this.status$()) {
-      this.errorMessage$.set(this.t.translate('COMMON.REQUIRED_FIELD'));
-      return;
-    }
-
-    this.updateTask(task.taskRecordId);
+    const raw = form.getRawValue();
+    this.updateTask(raw);
   }
 
   /**
    * Update task
    */
-  private updateTask(id: string): void {
-    this.saving$.set(true);
-    this.errorMessage$.set(null);
+  private updateTask(data: any): void {
+    if (!this.taskId) return;
 
-    // Build endTime if provided
-    let endTimeISO: string | undefined = undefined;
-    if (this.endDate$() && this.endTime$()) {
-      endTimeISO = `${this.endDate$()}T${this.endTime$()}:00Z`;
-    }
+    // Parse staff IDs
+    const staffIds = data.assignedStaff
+      .split(',')
+      .map((s: string) => s.trim())
+      .filter((s: string) => s.length > 0);
+
+    // Combine start date and time
+    const startTimeISO = `${data.startDate}T${data.startTime}:00Z`;
+
+    // Combine end date and time (now required)
+    const endTimeISO = `${data.endDate}T${data.endTime}:00Z`;
 
     const payload: UpdateComplementaryTaskDTO = {
-      status: this.status$() as TaskStatus,
-      endTime: endTimeISO,
-      notes: this.notes$() || undefined
+      assignedStaff: staffIds,
+      notes: data.notes || undefined,
+      startTime: startTimeISO,
+      endTime: endTimeISO
     };
 
-    this.taskService.updateTask(id, payload).subscribe({
+    this.taskService.updateTask(this.taskId, payload).subscribe({
       next: () => {
-        this.notificationService.success(this.t.translate('COMPLEMENTARY_TASKS.UPDATE_SUCCESS'));
+        this.notification.success(this.t.translate('COMPLEMENTARY_TASKS.UPDATE_SUCCESS'));
         this.router.navigate(['/complementary-tasks']);
       },
       error: (err: any) => {
         console.error('[UpdateVM] Failed to update task', err);
         const errorMsg = err.error?.error || err.error?.message || err.message || this.t.translate('COMPLEMENTARY_TASKS.UPDATE_FAILED');
-        this.notificationService.error(errorMsg);
+        this.notification.error(errorMsg);
         this.errorMessage$.set(errorMsg);
-        this.saving$.set(false);
+        this.submitting$.set(false);
       }
     });
-  }
-
-  /**
-   * Cancel and go back
-   */
-  cancel(): void {
-    this.router.navigate(['/complementary-tasks']);
-  }
-
-  /**
-   * Format date-time for display
-   */
-  formatDateTime(isoString: string | undefined): string {
-    if (!isoString) return 'N/A';
-    try {
-      const date = new Date(isoString);
-      return date.toLocaleString();
-    } catch {
-      return isoString;
-    }
-  }
-
-  /**
-   * Expose task for template
-   */
-  task() {
-    return this.task$();
   }
 }
 

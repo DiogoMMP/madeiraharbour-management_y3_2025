@@ -22,7 +22,7 @@ export class ComplementaryTaskRecordMap {
       createdBy: taskRecord.createdBy,
       assignedStaff: taskRecord.assignedStaff,
       startTime: taskRecord.startTime.toISOString(),
-      endTime: taskRecord.endTime?.toISOString(),
+      endTime: taskRecord.endTime.toISOString(),  // Now required, no optional chaining
       status: taskRecord.status.value,
       executionMode: taskRecord.executionMode.value,
       notes: taskRecord.notes,
@@ -47,14 +47,16 @@ export class ComplementaryTaskRecordMap {
       return null;
     }
 
-    let endTimeValue: TaskEndTime | undefined;
-    if (raw.endTime) {
-      const endTimeResult = TaskEndTime.create(raw.endTime);
-      if (endTimeResult.isFailure) {
-        console.error('Failed to create TaskEndTime:', endTimeResult.error);
-        return null;
-      }
-      endTimeValue = endTimeResult.getValue();
+    // endTime is now required
+    if (!raw.endTime) {
+      console.error('Failed to create TaskRecord: endTime is required');
+      return null;
+    }
+    
+    const endTimeResult = TaskEndTime.create(raw.endTime);
+    if (endTimeResult.isFailure) {
+      console.error('Failed to create TaskEndTime:', endTimeResult.error);
+      return null;
     }
 
     const statusResult = TaskStatus.create(raw.status);
@@ -76,7 +78,7 @@ export class ComplementaryTaskRecordMap {
         createdBy: raw.createdBy,
         assignedStaff: raw.assignedStaff || [],
         startTime: startTimeResult.getValue(),
-        endTime: endTimeValue,
+        endTime: endTimeResult.getValue(),  // Now required, not optional
         status: statusResult.getValue(),
         executionMode: executionModeResult.getValue(),
         notes: raw.notes,
@@ -98,20 +100,26 @@ export class ComplementaryTaskRecordMap {
    * Map domain entity to persistence
    */
   public static toPersistence(taskRecord: ComplementaryTaskRecord): any {
-    return {
+    console.log('[ComplementaryTaskRecordMap] toPersistence - taskRecord.endTime:', taskRecord.endTime);
+    console.log('[ComplementaryTaskRecordMap] toPersistence - taskRecord.endTime type:', typeof taskRecord.endTime);
+    
+    const persistence = {
       domainId: taskRecord.taskRecordId,
       taskCategoryId: taskRecord.taskCategoryId,
       vveId: taskRecord.vveId,
       createdBy: taskRecord.createdBy,
       assignedStaff: taskRecord.assignedStaff,
       startTime: taskRecord.startTime.toISOString(),
-      endTime: taskRecord.endTime?.toISOString(),
+      endTime: taskRecord.endTime.toISOString(),  // Now required, no optional chaining
       status: taskRecord.status.value,
       executionMode: taskRecord.executionMode.value,
       notes: taskRecord.notes,
       createdAt: taskRecord.createdAt,
       updatedAt: taskRecord.updatedAt
     };
+    
+    console.log('[ComplementaryTaskRecordMap] toPersistence - persistence.endTime:', persistence.endTime);
+    return persistence;
   }
 }
 

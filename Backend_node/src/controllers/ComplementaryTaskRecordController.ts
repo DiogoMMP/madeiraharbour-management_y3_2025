@@ -13,6 +13,7 @@ export default class ComplementaryTaskRecordController implements IComplementary
   public async createTask(req: Request, res: Response, next: NextFunction): Promise<Response | void> {
     try {
       this.logger.info('ComplementaryTaskRecordController: Creating new task');
+      this.logger.debug('ComplementaryTaskRecordController: Request body: %o', req.body);
 
       const result = await this.taskService.createTask(req.body);
 

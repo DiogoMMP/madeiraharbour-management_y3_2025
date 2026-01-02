@@ -7,8 +7,8 @@ export interface IComplementaryTaskRecordDTO {
   vveId: string;
   createdBy: string;
   assignedStaff: string[];
-  startTime: string; // ISO string
-  endTime?: string;  // ISO string, optional
+  startTime: string; // ISO string (required)
+  endTime: string;   // ISO string (required)
   status: string;    // TaskStatusEnum value
   executionMode: string; // TaskExecutionModeEnum value
   notes?: string;
@@ -26,7 +26,8 @@ export interface ICreateComplementaryTaskRecordDTO {
   vveId: string;
   createdBy: string;
   assignedStaff: string[];
-  startTime: string; // ISO string
+  startTime: string; // ISO string (required)
+  endTime: string;   // ISO string (required)
   executionMode: 'Parallel' | 'Blocking';
   notes?: string;
 }
@@ -36,6 +37,8 @@ export interface ICreateComplementaryTaskRecordDTO {
  */
 export interface IUpdateComplementaryTaskRecordDTO {
   assignedStaff?: string[];
+  startTime?: string;  // ISO string (optional for updates)
+  endTime?: string;    // ISO string (optional for updates)
   notes?: string;
 }
 

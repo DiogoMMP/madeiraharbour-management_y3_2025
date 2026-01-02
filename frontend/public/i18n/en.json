@@ -71,6 +71,10 @@
     "OPERATION_PLAN_AUTOMATIC": "Automatic Operation Plan",
     "OPERATION_PLAN_MISSING": "Missing Operation Plans",
 
+    "COMPLEMENTARY_TASKS": "Complementary Tasks",
+    "COMPLEMENTARY_TASKS_LIST": "Task List",
+    "ADD_COMPLEMENTARY_TASK": "Add Task",
+
     "PHYSICAL_RESOURCES": "Physical Resources",
     "PHYSICAL_RESOURCES_LIST": "Resource List",
     "ADD_PHYSICAL_RESOURCE": "Add Resource",
@@ -125,6 +129,14 @@
     "ID": "ID",
     "TABLE": "Table",
     "TREE": "Tree",
+    "STATUS": "Status",
+    "CLEAR_FILTERS": "Clear Filters",
+    "CREATED_BY": "Created By",
+    "CREATED_AT": "Created At",
+    "UPDATE": "Update",
+    "OPTIONAL": "Optional",
+    "SAVING": "Saving...",
+    "RETRY": "Retry",
 
     "NO_RESULTS": "No results found."
   },
@@ -911,6 +923,69 @@
     "WEEKDAYS_ONLY_8_17": "Weekdays Only (8-17h)",
 
     "YES": "Yes"
+  },
+
+  "COMPLEMENTARY_TASKS": {
+    "TITLE": "Complementary Tasks",
+    "SUBTITLE": "Manage non-cargo tasks during vessel visits",
+    "CREATE_NEW": "Create New Task",
+    "CREATE_TITLE": "Create Complementary Task",
+    "EDIT_TITLE": "Edit Complementary Task",
+    "TASK_INFO": "Task Information",
+    "UPDATE_FIELDS": "Editable Fields",
+    "UPDATE_HINT": "Update the fields below to modify the complementary task.",
+    "END_TIME_HELP": "Set end time to mark task as completed",
+    "REGISTER_HINT": "Fill in the fields below to create/edit a complementary task",
+    "LIST_TITLE": "Complementary Tasks",
+
+    "BLOCKING_ALERT": "Blocking Alert",
+    "BLOCKING_TASKS_ACTIVE": "task(s) currently impacting operations",
+    "BLOCKING": "Blocking",
+    "BLOCKING_TOOLTIP": "This task is blocking cargo operations",
+
+    "FILTER_STATUS": "Filter by Status",
+    "FILTER_VVE": "Filter by VVE",
+    "FILTER_START_DATE": "Start Date",
+    "FILTER_END_DATE": "End Date",
+    "SHOW_ONLY_BLOCKING": "Show only blocking tasks",
+
+    "STATUS_SCHEDULED": "Scheduled",
+    "STATUS_IN_PROGRESS": "In Progress",
+    "STATUS_COMPLETED": "Completed",
+    "STATUS_CANCELLED": "Cancelled",
+    "STATUS_SUSPENDED": "Suspended",
+
+    "VVE": "VVE",
+    "CATEGORY": "Category",
+    "START_TIME": "Start Time",
+    "START_DATE": "Start Date",
+    "END_DATE": "End Date",
+    "END_TIME": "End Time",
+    "TIME_INTERVAL": "Time Interval",
+    "DURATION": "Duration",
+    "ASSIGNED_STAFF": "Assigned Staff",
+    "STAFF_HELP": "Enter staff IDs separated by comma (e.g. staff-1, staff-2)",
+    "NOTES": "Notes",
+    "NOTES_PLACEHOLDER": "Enter additional notes about the task...",
+
+    "EXECUTION_MODE": "Execution Mode",
+    "MODE_PARALLEL": "Parallel",
+    "MODE_PARALLEL_DESC": "Runs in parallel with cargo operations",
+    "MODE_BLOCKING": "Blocking",
+    "MODE_BLOCKING_DESC": "⚠️ Suspends cargo operations until completed",
+
+    "NO_TASKS": "No complementary tasks",
+    "NO_CATEGORIES": "No categories available",
+    "FAILED_LOAD_CATEGORIES": "Failed to load categories",
+    "ERROR_LOAD": "Error loading tasks",
+    "CREATE_SUCCESS": "Task created successfully",
+    "CREATE_FAILED": "Failed to create task",
+    "UPDATE_SUCCESS": "Task updated successfully",
+    "UPDATE_FAILED": "Failed to update task",
+    "DELETED": "Task {id} deleted successfully",
+    "DELETE_FAILED": "Failed to delete task",
+    "DELETE_CONFIRM_TITLE": "Confirm Deletion",
+    "DELETE_CONFIRM_MESSAGE": "Are you sure you want to delete this task?"
   },
 
   "PRIVACY_POLICY": {

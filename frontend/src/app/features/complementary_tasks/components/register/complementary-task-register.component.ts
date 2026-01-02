@@ -31,8 +31,8 @@ export class ComplementaryTaskRegisterComponent implements OnInit {
       assignedStaff: ['', Validators.required],
       startDate: ['', Validators.required],
       startTime: ['', Validators.required],
-      endDate: [''],  // Optional
-      endTime: [''],  // Optional
+      endDate: ['', Validators.required],    // Now required
+      endTime: ['', Validators.required],    // Now required
       executionMode: ['Parallel', Validators.required],
       notes: ['']
     });

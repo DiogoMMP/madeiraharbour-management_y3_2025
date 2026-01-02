@@ -74,8 +74,20 @@ export default class ComplementaryTaskRecordRepo implements IComplementaryTaskRe
         }
 
         const rawTaskRecord = ComplementaryTaskRecordMap.toPersistence(taskRecordWithNewId.getValue());
-        const createdDocument = await this.schema.create(rawTaskRecord);
-        const domainResult = await ComplementaryTaskRecordMap.toDomain(createdDocument);
+        
+        this.logger.debug('[ComplementaryTaskRecordRepo] Creating new record %s', newId);
+        this.logger.debug('[ComplementaryTaskRecordRepo] rawTaskRecord.endTime:', rawTaskRecord.endTime);
+        
+        const createdDocuments = await this.schema.create([rawTaskRecord]);
+        const doc = createdDocuments[0];
+        
+        if (!doc) {
+          return Promise.reject(new Error('Failed to create document in database'));
+        }
+        
+        this.logger.debug('[ComplementaryTaskRecordRepo] After create - document.endTime:', doc.endTime);
+        
+        const domainResult = await ComplementaryTaskRecordMap.toDomain(doc);
 
         if (!domainResult) {
           return Promise.reject(new Error('Failed to map created ComplementaryTaskRecord to domain'));
@@ -86,6 +98,10 @@ export default class ComplementaryTaskRecordRepo implements IComplementaryTaskRe
       } else {
         // Update existing record
         const rawTaskRecord = ComplementaryTaskRecordMap.toPersistence(taskRecord);
+        
+        this.logger.debug('[ComplementaryTaskRecordRepo] Updating record %s', currentId);
+        this.logger.debug('[ComplementaryTaskRecordRepo] rawTaskRecord.endTime:', rawTaskRecord.endTime);
+        
         document.taskCategoryId = rawTaskRecord.taskCategoryId;
         document.vveId = rawTaskRecord.vveId;
         document.createdBy = rawTaskRecord.createdBy;
@@ -97,7 +113,9 @@ export default class ComplementaryTaskRecordRepo implements IComplementaryTaskRe
         document.notes = rawTaskRecord.notes;
         document.updatedAt = rawTaskRecord.updatedAt;
 
+        this.logger.debug('[ComplementaryTaskRecordRepo] Before save - document.endTime:', document.endTime);
         await document.save();
+        this.logger.debug('[ComplementaryTaskRecordRepo] After save - document.endTime:', document.endTime);
         this.logger.info('Updated ComplementaryTaskRecord: %s', currentId);
         return taskRecord;
       }
