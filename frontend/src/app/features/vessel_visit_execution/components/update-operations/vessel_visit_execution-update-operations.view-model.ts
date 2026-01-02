@@ -11,6 +11,7 @@ import { StaffService } from '../../../../services/staff/staff.service';
 import { DocksService } from '../../../docks/data/docks.service';
 import { ComplementaryTaskService } from '../../../complementary_tasks/services/complementary-task.service';
 import { ComplementaryTaskRecord, TaskExecutionMode, TaskStatus } from '../../../complementary_tasks/models/complementary-task.model';
+import { TranslationService } from '../../../../services/translation/translation.service';
 
 export interface ExtendedOperation extends ExecutedOperationDTO {
   isEditing?: boolean;
@@ -57,6 +58,7 @@ export class VveUpdateOperationsViewModel {
   private docksService = inject(DocksService);
   private complementaryTaskService = inject(ComplementaryTaskService);
   private notification = inject(NotificationService);
+  public t = inject(TranslationService);
   private router = inject(Router);
 
   // State Signals
@@ -333,7 +335,7 @@ export class VveUpdateOperationsViewModel {
           if (legacyDraft) {
             try {
               this.operations.set(JSON.parse(legacyDraft));
-              this.notification.info('Restored draft operations (legacy).');
+              this.notification.info(this.t.translate('VVE.UPDATE_OPERATIONS.NOTIFICATIONS.RESTORED_LEGACY_DRAFT'));
               this.restoredDraft.set(true);
             } catch {
               this.operations.set([]);
@@ -364,7 +366,7 @@ export class VveUpdateOperationsViewModel {
             this.operations.set(mapped);
             this.currentPlanId.set(null); // Set to custom since these are existing operations
             this.restoredDraft.set(false);
-            this.notification.info(`Loaded ${mapped.length} existing operation(s) from database.`);
+            this.notification.info(this.t.translate('VVE.UPDATE_OPERATIONS.NOTIFICATIONS.RESTORED_CUSTOM_OPERATIONS'));
           } else {
             // Initialize empty by default; per-plan or custom drafts are restored when a plan is applied
             this.operations.set([]);
@@ -450,7 +452,7 @@ export class VveUpdateOperationsViewModel {
                             setTimeout(() => this.applyPlan(pid), 50);
                           }
                         }
-                        if (!filtered || filtered.length === 0) this.notification.info('No operation plans found for this VVE day.');
+                        if (!filtered || filtered.length === 0) this.notification.info(this.t.translate('VVE.UPDATE_OPERATIONS.NOTIFICATIONS.NO_OPERATION_PLANS_FOR_VVE_DAY'));
                       } catch (e) { console.error('Error filtering all plans fallback', e); this.plans.set([]); }
                     });
                   }
@@ -479,7 +481,7 @@ export class VveUpdateOperationsViewModel {
                         setTimeout(() => this.applyPlan(pid), 50);
                       }
                     }
-                    if (!filtered || filtered.length === 0) this.notification.info('No operation plans found for this VVE day.');
+                    if (!filtered || filtered.length === 0) this.notification.info(this.t.translate('VVE.UPDATE_OPERATIONS.NOTIFICATIONS.NO_OPERATION_PLANS_FOR_VVE_DAY'));
                   } catch (e) { console.error('Error filtering all plans fallback', e); this.plans.set([]); }
                 });
               }
@@ -522,7 +524,9 @@ export class VveUpdateOperationsViewModel {
           // If fetching the VVE itself fails, surface the error but do not redirect immediately.
           console.error('Failed to load VVE context', err);
           const errMsg = (err && err.error && err.error.message) ? err.error.message : 'Failed to load VVE context. Check the VVE ID or backend availability.';
-          this.notification.error(errMsg);
+          const tmpl = this.t.translate('VVE.UPDATE_OPERATIONS.NOTIFICATIONS.SAVE_FAILED') || '';
+          const translatedErrMsg = tmpl ? tmpl.replace('{{details}}', errMsg).replace('{details}', errMsg) : errMsg;
+          this.notification.error(translatedErrMsg);
           this.vve.set(null);
           this.operations.set([]);
           this.incidents.set([]);
@@ -624,7 +628,7 @@ export class VveUpdateOperationsViewModel {
           if (parsedOps && parsedOps.length > 0) {
             this.operations.set(parsedOps);
             this.restoredDraft.set(true);
-            this.notification.info('Restored custom operations.');
+            this.notification.info(this.t.translate('VVE.UPDATE_OPERATIONS.NOTIFICATIONS.RESTORED_CUSTOM_OPERATIONS'));
             this.recalculateImpacts();
             return;
           }
@@ -656,7 +660,7 @@ export class VveUpdateOperationsViewModel {
         });
 
         this.operations.set(mapped);
-        this.notification.info(`Loaded ${mapped.length} existing operation(s) from database.`);
+        this.notification.info(this.t.translate('VVE.UPDATE_OPERATIONS.NOTIFICATIONS.RESTORED_CUSTOM_OPERATIONS'));
         this.saveToLocal();
         this.recalculateImpacts();
         return;
@@ -671,7 +675,7 @@ export class VveUpdateOperationsViewModel {
 
     const plan = this.plans().find(p => p.id === planIdOrCustom || p.planId === planIdOrCustom || p.domainId === planIdOrCustom);
     if (!plan) {
-      this.notification.error('Selected plan not found');
+      this.notification.error(this.t.translate('VVE.UPDATE_OPERATIONS.NOTIFICATIONS.SELECTED_PLAN_NOT_FOUND'));
       return;
     }
 
@@ -686,7 +690,7 @@ export class VveUpdateOperationsViewModel {
       try {
         this.operations.set(JSON.parse(savedForPlan));
         this.restoredDraft.set(true);
-        this.notification.info('Restored draft for selected plan.');
+        this.notification.info(this.t.translate('VVE.UPDATE_OPERATIONS.NOTIFICATIONS.RESTORED_DRAFT_FOR_PLAN'));
         this.recalculateImpacts();
         return;
       } catch { /* fall through to map plan */ }
@@ -746,7 +750,7 @@ export class VveUpdateOperationsViewModel {
     if (!existing) this.saveToLocal();
     this.saveToLocal();
     this.recalculateImpacts();
-    this.notification.success('Operations loaded from selected plan');
+    this.notification.success(this.t.translate('VVE.UPDATE_OPERATIONS.NOTIFICATIONS.OPERATIONS_LOADED_FROM_PLAN'));
 
     // If plan contains staff/resources metadata, prefill cranes & staff lists
     try {
@@ -859,7 +863,7 @@ export class VveUpdateOperationsViewModel {
 
     this.service.updateExecutedOperations(vve.vveId, payload).subscribe({
       next: () => {
-        this.notification.success('Operations execution saved successfully.');
+        this.notification.success(this.t.translate('VVE.UPDATE_OPERATIONS.NOTIFICATIONS.SAVE_SUCCESS'));
         // Clear drafts related to this VVE (custom + current plan)
         try { this.safeRemoveItem(this.storageKey); } catch {}
         try { this.safeRemoveItem(this.storageKey + '.custom'); } catch {}
@@ -869,7 +873,10 @@ export class VveUpdateOperationsViewModel {
       },
       error: (err) => {
         console.error('Failed to save operations:', err);
-        this.notification.error('Failed to save operations: ' + (err?.error?.message || err?.message || 'Unknown error'));
+        const details = (err?.error?.message || err?.message || 'Unknown error');
+        const tmplSave = this.t.translate('VVE.UPDATE_OPERATIONS.NOTIFICATIONS.SAVE_FAILED') || '';
+        const finalMsg = tmplSave ? tmplSave.replace('{{details}}', details).replace('{details}', details) : ('Failed to save operations: ' + details);
+        this.notification.error(finalMsg);
         this.isLoading.set(false);
       }
     });
@@ -993,7 +1000,7 @@ export class VveUpdateOperationsViewModel {
             conflicts.push({
               vveId: otherVve.vveId,
               type: 'Cross-VVE',
-              description: `Conflict with VVE ${otherVve.vveId}: ${conflictTypes.join(', ')}`,
+              description: `Conflict with VVE ${otherVve.vveId}: ${sameDock ? `Dock ${opDockId}` : ''}${sameResource ? `, Resource ${opResourceId}` : ''}${sameStaff ? `, Staff ${opStaffId}` : ''}`,
               startTime: new Date(otherStart).toISOString(),
               endTime: new Date(otherEnd).toISOString(),
               overlapMinutes: overlapMin
@@ -1649,7 +1656,7 @@ export class VveUpdateOperationsViewModel {
       }
 
       this.cranes.set(cranes || []);
-      if (!cranes || cranes.length === 0) this.notification.info('No cranes assigned to selected dock.');
+      if (!cranes || cranes.length === 0) this.notification.info(this.t.translate('VVE.UPDATE_OPERATIONS.NOTIFICATIONS.NO_CRANES_ASSIGNED_TO_DOCK'));
     } catch (e) {
       console.error('Failed to load cranes for dock', dockId, e);
       // Final fallback: try listing and filtering
@@ -1661,11 +1668,11 @@ export class VveUpdateOperationsViewModel {
           return assigned && String(assigned).toLowerCase().includes(dockMatch.toLowerCase());
         });
         this.cranes.set(filtered || []);
-        if (!filtered || filtered.length === 0) this.notification.info('No cranes found for selected dock (fallback).');
+        if (!filtered || filtered.length === 0) this.notification.info(this.t.translate('VVE.UPDATE_OPERATIONS.NOTIFICATIONS.NO_CRANES_FOUND_FOR_DOCK_FALLBACK'));
       } catch (e2) {
         console.error('Final fallback failed when loading cranes for dock', dockId, e2);
         this.cranes.set([]);
-        this.notification.error('Failed to load cranes for selected dock.');
+        this.notification.info(this.t.translate('VVE.UPDATE_OPERATIONS.NOTIFICATIONS.NO_CRANES_FOUND_FOR_DOCK_FALLBACK'));
       }
     }
   }
@@ -1702,12 +1709,12 @@ export class VveUpdateOperationsViewModel {
               }
             }
 
-            this.notification.info('No staff assigned to selected resource.');
+            this.notification.info(this.t.translate('VVE.UPDATE_OPERATIONS.NOTIFICATIONS.NO_STAFF_ASSIGNED_TO_RESOURCE'));
           }
         } catch (e) {
           console.error('Error normalizing staff response', e);
           this.staffList.set([]);
-          this.notification.error('Failed to process staff response.');
+          this.notification.error(this.t.translate('VVE.UPDATE_OPERATIONS.NOTIFICATIONS.FAILED_PROCESS_STAFF_RESPONSE'));
         }
       },
       error: (e) => {
@@ -1736,12 +1743,12 @@ export class VveUpdateOperationsViewModel {
               }
             }
             this.staffList.set([]);
-            this.notification.error('Failed to load staff for selected resource.');
-          }).catch((e2) => { console.error('Physical resources fallback failed', e2); this.staffList.set([]); this.notification.error('Failed to load staff for selected resource.'); });
+            this.notification.error(this.t.translate('VVE.UPDATE_OPERATIONS.NOTIFICATIONS.FAILED_LOAD_STAFF_FOR_RESOURCE'));
+          }).catch((e2) => { console.error('Physical resources fallback failed', e2); this.staffList.set([]); this.notification.error(this.t.translate('VVE.UPDATE_OPERATIONS.NOTIFICATIONS.FAILED_LOAD_STAFF_FOR_RESOURCE')); });
         } catch (e2) {
           console.error('Final staff fallback failed', e2);
           this.staffList.set([]);
-          this.notification.error('Failed to load staff for selected resource.');
+          this.notification.error(this.t.translate('VVE.UPDATE_OPERATIONS.NOTIFICATIONS.FAILED_LOAD_STAFF_FOR_RESOURCE'));
         }
       }
     });
@@ -1755,7 +1762,7 @@ export class VveUpdateOperationsViewModel {
         next: (d) => {
           console.debug('Docks loaded:', d);
           this.docks.set(d || []);
-          if (!d || d.length === 0) this.notification.info('No docks available.');
+          if (!d || d.length === 0) this.notification.info(this.t.translate('VVE.UPDATE_OPERATIONS.NOTIFICATIONS.NO_DOCKS_AVAILABLE'));
           // If VVE already has a dock assigned, ensure cranes for that dock are loaded now that docks have been fetched
           const currentVve = this.vve();
           if (currentVve && currentVve.dockId) {

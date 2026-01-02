@@ -1,372 +1,454 @@
 <section class="update-operations-container">
-  <header style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1em;">
-    <div>
-      <h1>{{ t.translate('VVE.UPDATE_OPERATIONS.PAGE_TITLE') }}</h1>
-      <p class="text-muted" *ngIf="vm.vve() as vve">{{ t.translate('VVE.UPDATE_OPERATIONS.VESSEL_LABEL') }}: {{vve.vesselIMO}} | VVE: {{vve.vveId}}</p>
-    </div>
-    <div class="action-group">
+  <div class="card">
+    <header class="card-header">
+      <div class="header-text">
+        <h1 class="title">{{ t.translate('VVE.UPDATE_OPERATIONS.PAGE_TITLE') }}</h1>
+        <p class="text-muted subtitle" *ngIf="vm.vve() as vve">{{ t.translate('VVE.UPDATE_OPERATIONS.VESSEL_LABEL') }}
+          : {{ vve.vesselIMO }} | VVE: {{ vve.vveId }}</p>
+      </div>
+    </header>
+
+    <div class="filters">
       <!-- Dock moved into the Add/Edit Operation dialog per-request -->
-      <label for="plan-select" style="margin-left:1rem; margin-right:0.5rem; align-self:center;">{{ t.translate('VVE.UPDATE_OPERATIONS.LOAD_PLAN') }}</label>
-      <select id="plan-select" [ngModel]="selectedPlanId || vm.currentPlanId() || ''" (ngModelChange)="onPlanChange($event)">
+      <label for="plan-select"
+             style="margin-left:1rem; margin-right:0.5rem; align-self:center;">{{ t.translate('VVE.UPDATE_OPERATIONS.LOAD_PLAN') }}</label>
+      <select id="plan-select" [ngModel]="selectedPlanId || vm.currentPlanId() || ''"
+              (ngModelChange)="onPlanChange($event)">
         <option value="">{{ t.translate('VVE.UPDATE_OPERATIONS.SELECT_PLAN') }}</option>
         <option value="custom">
           {{ t.translate('VVE.UPDATE_OPERATIONS.CUSTOM_PLAN') }} {{ vm.vve()?.operations?.length ? '(' + vm.vve()?.operations?.length + ' ' + t.translate('VVE.UPDATE_OPERATIONS.CURRENT_OPERATIONS') + ')' : '(' + t.translate('VVE.UPDATE_OPERATIONS.CREATE_MANUAL_LOGS') + ')' }}
         </option>
-        <option *ngFor="let p of vm.plans()" [value]="p.id || p.planId || p.domainId">{{p.name || p.title || (p.id || p.planId || p.domainId)}}</option>
+        <option *ngFor="let p of vm.plans()"
+                [value]="p.id || p.planId || p.domainId">{{ p.name || p.title || (p.id || p.planId || p.domainId) }}
+        </option>
       </select>
-      <button class="primary-btn" (click)="openSaveMotiveModal()" [disabled]="vm.isLoading() || vm.operations().length === 0">
+      <button class="primary-btn" (click)="openSaveMotiveModal()"
+              [disabled]="vm.isLoading() || vm.operations().length === 0">
         {{ t.translate('VVE.UPDATE_OPERATIONS.SAVE_EXECUTION') }}
       </button>
-      <button class="secondary-btn" routerLink="/vessel-visit-executions">{{ t.translate('VVE.UPDATE_OPERATIONS.BACK') }}</button>
-    </div>
-  </header>
-
-  <div class="notifications-bar" *ngIf="vm.conflicts().length > 0">
-    <div *ngFor="let msg of vm.conflicts()"
-         [ngClass]="{'alert-critical': msg.type === 'Critical', 'alert-warning': msg.type !== 'Critical'}"
-         style="padding: 0.8rem; margin-bottom: 0.5rem; border-radius: 8px; font-weight: bold; color:white;">
-      <span *ngIf="msg.type === 'Critical'">⛔</span>
-      <span *ngIf="msg.type !== 'Critical'">⚠️</span>
-      {{msg.message}}
-    </div>
-  </div>
-
-  <!-- Only show operations table when a plan has been chosen OR there are already operations -->
-  <div class="operations-panel" *ngIf="selectedPlanId || vm.operations().length > 0" style="background: rgba(255,255,255,0.05); border-radius: 12px; padding: 1rem;">
-
-    <table class="list-table" style="width: 100%;">
-      <thead>
-      <tr>
-        <th>{{ t.translate('VVE.UPDATE_OPERATIONS.TABLE.OPERATION') }}</th>
-        <th>{{ t.translate('VVE.UPDATE_OPERATIONS.TABLE.DOCK') }}</th>
-        <th>{{ t.translate('VVE.UPDATE_OPERATIONS.TABLE.RESOURCE_ID') }}</th>
-        <th>{{ t.translate('VVE.UPDATE_OPERATIONS.TABLE.STAFF_ID') }}</th>
-        <th>{{ t.translate('VVE.UPDATE_OPERATIONS.TABLE.START_TIME') }}</th>
-        <th>{{ t.translate('VVE.UPDATE_OPERATIONS.TABLE.ACTUAL_START') }}</th>
-        <th>{{ t.translate('VVE.UPDATE_OPERATIONS.TABLE.END_TIME') }}</th>
-        <th>{{ t.translate('VVE.UPDATE_OPERATIONS.TABLE.ACTUAL_END') }}</th>
-        <th>{{ t.translate('VVE.UPDATE_OPERATIONS.TABLE.STATUS') }}</th>
-        <th>{{ t.translate('VVE.UPDATE_OPERATIONS.TABLE.IMPACT') }}</th>
-        <th>{{ t.translate('VVE.UPDATE_OPERATIONS.TABLE.INCIDENT') }}</th>
-        <th>{{ t.translate('VVE.UPDATE_OPERATIONS.TABLE.TASK') }}</th>
-        <th>{{ t.translate('VVE.UPDATE_OPERATIONS.TABLE.CROSS_VVE') }}</th>
-        <th style="width: 100px;">{{ t.translate('VVE.UPDATE_OPERATIONS.TABLE.ACTIONS') }}</th>
-      </tr>
-      </thead>
-      <tbody>
-      <tr *ngFor="let op of vm.operations()">
-        <td>{{op.operationType}}</td>
-        <td>{{vm.getDockLabel(op.dockId)}}</td>
-        <td>
-          {{ op.resourceId || '-' }}
-        </td>
-        <td>
-          {{ op.staffId || '-' }}
-        </td>
-        <td>
-          {{formatDate(op.startTime)}}
-        </td>
-        <td>
-          {{ op.actualStartTime ? formatDate(op.actualStartTime) : '-' }}
-        </td>
-        <td>
-          {{formatDate(op.endTime)}}
-        </td>
-        <td>
-          {{ op.actualEndTime ? formatDate(op.actualEndTime) : '-' }}
-        </td>
-        <td style="color: inherit;">
-          <!-- Show status as plain text (no color/styling) -->
-          {{ op.status }}
-        </td>
-        <td>
-          <!-- Impact shows delay minutes or SUSPENDED; also list affected incidents briefly -->
-          <div *ngIf="op.isSuspended" style="font-weight:bold; color:#ff4444;">{{ t.translate('VVE.UPDATE_OPERATIONS.IMPACT.SUSPENDED') }}
-            <div *ngIf="op.suspendedUntil" style="font-weight:normal;">{{ t.translate('VVE.UPDATE_OPERATIONS.IMPACT.UNTIL') }} {{ formatDate(op.suspendedUntil) }}</div>
-            <div *ngIf="!op.suspendedUntil && op.suspendedMinutes" style="font-weight:normal;">(~{{op.suspendedMinutes}}m)</div>
-          </div>
-          <div *ngIf="!op.isSuspended">
-            <!-- Show total impact minutes (difference between actual end and planned end) -->
-            <div *ngIf="op.impactMinutes !== undefined && op.impactMinutes !== null && op.impactMinutes > 0">
-              <strong style="color:#ff9800;">+{{op.impactMinutes}}m {{ t.translate('VVE.UPDATE_OPERATIONS.IMPACT.TOTAL') }}</strong>
-            </div>
-            <div *ngIf="op.impactMinutes === 0 || op.impactMinutes === undefined || op.impactMinutes === null">
-              <span *ngIf="op.delayMinutes && op.delayMinutes > 0"><strong>+{{op.delayMinutes}}m</strong></span>
-              <span *ngIf="(!op.delayMinutes || op.delayMinutes === 0)" class="text-muted">-</span>
-            </div>
-            <div *ngIf="op.affectedIncidents && op.affectedIncidents.length > 0" style="margin-top:4px; font-size:0.85em;">
-              <div *ngFor="let a of op.affectedIncidents">
-                <span style="font-weight:bold">{{ a.type || t.translate('VVE.UPDATE_OPERATIONS.INCIDENT_DETAILS.INCIDENT_LABEL') }}</span>
-                <span style="margin-left:6px">{{ a.id || '' }}</span>
-                <span style="margin-left:8px; opacity:0.85">{{ a.status || (a.endTime ? t.translate('VVE.UPDATE_OPERATIONS.INCIDENT_DETAILS.CLOSED') : t.translate('VVE.UPDATE_OPERATIONS.INCIDENT_DETAILS.ONGOING')) }}</span>
-              </div>
-            </div>
-            <div *ngIf="op.affectedTasks && op.affectedTasks.length > 0" style="margin-top:4px; font-size:0.85em;">
-              <div *ngFor="let taskImpact of op.affectedTasks">
-                <span style="font-weight:bold; color:#9c27b0;">{{ taskImpact.executionMode || t.translate('VVE.UPDATE_OPERATIONS.TASK_DETAILS.TASK_LABEL') }}</span>
-                <span style="margin-left:6px">{{ taskImpact.id || '' }}</span>
-                <span *ngIf="taskImpact.staffConflict" style="margin-left:4px; color:#ff9800;">({{ t.translate('VVE.UPDATE_OPERATIONS.TASK_DETAILS.STAFF_CONFLICT') }})</span>
-              </div>
-            </div>
-          </div>
-        </td>
-        <td>
-          <div *ngIf="op.affectedIncidents && op.affectedIncidents.length > 0; else noInc">
-            <div *ngFor="let a of op.affectedIncidents" style="display:flex; gap:0.5rem; margin-bottom:0.5rem; flex-direction:column; align-items:flex-start; padding: 4px; border-radius: 4px;"
-                 [style.background]="a.type === 'Conflict' ? 'rgba(255,152,0,0.15)' : 'rgba(198,40,40,0.1)'">
-              <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap: wrap;">
-                <small [style.color]="a.type === 'Conflict' ? '#ff9800' : '#ef5350'" style="font-weight:bold;">{{ a.type || t.translate('VVE.UPDATE_OPERATIONS.INCIDENT_DETAILS.INCIDENT_LABEL') }}</small>
-                <small style="font-weight:bold;">{{ a.id || 'id?' }}</small>
-                <small style="opacity:0.8;">{{ a.status || (a.endTime ? t.translate('VVE.UPDATE_OPERATIONS.INCIDENT_DETAILS.CLOSED') : t.translate('VVE.UPDATE_OPERATIONS.INCIDENT_DETAILS.ONGOING')) }}</small>
-                <small *ngIf="a.delayMinutes" style="color:#ff9800; font-weight:bold;">+{{a.delayMinutes}}m</small>
-              </div>
-              <div *ngIf="a.description" style="font-size:0.85em; opacity:0.85; margin-left:2px;">
-                {{ a.description }}
-              </div>
-              <!-- Show effect window: the actual period this incident affects this operation -->
-              <div *ngIf="a.effectStart" style="font-size:0.8em; margin-left:2px; color:#64b5f6;">
-                <strong>{{ t.translate('VVE.UPDATE_OPERATIONS.INCIDENT_DETAILS.AFFECTS') }}:</strong>
-                <span> {{ formatDate(a.effectStart) }}</span>
-                <span *ngIf="a.effectEnd"> → {{ formatDate(a.effectEnd) }}</span>
-                <span *ngIf="!a.effectEnd" style="color:#ff9800;"> → {{ t.translate('VVE.UPDATE_OPERATIONS.INCIDENT_DETAILS.ONGOING') }}</span>
-              </div>
-              <!-- Show original incident time range for reference -->
-              <div style="font-size:0.75em; opacity:0.6; margin-left:2px;">
-                <span>{{ t.translate('VVE.UPDATE_OPERATIONS.INCIDENT_DETAILS.INCIDENT_LABEL') }}:</span>
-                <span *ngIf="a.startTime"> {{ formatDate(a.startTime) }}</span>
-                <span *ngIf="a.endTime"> → {{ formatDate(a.endTime) }}</span>
-                <span *ngIf="!a.endTime"> {{ t.translate('VVE.UPDATE_OPERATIONS.INCIDENT_DETAILS.ONGOING') }}</span>
-              </div>
-            </div>
-          </div>
-          <ng-template #noInc><span class="text-muted">-</span></ng-template>
-        </td>
-        <!-- Task column -->
-        <td>
-          <div *ngIf="op.affectedTasks && op.affectedTasks.length > 0; else noTask">
-            <div *ngFor="let task of op.affectedTasks" style="display:flex; gap:0.5rem; margin-bottom:0.5rem; flex-direction:column; align-items:flex-start; padding: 4px; border-radius: 4px;"
-                 [style.background]="task.blocksOperation ? 'rgba(156,39,176,0.15)' : 'rgba(103,58,183,0.1)'">
-              <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap: wrap;">
-                <small [style.color]="task.blocksOperation ? '#9c27b0' : '#673ab7'" style="font-weight:bold;">{{ task.executionMode || t.translate('VVE.UPDATE_OPERATIONS.TASK_DETAILS.TASK_LABEL') }}</small>
-                <small style="font-weight:bold;">{{ task.id || 'id?' }}</small>
-                <small style="opacity:0.8;">{{ task.status || (task.endTime ? t.translate('VVE.UPDATE_OPERATIONS.TASK_DETAILS.COMPLETED') : t.translate('VVE.UPDATE_OPERATIONS.TASK_DETAILS.IN_PROGRESS')) }}</small>
-                <small *ngIf="task.delayMinutes" style="color:#ff9800; font-weight:bold;">+{{task.delayMinutes}}m</small>
-              </div>
-              <div *ngIf="task.staffConflict" style="font-size:0.85em; color:#ff9800; margin-left:2px;">
-                ⚠️ {{ t.translate('VVE.UPDATE_OPERATIONS.TASK_DETAILS.STAFF_CONFLICT') }}
-              </div>
-              <div *ngIf="task.description" style="font-size:0.85em; opacity:0.85; margin-left:2px;">
-                {{ task.description }}
-              </div>
-              <!-- Show effect window: the actual period this task affects this operation -->
-              <div *ngIf="task.effectStart" style="font-size:0.8em; margin-left:2px; color:#ce93d8;">
-                <strong>{{ t.translate('VVE.UPDATE_OPERATIONS.TASK_DETAILS.AFFECTS') }}:</strong>
-                <span> {{ formatDate(task.effectStart) }}</span>
-                <span *ngIf="task.effectEnd"> → {{ formatDate(task.effectEnd) }}</span>
-                <span *ngIf="!task.effectEnd" style="color:#ff9800;"> → {{ t.translate('VVE.UPDATE_OPERATIONS.TASK_DETAILS.ONGOING') }}</span>
-              </div>
-              <!-- Show original task time range for reference -->
-              <div style="font-size:0.75em; opacity:0.6; margin-left:2px;">
-                <span>{{ t.translate('VVE.UPDATE_OPERATIONS.TASK_DETAILS.TASK_LABEL') }}:</span>
-                <span *ngIf="task.startTime"> {{ formatDate(task.startTime) }}</span>
-                <span *ngIf="task.endTime"> → {{ formatDate(task.endTime) }}</span>
-                <span *ngIf="!task.endTime"> {{ t.translate('VVE.UPDATE_OPERATIONS.TASK_DETAILS.ONGOING') }}</span>
-              </div>
-            </div>
-          </div>
-          <ng-template #noTask><span class="text-muted">-</span></ng-template>
-        </td>
-        <!-- Cross-VVE Conflicts column -->
-        <td>
-          <div *ngIf="op.crossVveConflicts && op.crossVveConflicts.length > 0; else noCrossVve">
-            <div *ngFor="let c of op.crossVveConflicts" style="display:flex; gap:0.5rem; margin-bottom:0.5rem; flex-direction:column; align-items:flex-start; padding: 4px; border-radius: 4px; background: rgba(244,67,54,0.15);">
-              <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap: wrap;">
-                <small style="color:#f44336; font-weight:bold;">⚠️ {{ t.translate('VVE.UPDATE_OPERATIONS.CROSS_VVE_DETAILS.VVE_CONFLICT') }}</small>
-                <small style="font-weight:bold;">{{ c.vveId }}</small>
-                <small *ngIf="c.delayMinutes" style="color:#ff9800; font-weight:bold;">+{{c.delayMinutes}}m {{ t.translate('VVE.UPDATE_OPERATIONS.CROSS_VVE_DETAILS.DELAY') }}</small>
-                <small *ngIf="!c.delayMinutes && c.overlapMinutes" style="color:#ff9800; font-weight:bold;">~{{c.overlapMinutes}}m {{ t.translate('VVE.UPDATE_OPERATIONS.CROSS_VVE_DETAILS.OVERLAP') }}</small>
-              </div>
-              <div *ngIf="c.description" style="font-size:0.85em; opacity:0.85; margin-left:2px;">
-                {{ c.description }}
-              </div>
-              <!-- Show conflict time window -->
-              <div style="font-size:0.75em; opacity:0.6; margin-left:2px;">
-                <span>{{ t.translate('VVE.UPDATE_OPERATIONS.CROSS_VVE_DETAILS.CONFLICTS_WITH') }}:</span>
-                <span *ngIf="c.startTime"> {{ formatDate(c.startTime) }}</span>
-                <span *ngIf="c.endTime"> → {{ formatDate(c.endTime) }}</span>
-              </div>
-            </div>
-          </div>
-          <ng-template #noCrossVve><span class="text-muted">-</span></ng-template>
-        </td>
-        <td>
-          <div class="action-group">
-            <button class="secondary-btn" (click)="openEditModal(op)">✎</button>
-            <button class="secondary-btn" style="background:#d32f2f;" (click)="onRemoveOperation(op.id!)">✕</button>
-          </div>
-        </td>
-      </tr>
-      </tbody>
-    </table>
-
-    <div style="margin-top: 1rem; text-align: center; border-top: 1px dashed rgba(255,255,255,0.2); padding-top: 1rem;">
-      <button class="add-btn" (click)="openCreateModal()">
-        <span style="font-size: 1.2rem; margin-right: 0.5rem;">+</span> {{ t.translate('VVE.UPDATE_OPERATIONS.ADD_OPERATION_LOG') }}
+      <button class="secondary-btn"
+              routerLink="/vessel-visit-executions">{{ t.translate('VVE.UPDATE_OPERATIONS.BACK') }}
       </button>
     </div>
-  </div>
 
-  <div class="persistent-log" style="margin-top: 2rem;">
-    <h3>{{ t.translate('VVE.UPDATE_OPERATIONS.ACTIVE_CONTEXT_CONFLICTS') }}</h3>
-    <div class="log-container" style="max-height: 200px; overflow-y: auto; background: rgba(0,0,0,0.2); border-radius: 8px; padding: 1rem;">
-      <div *ngIf="vm.conflicts().length === 0" class="text-muted">{{ t.translate('VVE.UPDATE_OPERATIONS.NO_ACTIVE_CONFLICTS') }}</div>
-      <div *ngFor="let c of vm.conflicts()" style="margin-bottom: 0.5rem; border-left: 3px solid orange; padding-left: 0.5rem;">
-        <small style="text-transform: uppercase; opacity: 0.7;">{{c.source}}</small>
-        <div>{{c.message}}</div>
+    <div class="notifications-bar" *ngIf="vm.conflicts().length > 0">
+      <div *ngFor="let msg of vm.conflicts()"
+           [ngClass]="{'alert-critical': msg.type === 'Critical', 'alert-warning': msg.type !== 'Critical'}"
+           style="padding: 0.8rem; margin-bottom: 0.5rem; border-radius: 8px; font-weight: bold; color:white;">
+        <span *ngIf="msg.type === 'Critical'">⛔</span>
+        <span *ngIf="msg.type !== 'Critical'">⚠️</span>
+        {{ msg.message }}
       </div>
     </div>
-  </div>
 
-  <!-- Active incidents panel: only show after at least one operation log has been added -->
-  <div *ngIf="vm.operations().length > 0" style="margin-top: 1rem;">
-    <h3>{{ t.translate('VVE.UPDATE_OPERATIONS.ACTIVE_INCIDENTS') }}</h3>
-    <div style="background: rgba(255,255,255,0.03); padding: 1rem; border-radius: 8px; max-height: 200px; overflow-y: auto;">
-      <div *ngIf="vm.incidents().length === 0" class="text-muted">{{ t.translate('VVE.UPDATE_OPERATIONS.NO_INCIDENTS_TODAY') }}</div>
-      <div *ngFor="let inc of vm.incidents()" style="margin-bottom: 0.5rem; border-left: 3px solid #c62828; padding-left: 0.5rem; display:flex; gap:0.75rem; align-items:flex-start;">
-        <div style="min-width: 90px;">
-          <!-- Severity shown as plain text (no color/styling) -->
-          <small style="font-weight:bold;">{{ vm.getIncidentSeverityFromInc(inc) || inc.type || t.translate('VVE.UPDATE_OPERATIONS.INCIDENT_DETAILS.INCIDENT_LABEL') }}</small>
-        </div>
-        <div style="flex:1;">
-          <strong>{{inc.description}}</strong> <br/>
-          <small>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.FROM') }} {{formatDate(inc.startTime)}} {{ t.translate('VESSEL_VISIT_NOTIFICATIONS.TO') }} {{ inc.endTime ? formatDate(inc.endTime) : t.translate('VVE.UPDATE_OPERATIONS.INCIDENT_DETAILS.ONGOING') }}</small>
-        </div>
-      </div>
-    </div>
-  </div>
+    <!-- Only show operations table when a plan has been chosen OR there are already operations -->
+    <div class="operations-panel" *ngIf="selectedPlanId || vm.operations().length > 0"
+         style="background: rgba(255,255,255,0.05); border-radius: 12px; padding: 1rem;">
 
-  <!-- Active complementary tasks panel: only show after at least one operation log has been added -->
-  <div *ngIf="vm.operations().length > 0" style="margin-top: 1rem;">
-    <h3>{{ t.translate('VVE.UPDATE_OPERATIONS.ACTIVE_TASKS') }}</h3>
-    <div style="background: rgba(255,255,255,0.03); padding: 1rem; border-radius: 8px; max-height: 200px; overflow-y: auto;">
-      <div *ngIf="vm.complementaryTasks().length === 0" class="text-muted">{{ t.translate('VVE.UPDATE_OPERATIONS.NO_TASKS_FOR_VVE') }}</div>
-      <div *ngFor="let task of vm.complementaryTasks()" style="margin-bottom: 0.5rem; border-left: 3px solid #9c27b0; padding-left: 0.5rem; display:flex; gap:0.75rem; align-items:flex-start;">
-        <div style="min-width: 90px;">
-          <!-- Execution mode shown with icon -->
-          <small style="font-weight:bold;" [style.color]="task.executionMode === 'Blocking' ? '#f44336' : '#9c27b0'">
-            <span *ngIf="task.executionMode === 'Blocking'">🛑</span>
-            <span *ngIf="task.executionMode !== 'Blocking'">⚡</span>
-            {{ task.executionMode || t.translate('COMPLEMENTARY_TASKS.MODE_PARALLEL') }}
-          </small>
-          <br/>
-          <small style="opacity:0.7;">{{ task.status }}</small>
-        </div>
-        <div style="flex:1;">
-          <strong>{{ task.notes || t.translate('VVE.UPDATE_OPERATIONS.TASK_DETAILS.TASK_LABEL') + ' ' + task.taskRecordId }}</strong>
-          <div style="font-size:0.85em; opacity:0.8;">{{ t.translate('COMPLEMENTARY_TASKS.CATEGORY') }}: {{ task.taskCategoryId }}</div>
-          <div *ngIf="task.assignedStaff && task.assignedStaff.length > 0" style="font-size:0.85em; opacity:0.8;">
-            {{ t.translate('COMPLEMENTARY_TASKS.ASSIGNED_STAFF') }}: {{ task.assignedStaff.join(', ') }}
-          </div>
-          <small>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.FROM') }} {{formatDate(task.startTime)}} {{ t.translate('VESSEL_VISIT_NOTIFICATIONS.TO') }} {{ task.endTime ? formatDate(task.endTime) : t.translate('VVE.UPDATE_OPERATIONS.TASK_DETAILS.ONGOING') }}</small>
-          <div *ngIf="task.blocksCargoOperations" style="font-size:0.85em; color:#f44336; margin-top:4px;">
-            ⚠️ {{ t.translate('COMPLEMENTARY_TASKS.MODE_BLOCKING_DESC') }}
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
+      <table class="list-table" style="width: 100%;">
+        <thead>
+        <tr>
+          <th>{{ t.translate('VVE.UPDATE_OPERATIONS.TABLE.OPERATION') }}</th>
+          <th>{{ t.translate('VVE.UPDATE_OPERATIONS.TABLE.DOCK') }}</th>
+          <th>{{ t.translate('VVE.UPDATE_OPERATIONS.TABLE.RESOURCE_ID') }}</th>
+          <th>{{ t.translate('VVE.UPDATE_OPERATIONS.TABLE.STAFF_ID') }}</th>
+          <th>{{ t.translate('VVE.UPDATE_OPERATIONS.TABLE.START_TIME') }}</th>
+          <th>{{ t.translate('VVE.UPDATE_OPERATIONS.TABLE.ACTUAL_START') }}</th>
+          <th>{{ t.translate('VVE.UPDATE_OPERATIONS.TABLE.END_TIME') }}</th>
+          <th>{{ t.translate('VVE.UPDATE_OPERATIONS.TABLE.ACTUAL_END') }}</th>
+          <th>{{ t.translate('VVE.UPDATE_OPERATIONS.TABLE.STATUS') }}</th>
+          <th>{{ t.translate('VVE.UPDATE_OPERATIONS.TABLE.IMPACT') }}</th>
+          <th>{{ t.translate('VVE.UPDATE_OPERATIONS.TABLE.INCIDENT') }}</th>
+          <th>{{ t.translate('VVE.UPDATE_OPERATIONS.TABLE.TASK') }}</th>
+          <th>{{ t.translate('VVE.UPDATE_OPERATIONS.TABLE.CROSS_VVE') }}</th>
+          <th style="width: 100px;">{{ t.translate('VVE.UPDATE_OPERATIONS.TABLE.ACTIONS') }}</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr *ngFor="let op of vm.operations()">
+          <td>{{ op.operationType }}</td>
+          <td>{{ vm.getDockLabel(op.dockId) }}</td>
+          <td>
+            {{ op.resourceId || '-' }}
+          </td>
+          <td>
+            {{ op.staffId || '-' }}
+          </td>
+          <td>
+            {{ formatDate(op.startTime) }}
+          </td>
+          <td>
+            {{ op.actualStartTime ? formatDate(op.actualStartTime) : '-' }}
+          </td>
+          <td>
+            {{ formatDate(op.endTime) }}
+          </td>
+          <td>
+            {{ op.actualEndTime ? formatDate(op.actualEndTime) : '-' }}
+          </td>
+          <td style="color: inherit;">
+            <!-- Show status as plain text (no color/styling) -->
+            {{ op.status }}
+          </td>
+          <td>
+            <!-- Impact shows delay minutes or SUSPENDED; also list affected incidents briefly -->
+            <div *ngIf="op.isSuspended"
+                 style="font-weight:bold; color:#ff4444;">{{ t.translate('VVE.UPDATE_OPERATIONS.IMPACT.SUSPENDED') }}
+              <div *ngIf="op.suspendedUntil"
+                   style="font-weight:normal;">{{ t.translate('VVE.UPDATE_OPERATIONS.IMPACT.UNTIL') }} {{ formatDate(op.suspendedUntil) }}
+              </div>
+              <div *ngIf="!op.suspendedUntil && op.suspendedMinutes" style="font-weight:normal;">
+                (~{{ op.suspendedMinutes }}m)
+              </div>
+            </div>
+            <div *ngIf="!op.isSuspended">
+              <!-- Show total impact minutes (difference between actual end and planned end) -->
+              <div *ngIf="op.impactMinutes !== undefined && op.impactMinutes !== null && op.impactMinutes > 0">
+                <strong style="color:#ff9800;">+{{ op.impactMinutes }}
+                  m {{ t.translate('VVE.UPDATE_OPERATIONS.IMPACT.TOTAL') }}</strong>
+              </div>
+              <div *ngIf="op.impactMinutes === 0 || op.impactMinutes === undefined || op.impactMinutes === null">
+                <span *ngIf="op.delayMinutes && op.delayMinutes > 0"><strong>+{{ op.delayMinutes }}m</strong></span>
+                <span *ngIf="(!op.delayMinutes || op.delayMinutes === 0)" class="text-muted">-</span>
+              </div>
+              <div *ngIf="op.affectedIncidents && op.affectedIncidents.length > 0"
+                   style="margin-top:4px; font-size:0.85em;">
+                <div *ngFor="let a of op.affectedIncidents">
+                <span
+                  style="font-weight:bold">{{ a.type || t.translate('VVE.UPDATE_OPERATIONS.INCIDENT_DETAILS.INCIDENT_LABEL') }}</span>
+                  <span style="margin-left:6px">{{ a.id || '' }}</span>
+                  <span
+                    style="margin-left:8px; opacity:0.85">{{ a.status || (a.endTime ? t.translate('VVE.UPDATE_OPERATIONS.INCIDENT_DETAILS.CLOSED') : t.translate('VVE.UPDATE_OPERATIONS.INCIDENT_DETAILS.ONGOING')) }}</span>
+                </div>
+              </div>
+              <div *ngIf="op.affectedTasks && op.affectedTasks.length > 0" style="margin-top:4px; font-size:0.85em;">
+                <div *ngFor="let taskImpact of op.affectedTasks">
+                <span
+                  style="font-weight:bold; color:#9c27b0;">{{ taskImpact.executionMode || t.translate('VVE.UPDATE_OPERATIONS.TASK_DETAILS.TASK_LABEL') }}</span>
+                  <span style="margin-left:6px">{{ taskImpact.id || '' }}</span>
+                  <span *ngIf="taskImpact.staffConflict"
+                        style="margin-left:4px; color:#ff9800;">({{ t.translate('VVE.UPDATE_OPERATIONS.TASK_DETAILS.STAFF_CONFLICT') }}
+                    )</span>
+                </div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <div *ngIf="op.affectedIncidents && op.affectedIncidents.length > 0; else noInc">
+              <div *ngFor="let a of op.affectedIncidents"
+                   style="display:flex; gap:0.5rem; margin-bottom:0.5rem; flex-direction:column; align-items:flex-start; padding: 4px; border-radius: 4px;"
+                   [style.background]="a.type === 'Conflict' ? 'rgba(255,152,0,0.15)' : 'rgba(198,40,40,0.1)'">
+                <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap: wrap;">
+                  <small [style.color]="a.type === 'Conflict' ? '#ff9800' : '#ef5350'"
+                         style="font-weight:bold;">{{ a.type || t.translate('VVE.UPDATE_OPERATIONS.INCIDENT_DETAILS.INCIDENT_LABEL') }}</small>
+                  <small style="font-weight:bold;">{{ a.id || 'id?' }}</small>
+                  <small
+                    style="opacity:0.8;">{{ a.status || (a.endTime ? t.translate('VVE.UPDATE_OPERATIONS.INCIDENT_DETAILS.CLOSED') : t.translate('VVE.UPDATE_OPERATIONS.INCIDENT_DETAILS.ONGOING')) }}</small>
+                  <small *ngIf="a.delayMinutes" style="color:#ff9800; font-weight:bold;">+{{ a.delayMinutes }}m</small>
+                </div>
+                <div *ngIf="a.description" style="font-size:0.85em; opacity:0.85; margin-left:2px;">
+                  {{ a.description }}
+                </div>
+                <!-- Show effect window: the actual period this incident affects this operation -->
+                <div *ngIf="a.effectStart" style="font-size:0.8em; margin-left:2px; color:#64b5f6;">
+                  <strong>{{ t.translate('VVE.UPDATE_OPERATIONS.INCIDENT_DETAILS.AFFECTS') }}:</strong>
+                  <span> {{ formatDate(a.effectStart) }}</span>
+                  <span *ngIf="a.effectEnd"> → {{ formatDate(a.effectEnd) }}</span>
+                  <span *ngIf="!a.effectEnd"
+                        style="color:#ff9800;"> → {{ t.translate('VVE.UPDATE_OPERATIONS.INCIDENT_DETAILS.ONGOING') }}</span>
+                </div>
+                <!-- Show original incident time range for reference -->
+                <div style="font-size:0.75em; opacity:0.6; margin-left:2px;">
+                  <span>{{ t.translate('VVE.UPDATE_OPERATIONS.INCIDENT_DETAILS.INCIDENT_LABEL') }}:</span>
+                  <span *ngIf="a.startTime"> {{ formatDate(a.startTime) }}</span>
+                  <span *ngIf="a.endTime"> → {{ formatDate(a.endTime) }}</span>
+                  <span *ngIf="!a.endTime"> {{ t.translate('VVE.UPDATE_OPERATIONS.INCIDENT_DETAILS.ONGOING') }}</span>
+                </div>
+              </div>
+            </div>
+            <ng-template #noInc><span class="text-muted">-</span></ng-template>
+          </td>
+          <!-- Task column -->
+          <td>
+            <div *ngIf="op.affectedTasks && op.affectedTasks.length > 0; else noTask">
+              <div *ngFor="let task of op.affectedTasks"
+                   style="display:flex; gap:0.5rem; margin-bottom:0.5rem; flex-direction:column; align-items:flex-start; padding: 4px; border-radius: 4px;"
+                   [style.background]="task.blocksOperation ? 'rgba(156,39,176,0.15)' : 'rgba(103,58,183,0.1)'">
+                <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap: wrap;">
+                  <small [style.color]="task.blocksOperation ? '#9c27b0' : '#673ab7'"
+                         style="font-weight:bold;">{{ task.executionMode || t.translate('VVE.UPDATE_OPERATIONS.TASK_DETAILS.TASK_LABEL') }}</small>
+                  <small style="font-weight:bold;">{{ task.id || 'id?' }}</small>
+                  <small
+                    style="opacity:0.8;">{{ task.status || (task.endTime ? t.translate('VVE.UPDATE_OPERATIONS.TASK_DETAILS.COMPLETED') : t.translate('VVE.UPDATE_OPERATIONS.TASK_DETAILS.IN_PROGRESS')) }}</small>
+                  <small *ngIf="task.delayMinutes" style="color:#ff9800; font-weight:bold;">+{{ task.delayMinutes }}
+                    m</small>
+                </div>
+                <div *ngIf="task.staffConflict" style="font-size:0.85em; color:#ff9800; margin-left:2px;">
+                  ⚠️ {{ t.translate('VVE.UPDATE_OPERATIONS.TASK_DETAILS.STAFF_CONFLICT') }}
+                </div>
+                <div *ngIf="task.description" style="font-size:0.85em; opacity:0.85; margin-left:2px;">
+                  {{ task.description }}
+                </div>
+                <!-- Show effect window: the actual period this task affects this operation -->
+                <div *ngIf="task.effectStart" style="font-size:0.8em; margin-left:2px; color:#ce93d8;">
+                  <strong>{{ t.translate('VVE.UPDATE_OPERATIONS.TASK_DETAILS.AFFECTS') }}:</strong>
+                  <span> {{ formatDate(task.effectStart) }}</span>
+                  <span *ngIf="task.effectEnd"> → {{ formatDate(task.effectEnd) }}</span>
+                  <span *ngIf="!task.effectEnd"
+                        style="color:#ff9800;"> → {{ t.translate('VVE.UPDATE_OPERATIONS.TASK_DETAILS.ONGOING') }}</span>
+                </div>
+                <!-- Show original task time range for reference -->
+                <div style="font-size:0.75em; opacity:0.6; margin-left:2px;">
+                  <span>{{ t.translate('VVE.UPDATE_OPERATIONS.TASK_DETAILS.TASK_LABEL') }}:</span>
+                  <span *ngIf="task.startTime"> {{ formatDate(task.startTime) }}</span>
+                  <span *ngIf="task.endTime"> → {{ formatDate(task.endTime) }}</span>
+                  <span *ngIf="!task.endTime"> {{ t.translate('VVE.UPDATE_OPERATIONS.TASK_DETAILS.ONGOING') }}</span>
+                </div>
+              </div>
+            </div>
+            <ng-template #noTask><span class="text-muted">-</span></ng-template>
+          </td>
+          <!-- Cross-VVE Conflicts column -->
+          <td>
+            <div *ngIf="op.crossVveConflicts && op.crossVveConflicts.length > 0; else noCrossVve">
+              <div *ngFor="let c of op.crossVveConflicts"
+                   style="display:flex; gap:0.5rem; margin-bottom:0.5rem; flex-direction:column; align-items:flex-start; padding: 4px; border-radius: 4px; background: rgba(244,67,54,0.15);">
+                <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap: wrap;">
+                  <small
+                    style="color:#f44336; font-weight:bold;">⚠️ {{ t.translate('VVE.UPDATE_OPERATIONS.CROSS_VVE_DETAILS.VVE_CONFLICT') }}</small>
+                  <small style="font-weight:bold;">{{ c.vveId }}</small>
+                  <small *ngIf="c.delayMinutes" style="color:#ff9800; font-weight:bold;">+{{ c.delayMinutes }}
+                    m {{ t.translate('VVE.UPDATE_OPERATIONS.CROSS_VVE_DETAILS.DELAY') }}</small>
+                  <small *ngIf="!c.delayMinutes && c.overlapMinutes"
+                         style="color:#ff9800; font-weight:bold;">~{{ c.overlapMinutes }}
+                    m {{ t.translate('VVE.UPDATE_OPERATIONS.CROSS_VVE_DETAILS.OVERLAP') }}</small>
+                </div>
+                <div *ngIf="c.description" style="font-size:0.85em; opacity:0.85; margin-left:2px;">
+                  {{ c.description }}
+                </div>
+                <!-- Show conflict time window -->
+                <div style="font-size:0.75em; opacity:0.6; margin-left:2px;">
+                  <span>{{ t.translate('VVE.UPDATE_OPERATIONS.CROSS_VVE_DETAILS.CONFLICTS_WITH') }}:</span>
+                  <span *ngIf="c.startTime"> {{ formatDate(c.startTime) }}</span>
+                  <span *ngIf="c.endTime"> → {{ formatDate(c.endTime) }}</span>
+                </div>
+              </div>
+            </div>
+            <ng-template #noCrossVve><span class="text-muted">-</span></ng-template>
+          </td>
+          <td>
+            <div class="action-group">
+              <button class="secondary-btn" (click)="openEditModal(op)">✎</button>
+              <button class="secondary-btn" style="background:#d32f2f;" (click)="onRemoveOperation(op.id!)">✕</button>
+            </div>
+          </td>
+        </tr>
+        </tbody>
+      </table>
 
-  <div *ngIf="showModal" class="modal-overlay popup-overlay" (click)="closeModal()">
-    <div class="popup-dialog" role="dialog" aria-modal="true" aria-labelledby="operationDialogTitle" (click)="$event.stopPropagation()">
-      <div class="popup-header">
-        <h2 id="operationDialogTitle" class="popup-title">{{isEditMode ? t.translate('VVE.UPDATE_OPERATIONS.MODAL.EDIT_OPERATION') : t.translate('VVE.UPDATE_OPERATIONS.MODAL.RECORD_OPERATION')}}</h2>
-        <button class="popup-close-btn" (click)="closeModal()">✕</button>
-      </div>
-
-      <div class="popup-body">
-        <form [formGroup]="form" class="grid-form">
-          <div class="row">
-            <label>{{ t.translate('VVE.UPDATE_OPERATIONS.MODAL.OPERATION_TYPE') }}</label>
-            <input type="text" formControlName="operationType" [placeholder]="t.translate('VVE.UPDATE_OPERATIONS.MODAL.OPERATION_TYPE_PLACEHOLDER')" />
-          </div>
-          <div class="row">
-            <label>{{ t.translate('VVE.UPDATE_OPERATIONS.MODAL.DOCK_PER_OPERATION') }}</label>
-            <select formControlName="dockId" (change)="onDockChange($any($event.target).value)">
-              <option value="">{{ t.translate('VVE.UPDATE_OPERATIONS.MODAL.DEFAULT_NONE') }}</option>
-              <option *ngFor="let d of vm.docks()" [value]="d.dockId || d.id || d.DockId">{{d.name || d.dockId || d.DockId}}</option>
-            </select>
-          </div>
-          <div class="row">
-            <label>{{ t.translate('VVE.UPDATE_OPERATIONS.MODAL.CRANE_REQUIRED') }}</label>
-            <select #craneSelect formControlName="resourceId" (change)="onCraneChange(craneSelect.value)" [disabled]="!form.get('dockId')?.value">
-              <option value="">{{ t.translate('VVE.UPDATE_OPERATIONS.MODAL.NONE') }}</option>
-              <option *ngFor="let c of vm.cranes()" [value]="c.PhysicalResourceId || c.Id || c.physicalResourceId">{{c.PhysicalResourceId || c.Description || c.PhysicalResourceId}}</option>
-            </select>
-          </div>
-          <div class="row">
-            <label>{{ t.translate('VVE.UPDATE_OPERATIONS.MODAL.STAFF_OPTIONAL') }}</label>
-            <select formControlName="staffId" [disabled]="!form.get('resourceId')?.value">
-              <option value="">{{ t.translate('VVE.UPDATE_OPERATIONS.MODAL.NONE') }}</option>
-              <option *ngFor="let s of vm.staffList()" [value]="s.staffId || s.id || s.StaffId">{{s.name || s.displayName || s.staffId}}</option>
-            </select>
-          </div>
-          <div class="row">
-            <label>{{ t.translate('VVE.UPDATE_OPERATIONS.MODAL.START_TIME') }}</label>
-            <input type="datetime-local" formControlName="startTime">
-          </div>
-          <div class="row">
-             <label>{{ t.translate('VVE.UPDATE_OPERATIONS.MODAL.END_TIME') }}</label>
-             <input type="datetime-local" formControlName="endTime">
-           </div>
-           <div class="row">
-             <label>{{ t.translate('VVE.UPDATE_OPERATIONS.MODAL.STATUS') }}</label>
-            <select formControlName="status">
-              <option [value]="OperationVVEStatus.Started">{{ t.translate('VVE.UPDATE_OPERATIONS.STATUS_OPTIONS.STARTED') }}</option>
-              <option [value]="OperationVVEStatus.Completed">{{ t.translate('VVE.UPDATE_OPERATIONS.STATUS_OPTIONS.COMPLETED') }}</option>
-              <option [value]="OperationVVEStatus.Delayed">{{ t.translate('VVE.UPDATE_OPERATIONS.STATUS_OPTIONS.DELAYED') }}</option>
-              <option [value]="OperationVVEStatus.Canceled">{{ t.translate('VVE.UPDATE_OPERATIONS.STATUS_OPTIONS.CANCELED') }}</option>
-            </select>
-           </div>
-         </form>
-       </div>
-
-      <div class="popup-footer">
-        <button class="popup-action-btn secondary-btn" (click)="closeModal()">{{ t.translate('VVE.UPDATE_OPERATIONS.MODAL.CANCEL') }}</button>
-        <button class="popup-action-btn primary" (click)="onSubmitForm()" [disabled]="form.invalid">{{ t.translate('VVE.UPDATE_OPERATIONS.MODAL.CONFIRM') }}</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Save Motive Modal -->
-  <div *ngIf="showSaveMotiveModal" class="modal-overlay popup-overlay" (click)="closeSaveMotiveModal()">
-    <div class="popup-dialog" role="dialog" aria-modal="true" aria-labelledby="saveMotiveDialogTitle" (click)="$event.stopPropagation()" style="max-width: 500px;">
-      <div class="popup-header">
-        <h2 id="saveMotiveDialogTitle" class="popup-title">{{ t.translate('VVE.UPDATE_OPERATIONS.SAVE_MODAL.TITLE') }}</h2>
-        <button class="popup-close-btn" (click)="closeSaveMotiveModal()">✕</button>
-      </div>
-
-      <div class="popup-body">
-        <p style="margin-bottom: 1rem; opacity: 0.9;">{{ t.translate('VVE.UPDATE_OPERATIONS.SAVE_MODAL.PROMPT') }}</p>
-        <div class="row">
-          <label for="saveMotive">{{ t.translate('VVE.UPDATE_OPERATIONS.SAVE_MODAL.MOTIVE_LABEL') }} <span style="color: #ff6b6b;">*</span></label>
-          <textarea
-            id="saveMotive"
-            [(ngModel)]="saveMotive"
-            rows="4"
-            [placeholder]="t.translate('VVE.UPDATE_OPERATIONS.SAVE_MODAL.MOTIVE_PLACEHOLDER')"
-            style="width: 100%; padding: 0.75rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.2); color: inherit; resize: vertical;">
-          </textarea>
-        </div>
-      </div>
-
-      <div class="popup-footer">
-        <button class="popup-action-btn secondary-btn" (click)="closeSaveMotiveModal()">{{ t.translate('VVE.UPDATE_OPERATIONS.SAVE_MODAL.CANCEL') }}</button>
-        <button class="popup-action-btn primary" (click)="confirmSave()" [disabled]="!saveMotive.trim() || vm.isLoading()">
-          <span *ngIf="vm.isLoading()">{{ t.translate('VVE.UPDATE_OPERATIONS.SAVE_MODAL.SAVING') }}</span>
-          <span *ngIf="!vm.isLoading()">{{ t.translate('VVE.UPDATE_OPERATIONS.SAVE_MODAL.SAVE') }}</span>
+      <div
+        style="margin-top: 1rem; text-align: center; border-top: 1px dashed rgba(255,255,255,0.2); padding-top: 1rem;">
+        <button class="add-btn" (click)="openCreateModal()">
+        <span
+          style="font-size: 1.2rem; margin-right: 0.5rem;">+</span> {{ t.translate('VVE.UPDATE_OPERATIONS.ADD_OPERATION_LOG') }}
         </button>
       </div>
     </div>
-  </div>
 
+    <div class="persistent-log" style="margin-top: 2rem;">
+      <h3>{{ t.translate('VVE.UPDATE_OPERATIONS.ACTIVE_CONTEXT_CONFLICTS') }}</h3>
+      <div class="log-container"
+           style="max-height: 200px; overflow-y: auto; background: rgba(0,0,0,0.2); border-radius: 8px; padding: 1rem;">
+        <div *ngIf="vm.conflicts().length === 0"
+             class="text-muted">{{ t.translate('VVE.UPDATE_OPERATIONS.NO_ACTIVE_CONFLICTS') }}
+        </div>
+        <div *ngFor="let c of vm.conflicts()"
+             style="margin-bottom: 0.5rem; border-left: 3px solid orange; padding-left: 0.5rem;">
+          <small style="text-transform: uppercase; opacity: 0.7;">{{ c.source }}</small>
+          <div>{{ c.message }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active incidents panel: only show after at least one operation log has been added -->
+    <div *ngIf="vm.operations().length > 0" style="margin-top: 1rem;">
+      <h3>{{ t.translate('VVE.UPDATE_OPERATIONS.ACTIVE_INCIDENTS') }}</h3>
+      <div
+        style="background: rgba(255,255,255,0.03); padding: 1rem; border-radius: 8px; max-height: 200px; overflow-y: auto;">
+        <div *ngIf="vm.incidents().length === 0"
+             class="text-muted">{{ t.translate('VVE.UPDATE_OPERATIONS.NO_INCIDENTS_TODAY') }}
+        </div>
+        <div *ngFor="let inc of vm.incidents()"
+             style="margin-bottom: 0.5rem; border-left: 3px solid #c62828; padding-left: 0.5rem; display:flex; gap:0.75rem; align-items:flex-start;">
+          <div style="min-width: 90px;">
+            <!-- Severity shown as plain text (no color/styling) -->
+            <small
+              style="font-weight:bold;">{{ vm.getIncidentSeverityFromInc(inc) || inc.type || t.translate('VVE.UPDATE_OPERATIONS.INCIDENT_DETAILS.INCIDENT_LABEL') }}</small>
+          </div>
+          <div style="flex:1;">
+            <strong>{{ inc.description }}</strong> <br/>
+            <small>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.FROM') }} {{ formatDate(inc.startTime) }} {{ t.translate('VESSEL_VISIT_NOTIFICATIONS.TO') }} {{ inc.endTime ? formatDate(inc.endTime) : t.translate('VVE.UPDATE_OPERATIONS.INCIDENT_DETAILS.ONGOING') }}</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active complementary tasks panel: only show after at least one operation log has been added -->
+    <div *ngIf="vm.operations().length > 0" style="margin-top: 1rem;">
+      <h3>{{ t.translate('VVE.UPDATE_OPERATIONS.ACTIVE_TASKS') }}</h3>
+      <div
+        style="background: rgba(255,255,255,0.03); padding: 1rem; border-radius: 8px; max-height: 200px; overflow-y: auto;">
+        <div *ngIf="vm.complementaryTasks().length === 0"
+             class="text-muted">{{ t.translate('VVE.UPDATE_OPERATIONS.NO_TASKS_FOR_VVE') }}
+        </div>
+        <div *ngFor="let task of vm.complementaryTasks()"
+             style="margin-bottom: 0.5rem; border-left: 3px solid #9c27b0; padding-left: 0.5rem; display:flex; gap:0.75rem; align-items:flex-start;">
+          <div style="min-width: 90px;">
+            <!-- Execution mode shown with icon -->
+            <small style="font-weight:bold;" [style.color]="task.executionMode === 'Blocking' ? '#f44336' : '#9c27b0'">
+              <span *ngIf="task.executionMode === 'Blocking'">🛑</span>
+              <span *ngIf="task.executionMode !== 'Blocking'">⚡</span>
+              {{ task.executionMode || t.translate('COMPLEMENTARY_TASKS.MODE_PARALLEL') }}
+            </small>
+            <br/>
+            <small style="opacity:0.7;">{{ task.status }}</small>
+          </div>
+          <div style="flex:1;">
+            <strong>{{ task.notes || t.translate('VVE.UPDATE_OPERATIONS.TASK_DETAILS.TASK_LABEL') + ' ' + task.taskRecordId }}</strong>
+            <div style="font-size:0.85em; opacity:0.8;">{{ t.translate('COMPLEMENTARY_TASKS.CATEGORY') }}
+              : {{ task.taskCategoryId }}
+            </div>
+            <div *ngIf="task.assignedStaff && task.assignedStaff.length > 0" style="font-size:0.85em; opacity:0.8;">
+              {{ t.translate('COMPLEMENTARY_TASKS.ASSIGNED_STAFF') }}: {{ task.assignedStaff.join(', ') }}
+            </div>
+            <small>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.FROM') }} {{ formatDate(task.startTime) }} {{ t.translate('VESSEL_VISIT_NOTIFICATIONS.TO') }} {{ task.endTime ? formatDate(task.endTime) : t.translate('VVE.UPDATE_OPERATIONS.TASK_DETAILS.ONGOING') }}</small>
+            <div *ngIf="task.blocksCargoOperations" style="font-size:0.85em; color:#f44336; margin-top:4px;">
+              ⚠️ {{ t.translate('COMPLEMENTARY_TASKS.MODE_BLOCKING_DESC') }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="showModal" class="modal-overlay popup-overlay" (click)="closeModal()">
+      <div class="popup-dialog" role="dialog" aria-modal="true" aria-labelledby="operationDialogTitle"
+           (click)="$event.stopPropagation()">
+        <div class="popup-header">
+          <h2 id="operationDialogTitle"
+              class="popup-title">{{ isEditMode ? t.translate('VVE.UPDATE_OPERATIONS.MODAL.EDIT_OPERATION') : t.translate('VVE.UPDATE_OPERATIONS.MODAL.RECORD_OPERATION') }}</h2>
+          <button class="popup-close-btn" (click)="closeModal()">✕</button>
+        </div>
+
+        <div class="popup-body">
+          <form [formGroup]="form" class="grid-form">
+            <div class="row">
+              <label>{{ t.translate('VVE.UPDATE_OPERATIONS.MODAL.OPERATION_TYPE') }}</label>
+              <input type="text" formControlName="operationType"
+                     [placeholder]="t.translate('VVE.UPDATE_OPERATIONS.MODAL.OPERATION_TYPE_PLACEHOLDER')"/>
+            </div>
+            <div class="row">
+              <label>{{ t.translate('VVE.UPDATE_OPERATIONS.MODAL.DOCK_PER_OPERATION') }}</label>
+              <select formControlName="dockId" (change)="onDockChange($any($event.target).value)">
+                <option value="">{{ t.translate('VVE.UPDATE_OPERATIONS.MODAL.DEFAULT_NONE') }}</option>
+                <option *ngFor="let d of vm.docks()"
+                        [value]="d.dockId || d.id || d.DockId">{{ d.name || d.dockId || d.DockId }}
+                </option>
+              </select>
+            </div>
+            <div class="row">
+              <label>{{ t.translate('VVE.UPDATE_OPERATIONS.MODAL.CRANE_REQUIRED') }}</label>
+              <select #craneSelect formControlName="resourceId" (change)="onCraneChange(craneSelect.value)"
+                      [disabled]="!form.get('dockId')?.value">
+                <option value="">{{ t.translate('VVE.UPDATE_OPERATIONS.MODAL.NONE') }}</option>
+                <option *ngFor="let c of vm.cranes()"
+                        [value]="c.PhysicalResourceId || c.Id || c.physicalResourceId">{{ c.PhysicalResourceId || c.Description || c.PhysicalResourceId }}
+                </option>
+              </select>
+            </div>
+            <div class="row">
+              <label>{{ t.translate('VVE.UPDATE_OPERATIONS.MODAL.STAFF_OPTIONAL') }}</label>
+              <select formControlName="staffId" [disabled]="!form.get('resourceId')?.value">
+                <option value="">{{ t.translate('VVE.UPDATE_OPERATIONS.MODAL.NONE') }}</option>
+                <option *ngFor="let s of vm.staffList()"
+                        [value]="s.staffId || s.id || s.StaffId">{{ s.name || s.displayName || s.staffId }}
+                </option>
+              </select>
+            </div>
+            <div class="row">
+              <label>{{ t.translate('VVE.UPDATE_OPERATIONS.MODAL.START_TIME') }}</label>
+              <input type="datetime-local" formControlName="startTime">
+            </div>
+            <div class="row">
+              <label>{{ t.translate('VVE.UPDATE_OPERATIONS.MODAL.END_TIME') }}</label>
+              <input type="datetime-local" formControlName="endTime">
+            </div>
+            <div class="row">
+              <label>{{ t.translate('VVE.UPDATE_OPERATIONS.MODAL.STATUS') }}</label>
+              <select formControlName="status">
+                <option
+                  [value]="OperationVVEStatus.Started">{{ t.translate('VVE.UPDATE_OPERATIONS.STATUS_OPTIONS.STARTED') }}
+                </option>
+                <option
+                  [value]="OperationVVEStatus.Completed">{{ t.translate('VVE.UPDATE_OPERATIONS.STATUS_OPTIONS.COMPLETED') }}
+                </option>
+                <option
+                  [value]="OperationVVEStatus.Delayed">{{ t.translate('VVE.UPDATE_OPERATIONS.STATUS_OPTIONS.DELAYED') }}
+                </option>
+                <option
+                  [value]="OperationVVEStatus.Canceled">{{ t.translate('VVE.UPDATE_OPERATIONS.STATUS_OPTIONS.CANCELED') }}
+                </option>
+              </select>
+            </div>
+          </form>
+        </div>
+
+        <div class="popup-footer">
+          <button class="popup-action-btn secondary-btn"
+                  (click)="closeModal()">{{ t.translate('VVE.UPDATE_OPERATIONS.MODAL.CANCEL') }}
+          </button>
+          <button class="popup-action-btn primary" (click)="onSubmitForm()"
+                  [disabled]="form.invalid">{{ t.translate('VVE.UPDATE_OPERATIONS.MODAL.CONFIRM') }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Save Motive Modal -->
+    <div *ngIf="showSaveMotiveModal" class="modal-overlay popup-overlay" (click)="closeSaveMotiveModal()">
+      <div class="popup-dialog" role="dialog" aria-modal="true" aria-labelledby="saveMotiveDialogTitle"
+           (click)="$event.stopPropagation()" style="max-width: 500px;">
+        <div class="popup-header">
+          <h2 id="saveMotiveDialogTitle"
+              class="popup-title">{{ t.translate('VVE.UPDATE_OPERATIONS.SAVE_MODAL.TITLE') }}</h2>
+          <button class="popup-close-btn" (click)="closeSaveMotiveModal()">✕</button>
+        </div>
+
+        <div class="popup-body">
+          <p style="margin-bottom: 1rem; opacity: 0.9;">{{ t.translate('VVE.UPDATE_OPERATIONS.SAVE_MODAL.PROMPT') }}</p>
+          <div class="row">
+            <label for="saveMotive">{{ t.translate('VVE.UPDATE_OPERATIONS.SAVE_MODAL.MOTIVE_LABEL') }} <span
+              style="color: #ff6b6b;">*</span></label>
+            <textarea
+              id="saveMotive"
+              [(ngModel)]="saveMotive"
+              rows="4"
+              [placeholder]="t.translate('VVE.UPDATE_OPERATIONS.SAVE_MODAL.MOTIVE_PLACEHOLDER')"
+              style="width: 100%; padding: 0.75rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.2); color: inherit; resize: vertical;">
+          </textarea>
+          </div>
+        </div>
+
+        <div class="popup-footer">
+          <button class="popup-action-btn secondary-btn"
+                  (click)="closeSaveMotiveModal()">{{ t.translate('VVE.UPDATE_OPERATIONS.SAVE_MODAL.CANCEL') }}
+          </button>
+          <button class="popup-action-btn primary" (click)="confirmSave()"
+                  [disabled]="!saveMotive.trim() || vm.isLoading()">
+            <span *ngIf="vm.isLoading()">{{ t.translate('VVE.UPDATE_OPERATIONS.SAVE_MODAL.SAVING') }}</span>
+            <span *ngIf="!vm.isLoading()">{{ t.translate('VVE.UPDATE_OPERATIONS.SAVE_MODAL.SAVE') }}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 </section>
