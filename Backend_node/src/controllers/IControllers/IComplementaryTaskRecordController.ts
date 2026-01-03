@@ -53,6 +53,12 @@ export default interface IComplementaryTaskRecordController {
   updateTaskStatus(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
 
   /**
+   * POST /complementary-tasks/:id/cancel
+   * Cancel a task (sets status to Cancelled)
+   */
+  cancelTask(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
+
+  /**
    * DELETE /complementary-tasks/:id
    * Deletes a ComplementaryTaskRecord
    */

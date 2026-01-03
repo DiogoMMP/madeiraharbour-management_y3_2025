@@ -143,34 +143,6 @@ export class ComplementaryTaskRecord extends AggregateRoot<ComplementaryTaskReco
   }
 
   /**
-   * Suspend the task (e.g., waiting for cargo operations to pause)
-   */
-  public suspend(): Result<void> {
-    const newStatus = TaskStatus.create('Suspended');
-    if (newStatus.isFailure) {
-      return Result.fail<void>(newStatus.error);
-    }
-
-    return this.updateStatus(newStatus.getValue());
-  }
-
-  /**
-   * Resume a suspended task
-   */
-  public resume(): Result<void> {
-    if (!this.props.status.isSuspended()) {
-      return Result.fail<void>('Can only resume suspended tasks');
-    }
-
-    const newStatus = TaskStatus.create('InProgress');
-    if (newStatus.isFailure) {
-      return Result.fail<void>(newStatus.error);
-    }
-
-    return this.updateStatus(newStatus.getValue());
-  }
-
-  /**
    * Update assigned staff
    */
   public updateAssignedStaff(staffIds: string[]): Result<void> {
@@ -232,8 +204,7 @@ export class ComplementaryTaskRecord extends AggregateRoot<ComplementaryTaskReco
    * Check if task blocks cargo operations
    */
   public blocksCargoOperations(): boolean {
-    return this.props.executionMode.isBlocking() && 
-           (this.props.status.isInProgress() || this.props.status.isSuspended());
+    return this.props.executionMode.isBlocking() && this.props.status.isInProgress();
   }
 
   /**
@@ -281,8 +252,8 @@ export class ComplementaryTaskRecord extends AggregateRoot<ComplementaryTaskReco
       return Result.fail<ComplementaryTaskRecord>('End time must be after start time');
     }
 
-    // Default status to Scheduled if not provided
-    const status = props.status || TaskStatus.create('Scheduled').getValue();
+    // Default status to InProgress if not provided (draft state)
+    const status = props.status || TaskStatus.create('InProgress').getValue();
 
     const now = new Date();
     const taskRecord = new ComplementaryTaskRecord(

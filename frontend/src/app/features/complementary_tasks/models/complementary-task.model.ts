@@ -22,11 +22,9 @@ export interface ComplementaryTaskRecord {
  * Task Status enum
  */
 export enum TaskStatus {
-  Scheduled = 'Scheduled',
   InProgress = 'InProgress',
   Completed = 'Completed',
-  Cancelled = 'Cancelled',
-  Suspended = 'Suspended'
+  Cancelled = 'Cancelled'
 }
 
 /**

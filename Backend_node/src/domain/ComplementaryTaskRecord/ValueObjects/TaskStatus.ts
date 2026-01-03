@@ -4,18 +4,14 @@ import { Guard } from '../../../core/logic/Guard.js';
 
 /**
  * Task Status enum
- * - Scheduled: Task is planned but not started
- * - InProgress: Task is currently being executed
- * - Completed: Task has been completed successfully
- * - Cancelled: Task was cancelled before completion
- * - Suspended: Task was temporarily suspended (e.g., waiting for cargo operations to pause)
+ * - InProgress: Task is in progress (draft or being executed)
+ * - Completed: Task has been completed successfully (submitted)
+ * - Cancelled: Task was cancelled
  */
 export enum TaskStatusEnum {
-  Scheduled = 'Scheduled',
   InProgress = 'InProgress',
   Completed = 'Completed',
-  Cancelled = 'Cancelled',
-  Suspended = 'Suspended'
+  Cancelled = 'Cancelled'
 }
 
 interface TaskStatusProps {
@@ -50,10 +46,6 @@ export class TaskStatus extends ValueObject<TaskStatusProps> {
     return Result.ok<TaskStatus>(new TaskStatus({ value: statusValue as TaskStatusEnum }));
   }
 
-  public isScheduled(): boolean {
-    return this.value === TaskStatusEnum.Scheduled;
-  }
-
   public isInProgress(): boolean {
     return this.value === TaskStatusEnum.InProgress;
   }
@@ -66,20 +58,14 @@ export class TaskStatus extends ValueObject<TaskStatusProps> {
     return this.value === TaskStatusEnum.Cancelled;
   }
 
-  public isSuspended(): boolean {
-    return this.value === TaskStatusEnum.Suspended;
-  }
-
   public canTransitionTo(newStatus: TaskStatus): boolean {
     const current = this.value;
     const next = newStatus.value;
 
     // Define valid transitions
     const validTransitions: Record<TaskStatusEnum, TaskStatusEnum[]> = {
-      [TaskStatusEnum.Scheduled]: [TaskStatusEnum.InProgress, TaskStatusEnum.Cancelled],
-      [TaskStatusEnum.InProgress]: [TaskStatusEnum.Completed, TaskStatusEnum.Cancelled, TaskStatusEnum.Suspended],
-      [TaskStatusEnum.Suspended]: [TaskStatusEnum.InProgress, TaskStatusEnum.Cancelled],
-      [TaskStatusEnum.Completed]: [], // Terminal state
+      [TaskStatusEnum.InProgress]: [TaskStatusEnum.Completed, TaskStatusEnum.Cancelled],
+      [TaskStatusEnum.Completed]: [TaskStatusEnum.Cancelled], // Can be cancelled after completion
       [TaskStatusEnum.Cancelled]: []  // Terminal state
     };
 

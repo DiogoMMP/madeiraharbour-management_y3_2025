@@ -56,6 +56,11 @@ export default interface IComplementaryTaskRecordService {
   updateTaskStatus(id: string, dto: IUpdateTaskStatusDTO): Promise<Result<IComplementaryTaskRecordDTO>>;
 
   /**
+   * Cancel a task (convenience method for updateTaskStatus with Cancelled status)
+   */
+  cancelTask(id: string): Promise<Result<IComplementaryTaskRecordDTO>>;
+
+  /**
    * Deletes a ComplementaryTaskRecord
    */
   deleteTask(id: string): Promise<Result<void>>;

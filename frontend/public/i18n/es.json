@@ -69,6 +69,7 @@
     "COMPLEMENTARY_TASKS": "Tareas Complementarias",
     "COMPLEMENTARY_TASKS_LIST": "Lista de Tareas",
     "ADD_COMPLEMENTARY_TASK": "Añadir Tarea",
+    "CREATE_COMPLEMENTARY_TASK": "Crear Tarea Complementaria",
 
     "PHYSICAL_RESOURCES": "Recursos Físicos",
     "PHYSICAL_RESOURCES_LIST": "Lista de Recursos",
@@ -90,6 +91,7 @@
 
   "COMMON": {
     "SAVE": "Guardar",
+    "SAVE_DRAFT": "Guardar Borrador",
     "NAME": "Nombre",
     "DESCRIPTION": "Descripción",
     "SEVERITY": "Severidad",
@@ -885,6 +887,7 @@
 
     "STATUS_SCHEDULED": "Programada",
     "STATUS_IN_PROGRESS": "En Progreso",
+    "STATUS_INPROGRESS": "En Progreso",
     "STATUS_COMPLETED": "Completada",
     "STATUS_CANCELLED": "Cancelada",
     "STATUS_SUSPENDED": "Suspendida",
@@ -916,10 +919,14 @@
     "CREATE_FAILED": "Error al crear tarea",
     "UPDATE_SUCCESS": "Tarea actualizada exitosamente",
     "UPDATE_FAILED": "Error al actualizar tarea",
+    "DRAFT_SAVED": "Borrador guardado exitosamente",
     "DELETED": "Tarea {id} eliminada exitosamente",
     "DELETE_FAILED": "Error al eliminar tarea",
     "DELETE_CONFIRM_TITLE": "Confirmar Eliminación",
-    "DELETE_CONFIRM_MESSAGE": "¿Está seguro de que desea eliminar esta tarea?"
+    "DELETE_CONFIRM_MESSAGE": "¿Está seguro de que desea eliminar esta tarea?",
+    "CANCELLED": "Tarea {id} cancelada con éxito",
+    "CANCEL_FAILED": "Error al cancelar la tarea",
+    "CANCEL_CONFIRM": "¿Está seguro de que desea cancelar esta tarea?"
   },
 
   "PRIVACY_POLICY": {

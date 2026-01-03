@@ -357,6 +357,40 @@ export default (app: Router) => {
 
   /**
    * @openapi
+   * /complementary-tasks/{id}/cancel:
+   *   post:
+   *     tags:
+   *       - ComplementaryTasks
+   *     summary: Cancel a task
+   *     description: Cancels a complementary task by changing its status to Cancelled
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - name: id
+   *         in: path
+   *         required: true
+   *         schema:
+   *           type: string
+   *         example: TR-2025-00001
+   *     responses:
+   *       200:
+   *         description: Task cancelled successfully
+   *       404:
+   *         description: Task not found
+   *       401:
+   *         description: Unauthorized
+   *       403:
+   *         description: Forbidden
+   */
+  route.post(
+    '/:id/cancel',
+    isAuth,
+    authorize([Role.LogisticsOperator, Role.Admin]),
+    (req, res, next) => ctrl.cancelTask(req as AuthenticatedRequest, res, next)
+  );
+
+  /**
+   * @openapi
    * /complementary-tasks/{id}:
    *   delete:
    *     tags:

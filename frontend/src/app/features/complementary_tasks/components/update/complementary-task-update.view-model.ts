@@ -6,6 +6,7 @@ import { ComplementaryTaskCategoryService } from '../../services/complementary-t
 import { TranslationService } from '../../../../services/translation/translation.service';
 import { NotificationService } from '../../../../services/notification/notification.service';
 import type { UpdateComplementaryTaskDTO, TaskExecutionMode } from '../../models/complementary-task.model';
+import { TaskStatus } from '../../models/complementary-task.model';
 
 /**
  * View Model for updating Complementary Task
@@ -198,13 +199,97 @@ export class ComplementaryTaskUpdateViewModel {
       endTime: endTimeISO
     };
 
+    const taskId = this.taskId; // Store for type safety
+
     this.taskService.updateTask(this.taskId, payload).subscribe({
       next: () => {
-        this.notification.success(this.t.translate('COMPLEMENTARY_TASKS.UPDATE_SUCCESS'));
-        this.router.navigate(['/complementary-tasks']);
+        // Update status to Completed (submitted task)
+        if (!taskId) {
+          this.notification.success(this.t.translate('COMPLEMENTARY_TASKS.UPDATE_SUCCESS'));
+          this.router.navigate(['/complementary-tasks']);
+          return;
+        }
+
+        this.taskService.updateTaskStatus(taskId, { status: TaskStatus.Completed, endTime: endTimeISO }).subscribe({
+          next: () => {
+            this.notification.success(this.t.translate('COMPLEMENTARY_TASKS.UPDATE_SUCCESS'));
+            this.router.navigate(['/complementary-tasks']);
+          },
+          error: () => {
+            // Task updated but status update failed
+            this.notification.success(this.t.translate('COMPLEMENTARY_TASKS.UPDATE_SUCCESS'));
+            this.router.navigate(['/complementary-tasks']);
+          }
+        });
       },
       error: (err: any) => {
         console.error('[UpdateVM] Failed to update task', err);
+        const errorMsg = err.error?.error || err.error?.message || err.message || this.t.translate('COMPLEMENTARY_TASKS.UPDATE_FAILED');
+        this.notification.error(errorMsg);
+        this.errorMessage$.set(errorMsg);
+        this.submitting$.set(false);
+      }
+    });
+  }
+
+  /**
+   * Save as draft (updates task and sets status to InProgress)
+   */
+  saveDraft(form: FormGroup): void {
+    this.submitting$.set(true);
+    this.errorMessage$.set(null);
+
+    const raw = form.getRawValue();
+    this.saveDraftUpdate(raw);
+  }
+
+  /**
+   * Update task as draft (InProgress status)
+   */
+  private saveDraftUpdate(data: any): void {
+    if (!this.taskId) return;
+
+    // Parse staff IDs
+    const staffIds = data.assignedStaff
+      .split(',')
+      .map((s: string) => s.trim())
+      .filter((s: string) => s.length > 0);
+
+    // Combine start date and time
+    const startTimeISO = `${data.startDate}T${data.startTime}:00Z`;
+
+    // Combine end date and time
+    const endTimeISO = `${data.endDate}T${data.endTime}:00Z`;
+
+    const payload: UpdateComplementaryTaskDTO = {
+      assignedStaff: staffIds,
+      notes: data.notes || undefined,
+      startTime: startTimeISO,
+      endTime: endTimeISO
+    };
+
+    const taskId = this.taskId; // Store in local variable for type safety
+
+    // Update task data first
+    this.taskService.updateTask(this.taskId, payload).subscribe({
+      next: () => {
+        // Then update status to InProgress (draft)
+        if (!taskId) return;
+
+        this.taskService.updateTaskStatus(taskId, { status: TaskStatus.InProgress }).subscribe({
+          next: () => {
+            this.notification.success(this.t.translate('COMPLEMENTARY_TASKS.DRAFT_SAVED'));
+            this.router.navigate(['/complementary-tasks']);
+          },
+          error: () => {
+            // Task updated but status update failed
+            this.notification.success(this.t.translate('COMPLEMENTARY_TASKS.UPDATE_SUCCESS'));
+            this.router.navigate(['/complementary-tasks']);
+          }
+        });
+      },
+      error: (err: any) => {
+        console.error('[UpdateVM] Failed to update draft task', err);
         const errorMsg = err.error?.error || err.error?.message || err.message || this.t.translate('COMPLEMENTARY_TASKS.UPDATE_FAILED');
         this.notification.error(errorMsg);
         this.errorMessage$.set(errorMsg);

@@ -17,6 +17,7 @@ import { TranslationService } from '../../../../services/translation/translation
   providers: [ComplementaryTaskRegisterViewModel]
 })
 export class ComplementaryTaskRegisterComponent implements OnInit {
+  // View Model with saveDraft method
   public vm = inject(ComplementaryTaskRegisterViewModel);
   private fb = inject(FormBuilder);
   public t = inject(TranslationService);
@@ -81,6 +82,17 @@ export class ComplementaryTaskRegisterComponent implements OnInit {
 
     if (this.form.valid) {
       this.vm.submit(this.form);
+    } else {
+      this.vm.setError(this.t.translate('ERRORS.FILL_REQUIRED'));
+    }
+  }
+
+  saveDraft() {
+    this.formSubmitted = true;
+    this.form.markAllAsTouched();
+
+    if (this.form.valid) {
+      this.vm.saveDraft(this.form);
     } else {
       this.vm.setError(this.t.translate('ERRORS.FILL_REQUIRED'));
     }

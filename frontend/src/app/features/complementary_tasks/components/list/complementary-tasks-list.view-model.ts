@@ -134,6 +134,34 @@ export class ComplementaryTasksListViewModel {
   }
 
   /**
+   * Cancel a task
+   */
+  cancelTask(task: ComplementaryTaskRecord): void {
+    if (!confirm(this.t.translate('COMPLEMENTARY_TASKS.CANCEL_CONFIRM'))) {
+      return;
+    }
+
+    this.loading$.set(true);
+
+    this.taskService.cancelTask(task.taskRecordId).subscribe({
+      next: () => {
+        this.notificationService.success(
+          this.t.translate('COMPLEMENTARY_TASKS.CANCELLED').replace('{id}', task.taskRecordId)
+        );
+        this.loadTasks();
+      },
+      error: (err: any) => {
+        console.error('[ComplementaryTasksListVM] Failed to cancel task', err);
+        const errorMsg = err.error?.error || err.error?.message || err.message;
+        this.notificationService.error(
+          this.t.translate('COMPLEMENTARY_TASKS.CANCEL_FAILED') + (errorMsg ? ': ' + errorMsg : '')
+        );
+        this.loading$.set(false);
+      }
+    });
+  }
+
+  /**
    * Confirm delete task
    */
   confirmDelete(task: ComplementaryTaskRecord): void {

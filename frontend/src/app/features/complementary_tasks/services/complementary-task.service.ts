@@ -94,6 +94,14 @@ export class ComplementaryTaskService {
   }
 
   /**
+   * Cancel a task (sets status to Cancelled)
+   */
+  cancelTask(id: string): Observable<any> {
+    console.log('[ComplementaryTaskService] Cancelling task:', id);
+    return this.http.post<any>(`${this.apiBase}/${id}/cancel`, {}, { withCredentials: true });
+  }
+
+  /**
    * Deletes a task
    */
   deleteTask(id: string): Observable<any> {

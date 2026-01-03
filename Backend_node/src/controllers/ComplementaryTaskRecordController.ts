@@ -239,6 +239,34 @@ export default class ComplementaryTaskRecordController implements IComplementary
     }
   }
 
+  public async cancelTask(req: Request, res: Response, next: NextFunction): Promise<Response | void> {
+    try {
+      const id = req.params.id;
+      if (!id) {
+        return res.status(400).json({ error: 'Task ID is required' });
+      }
+
+      this.logger.info('ComplementaryTaskRecordController: Cancelling task %s', id);
+      const result = await this.taskService.cancelTask(id);
+
+      if (result.isFailure) {
+        this.logger.error('ComplementaryTaskRecordController: Failed to cancel task: %s', result.error);
+        return res.status(400).json({ error: result.error });
+      }
+
+      const task = result.getValue();
+      this.logger.info('ComplementaryTaskRecordController: Successfully cancelled task %s', id);
+
+      return res.status(200).json({
+        message: 'Task cancelled successfully',
+        data: task
+      });
+    } catch (e) {
+      this.logger.error('ComplementaryTaskRecordController: Unexpected error cancelling task: %o', e);
+      next(e);
+    }
+  }
+
   public async deleteTask(req: Request, res: Response, next: NextFunction): Promise<Response | void> {
     try {
       const id = req.params.id;

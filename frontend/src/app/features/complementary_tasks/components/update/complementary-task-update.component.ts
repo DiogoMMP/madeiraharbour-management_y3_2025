@@ -74,5 +74,16 @@ export class ComplementaryTaskUpdateComponent implements OnInit {
       this.vm.setError(this.t.translate('ERRORS.FILL_REQUIRED'));
     }
   }
+
+  saveDraft() {
+    this.formSubmitted = true;
+    this.form.markAllAsTouched();
+
+    if (this.form.valid) {
+      this.vm.saveDraft(this.form);
+    } else {
+      this.vm.setError(this.t.translate('ERRORS.FILL_REQUIRED'));
+    }
+  }
 }
 

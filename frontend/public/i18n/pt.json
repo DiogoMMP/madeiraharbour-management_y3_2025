@@ -74,6 +74,7 @@
     "COMPLEMENTARY_TASKS": "Tarefas Complementares",
     "COMPLEMENTARY_TASKS_LIST": "Lista de Tarefas",
     "ADD_COMPLEMENTARY_TASK": "Adicionar Tarefa",
+    "CREATE_COMPLEMENTARY_TASK": "Criar Tarefa Complementar",
 
     "PHYSICAL_RESOURCES": "Recursos Físicos",
     "PHYSICAL_RESOURCES_LIST": "Lista de Recursos",
@@ -95,6 +96,7 @@
 
   "COMMON": {
     "SAVE": "Guardar",
+    "SAVE_DRAFT": "Guardar Rascunho",
     "NAME": "Nome",
     "DESCRIPTION": "Descrição",
     "SEVERITY": "Severidade",
@@ -136,6 +138,7 @@
     "OPTIONAL": "Opcional",
     "SAVING": "A guardar...",
     "RETRY": "Tentar Novamente",
+    "CONCLUE": "Concluir",
 
     "NO_RESULTS": "Nenhum resultado encontrado.",
 
@@ -971,6 +974,7 @@
 
     "STATUS_SCHEDULED": "Agendada",
     "STATUS_IN_PROGRESS": "Em Progresso",
+    "STATUS_INPROGRESS": "Em Progresso",
     "STATUS_COMPLETED": "Concluída",
     "STATUS_CANCELLED": "Cancelada",
     "STATUS_SUSPENDED": "Suspensa",
@@ -1002,10 +1006,14 @@
     "CREATE_FAILED": "Falha ao criar tarefa",
     "UPDATE_SUCCESS": "Tarefa atualizada com sucesso",
     "UPDATE_FAILED": "Falha ao atualizar tarefa",
+    "DRAFT_SAVED": "Rascunho guardado com sucesso",
     "DELETED": "Tarefa {id} eliminada com sucesso",
     "DELETE_FAILED": "Falha ao eliminar tarefa",
     "DELETE_CONFIRM_TITLE": "Confirmar Eliminação",
-    "DELETE_CONFIRM_MESSAGE": "Tem a certeza que pretende eliminar esta tarefa?"
+    "DELETE_CONFIRM_MESSAGE": "Tem a certeza que pretende eliminar esta tarefa?",
+    "CANCELLED": "Tarefa {id} cancelada com sucesso",
+    "CANCEL_FAILED": "Falha ao cancelar tarefa",
+    "CANCEL_CONFIRM": "Tem a certeza que pretende cancelar esta tarefa?"
   },
 
   "INCIDENT_TYPES": {

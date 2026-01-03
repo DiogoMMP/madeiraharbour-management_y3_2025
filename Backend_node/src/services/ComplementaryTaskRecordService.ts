@@ -323,13 +323,8 @@ export default class ComplementaryTaskRecordService implements IComplementaryTas
         if (cancelResult.isFailure) {
           return Result.fail<IComplementaryTaskRecordDTO>(cancelResult.error);
         }
-      } else if (dto.status === 'Suspended') {
-        const suspendResult = taskRecord.suspend();
-        if (suspendResult.isFailure) {
-          return Result.fail<IComplementaryTaskRecordDTO>(suspendResult.error);
-        }
       } else {
-        // Generic status update
+        // Generic status update for any other case
         const updateResult = taskRecord.updateStatus(newStatus);
         if (updateResult.isFailure) {
           return Result.fail<IComplementaryTaskRecordDTO>(updateResult.error);
@@ -346,6 +341,14 @@ export default class ComplementaryTaskRecordService implements IComplementaryTas
       this.logger.error('ComplementaryTaskRecordService.updateTaskStatus error: %o', err);
       return Result.fail<IComplementaryTaskRecordDTO>(err.message || 'Error updating task status');
     }
+  }
+
+  /**
+   * Cancel a task - convenience method
+   */
+  public async cancelTask(id: string): Promise<Result<IComplementaryTaskRecordDTO>> {
+    this.logger.info('ComplementaryTaskRecordService: Cancelling task %s', id);
+    return this.updateTaskStatus(id, { status: 'Cancelled' });
   }
 
   public async deleteTask(id: string): Promise<Result<void>> {

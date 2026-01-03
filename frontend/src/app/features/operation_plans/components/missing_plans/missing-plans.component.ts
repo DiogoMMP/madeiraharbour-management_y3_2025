@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { TranslationService } from '../../../../services/translation/translation.service';
+import { AuthService } from '../../../../services/auth/auth.service';
 import { MissingPlansViewModel } from './missing-plans.view-model';
 
 @Component({
@@ -14,6 +15,7 @@ import { MissingPlansViewModel } from './missing-plans.view-model';
 export class MissingPlansComponent implements OnInit, OnDestroy {
   public t = inject(TranslationService);
   public vm = inject(MissingPlansViewModel);
+  private authService = inject(AuthService);
 
   ngOnInit(): void {
     // Ensure translations are loaded
@@ -55,8 +57,10 @@ export class MissingPlansComponent implements OnInit, OnDestroy {
    * Persist the generated schedule as operation plans (same as other generate screens).
    */
   onGenerateAndSave(algorithmLabel: 'Bruteforce' | 'Genetic' | 'Heuristic'): void {
-    // author label is just metadata; keep consistent with missing plans
-    const author = 'Jonh';
+    // Get current user name
+    const currentUser = this.authService.user();
+    const author = currentUser?.name || 'unknown-user';
+
     this.vm.generateAndSaveAndNotifyAllCheck(author, algorithmLabel);
 
     // Refresh missing list after save

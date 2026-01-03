@@ -7,7 +7,9 @@ import { VesselVisitExecutionService } from '../../../vessel_visit_execution/ser
 import { ComplementaryTaskCategoryService } from '../../services/complementary-task-category.service';
 import { TranslationService } from '../../../../services/translation/translation.service';
 import { NotificationService } from '../../../../services/notification/notification.service';
+import { AuthService } from '../../../../services/auth/auth.service';
 import type { CreateComplementaryTaskDTO, UpdateComplementaryTaskDTO, TaskExecutionMode } from '../../models/complementary-task.model';
+import { TaskStatus } from '../../models/complementary-task.model';
 
 /**
  * View Model for Complementary Task Register
@@ -20,6 +22,7 @@ export class ComplementaryTaskRegisterViewModel {
   private notification = inject(NotificationService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+  private authService = inject(AuthService);
   public t = inject(TranslationService);
 
   // State
@@ -203,10 +206,14 @@ export class ComplementaryTaskRegisterViewModel {
     // Combine date and time for endTime (now required)
     const endTimeISO = `${data.endDate}T${data.endTime}:00Z`;
 
+    // Get current user name
+    const currentUser = this.authService.user();
+    const createdBy = currentUser?.name || 'unknown-user';
+
     const payload: CreateComplementaryTaskDTO = {
       taskCategoryId: data.taskCategoryId,
       vveId: data.vveId,
-      createdBy: 'current-user', // TODO: Get from auth service
+      createdBy: createdBy,
       assignedStaff: staffIds,
       startTime: startTimeISO,
       endTime: endTimeISO,  // Now required, not optional
@@ -215,13 +222,155 @@ export class ComplementaryTaskRegisterViewModel {
     };
 
     this.taskService.createTask(payload).subscribe({
-      next: () => {
-        this.notification.success(this.t.translate('COMPLEMENTARY_TASKS.CREATE_SUCCESS'));
-        this.router.navigate(['/complementary-tasks']);
+      next: (response: any) => {
+        const taskId = response.data?.taskRecordId;
+        if (taskId) {
+          // Update status to Completed (submitted task)
+          this.taskService.updateTaskStatus(taskId, { status: TaskStatus.Completed, endTime: endTimeISO }).subscribe({
+            next: () => {
+              this.notification.success(this.t.translate('COMPLEMENTARY_TASKS.CREATE_SUCCESS'));
+              this.router.navigate(['/complementary-tasks']);
+            },
+            error: () => {
+              // Task created but status update failed - still navigate away
+              this.notification.success(this.t.translate('COMPLEMENTARY_TASKS.CREATE_SUCCESS'));
+              this.router.navigate(['/complementary-tasks']);
+            }
+          });
+        } else {
+          this.notification.success(this.t.translate('COMPLEMENTARY_TASKS.CREATE_SUCCESS'));
+          this.router.navigate(['/complementary-tasks']);
+        }
       },
       error: (err: any) => {
         console.error('[VM] Failed to create task', err);
         const errorMsg = err.error?.error || err.error?.message || err.message || this.t.translate('COMPLEMENTARY_TASKS.CREATE_FAILED');
+        this.notification.error(errorMsg);
+        this.errorMessage$.next(errorMsg);
+        this.submitting$.next(false);
+      }
+    });
+  }
+
+  /**
+   * Save as draft (creates/updates with InProgress status)
+   */
+  saveDraft(formGroup: FormGroup): void {
+    if (!formGroup || formGroup.invalid) {
+      this.errorMessage$.next(this.t.translate('ERRORS.FILL_REQUIRED'));
+      return;
+    }
+
+    this.errorMessage$.next(null);
+    this.submitting$.next(true);
+
+    const data = formGroup.value;
+
+    if (this.isEditMode()) {
+      this.saveDraftUpdate(data);
+    } else {
+      this.saveDraftCreate(data);
+    }
+  }
+
+  /**
+   * Create task as draft (InProgress status)
+   */
+  private saveDraftCreate(data: any): void {
+    // Parse staff IDs
+    const staffIds = data.assignedStaff
+      .split(',')
+      .map((s: string) => s.trim())
+      .filter((s: string) => s.length > 0);
+
+    // Combine date and time for startTime
+    const startTimeISO = `${data.startDate}T${data.startTime}:00Z`;
+
+    // Combine date and time for endTime (now required)
+    const endTimeISO = `${data.endDate}T${data.endTime}:00Z`;
+
+    // Get current user name
+    const currentUser = this.authService.user();
+    const createdBy = currentUser?.name || 'unknown-user';
+
+    const payload: CreateComplementaryTaskDTO = {
+      taskCategoryId: data.taskCategoryId,
+      vveId: data.vveId,
+      createdBy: createdBy,
+      assignedStaff: staffIds,
+      startTime: startTimeISO,
+      endTime: endTimeISO,
+      executionMode: data.executionMode as TaskExecutionMode,
+      notes: data.notes || undefined
+    };
+
+    // Create task and then immediately update status to InProgress
+    this.taskService.createTask(payload).subscribe({
+      next: (response: any) => {
+        const taskId = response.data?.taskRecordId;
+        if (taskId) {
+          // Update status to InProgress (draft)
+          this.taskService.updateTaskStatus(taskId, { status: TaskStatus.InProgress }).subscribe({
+            next: () => {
+              this.notification.success(this.t.translate('COMPLEMENTARY_TASKS.DRAFT_SAVED'));
+              this.router.navigate(['/complementary-tasks']);
+            },
+            error: () => {
+              // Task created but status update failed - still navigate away
+              this.notification.success(this.t.translate('COMPLEMENTARY_TASKS.CREATE_SUCCESS'));
+              this.router.navigate(['/complementary-tasks']);
+            }
+          });
+        } else {
+          this.notification.success(this.t.translate('COMPLEMENTARY_TASKS.CREATE_SUCCESS'));
+          this.router.navigate(['/complementary-tasks']);
+        }
+      },
+      error: (err: any) => {
+        console.error('[VM] Failed to create draft task', err);
+        const errorMsg = err.error?.error || err.error?.message || err.message || this.t.translate('COMPLEMENTARY_TASKS.CREATE_FAILED');
+        this.notification.error(errorMsg);
+        this.errorMessage$.next(errorMsg);
+        this.submitting$.next(false);
+      }
+    });
+  }
+
+  /**
+   * Update task as draft (InProgress status)
+   */
+  private saveDraftUpdate(data: any): void {
+    const taskId = this.taskId;
+    if (!taskId) {
+      this.errorMessage$.next('Task ID not found');
+      this.submitting$.next(false);
+      return;
+    }
+
+    // Parse staff IDs
+    const staffIds = data.assignedStaff
+      .split(',')
+      .map((s: string) => s.trim())
+      .filter((s: string) => s.length > 0);
+
+    // Combine date and time for startTime
+    const startTimeISO = `${data.startDate}T${data.startTime}:00Z`;
+
+    // Combine date and time for endTime
+    const endTimeISO = `${data.endDate}T${data.endTime}:00Z`;
+
+    const payload: UpdateComplementaryTaskDTO = {
+      assignedStaff: staffIds,
+      startTime: startTimeISO,
+      endTime: endTimeISO,
+      notes: data.notes || undefined
+    };
+
+    // Update task and then set status to InProgress
+    this.taskService.updateTask(taskId, payload).subscribe({
+      error: (err: any) => {
+        console.error('[VM] Failed to update draft task', err);
+        const errorMsg = err.error?.error || err.error?.message || err.message || this.t.translate('COMPLEMENTARY_TASKS.UPDATE_FAILED');
         this.notification.error(errorMsg);
         this.errorMessage$.next(errorMsg);
         this.submitting$.next(false);
@@ -239,15 +388,41 @@ export class ComplementaryTaskRegisterViewModel {
       .map((s: string) => s.trim())
       .filter((s: string) => s.length > 0);
 
+    // Combine date and time for startTime
+    const startTimeISO = `${data.startDate}T${data.startTime}:00Z`;
+
+    // Combine date and time for endTime
+    const endTimeISO = `${data.endDate}T${data.endTime}:00Z`;
+
     const payload: UpdateComplementaryTaskDTO = {
       assignedStaff: staffIds,
-      notes: data.notes || undefined
+      notes: data.notes || undefined,
+      startTime: startTimeISO,
+      endTime: endTimeISO
     };
+
+    const taskId = this.taskId;
 
     this.taskService.updateTask(this.taskId!, payload).subscribe({
       next: () => {
-        this.notification.success(this.t.translate('COMPLEMENTARY_TASKS.UPDATE_SUCCESS'));
-        this.router.navigate(['/complementary-tasks']);
+        // Update status to Completed (submitted task)
+        if (!taskId) {
+          this.notification.success(this.t.translate('COMPLEMENTARY_TASKS.UPDATE_SUCCESS'));
+          this.router.navigate(['/complementary-tasks']);
+          return;
+        }
+
+        this.taskService.updateTaskStatus(taskId, { status: TaskStatus.Completed, endTime: endTimeISO }).subscribe({
+          next: () => {
+            this.notification.success(this.t.translate('COMPLEMENTARY_TASKS.UPDATE_SUCCESS'));
+            this.router.navigate(['/complementary-tasks']);
+          },
+          error: () => {
+            // Task updated but status update failed
+            this.notification.error(this.t.translate('COMPLEMENTARY_TASKS.UPDATE_SUCCESS'));
+            this.router.navigate(['/complementary-tasks']);
+          }
+        });
       },
       error: (err: any) => {
         console.error('[VM] Failed to update task', err);
