@@ -16,11 +16,6 @@ export class OperationPlansGenerateMenuComponent {
   // Menu items - route paths must match operation_plans.routes.ts
   readonly items = [
     {
-      id: 'list',
-      titleKey: 'MENU.OPERATION_PLAN_LIST',
-      svgId: 'svg-list'
-    },
-    {
       id: 'single-crane',
       titleKey: 'MENU.OPERATION_PLAN_SINGLE_CRANE',
       svgId: 'svg-single-crane'

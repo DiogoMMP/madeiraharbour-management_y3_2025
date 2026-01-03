@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, FormGroup } from '@angular/forms';
+import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 
 // Services & ViewModel
@@ -20,7 +20,7 @@ import { TranslationService } from '../../../../services/translation/translation
 @Component({
   selector: 'app-operation-plans-list',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './operation_plans-list.component.html',
   styleUrls: ['./operation_plans-list.component.css'],
   providers: [OperationPlansListViewModel]
@@ -28,53 +28,52 @@ import { TranslationService } from '../../../../services/translation/translation
 export class OperationPlansListComponent implements OnInit {
 
   // Injections
-  private fb = inject(FormBuilder);
   private router = inject(Router);
 
   public vm = inject(OperationPlansListViewModel);
   public t = inject(TranslationService);
 
-  // Form
-  searchForm!: FormGroup;
+  // Local filter state (used with ngModel)
+  public startDateFilter: string | null = null;
+  public endDateFilter: string | null = null;
+  public vesselImoFilter: string | null = null;
 
   // Local UI state
   showAdvancedFilters = signal(false);
 
   ngOnInit(): void {
-    this.buildForm();
+    // Initial load or any setup logic can go here
   }
 
   /**
-   * Build the search form
+   * Handlers used by ngModel inputs — keep behaviour similar to docks list (update subjects and search)
    */
-  private buildForm(): void {
-    this.searchForm = this.fb.group({
-      startDate: [null],
-      endDate: [null],
-      vesselImo: [null]
-    });
+  onStartDateChange(value: string | null): void {
+    this.startDateFilter = value || null;
+    this.vm.searchStartDate$.next(this.startDateFilter);
+    this.vm.search();
   }
 
-  /**
-   * Handle search form submission
-   */
-  onSearch(): void {
-    const formValue = this.searchForm.value;
+  onEndDateChange(value: string | null): void {
+    this.endDateFilter = value || null;
+    this.vm.searchEndDate$.next(this.endDateFilter);
+    this.vm.search();
+  }
 
-    // Update ViewModel state
-    this.vm.searchStartDate$.next(formValue.startDate || null);
-    this.vm.searchEndDate$.next(formValue.endDate || null);
-    this.vm.searchVesselImo$.next(formValue.vesselImo?.trim() || null);
-
-    // Trigger search
+  onVesselImoChange(value: string | null): void {
+    const v = (value || '').trim() || null;
+    this.vesselImoFilter = v;
+    this.vm.searchVesselImo$.next(this.vesselImoFilter);
     this.vm.search();
   }
 
   /**
-   * Clear search filters and results
+   * Clear search filters and results (used by the clear button)
    */
-  onClearSearch(): void {
-    this.searchForm.reset();
+  clearFilters(): void {
+    this.startDateFilter = null;
+    this.endDateFilter = null;
+    this.vesselImoFilter = null;
     this.vm.clearSearch();
   }
 
@@ -152,4 +151,3 @@ export class OperationPlansListComponent implements OnInit {
     document.body.removeChild(link);
   }
 }
-

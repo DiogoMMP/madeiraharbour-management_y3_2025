@@ -64,7 +64,7 @@
 
     "OPERATION_PLAN": "Planos de Operação",
     "OPERATION_PLAN_GENERATE": "Gerar Plano de Operação",
-    "OPERATION_PLAN_LIST": "Listar Planos de Operação",
+    "OPERATION_PLAN_LIST": "Lista de Planos de Operação",
     "OPERATION_PLAN_SINGLE_CRANE": "Plano de Operação com 1 Grua",
     "OPERATION_PLAN_MULTI_CRANE": "Plano de Operação com Múltiplas Gruas",
     "OPERATION_PLAN_ADAPTIVE": "Plano de Operação Adaptativo",
@@ -74,7 +74,6 @@
     "COMPLEMENTARY_TASKS": "Tarefas Complementares",
     "COMPLEMENTARY_TASKS_LIST": "Lista de Tarefas",
     "ADD_COMPLEMENTARY_TASK": "Adicionar Tarefa",
-    "CREATE_COMPLEMENTARY_TASK": "Criar Tarefa Complementar",
 
     "PHYSICAL_RESOURCES": "Recursos Físicos",
     "PHYSICAL_RESOURCES_LIST": "Lista de Recursos",
@@ -96,7 +95,6 @@
 
   "COMMON": {
     "SAVE": "Guardar",
-    "SAVE_DRAFT": "Guardar Rascunho",
     "NAME": "Nome",
     "DESCRIPTION": "Descrição",
     "SEVERITY": "Severidade",
@@ -138,7 +136,7 @@
     "OPTIONAL": "Opcional",
     "SAVING": "A guardar...",
     "RETRY": "Tentar Novamente",
-    "CONCLUE": "Concluir",
+    "GENERATE": "Gerar",
 
     "NO_RESULTS": "Nenhum resultado encontrado.",
 
@@ -712,17 +710,10 @@
 
     "LIST": {
       "TITLE": "Pesquisar e Listar Planos de Operação",
-      "SUBTITLE": "Pesquise planos de operação por intervalo de datas e/ou identificador de navio",
-      "SEARCH_FILTERS": "Filtros de Pesquisa",
       "START_DATE": "Data de Início",
-      "START_DATE_HINT": "Selecione a data de início do período de pesquisa",
-      "END_DATE": "Data de Fim (Opcional)",
-      "END_DATE_HINT": "Deixe vazio para pesquisar apenas a data de início",
-      "VESSEL_IMO": "IMO do Navio (Opcional)",
-      "VESSEL_IMO_HINT": "Introduza o número IMO de 7 dígitos",
-      "SEARCH_BUTTON": "Pesquisar Planos",
+      "END_DATE": "Data de Fim",
+      "VESSEL_IMO_HINT": "Pesquisar por IMO do Navio...",
       "CLEAR_BUTTON": "Limpar",
-      "EXPORT_CSV": "Exportar para CSV",
       "LOADING": "A pesquisar...",
       "LOADING_PLANS": "A carregar planos de operação...",
       "RESULTS_TITLE": "Planos de Operação Encontrados",
@@ -974,7 +965,6 @@
 
     "STATUS_SCHEDULED": "Agendada",
     "STATUS_IN_PROGRESS": "Em Progresso",
-    "STATUS_INPROGRESS": "Em Progresso",
     "STATUS_COMPLETED": "Concluída",
     "STATUS_CANCELLED": "Cancelada",
     "STATUS_SUSPENDED": "Suspensa",
@@ -1006,14 +996,10 @@
     "CREATE_FAILED": "Falha ao criar tarefa",
     "UPDATE_SUCCESS": "Tarefa atualizada com sucesso",
     "UPDATE_FAILED": "Falha ao atualizar tarefa",
-    "DRAFT_SAVED": "Rascunho guardado com sucesso",
     "DELETED": "Tarefa {id} eliminada com sucesso",
     "DELETE_FAILED": "Falha ao eliminar tarefa",
     "DELETE_CONFIRM_TITLE": "Confirmar Eliminação",
-    "DELETE_CONFIRM_MESSAGE": "Tem a certeza que pretende eliminar esta tarefa?",
-    "CANCELLED": "Tarefa {id} cancelada com sucesso",
-    "CANCEL_FAILED": "Falha ao cancelar tarefa",
-    "CANCEL_CONFIRM": "Tem a certeza que pretende cancelar esta tarefa?"
+    "DELETE_CONFIRM_MESSAGE": "Tem a certeza que pretende eliminar esta tarefa?"
   },
 
   "INCIDENT_TYPES": {

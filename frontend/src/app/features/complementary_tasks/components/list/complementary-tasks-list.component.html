@@ -1,9 +1,7 @@
-﻿
-<div class="complementary-tasks">
+﻿<div class="complementary-tasks">
   <header class="card-header">
     <div class="header-text">
       <h1 class="title">{{ vm.t.translate('COMPLEMENTARY_TASKS.TITLE') }}</h1>
-      <p class="subtitle">{{ vm.t.translate('COMPLEMENTARY_TASKS.SUBTITLE') }}</p>
     </div>
   </header>
 
@@ -27,27 +25,37 @@
 
     <div class="filter-block">
       <label>{{ vm.t.translate('COMPLEMENTARY_TASKS.FILTER_VVE') }}</label>
-      <input type="text" [ngModel]="vm.filterVveId$()" (ngModelChange)="vm.filterVveId$.set($event)" placeholder="VVE-2025-00001"/>
-    </div>
-
-    <div class="filter-block">
-      <label>{{ vm.t.translate('COMPLEMENTARY_TASKS.FILTER_START_DATE') }}</label>
-      <input type="date" [ngModel]="vm.filterStartDate$()" (ngModelChange)="vm.filterStartDate$.set($event)"/>
-    </div>
-
-    <div class="filter-block">
-      <label>{{ vm.t.translate('COMPLEMENTARY_TASKS.FILTER_END_DATE') }}</label>
-      <input type="date" [ngModel]="vm.filterEndDate$()" (ngModelChange)="vm.filterEndDate$.set($event)"/>
-    </div>
-
-    <div class="filter-block">
-      <label>{{ vm.t.translate('COMPLEMENTARY_TASKS.SHOW_ONLY_BLOCKING') }}</label>
       <div>
-        <input type="checkbox" [checked]="vm.showOnlyBlocking$()" (change)="vm.showOnlyBlocking$.set(!vm.showOnlyBlocking$())"/>
+        <input type="text" [ngModel]="vm.filterVveId$()" (ngModelChange)="vm.filterVveId$.set($event)"
+               placeholder="VVE-2025-00001"/>
       </div>
     </div>
 
     <div class="filter-block">
+      <label>{{ vm.t.translate('COMPLEMENTARY_TASKS.FILTER_START_DATE') }}</label>
+      <div>
+        <input type="date" [ngModel]="vm.filterStartDate$()" (ngModelChange)="vm.filterStartDate$.set($event)"/>
+      </div>
+    </div>
+
+    <div class="filter-block">
+      <label>{{ vm.t.translate('COMPLEMENTARY_TASKS.FILTER_END_DATE') }}</label>
+      <div>
+        <input type="date" [ngModel]="vm.filterEndDate$()" (ngModelChange)="vm.filterEndDate$.set($event)"/>
+      </div>
+    </div>
+  </div>
+
+  <div class="filters filters2">
+    <div class="checkbox-list">
+      <label class="checkbox-item">
+        <input type="checkbox" [checked]="vm.showOnlyBlocking$()"
+               (change)="vm.showOnlyBlocking$.set(!vm.showOnlyBlocking$())"/>
+        <span class="checkbox-label">{{ vm.t.translate('COMPLEMENTARY_TASKS.SHOW_ONLY_BLOCKING') }}</span>
+      </label>
+    </div>
+
+    <div>
       <button class="secondary-btn" (click)="vm.clearFilters()">
         {{ vm.t.translate('COMMON.CLEAR_FILTERS') }}
       </button>
@@ -104,8 +112,11 @@
           <td>
             <span class="mode-badge" [class]="task.executionMode.toLowerCase()">
               {{ vm.t.translate('COMPLEMENTARY_TASKS.MODE_' + task.executionMode.toUpperCase()) }}
-              <svg *ngIf="task.executionMode === 'Blocking'" class="icon-small" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" [title]="vm.t.translate('COMPLEMENTARY_TASKS.BLOCKING_TOOLTIP')">
-                <path d="M12 2L1 21h22L12 2zm0 3.5L19.5 19h-15L12 5.5zM11 10v4h2v-4h-2zm0 6v2h2v-2h-2z" fill="currentColor"/>
+              <svg *ngIf="task.executionMode === 'Blocking'" class="icon-small" width="12" height="12"
+                   viewBox="0 0 24 24" aria-hidden="true"
+                   [title]="vm.t.translate('COMPLEMENTARY_TASKS.BLOCKING_TOOLTIP')">
+                <path d="M12 2L1 21h22L12 2zm0 3.5L19.5 19h-15L12 5.5zM11 10v4h2v-4h-2zm0 6v2h2v-2h-2z"
+                      fill="currentColor"/>
               </svg>
             </span>
           </td>
@@ -113,16 +124,19 @@
             <div class="action-group">
               <button class="action-btn-view" (click)="vm.openView(task)">
                 <svg class="icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M12 5c-7 0-11 6-11 7s4 7 11 7 11-6 11-7-4-7-11-7zm0 12a5 5 0 1 1 0-10 5 5 0 0 1 0 10z" fill="currentColor" />
-                  <path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" fill="currentColor" />
+                  <path d="M12 5c-7 0-11 6-11 7s4 7 11 7 11-6 11-7-4-7-11-7zm0 12a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"
+                        fill="currentColor"/>
+                  <path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" fill="currentColor"/>
                 </svg>
                 <span class="label">{{ vm.t.translate('COMMON.VIEW') }}</span>
               </button>
 
               <button *ngIf="task.status !== 'Completed' && task.status !== 'Cancelled'" class="action-btn" (click)="vm.editTask(task)">
                 <svg class="icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25z" fill="currentColor" />
-                  <path d="M20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" fill="currentColor" />
+                  <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25z" fill="currentColor"/>
+                  <path
+                    d="M20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
+                    fill="currentColor"/>
                 </svg>
                 <span class="label">{{ vm.t.translate('COMMON.EDIT') }}</span>
               </button>
@@ -150,18 +164,26 @@
     <!-- Create Task Button -->
     <div style="margin-top: 1rem; display: flex; justify-content: flex-start;">
       <button class="primary-btn" (click)="vm.createTask()">
-        <span>➕</span> {{ vm.t.translate('COMPLEMENTARY_TASKS.CREATE_NEW') }}
+        <svg class="icon" width="16" height="16" viewBox="0 0 24 24">
+          <path d="M11 11V5h2v6h6v2h-6v6h-2v-6H5v-2h6z" fill="currentColor" />
+        </svg>
+        <span class="label">{{ vm.t.translate('COMPLEMENTARY_TASKS.CREATE_NEW') }}</span>
       </button>
     </div>
   </div>
 
   <!-- View Modal -->
-  <div *ngIf="vm.selectedTask$()" style="position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;">
-    <div style="position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:99998;pointer-events:auto;" (click)="vm.closeView()"></div>
-    <div role="dialog" aria-modal="true" style="background:white;color:#222;border-radius:8px;width:min(900px,95%);max-height:85vh;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,0.3);padding:0;z-index:100000;">
-      <div style="display:flex;justify-content:space-between;align-items:center;padding:1rem;border-bottom:1px solid #eee;">
+  <div *ngIf="vm.selectedTask$()"
+       style="position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;">
+    <div style="position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:99998;pointer-events:auto;"
+         (click)="vm.closeView()"></div>
+    <div role="dialog" aria-modal="true"
+         style="background:white;color:#222;border-radius:8px;width:min(900px,95%);max-height:85vh;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,0.3);padding:0;z-index:100000;">
+      <div
+        style="display:flex;justify-content:space-between;align-items:center;padding:1rem;border-bottom:1px solid #eee;">
         <h2 style="margin:0;font-size:1.1rem">{{ vm.selectedTask$()?.taskRecordId }}</h2>
-        <button (click)="vm.closeView()" style="background:transparent;border:none;font-size:1rem;cursor:pointer;padding:0.25rem 0.5rem">
+        <button (click)="vm.closeView()"
+                style="background:transparent;border:none;font-size:1rem;cursor:pointer;padding:0.25rem 0.5rem">
           {{ vm.t.translate('COMMON.CLOSE') }}
         </button>
       </div>
@@ -169,28 +191,46 @@
         <table style="width:100%;border-collapse:collapse;text-align:left;" class="detail-table">
           <tbody>
           <tr>
-            <th style="width:35%;padding:0.5rem;border-bottom:1px solid #eee">{{ vm.t.translate('PHYSICAL_RESOURCES.ID') }}</th>
+            <th
+              style="width:35%;padding:0.5rem;border-bottom:1px solid #eee">{{ vm.t.translate('PHYSICAL_RESOURCES.ID') }}
+            </th>
             <td style="padding:0.5rem;border-bottom:1px solid #eee">{{ vm.selectedTask$()?.taskRecordId }}</td>
           </tr>
           <tr>
-            <th style="padding:0.5rem;border-bottom:1px solid #eee">{{ vm.t.translate('COMPLEMENTARY_TASKS.CATEGORY') }}</th>
-            <td style="padding:0.5rem;border-bottom:1px solid #eee">{{ vm.getCategoryName(vm.selectedTask$()?.taskCategoryId) }}</td>
+            <th
+              style="padding:0.5rem;border-bottom:1px solid #eee">{{ vm.t.translate('COMPLEMENTARY_TASKS.CATEGORY') }}
+            </th>
+            <td
+              style="padding:0.5rem;border-bottom:1px solid #eee">{{ vm.getCategoryName(vm.selectedTask$()?.taskCategoryId) }}
+            </td>
           </tr>
           <tr>
             <th style="padding:0.5rem;border-bottom:1px solid #eee">{{ vm.t.translate('COMPLEMENTARY_TASKS.VVE') }}</th>
             <td style="padding:0.5rem;border-bottom:1px solid #eee">{{ vm.selectedTask$()?.vveId }}</td>
           </tr>
           <tr>
-            <th style="padding:0.5rem;border-bottom:1px solid #eee">{{ vm.t.translate('COMPLEMENTARY_TASKS.ASSIGNED_STAFF') }}</th>
-            <td style="padding:0.5rem;border-bottom:1px solid #eee">{{ vm.selectedTask$()?.assignedStaff?.join(', ') }}</td>
+            <th
+              style="padding:0.5rem;border-bottom:1px solid #eee">{{ vm.t.translate('COMPLEMENTARY_TASKS.ASSIGNED_STAFF') }}
+            </th>
+            <td
+              style="padding:0.5rem;border-bottom:1px solid #eee">{{ vm.selectedTask$()?.assignedStaff?.join(', ') }}
+            </td>
           </tr>
           <tr>
-            <th style="padding:0.5rem;border-bottom:1px solid #eee">{{ vm.t.translate('COMPLEMENTARY_TASKS.START_TIME') }}</th>
-            <td style="padding:0.5rem;border-bottom:1px solid #eee">{{ vm.formatDateTime(vm.selectedTask$()?.startTime || '') }}</td>
+            <th
+              style="padding:0.5rem;border-bottom:1px solid #eee">{{ vm.t.translate('COMPLEMENTARY_TASKS.START_TIME') }}
+            </th>
+            <td
+              style="padding:0.5rem;border-bottom:1px solid #eee">{{ vm.formatDateTime(vm.selectedTask$()?.startTime || '') }}
+            </td>
           </tr>
           <tr>
-            <th style="padding:0.5rem;border-bottom:1px solid #eee">{{ vm.t.translate('COMPLEMENTARY_TASKS.END_TIME') }}</th>
-            <td style="padding:0.5rem;border-bottom:1px solid #eee">{{ vm.formatDateTime(vm.selectedTask$()?.endTime || '') || '-' }}</td>
+            <th
+              style="padding:0.5rem;border-bottom:1px solid #eee">{{ vm.t.translate('COMPLEMENTARY_TASKS.END_TIME') }}
+            </th>
+            <td
+              style="padding:0.5rem;border-bottom:1px solid #eee">{{ vm.formatDateTime(vm.selectedTask$()?.endTime || '') || '-' }}
+            </td>
           </tr>
           <tr>
             <th style="padding:0.5rem;border-bottom:1px solid #eee">{{ vm.t.translate('COMMON.STATUS') }}</th>
@@ -201,7 +241,9 @@
             </td>
           </tr>
           <tr>
-            <th style="padding:0.5rem;border-bottom:1px solid #eee">{{ vm.t.translate('COMPLEMENTARY_TASKS.EXECUTION_MODE') }}</th>
+            <th
+              style="padding:0.5rem;border-bottom:1px solid #eee">{{ vm.t.translate('COMPLEMENTARY_TASKS.EXECUTION_MODE') }}
+            </th>
             <td style="padding:0.5rem;border-bottom:1px solid #eee">
               <span class="mode-badge" [class]="(vm.selectedTask$()?.executionMode || '').toLowerCase()">
                 {{ vm.t.translate('COMPLEMENTARY_TASKS.MODE_' + (vm.selectedTask$()?.executionMode || '').toUpperCase()) }}
@@ -209,7 +251,8 @@
             </td>
           </tr>
           <tr *ngIf="vm.selectedTask$()?.notes">
-            <th style="padding:0.5rem;border-bottom:1px solid #eee">{{ vm.t.translate('COMPLEMENTARY_TASKS.NOTES') }}</th>
+            <th style="padding:0.5rem;border-bottom:1px solid #eee">{{ vm.t.translate('COMPLEMENTARY_TASKS.NOTES') }}
+            </th>
             <td style="padding:0.5rem;border-bottom:1px solid #eee">{{ vm.selectedTask$()?.notes }}</td>
           </tr>
           <tr>
@@ -218,7 +261,9 @@
           </tr>
           <tr>
             <th style="padding:0.5rem;border-bottom:1px solid #eee">{{ vm.t.translate('COMMON.CREATED_AT') }}</th>
-            <td style="padding:0.5rem;border-bottom:1px solid #eee">{{ vm.formatDateTime(vm.selectedTask$()?.createdAt || '') }}</td>
+            <td
+              style="padding:0.5rem;border-bottom:1px solid #eee">{{ vm.formatDateTime(vm.selectedTask$()?.createdAt || '') }}
+            </td>
           </tr>
           </tbody>
         </table>
@@ -232,15 +277,19 @@
   <div class="popup-dialog" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
     <div class="popup-header">
       <h2 class="popup-title">{{ vm.t.translate('COMPLEMENTARY_TASKS.DELETE_CONFIRM_TITLE') }}</h2>
-      <button type="button" class="popup-close-btn" (click)="vm.cancelDelete()">{{ vm.t.translate('COMMON.CLOSE') }}</button>
+      <button type="button" class="popup-close-btn" (click)="vm.cancelDelete()">{{ vm.t.translate('COMMON.CLOSE') }}
+      </button>
     </div>
     <div class="popup-body">
       <p>{{ vm.t.translate('COMPLEMENTARY_TASKS.DELETE_CONFIRM_MESSAGE') }}</p>
       <p><strong>{{ vm.taskToDelete$()!.taskRecordId }}</strong></p>
     </div>
     <div class="popup-footer">
-      <button type="button" (click)="vm.cancelDelete()" class="popup-action-btn">{{ vm.t.translate('COMMON.CANCEL') }}</button>
-      <button type="button" (click)="vm.deleteTask()" class="popup-action-btn danger">{{ vm.t.translate('COMMON.DELETE') }}</button>
+      <button type="button" (click)="vm.cancelDelete()" class="popup-action-btn">{{ vm.t.translate('COMMON.CANCEL') }}
+      </button>
+      <button type="button" (click)="vm.deleteTask()"
+              class="popup-action-btn danger">{{ vm.t.translate('COMMON.DELETE') }}
+      </button>
     </div>
   </div>
 </div>

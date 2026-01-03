@@ -54,7 +54,7 @@ async function run() {
 
     const incidentSchema = {
       name: 'incidentSchema',
-      schema: '../persistence/schemas/IncidentSchema.js'
+      schema: '../persistence/schemas/incidentSchema.js'
     };
 
     const complementaryTaskRecordSchema = {

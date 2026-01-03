@@ -140,6 +140,12 @@ export class MenuService {
       roles: ['Admin', 'LogisticsOperator'],
       children: [
         {
+          id: 'operation_plans.list',
+          labelKey: 'MENU.OPERATION_PLAN_LIST',
+          route: '/operation-plans',
+          roles: ['Admin', 'LogisticsOperator']
+        },
+        {
           id: 'operation_plans.generate',
           labelKey: 'MENU.OPERATION_PLAN_GENERATE',
           route: '/operation-plans/generate',
@@ -162,8 +168,8 @@ export class MenuService {
           roles: ['Admin', 'LogisticsOperator']
         },
         {
-          id: 'complementary-tasks.create',
-          labelKey: 'MENU.CREATE_COMPLEMENTARY_TASK',
+          id: 'complementary-tasks.add',
+          labelKey: 'MENU.ADD_COMPLEMENTARY_TASK',
           route: '/complementary-tasks/create',
           roles: ['Admin', 'LogisticsOperator']
         }

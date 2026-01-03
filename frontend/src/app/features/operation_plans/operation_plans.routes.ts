@@ -3,11 +3,6 @@ import { Routes } from '@angular/router';
 export const routes: Routes = [
   {
     path: '',
-    loadComponent: () => import('./components/generate/single-crane/operation_plans-generate-single-crane.component')
-      .then(m => m.OperationPlansGenerateSingleCraneComponent)
-  },
-  {
-    path: 'list',
     loadComponent: () => import('./components/list/operation_plans-list.component')
       .then(m => m.OperationPlansListComponent)
   },

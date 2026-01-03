@@ -1,212 +1,94 @@
-<div class="operation-plans-list-container">
-  <!-- Header Section -->
-  <div class="page-header">
-    <h1>{{ t.translate('OPERATION_PLANS.LIST.TITLE') }}</h1>
-    <p class="subtitle">{{ t.translate('OPERATION_PLANS.LIST.SUBTITLE') }}</p>
-  </div>
+<div class="operation-plans-list">
+  <h1>{{ t.translate('OPERATION_PLANS.LIST.TITLE') }}</h1>
 
-  <!-- Search Filters Section -->
-  <div class="search-section card">
-    <h2>{{ t.translate('OPERATION_PLANS.LIST.SEARCH_FILTERS') }}</h2>
-
-    <form [formGroup]="searchForm" (ngSubmit)="onSearch()" class="search-form">
-
-      <!-- Basic Filters -->
-      <div class="filters-row">
-        <div class="form-group">
-          <label for="startDate">{{ t.translate('OPERATION_PLANS.LIST.START_DATE') }}</label>
-          <input
-            type="date"
-            id="startDate"
-            formControlName="startDate"
-            class="form-control"
-            [max]="searchForm.get('endDate')?.value || ''"
-          />
-          <small class="form-text">{{ t.translate('OPERATION_PLANS.LIST.START_DATE_HINT') }}</small>
-        </div>
-
-        <div class="form-group">
-          <label for="endDate">{{ t.translate('OPERATION_PLANS.LIST.END_DATE') }}</label>
-          <input
-            type="date"
-            id="endDate"
-            formControlName="endDate"
-            class="form-control"
-            [min]="searchForm.get('startDate')?.value || ''"
-          />
-          <small class="form-text">{{ t.translate('OPERATION_PLANS.LIST.END_DATE_HINT') }}</small>
-        </div>
-
-        <div class="form-group">
-          <label for="vesselImo">{{ t.translate('OPERATION_PLANS.LIST.VESSEL_IMO') }}</label>
-          <input
-            type="text"
-            id="vesselImo"
-            formControlName="vesselImo"
-            class="form-control"
-            placeholder="1234567"
-            pattern="[0-9]{7}"
-            maxlength="7"
-          />
-          <small class="form-text">{{ t.translate('OPERATION_PLANS.LIST.VESSEL_IMO_HINT') }}</small>
-        </div>
+  <div class="filters">
+    <div class="filter-block">
+      <label>{{ t.translate('OPERATION_PLANS.LIST.START_DATE') }}</label>
+      <div>
+        <input
+          type="date"
+          [(ngModel)]="startDateFilter"
+          (ngModelChange)="onStartDateChange($event)"
+          name="startDate"
+          aria-label="Start date"
+        />
       </div>
-
-      <!-- Action Buttons -->
-      <div class="actions-row">
-        <button
-          type="submit"
-          class="btn btn-primary"
-          [disabled]="vm.loading$.value"
-        >
-          <span *ngIf="!vm.loading$.value">🔍 {{ t.translate('OPERATION_PLANS.LIST.SEARCH_BUTTON') }}</span>
-          <span *ngIf="vm.loading$.value">⏳ {{ t.translate('OPERATION_PLANS.LIST.LOADING') }}</span>
-        </button>
-
-        <button
-          type="button"
-          class="btn btn-secondary"
-          (click)="onClearSearch()"
-          [disabled]="vm.loading$.value"
-        >
-          🗑️ {{ t.translate('OPERATION_PLANS.LIST.CLEAR_BUTTON') }}
-        </button>
-
-        <button
-          type="button"
-          class="btn btn-info"
-          (click)="exportToCSV()"
-          [disabled]="(vm.filteredPlans$ | async)?.length === 0"
-        >
-          📥 {{ t.translate('OPERATION_PLANS.LIST.EXPORT_CSV') }}
-        </button>
-      </div>
-    </form>
-  </div>
-
-  <!-- Error Message -->
-  <div *ngIf="vm.error$.value" class="alert alert-danger">
-    <strong>{{ t.translate('ERRORS.ERROR') }}</strong>: {{ vm.error$.value }}
-  </div>
-
-  <!-- Results Section -->
-  <div class="results-section" *ngIf="vm.hasSearched$.value">
-
-    <!-- Results Header -->
-    <div class="results-header">
-      <h2>
-        {{ t.translate('OPERATION_PLANS.LIST.RESULTS_TITLE') }}
-        <span class="badge">{{ (vm.filteredPlans$ | async)?.length || 0 }}</span>
-      </h2>
     </div>
 
-    <!-- Loading Indicator -->
-    <div *ngIf="vm.loading$.value" class="loading-indicator">
-      <div class="spinner"></div>
-      <p>{{ t.translate('OPERATION_PLANS.LIST.LOADING_PLANS') }}</p>
+    <div class="filter-block">
+      <label>{{ t.translate('OPERATION_PLANS.LIST.END_DATE') }}</label>
+      <div>
+        <input
+          type="date"
+          [(ngModel)]="endDateFilter"
+          (ngModelChange)="onEndDateChange($event)"
+          name="endDate"
+          aria-label="End date"
+        />
+      </div>
     </div>
+  </div>
 
-    <!-- Results Table -->
-    <div *ngIf="!vm.loading$.value && (vm.filteredPlans$ | async)?.length! > 0" class="table-container">
-      <table class="operation-plans-table">
+  <div class="filters">
+    <input
+      type="text"
+      placeholder="{{ t.translate('OPERATION_PLANS.LIST.VESSEL_IMO_HINT') }}"
+      [(ngModel)]="vesselImoFilter"
+      (ngModelChange)="onVesselImoChange($event)"
+      name="vesselImo"
+      aria-label="Vessel IMO"
+    />
+
+    <button type="button" (click)="clearFilters()">{{ t.translate('OPERATION_PLANS.LIST.CLEAR_BUTTON') }}</button>
+  </div>
+
+  <div *ngIf="vm.loading$.value"> {{ t.translate('COMMON.LOADING') }}</div>
+  <div *ngIf="vm.error$.value" class="error">{{ vm.error$.value }}</div>
+
+  <ng-container *ngIf="!vm.loading$.value">
+    <ng-container *ngIf="vm.filteredPlans$ | async as plans">
+      <table *ngIf="plans.length > 0" class="table">
         <thead>
-          <tr>
-            <th (click)="onSort('id')" class="sortable">
-              {{ t.translate('OPERATION_PLANS.LIST.TABLE.ID') }}
-              <span class="sort-indicator">{{ getSortIndicator('id') }}</span>
-            </th>
-            <th (click)="onSort('vesselImo')" class="sortable">
-              {{ t.translate('OPERATION_PLANS.LIST.TABLE.VESSEL_IMO') }}
-              <span class="sort-indicator">{{ getSortIndicator('vesselImo') }}</span>
-            </th>
-            <th (click)="onSort('date')" class="sortable">
-              {{ t.translate('OPERATION_PLANS.LIST.TABLE.DATE') }}
-              <span class="sort-indicator">{{ getSortIndicator('date') }}</span>
-            </th>
-            <th (click)="onSort('startTime')" class="sortable">
-              {{ t.translate('OPERATION_PLANS.LIST.TABLE.START_TIME') }}
-              <span class="sort-indicator">{{ getSortIndicator('startTime') }}</span>
-            </th>
-            <th (click)="onSort('endTime')" class="sortable">
-              {{ t.translate('OPERATION_PLANS.LIST.TABLE.END_TIME') }}
-              <span class="sort-indicator">{{ getSortIndicator('endTime') }}</span>
-            </th>
-            <th (click)="onSort('dock')" class="sortable">
-              {{ t.translate('OPERATION_PLANS.LIST.TABLE.DOCKS') }}
-              <span class="sort-indicator">{{ getSortIndicator('dock') }}</span>
-            </th>
-            <th>
-              {{ t.translate('OPERATION_PLANS.LIST.TABLE.RESOURCES') }}
-            </th>
-            <th>
-              {{ t.translate('OPERATION_PLANS.LIST.TABLE.STAFF') }}
-            </th>
-            <th (click)="onSort('algorithm')" class="sortable">
-              {{ t.translate('OPERATION_PLANS.LIST.TABLE.ALGORITHM') }}
-              <span class="sort-indicator">{{ getSortIndicator('algorithm') }}</span>
-            </th>
-            <th (click)="onSort('author')" class="sortable">
-              {{ t.translate('OPERATION_PLANS.LIST.TABLE.AUTHOR') }}
-              <span class="sort-indicator">{{ getSortIndicator('author') }}</span>
-            </th>
-          </tr>
+        <tr>
+          <th> {{ t.translate('OPERATION_PLANS.LIST.TABLE.ID') }}</th>
+          <th> {{ t.translate('OPERATION_PLANS.LIST.TABLE.VESSEL_IMO') }}</th>
+          <th> {{ t.translate('OPERATION_PLANS.LIST.TABLE.DATE') }}</th>
+          <th> {{ t.translate('OPERATION_PLANS.LIST.TABLE.START_TIME') }}</th>
+          <th> {{ t.translate('OPERATION_PLANS.LIST.TABLE.END_TIME') }}</th>
+          <th> {{ t.translate('OPERATION_PLANS.LIST.TABLE.DOCKS') }}</th>
+          <th> {{ t.translate('OPERATION_PLANS.LIST.TABLE.RESOURCES') }}</th>
+          <th> {{ t.translate('OPERATION_PLANS.LIST.TABLE.STAFF') }}</th>
+          <th> {{ t.translate('OPERATION_PLANS.LIST.TABLE.ALGORITHM') }}</th>
+          <th> {{ t.translate('OPERATION_PLANS.LIST.TABLE.AUTHOR') }}</th>
+        </tr>
         </thead>
+
         <tbody>
-          <tr *ngFor="let plan of vm.filteredPlans$ | async" class="plan-row">
-            <td class="plan-id">{{ plan.id || 'N/A' }}</td>
-            <td class="vessel-imo">{{ plan.imo }}</td>
-            <td class="plan-date">{{ vm.formatDate(plan.day) }}</td>
-            <td class="start-time">
-              {{ vm['getEarliestStartHour'](plan) }}:00
-            </td>
-            <td class="end-time">
-              {{ vm['getLatestEndHour'](plan) }}:00
-            </td>
-            <td class="docks">
-              <span class="badge badge-info">{{ vm.getDocksSummary(plan) }}</span>
-            </td>
-            <td class="resources">
-              <div class="resources-list">
-                {{ vm.getResourcesSummary(plan) }}
-              </div>
-            </td>
-            <td class="staff">
-              <div class="staff-list">
-                {{ vm.getStaffSummary(plan) }}
-              </div>
-            </td>
-            <td class="algorithm">
-              <span class="badge badge-algorithm">{{ plan.algorithm }}</span>
-            </td>
-            <td class="author">{{ plan.author }}</td>
-          </tr>
+        <tr *ngFor="let plan of plans">
+          <td> {{ plan.id }}</td>
+          <td> {{ plan.imo }}</td>
+          <td> {{ vm.formatDate(plan.day) }}</td>
+          <td> {{ vm['getEarliestStartHour'](plan) }}:00</td>
+          <td> {{ vm['getLatestEndHour'](plan) }}:00</td>
+          <td> {{ vm.getDocksSummary(plan) }}</td>
+          <td> {{ vm.getResourcesSummary(plan) }}</td>
+          <td> {{ vm.getStaffSummary(plan) }}</td>
+          <td> {{ plan.algorithm }}</td>
+          <td> {{ plan.author }}</td>
+        </tr>
         </tbody>
       </table>
-    </div>
 
-    <!-- No Results Message -->
-    <div *ngIf="!vm.loading$.value && (vm.filteredPlans$ | async)?.length === 0" class="no-results">
-      <div class="no-results-icon">📋</div>
-      <h3>{{ t.translate('OPERATION_PLANS.LIST.NO_RESULTS') }}</h3>
-      <p>{{ t.translate('OPERATION_PLANS.LIST.NO_RESULTS_HINT') }}</p>
-    </div>
-  </div>
+      <div *ngIf="plans.length === 0"> {{ t.translate('OPERATION_PLANS.LIST.NO_RESULTS') }}</div>
+    </ng-container>
+  </ng-container>
 
-  <!-- Initial State Message (before first search) -->
-  <div *ngIf="!vm.hasSearched$.value" class="initial-state">
-    <div class="initial-state-icon">🔍</div>
-    <h3>{{ t.translate('OPERATION_PLANS.LIST.INITIAL_STATE_TITLE') }}</h3>
-    <p>{{ t.translate('OPERATION_PLANS.LIST.INITIAL_STATE_MESSAGE') }}</p>
-  </div>
-
-  <!-- Back Button -->
-  <div class="footer-actions">
-    <button
-      type="button"
-      class="btn btn-secondary"
-      routerLink="/operation-plans"
-    >
-      ← {{ t.translate('OPERATION_PLANS.LIST.BACK_BUTTON') }}
+  <div class="actions">
+    <button routerLink="/operation-plans/generate" class="add-btn">
+      <svg class="icon" width="16" height="16" viewBox="0 0 24 24">
+        <path d="M15 2l1.5 3 3 1.5-3 1.5L15 11l-1.5-3-3-1.5 3-1.5zM6 10l1.5 3 3 1.5-3 1.5L6 19l-1.5-3-3-1.5 3-1.5zM19 15l1 2 2 1-2 1-1 2-1-2-2-1 2-1z" fill="currentColor"/>
+      </svg>
+      <span class="label">{{ t.translate('COMMON.GENERATE') }}</span>
     </button>
   </div>
 </div>

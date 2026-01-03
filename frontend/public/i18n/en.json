@@ -64,7 +64,7 @@
 
     "OPERATION_PLAN": "Operation Plans",
     "OPERATION_PLAN_GENERATE": "Generate Operation Plan",
-    "OPERATION_PLAN_LIST": "List Operation Plans",
+    "OPERATION_PLAN_LIST": "Operation Plans List",
     "OPERATION_PLAN_SINGLE_CRANE": "Operation Plan with 1 Crane",
     "OPERATION_PLAN_MULTI_CRANE": "Operation Plan with Multiple Cranes",
     "OPERATION_PLAN_ADAPTIVE": "Adaptive Operation Plan",
@@ -687,7 +687,7 @@
     "MISSING_PLANS_TITLE": "Missing Operation Plans",
     "MISSING_PLANS_SUBTITLE": "View VVNs without operation plans and regenerate them for a specific day",
     "VVNS_WITHOUT_PLANS": "VVNs Without Operation Plans",
-    "VVNS_FOR_DATE": "VVNs for selected date",
+    "VVNS_FOR_DATE": "VVNs for the selected date",
     "ALL_VVNS_WITHOUT_PLANS": "All VVNs without Operation Plans",
     "NO_MISSING_PLANS": "All VVNs for this day have operation plans",
     "REGENERATE_PLANS": "Regenerate Operation Plans",
@@ -695,7 +695,7 @@
     "REGENERATION_RESULT": "Regeneration Result",
     "PLANS_CREATED": "Plans Created",
     "ALGORITHM": "Algorithm",
-    "AUTO": "Auto (Recommended)",
+    "AUTO": "Automatic (Recommended)",
     "GREEDY": "Greedy (Fast)",
     "GENETIC": "Genetic Algorithm",
     "BRUTEFORCE": "Brute Force (Slow)",
@@ -708,24 +708,17 @@
 
     "LIST": {
       "TITLE": "Search and List Operation Plans",
-      "SUBTITLE": "Search for operation plans by date range and/or vessel identifier",
-      "SEARCH_FILTERS": "Search Filters",
       "START_DATE": "Start Date",
-      "START_DATE_HINT": "Select the start date of the search period",
-      "END_DATE": "End Date (Optional)",
-      "END_DATE_HINT": "Leave empty to search only the start date",
-      "VESSEL_IMO": "Vessel IMO (Optional)",
-      "VESSEL_IMO_HINT": "Enter the 7-digit IMO number",
-      "SEARCH_BUTTON": "Search Plans",
+      "END_DATE": "End Date",
+      "VESSEL_IMO_HINT": "Search by Vessel IMO...",
       "CLEAR_BUTTON": "Clear",
-      "EXPORT_CSV": "Export to CSV",
       "LOADING": "Searching...",
       "LOADING_PLANS": "Loading operation plans...",
       "RESULTS_TITLE": "Operation Plans Found",
       "NO_RESULTS": "No operation plans found",
       "NO_RESULTS_HINT": "Try adjusting your search criteria or selecting a different date range",
-      "INITIAL_STATE_TITLE": "Search for Operation Plans",
-      "INITIAL_STATE_MESSAGE": "Use the search filters above to find operation plans by date range and/or vessel identifier. Leave all fields empty to view all saved plans.",
+      "INITIAL_STATE_TITLE": "Search Operation Plans",
+      "INITIAL_STATE_MESSAGE": "Use the search filters above to find operation plans by date range and/or vessel identifier. Leave all fields blank to view all saved plans.",
       "BACK_BUTTON": "Back to Operation Plans",
       "TABLE": {
         "ID": "Plan ID",
@@ -741,10 +734,10 @@
       }
     },
 
-    "NO_PLANS_FOUND": "No operation plans found for the specified criteria",
-    "PLANS_LOADED": "{count} operation plan(s) loaded successfully",
-    "SEARCH_ERROR": "Failed to search operation plans. Please try again."
-  },
+  "NO_PLANS_FOUND": "No operation plans found for the specified criteria",
+  "PLANS_LOADED": "{count} operation plan(s) successfully loaded",
+  "SEARCH_ERROR": "Failed to search operation plans. Please try again."
+},
 
   "SHARED": {
     "TITLE": "Shared Folder",

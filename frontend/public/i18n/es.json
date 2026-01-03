@@ -60,6 +60,7 @@
 
     "OPERATION_PLAN": "Plans de Operaciones",
     "OPERATION_PLAN_GENERATE": "Generar Plan de Operaciones",
+    "OPERATION_PLAN_LIST": "Lista de Planes de Operaciones",
     "OPERATION_PLAN_SINGLE_CRANE": "Plan de Operaciones con 1 Grúa",
     "OPERATION_PLAN_MULTI_CRANE": "Plan de Operaciones con Múltiples Grúas",
     "OPERATION_PLAN_ADAPTIVE": "Plan de Operaciones Adaptativo",
@@ -680,7 +681,60 @@
     "NO_VALID_PLANS_GENERATED": "Ningún plan válido generado.",
     "FAILED_TO_GENERATE_OPERATIONS": "Fallo al generar operaciones: {error}",
     "INVALID_JSON_FROM_GENERATE": "Respuesta inválida del endpoint de generación: {snippet}",
-    "UNEXPECTED_ERROR_DURING_SAVE": "Error inesperado durante la persistencia: {error}"
+    "UNEXPECTED_ERROR_DURING_SAVE": "Error inesperado durante la persistencia: {error}",
+
+    "MISSING_PLANS_TITLE": "Planes de Operación Faltantes",
+    "MISSING_PLANS_SUBTITLE": "Visualice VVNs sin planes de operación y regenérelos para un día específico",
+    "VVNS_WITHOUT_PLANS": "VVNs sin Planes de Operación",
+    "NO_MISSING_PLANS": "Todas las VVNs para este día tienen planes de operación",
+    "REGENERATE_PLANS": "Regenerar Planes de Operación",
+    "REGENERATING": "Regenerando...",
+    "REGENERATION_RESULT": "Resultado de la Regeneración",
+    "PLANS_CREATED": "Planes Creados",
+    "ALGORITHM": "Algoritmo",
+    "AUTO": "Automático (Recomendado)",
+    "GREEDY": "Greedy (Rápido)",
+    "GENETIC": "Algoritmo Genético",
+    "BRUTEFORCE": "Fuerza Bruta (Lento)",
+    "CRANE_COUNT": "Número de Grúas",
+    "STAFF_COUNT": "Personal Disponible",
+    "VVNS": "VVNs",
+    "VESSEL": "Buque",
+    "ARRIVAL": "Llegada",
+    "STATUS": "Estado",
+
+    "LIST": {
+      "TITLE": "Buscar y Listar Planes de Operación",
+      "START_DATE": "Fecha de Inicio",
+      "END_DATE": "Fecha de Fin",
+      "VESSEL_IMO_HINT": "Buscar por IMO del Buque...",
+      "CLEAR_BUTTON": "Limpiar",
+      "LOADING": "Buscando...",
+      "LOADING_PLANS": "Cargando planes de operación...",
+      "RESULTS_TITLE": "Planes de Operación Encontrados",
+      "NO_RESULTS": "No se encontraron planes de operación",
+      "NO_RESULTS_HINT": "Intente ajustar sus criterios de búsqueda o seleccionar un intervalo de fechas diferente",
+      "INITIAL_STATE_TITLE": "Buscar Planes de Operación",
+      "INITIAL_STATE_MESSAGE": "Use los filtros de búsqueda anteriores para encontrar planes de operación por intervalo de fechas y/o identificador de buque. Deje todos los campos vacíos para visualizar todos los planes guardados.",
+      "BACK_BUTTON": "Volver a los Planes de Operación",
+      "TABLE": {
+        "ID": "ID del Plan",
+        "VESSEL_IMO": "IMO del Buque",
+        "DATE": "Fecha",
+        "START_TIME": "Hora de Inicio",
+        "END_TIME": "Hora de Fin",
+        "DOCKS": "Muelles",
+        "RESOURCES": "Recursos (Grúas)",
+        "STAFF": "Personal",
+        "ALGORITHM": "Algoritmo",
+        "AUTHOR": "Autor"
+      }
+    },
+
+    "NO_PLANS_FOUND": "No se encontraron planes de operación para los criterios especificados",
+    "PLANS_LOADED": "{count} plan(es) de operación cargado(s) con éxito",
+    "SEARCH_ERROR": "Error al buscar planes de operación. Por favor, inténtelo de nuevo."
+
   },
 
   "SHARED": {
