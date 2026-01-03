@@ -3,7 +3,11 @@ import type IVVNService from './IServices/IVVNService.js';
 import type IOperationPlanRepo from './IRepos/IOperationPlanRepo.js';
 import type { IVVNDTO } from '../dto/IVVNDTO.js';
 import { Result } from '../core/logic/Result.js';
-import fetch from 'node-fetch';
+import nodeFetch from 'node-fetch';
+
+// Prefer built-in fetch (Node 18+) to make testing/mocking easier; fall back to node-fetch.
+// (Resolved at call-time so tests can install a mock fetch after module import.)
+const getFetchFn = (): any => (globalThis as any).fetch ?? (nodeFetch as any);
 
 /**
  * Service implementation for VVN (Vessel Visit Notification) operations.
@@ -76,7 +80,7 @@ export default class VVNService implements IVVNService {
             fetchOptions.signal = controller.signal;
 
             try {
-                const response = await fetch(url, fetchOptions);
+                const response = await getFetchFn()(url, fetchOptions as any);
                 clearTimeout(timeout);
 
                 this.logger.debug('VVNService: Response status: %d %s', response.status, response.statusText);
@@ -123,6 +127,8 @@ export default class VVNService implements IVVNService {
 
                 // Map the response from the main backend to our DTO format
                 const vvnDTOs: IVVNDTO[] = allVvns.map(vvn => ({
+                    // Keep raw fields, but ensure our normalized fields win.
+                    ...vvn,
                     vvnId: vvn.vesselVisitNotificationId ?? vvn.vvnId ?? vvn.id,
                     // Try all possible IMO field names from C# backend
                     imo: vvn.vesselIMO ?? vvn.vessel?.imo ?? vvn.imo ?? vvn.imoNumber ?? vvn.vesselImo,
@@ -131,7 +137,6 @@ export default class VVNService implements IVVNService {
                     expectedArrivalDate: toDateDTO(vvn.dateArrival ?? vvn.expectedArrivalDate),
                     expectedDepartureDate: toDateDTO(vvn.dateDeparture ?? vvn.expectedDepartureDate),
                     status: vvn.vvnStatus ?? vvn.status,
-                    ...vvn
                 }));
 
                 return vvnDTOs;

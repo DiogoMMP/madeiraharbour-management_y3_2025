@@ -35,6 +35,11 @@ export class TaskEndTime extends ValueObject<TaskEndTimeProps> {
       return Result.fail<TaskEndTime>('Invalid date for TaskEndTime');
     }
 
+    // Reject dates that are not in the future
+    if (date.getTime() <= Date.now()) {
+      return Result.fail<TaskEndTime>('TaskEndTime must be in the future');
+    }
+
     return Result.ok<TaskEndTime>(new TaskEndTime({ value: date }));
   }
 
@@ -53,4 +58,3 @@ export class TaskEndTime extends ValueObject<TaskEndTimeProps> {
 
 // Forward declaration for TypeScript
 import type { TaskStartTime } from './TaskStartTime.js';
-
