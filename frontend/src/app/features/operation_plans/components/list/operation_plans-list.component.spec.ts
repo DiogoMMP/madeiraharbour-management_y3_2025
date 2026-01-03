@@ -1,5 +1,4 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ReactiveFormsModule } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { OperationPlansListComponent } from './operation_plans-list.component';
@@ -22,7 +21,6 @@ describe('OperationPlansListComponent', () => {
     await TestBed.configureTestingModule({
       imports: [
         OperationPlansListComponent,
-        ReactiveFormsModule,
         RouterTestingModule,
         HttpClientTestingModule
       ],
@@ -45,17 +43,24 @@ describe('OperationPlansListComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should initialize search form with correct controls', () => {
-    expect(component.searchForm).toBeDefined();
-    expect(component.searchForm.get('startDate')).toBeDefined();
-    expect(component.searchForm.get('endDate')).toBeDefined();
-    expect(component.searchForm.get('vesselImo')).toBeDefined();
+  it('should initialize filters as null', () => {
+    expect(component.startDateFilter).toBeNull();
+    expect(component.endDateFilter).toBeNull();
+    expect(component.vesselImoFilter).toBeNull();
   });
 
-  it('should have all form controls initially null', () => {
-    expect(component.searchForm.value.startDate).toBeNull();
-    expect(component.searchForm.value.endDate).toBeNull();
-    expect(component.searchForm.value.vesselImo).toBeNull();
+  it('clearFilters should reset local filters and call vm.clearSearch', () => {
+    spyOn(component.vm, 'clearSearch');
+    component.startDateFilter = '2026-01-01';
+    component.endDateFilter = '2026-01-02';
+    component.vesselImoFilter = '1234567';
+
+    component.clearFilters();
+
+    expect(component.startDateFilter).toBeNull();
+    expect(component.endDateFilter).toBeNull();
+    expect(component.vesselImoFilter).toBeNull();
+    expect(component.vm.clearSearch).toHaveBeenCalled();
   });
 
 
@@ -87,9 +92,3 @@ describe('OperationPlansListComponent', () => {
     expect(component.t).toEqual(translationService);
   });
 });
-
-
-
-
-
-
