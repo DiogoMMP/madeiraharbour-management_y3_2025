@@ -69,10 +69,8 @@ describe('Vessels - Update E2E', () => {
     cy.contains('button', /Save|Salvar/i).click({ force: true });
 
     // Wait for validation to trigger, then check error message exists
-    // The error div is inside the same .row div as the input
-    cy.get('input[formcontrolname="vesselName"]').parents('.row').first().within(() => {
-      cy.get('.error').should('exist');
-    });
+    // The error div is a sibling of the input inside the same .row div
+    cy.get('input[formcontrolname="vesselName"]').closest('.row').find('.error').should('exist');
   });
 
   it('maps server validation errors from update to controls and displays global error', () => {
