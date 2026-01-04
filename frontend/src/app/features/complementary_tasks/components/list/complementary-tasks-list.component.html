@@ -141,7 +141,7 @@
                 <span class="label">{{ vm.t.translate('COMMON.EDIT') }}</span>
               </button>
 
-              <button *ngIf="task.status !== 'Cancelled'" class="action-btn-cancel" (click)="vm.cancelTask(task)">
+              <button *ngIf="task.status !== 'Cancelled'" class="action-btn-cancel" (click)="vm.confirmCancel(task)">
                 <svg class="icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z" fill="currentColor"/>
                 </svg>
@@ -293,3 +293,26 @@
     </div>
   </div>
 </div>
+
+<!-- Cancel Confirmation Modal -->
+<div *ngIf="vm.taskToCancel$()" class="popup-overlay" (click)="vm.cancelCancelTask()">
+  <div class="popup-dialog" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+    <div class="popup-header">
+      <h2 class="popup-title">{{ vm.t.translate('COMPLEMENTARY_TASKS.CANCEL_CONFIRM_TITLE') }}</h2>
+      <button type="button" class="popup-close-btn" (click)="vm.cancelCancelTask()">{{ vm.t.translate('COMMON.CLOSE') }}
+      </button>
+    </div>
+    <div class="popup-body">
+      <p>{{ vm.t.translate('COMPLEMENTARY_TASKS.CANCEL_CONFIRM_MESSAGE') }}</p>
+      <p><strong>{{ vm.taskToCancel$()!.taskRecordId }}</strong></p>
+    </div>
+    <div class="popup-footer">
+      <button type="button" (click)="vm.cancelCancelTask()" class="popup-action-btn">{{ vm.t.translate('COMMON.CANCEL') }}
+      </button>
+      <button type="button" (click)="vm.cancelTask()"
+              class="popup-action-btn danger">{{ vm.t.translate('COMPLEMENTARY_TASKS.CANCEL_TASK_BUTTON') }}
+      </button>
+    </div>
+  </div>
+</div>
+

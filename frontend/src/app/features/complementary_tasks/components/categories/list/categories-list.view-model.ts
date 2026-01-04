@@ -14,6 +14,9 @@ export class CategoriesListViewModel {
   // Filters
   public searchTerm$ = new BehaviorSubject<string>('');
 
+  // Delete modal state
+  public categoryToDelete$ = new BehaviorSubject<ComplementaryTaskCategory | null>(null);
+
   // Filtered data
   public filteredCategories$: Observable<ComplementaryTaskCategory[]>;
 
@@ -58,14 +61,25 @@ export class CategoriesListViewModel {
   }
 
   /**
-   * Delete a category
+   * Open delete confirmation modal
    */
-  deleteCategory(category: ComplementaryTaskCategory): void {
-    if (!category.id) return;
+  openDeleteModal(category: ComplementaryTaskCategory): void {
+    this.categoryToDelete$.next(category);
+  }
 
-    if (!confirm(`Are you sure you want to delete "${category.name}"?`)) {
-      return;
-    }
+  /**
+   * Close delete confirmation modal
+   */
+  closeDeleteModal(): void {
+    this.categoryToDelete$.next(null);
+  }
+
+  /**
+   * Delete a category (called after modal confirmation)
+   */
+  deleteCategory(): void {
+    const category = this.categoryToDelete$.value;
+    if (!category?.id) return;
 
     this.isLoading$.next(true);
     this.categoryService.deleteCategory(category.id).subscribe({
@@ -74,11 +88,13 @@ export class CategoriesListViewModel {
         const current = this.categories$.value;
         this.categories$.next(current.filter(c => c.id !== category.id));
         this.isLoading$.next(false);
+        this.closeDeleteModal();
       },
       error: (err: any) => {
         console.error('Error deleting category:', err);
         this.error$.next(err.error?.error || 'Failed to delete category');
         this.isLoading$.next(false);
+        this.closeDeleteModal();
       }
     });
   }

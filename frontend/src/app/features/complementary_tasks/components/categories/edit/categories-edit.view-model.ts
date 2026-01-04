@@ -10,6 +10,7 @@ export class CategoriesEditViewModel {
   public isLoading$ = new BehaviorSubject<boolean>(false);
   public error$ = new BehaviorSubject<string | null>(null);
   public success$ = new BehaviorSubject<boolean>(false);
+  public showCancelModal$ = new BehaviorSubject<boolean>(false);
 
   private categoryId: string | null = null;
 
@@ -85,9 +86,23 @@ export class CategoriesEditViewModel {
   }
 
   /**
-   * Cancel and go back to list
+   * Open cancel confirmation modal
    */
-  cancel(): void {
+  openCancelModal(): void {
+    this.showCancelModal$.next(true);
+  }
+
+  /**
+   * Close cancel confirmation modal
+   */
+  closeCancelModal(): void {
+    this.showCancelModal$.next(false);
+  }
+
+  /**
+   * Cancel and go back to list (after modal confirmation)
+   */
+  confirmCancel(): void {
     this.router.navigate(['/complementary-tasks/categories']);
   }
 }

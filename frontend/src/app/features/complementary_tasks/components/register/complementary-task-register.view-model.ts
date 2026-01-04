@@ -368,6 +368,20 @@ export class ComplementaryTaskRegisterViewModel {
 
     // Update task and then set status to InProgress
     this.taskService.updateTask(taskId, payload).subscribe({
+      next: () => {
+        // Update status to InProgress (draft)
+        this.taskService.updateTaskStatus(taskId, { status: TaskStatus.InProgress }).subscribe({
+          next: () => {
+            this.notification.success(this.t.translate('COMPLEMENTARY_TASKS.DRAFT_SAVED'));
+            this.router.navigate(['/complementary-tasks']);
+          },
+          error: () => {
+            // Task updated but status update failed - still navigate away
+            this.notification.success(this.t.translate('COMPLEMENTARY_TASKS.DRAFT_SAVED'));
+            this.router.navigate(['/complementary-tasks']);
+          }
+        });
+      },
       error: (err: any) => {
         console.error('[VM] Failed to update draft task', err);
         const errorMsg = err.error?.error || err.error?.message || err.message || this.t.translate('COMPLEMENTARY_TASKS.UPDATE_FAILED');

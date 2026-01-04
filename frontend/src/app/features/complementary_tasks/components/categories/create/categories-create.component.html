@@ -163,5 +163,51 @@
       </button>
     </div>
   </form>
+
+  <!-- Cancel Confirmation Modal -->
+  <div *ngIf="vm.showCancelModal$ | async"
+       style="position:fixed;inset:0;z-index:20000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.45);">
+    <div role="dialog"
+         aria-modal="true"
+         style="background:white;color:#222;border-radius:8px;width:min(450px,95%);box-shadow:0 10px 30px rgba(0,0,0,0.3);z-index:20001;">
+
+      <!-- Modal Header -->
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:1rem 1.5rem;border-bottom:1px solid #eee;background:#f8f9fa;border-radius:8px 8px 0 0;">
+        <h2 style="margin:0;font-size:1.2rem;color:#f39c12;">
+          <i class="icon-warning" style="margin-right:0.5rem;">⚠️</i>
+          {{ t.translate('COMPLEMENTARY_TASKS.CATEGORIES.CANCEL_CONFIRM_TITLE') || 'Discard Changes' }}
+        </h2>
+        <button (click)="vm.closeCancelModal()"
+                style="background:transparent;border:none;font-size:1.5rem;cursor:pointer;padding:0;color:#666;line-height:1;"
+                [title]="t.translate('COMMON.CLOSE') || 'Close'">
+          ×
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div style="padding:1.5rem;">
+        <p style="margin:0 0 1rem 0;font-size:1rem;color:#333;">
+          {{ t.translate('COMPLEMENTARY_TASKS.CATEGORIES.CANCEL_CONFIRM_MESSAGE') || 'Are you sure you want to discard your changes?' }}
+        </p>
+
+        <div style="background:#fff3cd;border:1px solid #ffc107;border-radius:4px;padding:0.75rem;">
+          <strong style="color:#856404;">⚠️ {{ t.translate('COMMON.WARNING') || 'Warning' }}:</strong>
+          <span style="color:#856404;"> {{ t.translate('COMPLEMENTARY_TASKS.CATEGORIES.CANCEL_CONFIRM_WARNING') || 'Any unsaved information will be lost.' }}</span>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div style="padding:1rem 1.5rem;display:flex;justify-content:flex-end;gap:0.75rem;border-top:1px solid #eee;background:#f8f9fa;border-radius:0 0 8px 8px;">
+        <button (click)="vm.closeCancelModal()"
+                style="background:#28a745;color:white;border:none;padding:0.5rem 1rem;border-radius:4px;cursor:pointer;font-size:0.95rem;">
+          {{ t.translate('COMPLEMENTARY_TASKS.CATEGORIES.CANCEL_GO_BACK') || 'Go Back' }}
+        </button>
+        <button (click)="vm.confirmCancel()"
+                style="background:#6c757d;color:white;border:none;padding:0.5rem 1rem;border-radius:4px;cursor:pointer;font-size:0.95rem;">
+          {{ t.translate('COMPLEMENTARY_TASKS.CATEGORIES.CANCEL_DISCARD') || 'Discard Changes' }}
+        </button>
+      </div>
+    </div>
+  </div>
 </div>
 

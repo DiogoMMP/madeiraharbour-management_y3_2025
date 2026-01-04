@@ -69,7 +69,7 @@ export class CategoriesCreateComponent implements OnInit {
   }
 
   onCancel(): void {
-    this.vm.cancel();
+    this.vm.openCancelModal();
   }
 }
 

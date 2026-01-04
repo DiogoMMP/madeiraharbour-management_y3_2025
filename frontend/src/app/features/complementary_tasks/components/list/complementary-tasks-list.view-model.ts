@@ -22,6 +22,7 @@ export class ComplementaryTasksListViewModel {
   readonly errorMessage$ = signal<string | null>(null);
   readonly allTasks$ = signal<ComplementaryTaskRecord[]>([]);
   readonly taskToDelete$ = signal<ComplementaryTaskRecord | null>(null);
+  readonly taskToCancel$ = signal<ComplementaryTaskRecord | null>(null);
   readonly selectedTask$ = signal<ComplementaryTaskRecord | null>(null);
   readonly categories$ = signal<any[]>([]);
 
@@ -122,7 +123,7 @@ export class ComplementaryTasksListViewModel {
    * Navigate to create task
    */
   createTask(): void {
-    this.router.navigate(['/complementary-tasks/create']);
+    this.router.navigate(['/complementary-tasks/records/create']);
   }
 
   /**
@@ -130,16 +131,22 @@ export class ComplementaryTasksListViewModel {
    */
   editTask(task: ComplementaryTaskRecord): void {
     console.log('[ComplementaryTasksListVM] Navigating to edit task:', task.taskRecordId);
-    this.router.navigate(['/complementary-tasks/edit', task.taskRecordId]);
+    this.router.navigate(['/complementary-tasks/records/edit', task.taskRecordId]);
   }
 
   /**
-   * Cancel a task
+   * Confirm cancel task
    */
-  cancelTask(task: ComplementaryTaskRecord): void {
-    if (!confirm(this.t.translate('COMPLEMENTARY_TASKS.CANCEL_CONFIRM'))) {
-      return;
-    }
+  confirmCancel(task: ComplementaryTaskRecord): void {
+    this.taskToCancel$.set(task);
+  }
+
+  /**
+   * Cancel task
+   */
+  cancelTask(): void {
+    const task = this.taskToCancel$();
+    if (!task) return;
 
     this.loading$.set(true);
 
@@ -148,6 +155,7 @@ export class ComplementaryTasksListViewModel {
         this.notificationService.success(
           this.t.translate('COMPLEMENTARY_TASKS.CANCELLED').replace('{id}', task.taskRecordId)
         );
+        this.taskToCancel$.set(null);
         this.loadTasks();
       },
       error: (err: any) => {
@@ -159,6 +167,13 @@ export class ComplementaryTasksListViewModel {
         this.loading$.set(false);
       }
     });
+  }
+
+  /**
+   * Cancel the cancel operation
+   */
+  cancelCancelTask(): void {
+    this.taskToCancel$.set(null);
   }
 
   /**

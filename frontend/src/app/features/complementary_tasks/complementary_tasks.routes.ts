@@ -21,6 +21,12 @@ export const complementaryTasksRoutes: Routes = [
     path: 'records/edit/:id',
     component: ComplementaryTaskUpdateComponent
   },
+  // Direct route for convenience (redirects to records/create)
+  {
+    path: 'create',
+    redirectTo: 'records/create',
+    pathMatch: 'full'
+  },
   {
     path: 'categories',
     loadComponent: () => import('./components/categories/list/categories-list.component').then(m => m.CategoriesListComponent)

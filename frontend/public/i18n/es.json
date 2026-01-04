@@ -1072,7 +1072,9 @@
     "DELETE_CONFIRM_MESSAGE": "¿Está seguro de que desea eliminar esta tarea?",
     "CANCELLED": "Tarea {id} cancelada con éxito",
     "CANCEL_FAILED": "Error al cancelar la tarea",
-    "CANCEL_CONFIRM": "¿Estás seguro de que quieres cancelar esta tarea?",
+    "CANCEL_CONFIRM_TITLE": "Confirmar Cancelación",
+    "CANCEL_CONFIRM_MESSAGE": "¿Está seguro de que desea cancelar esta tarea?",
+    "CANCEL_TASK_BUTTON": "Cancelar Tarea",
 
     "CATEGORIES": {
       "TITLE": "Categorías de Tareas Complementarias",

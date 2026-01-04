@@ -10,6 +10,9 @@ export class CategoriesCreateViewModel {
   public error$ = new BehaviorSubject<string | null>(null);
   public success$ = new BehaviorSubject<boolean>(false);
 
+  // Cancel modal state
+  public showCancelModal$ = new BehaviorSubject<boolean>(false);
+
   constructor(
     private categoryService: ComplementaryTaskCategoryService,
     private router: Router
@@ -43,9 +46,23 @@ export class CategoriesCreateViewModel {
   }
 
   /**
-   * Cancel and go back to list
+   * Open cancel confirmation modal
    */
-  cancel(): void {
+  openCancelModal(): void {
+    this.showCancelModal$.next(true);
+  }
+
+  /**
+   * Close cancel confirmation modal
+   */
+  closeCancelModal(): void {
+    this.showCancelModal$.next(false);
+  }
+
+  /**
+   * Cancel and go back to list (after modal confirmation)
+   */
+  confirmCancel(): void {
     this.router.navigate(['/complementary-tasks/categories']);
   }
 }

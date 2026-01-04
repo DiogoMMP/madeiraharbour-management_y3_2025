@@ -88,7 +88,7 @@ export class CategoriesEditComponent implements OnInit {
   }
 
   onCancel(): void {
-    this.vm.cancel();
+    this.vm.openCancelModal();
   }
 }
 

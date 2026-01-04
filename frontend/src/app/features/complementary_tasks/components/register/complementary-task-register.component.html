@@ -8,28 +8,54 @@
     </header>
 
     <div class="card-body">
+      <!-- Error Message -->
+      <div class="alert alert-danger" *ngIf="error()" style="margin-bottom: 1rem;">
+        <strong>{{ t.translate('COMMON.ERROR') || 'Error' }}:</strong> {{ error() }}
+      </div>
+
+      <!-- Loading States -->
+      <div class="alert alert-info" *ngIf="categoriesLoading() || vvesLoading()" style="margin-bottom: 1rem;">
+        <span>{{ t.translate('COMMON.LOADING') || 'Loading...' }}</span>
+      </div>
+
       <form class="grid-form" [formGroup]="form" (ngSubmit)="submit()">
 
         <!-- Category -->
         <div class="row">
           <label>{{ t.translate('COMPLEMENTARY_TASKS.CATEGORY') }}</label>
-          <select formControlName="taskCategoryId">
-            <option value="">{{ t.translate('COMMON.SELECT') }}</option>
-            <option *ngFor="let cat of categoriesOptions()" [value]="cat.id">
-              {{ cat.name }}
-            </option>
-          </select>
+          <div style="display: flex; gap: 0.5rem; align-items: center;">
+            <select formControlName="taskCategoryId" style="flex: 1;">
+              <option value="">{{ t.translate('COMMON.SELECT') }}</option>
+              <option *ngFor="let cat of categoriesOptions()" [value]="cat.id">
+                {{ cat.name }}
+              </option>
+            </select>
+            <button type="button" (click)="refreshCategories()" class="btn-refresh" title="{{ t.translate('COMMON.REFRESH') || 'Refresh' }}">
+              ↻
+            </button>
+          </div>
+          <div class="alert alert-warning" *ngIf="categoriesError()" style="margin-top: 0.5rem;">
+            {{ categoriesError() }}
+          </div>
         </div>
 
         <!-- VVE -->
         <div class="row">
           <label>{{ t.translate('COMPLEMENTARY_TASKS.VVE') }}</label>
-          <select formControlName="vveId">
-            <option value="">{{ t.translate('COMMON.SELECT') }}</option>
-            <option *ngFor="let vve of vvesOptions()" [value]="vve.vveId">
-              {{ vve.vveId }} - {{ vve.vesselIMO }} ({{ vve.status }})
-            </option>
-          </select>
+          <div style="display: flex; gap: 0.5rem; align-items: center;">
+            <select formControlName="vveId" style="flex: 1;">
+              <option value="">{{ t.translate('COMMON.SELECT') }}</option>
+              <option *ngFor="let vve of vvesOptions()" [value]="vve.vveId">
+                {{ vve.vveId }} - {{ vve.vesselIMO }} ({{ vve.status }})
+              </option>
+            </select>
+            <button type="button" (click)="refreshVVEs()" class="btn-refresh" title="{{ t.translate('COMMON.REFRESH') || 'Refresh' }}">
+              ↻
+            </button>
+          </div>
+          <div class="alert alert-warning" *ngIf="vvesError()" style="margin-top: 0.5rem;">
+            {{ vvesError() }}
+          </div>
         </div>
 
         <!-- Assigned Staff -->

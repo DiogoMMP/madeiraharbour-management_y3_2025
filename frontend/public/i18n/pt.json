@@ -144,6 +144,8 @@
     "UPDATE": "Atualizar",
     "CREATING": "A criar...",
     "UPDATING": "A atualizar...",
+    "DELETING": "A eliminar...",
+    "WARNING": "Aviso",
     "ACTIONS": "Ações",
 
     "TIME_UNIT": {
@@ -1104,7 +1106,11 @@
     "DELETE_FAILED": "Falha ao eliminar tarefa",
     "DELETE_CONFIRM_TITLE": "Confirmar Eliminação",
     "DELETE_CONFIRM_MESSAGE": "Tem a certeza que pretende eliminar esta tarefa?",
-    "CANCEL_CONFIRM": "Tem a certeza que pretende cancelar esta tarefa?",
+    "CANCELLED": "Tarefa {id} cancelada com sucesso",
+    "CANCEL_FAILED": "Falha ao cancelar tarefa",
+    "CANCEL_CONFIRM_TITLE": "Confirmar Cancelamento",
+    "CANCEL_CONFIRM_MESSAGE": "Tem a certeza que pretende cancelar esta tarefa?",
+    "CANCEL_TASK_BUTTON": "Cancelar Tarefa",
 
     "CATEGORIES": {
       "TITLE": "Categorias de Tarefas Complementares",
