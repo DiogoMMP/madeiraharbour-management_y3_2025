@@ -16,22 +16,27 @@ describe('Complementary Tasks — Register (Create)', () => {
   const taskId = `TR-${Date.now()}`;
 
   beforeEach(() => {
-    // Auth + translations
+    // Force English translations so labels are stable
+    cy.readFile('public/i18n/en.json').then((en) => {
+      cy.intercept('GET', '**/i18n/*.json', (req) => {
+        req.reply({ statusCode: 200, body: en, headers: { 'content-type': 'application/json' } });
+      });
+    });
+
+    // Auth - stub /api/me with Admin role for full permissions
     cy.intercept('GET', '**/api/me', {
       statusCode: 200,
       body: { id: 'E2E-ADMIN', name: 'Admin User', role: 'Admin', roles: ['Admin'] }
     }).as('getMe');
 
-    cy.intercept('GET', '**/i18n/**', { statusCode: 200, body: {} }).as('i18n');
-
-    // dropdown data - use a very broad pattern to catch any variation
-    cy.intercept('GET', '**complementary_task_categories*', {
+    // Categories dropdown data - use /oem-api/ pattern
+    cy.intercept('GET', '**/oem-api/complementary_task_categories*', {
       statusCode: 200,
       body: { data: categories }
     }).as('getCategories');
 
-    // VVE list used by VesselVisitExecutionService
-    cy.intercept('GET', '**vessel-visit-executions*', {
+    // VVE list used by VesselVisitExecutionService - use /oem-api/ pattern
+    cy.intercept('GET', '**/oem-api/vessel-visit-executions*', {
       statusCode: 200,
       body: { data: vves }
     }).as('getVVEs');
@@ -40,34 +45,29 @@ describe('Complementary Tasks — Register (Create)', () => {
   it('loads the create form with category + VVE dropdowns', () => {
     cy.visit(basePath);
 
-    // Wait for auth and initial data
+    // Wait for auth
     cy.wait('@getMe');
-    cy.wait('@i18n');
 
     // Wait for the form to appear
     cy.get('form.grid-form', { timeout: 10000 }).should('be.visible');
 
-    // Now wait for the data requests which should happen after component init
-    // We use a longer timeout and check for existence of the request alias
-    // Sometimes requests happen very fast or are batched, so we make this robust
+    // Wait for the data requests
     cy.wait('@getCategories', { timeout: 10000 });
     cy.wait('@getVVEs', { timeout: 10000 });
 
     // Category select should contain our category names
     cy.get('select[formControlName="taskCategoryId"]', { timeout: 10000 }).should('be.visible');
-    // Wait for options to be populated - check for specific content
     cy.get('select[formControlName="taskCategoryId"]').should('contain', 'Documentation');
     cy.get('select[formControlName="taskCategoryId"]').should('contain', 'Reporting');
 
     // VVE select should contain our VVE IDs
     cy.get('select[formControlName="vveId"]', { timeout: 10000 }).should('be.visible');
-    // Wait for options to be populated
     cy.get('select[formControlName="vveId"]').should('contain', 'VVE-1');
   });
 
   it('validates required fields (submit stays disabled when invalid)', () => {
     cy.visit(basePath);
-    cy.wait(['@getMe', '@i18n']);
+    cy.wait('@getMe');
 
     // Wait for data to load
     cy.wait('@getCategories');
@@ -87,18 +87,18 @@ describe('Complementary Tasks — Register (Create)', () => {
     const dd = String(today.getDate()).padStart(2, '0');
     const date = `${yyyy}-${mm}-${dd}`;
 
-    cy.intercept('POST', '**/complementary-tasks', {
+    cy.intercept('POST', '**/oem-api/complementary-tasks', {
       statusCode: 201,
       body: { data: { taskRecordId: taskId } }
     }).as('createTask');
 
-    cy.intercept('PATCH', `**/complementary-tasks/${taskId}/status`, {
+    cy.intercept('PATCH', `**/oem-api/complementary-tasks/${taskId}/status`, {
       statusCode: 200,
       body: { ok: true }
     }).as('patchStatus');
 
     // After saving, component navigates to list and list hits GET /complementary-tasks
-    cy.intercept('GET', '**/complementary-tasks*', {
+    cy.intercept('GET', '**/oem-api/complementary-tasks*', {
       statusCode: 200,
       body: {
         data: [
@@ -118,7 +118,7 @@ describe('Complementary Tasks — Register (Create)', () => {
     }).as('getTasks');
 
     cy.visit(basePath);
-    cy.wait(['@getMe', '@i18n']);
+    cy.wait('@getMe');
 
     // Wait for data to load
     cy.wait('@getCategories');
