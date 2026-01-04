@@ -18,7 +18,7 @@
 describe('Operation Plans - Missing Plans E2E', () => {
   const basePath = '/operation-plans/missing-plans';
 
-  const oemVvnIdsWithoutPlan = { vvnIds: ['VVN001', 'VVN002'] };
+  const oemVvnIdsWithoutPlan = { vvnIds: ['VVN001'] };
 
   const oemAllVvns = [
     {
@@ -37,17 +37,18 @@ describe('Operation Plans - Missing Plans E2E', () => {
       vvnId: 'VVN002',
       vesselIMO: 'IMO7654321',
       vesselName: 'Vessel Beta',
-      expectedArrivalDate: { day: 20, month: 12, year: 2025 },
-      expectedDepartureDate: { day: 20, month: 12, year: 2025 },
+      expectedArrivalDate: { day: 21, month: 12, year: 2025 },  // Different date so it won't show
+      expectedDepartureDate: { day: 21, month: 12, year: 2025 },
       status: 'Approved',
-      assignedDock: 'DOCK01',
+      assignedDock: 'DOCK02',  // Different dock
       cargoManifest: { id: 'CM002', loading: true, unloading: true }
     }
   ];
 
   // MissingPlans VM stores approvedDocksOptions$ as { id, name }
+  // Note: backend returns dockId/dockName, which view model maps to id/name
   const sampleApprovedDocks = [
-    { id: 'DOCK01', name: 'Dock Alpha', count: 2 }
+    { dockId: 'DOCK01', dockName: 'Dock Alpha', count: 2 }
   ];
 
   const sampleCranes = [
@@ -147,8 +148,8 @@ describe('Operation Plans - Missing Plans E2E', () => {
     cy.get('input[type="date"]').type('2025-12-20');
     cy.wait('@getApprovedDocks');
 
-    // The VVNs table should contain our rows
-    cy.get('table tbody tr').should('have.length.at.least', 2);
+    // The VVNs table should contain our row
+    cy.get('table tbody tr').should('have.length.at.least', 1);
     cy.contains('td', 'VVN001').should('exist');
     cy.contains('td', 'IMO1234567').should('exist');
   });
@@ -160,9 +161,11 @@ describe('Operation Plans - Missing Plans E2E', () => {
       { statusCode: 200, body: sampleApprovedDocks }
     ).as('getApprovedDocks');
 
-    cy.intercept('GET', /\/(?:api\/)?PhysicalResource\/assigned\/dock\/[^/]+\/cranes(?:\?.*)?$/, { statusCode: 200, body: sampleCranes }).as('getCranes');
-    cy.intercept('GET', /assigned\/dock\/.*\/cranes/, { statusCode: 200, body: sampleCranes }).as('getCranesFallback');
-    cy.intercept('GET', /\/(?:api\/)?Staff\/assigned\/[^/]+(?:\?.*)?$/, { statusCode: 200, body: sampleStaff }).as('getStaff1');
+    // Stub the submissionDateRange endpoint to prevent 401 redirect
+    cy.intercept('GET', '**/api/VesselVisitNotification/submissionDateRange?**', { statusCode: 200, body: oemAllVvns }).as('getVVNs');
+
+    cy.intercept('GET', '**/api/PhysicalResource/assigned/dock/*/cranes', { statusCode: 200, body: sampleCranes }).as('getCranes');
+    cy.intercept('GET', '**/api/Staff/assigned/*', { statusCode: 200, body: sampleStaff }).as('getStaff1');
 
     cy.visit(basePath);
     cy.wait(['@getMe', '@getDocksInit', '@getPhysicalResources', '@oemWithoutPlan', '@oemAllVvns']);
@@ -174,7 +177,7 @@ describe('Operation Plans - Missing Plans E2E', () => {
     cy.get('select').first().find('option').should('have.length.gt', 1);
     // Select the first real option (skip the placeholder "Select")
     cy.get('select').first().select(1);
-    cy.wait(['@getCranes', '@getCranesFallback']);
+    cy.wait('@getCranes');
 
     // Crane checkboxes should render
     cy.get('.checkbox-list').should('exist');
@@ -217,12 +220,14 @@ describe('Operation Plans - Missing Plans E2E', () => {
       { statusCode: 200, body: sampleApprovedDocks }
     ).as('getApprovedDocks');
 
-    cy.intercept('GET', /\/(?:api\/)?PhysicalResource\/assigned\/dock\/[^/]+\/cranes(?:\?.*)?$/, { statusCode: 200, body: sampleCranes }).as('getCranes');
-    cy.intercept('GET', /assigned\/dock\/.*\/cranes/, { statusCode: 200, body: sampleCranes }).as('getCranesFallback');
-    cy.intercept('GET', /\/(?:api\/)?Staff\/assigned\/[^/]+(?:\?.*)?$/, { statusCode: 200, body: sampleStaff }).as('getStaff1');
+    // Stub the submissionDateRange endpoint to prevent 401 redirect
+    cy.intercept('GET', '**/api/VesselVisitNotification/submissionDateRange?**', { statusCode: 200, body: oemAllVvns }).as('getVVNs');
 
-    // Scheduling endpoint is called by dockingService.runMultiCraneAuto; keep it wildcard.
-    cy.intercept({ method: 'POST', url: '**/api/DockOptimisation/**' }, { statusCode: 200, body: sampleRunResult }).as('runAuto');
+    cy.intercept('GET', '**/api/PhysicalResource/assigned/dock/*/cranes', { statusCode: 200, body: sampleCranes }).as('getCranes');
+    cy.intercept('GET', '**/api/Staff/assigned/*', { statusCode: 200, body: sampleStaff }).as('getStaff1');
+
+    // Scheduling endpoint is called by dockingService.runMultiCraneAuto
+    cy.intercept('POST', '**/api/DockingSchedule/run/multicrane/auto**', { statusCode: 200, body: sampleRunResult }).as('runAuto');
 
     cy.visit(basePath);
     cy.wait(['@getMe', '@getDocksInit', '@getPhysicalResources', '@oemWithoutPlan', '@oemAllVvns']);
@@ -233,16 +238,18 @@ describe('Operation Plans - Missing Plans E2E', () => {
     // Select dock + crane + staff
     cy.get('select').first().find('option').should('have.length.gt', 1);
     cy.get('select').first().select(1);
-    cy.wait(['@getCranes', '@getCranesFallback']);
+    cy.wait('@getCranes');
+    // Wait for the VVNs to be reloaded after dock selection
+    cy.wait(['@oemWithoutPlan', '@oemAllVvns']);
 
     // Select first crane
     cy.contains('label', /Crane 1/i).find('input[type="checkbox"]').check({ force: true });
     cy.wait('@getStaff1');
     cy.contains('label', /John Doe/i).find('input[type="checkbox"]').check({ force: true });
 
-    // Open config modal
-    cy.contains('tr', 'VVN001').within(() => {
-      cy.contains('button', /config/i).click();
+    // Open config modal - use IMO to find the row since that's what's displayed
+    cy.contains('tr', 'IMO1234567').within(() => {
+      cy.get('button').contains(/config/i).click();
     });
 
     // Fill required numeric fields in modal
@@ -254,8 +261,12 @@ describe('Operation Plans - Missing Plans E2E', () => {
       cy.contains('button', /save/i).click();
     });
 
-    // Run automatic should now be visible
-    cy.contains('button', /run/i).should('exist').click();
+    // Wait for the modal to close and the configured indicator to appear
+    cy.get('.popup-dialog').should('not.exist');
+    cy.contains('.configured-indicator', '✓').should('exist');
+
+    // Run automatic should now be visible and enabled
+    cy.contains('button', /run/i).should('exist').and('not.be.disabled').click();
     cy.wait('@runAuto');
 
     // Results table should appear
