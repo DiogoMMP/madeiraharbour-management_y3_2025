@@ -178,8 +178,8 @@ describe('ComplementaryTaskCategory Application Tests', () => {
       );
 
       expect(mockResponse.status).toHaveBeenCalledWith(200);
-      const response = getJsonResponse() as IComplementaryTaskCategoryDTO[];
-      expect(response).toHaveLength(2);
+      const response = getJsonResponse() as any;
+      expect(response.data).toHaveLength(2);
     });
   });
 
@@ -272,4 +272,3 @@ describe('ComplementaryTaskCategory Application Tests', () => {
     });
   });
 });
-

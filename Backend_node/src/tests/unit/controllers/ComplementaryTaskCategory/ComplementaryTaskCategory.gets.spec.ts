@@ -149,7 +149,7 @@ describe('ComplementaryTaskCategoryController - GET methods', () => {
 
       expect(mockService.getAllComplementaryTaskCategories).toHaveBeenCalled();
       expect(mockResponse.status).toHaveBeenCalledWith(200);
-      expect(mockResponse.json).toHaveBeenCalledWith(incidents);
+      expect(mockResponse.json).toHaveBeenCalledWith({ data: incidents });
     });
 
     it('should return empty array when no incident types exist', async () => {
@@ -169,7 +169,7 @@ describe('ComplementaryTaskCategoryController - GET methods', () => {
       );
 
       expect(mockResponse.status).toHaveBeenCalledWith(200);
-      expect(mockResponse.json).toHaveBeenCalledWith([]);
+      expect(mockResponse.json).toHaveBeenCalledWith({ data: [] });
     });
 
     it('should call next on exception', async () => {

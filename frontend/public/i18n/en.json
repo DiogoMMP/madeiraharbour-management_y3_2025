@@ -940,6 +940,7 @@
 
     "FILTER_STATUS": "Filter by Status",
     "FILTER_VVE": "Filter by VVE",
+    "FILTER_VVE_PLACEHOLDER": "e.g. VVE-2025-00001",
     "FILTER_START_DATE": "Start Date",
     "FILTER_END_DATE": "End Date",
     "SHOW_ONLY_BLOCKING": "Show only blocking tasks",

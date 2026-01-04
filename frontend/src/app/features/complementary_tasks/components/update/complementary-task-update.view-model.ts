@@ -26,6 +26,7 @@ export class ComplementaryTaskUpdateViewModel {
 
   // Task ID
   private taskId: string | null = null;
+  private formRef: FormGroup | null = null;
 
   // Categories
   readonly categoriesOptions$ = signal<any[]>([]);
@@ -37,6 +38,10 @@ export class ComplementaryTaskUpdateViewModel {
   error() { return this.errorMessage$(); }
   loading() { return this.loading$(); }
   isEditMode() { return true; }
+
+  // Expose observables for async pipe
+  get categoriesOptionsObs$() { return this.categoriesOptions$.asReadonly(); }
+
   categoriesOptions() { return this.categoriesOptions$(); }
   categoriesLoading() { return this.categoriesLoading$(); }
   categoriesError() { return this.categoriesError$(); }
@@ -47,12 +52,38 @@ export class ComplementaryTaskUpdateViewModel {
   }
 
   /**
-   * Initialize - load task by ID and categories
+  init(id: string, form: FormGroup): void {
    */
-  init(id: string): void {
+  init(id: string, form: FormGroup): void {
     console.log('[ComplementaryTaskUpdateViewModel] init called with ID:', id);
+
     this.taskId = id;
-    this.loadCategories();
+    this.formRef = form;
+    this.loading$.set(true);
+
+    // Load categories and task in parallel
+    this.categoriesLoading$.set(true);
+    this.categoriesError$.set(null);
+
+    this.categoryService.getAllCategories().subscribe({
+      next: (response: any) => {
+        console.log('[ComplementaryTaskUpdateViewModel] Categories loaded:', response);
+        this.categoriesOptions$.set(response.data || []);
+        this.categoriesLoading$.set(false);
+
+        if (this.categoriesOptions().length === 0) {
+          this.categoriesError$.set(this.t.translate('COMPLEMENTARY_TASKS.NO_CATEGORIES'));
+        }
+      },
+      error: (err: any) => {
+        console.error('[VM] Failed to load categories', err);
+        this.categoriesError$.set(this.t.translate('COMPLEMENTARY_TASKS.FAILED_LOAD_CATEGORIES'));
+        this.categoriesLoading$.set(false);
+      }
+    });
+
+    // Load task immediately (don't wait for categories)
+    this.loadTaskForEdit(form);
   }
 
   /**
@@ -102,7 +133,15 @@ export class ComplementaryTaskUpdateViewModel {
 
     console.log('[ComplementaryTaskUpdateViewModel] Fetching task from API...');
 
-    this.taskService.getTaskById(this.taskId).subscribe({
+    const req$ = this.taskService.getTaskById(this.taskId) as any;
+    if (!req$ || typeof req$.subscribe !== 'function') {
+      console.error('[ComplementaryTaskUpdateViewModel] taskService.getTaskById did not return an Observable');
+      this.errorMessage$.set(this.t.translate('COMPLEMENTARY_TASKS.ERROR_LOAD'));
+      this.loading$.set(false);
+      return;
+    }
+
+    req$.subscribe({
       next: (response: any) => {
         console.log('[ComplementaryTaskUpdateViewModel] Task loaded:', response);
         const task = response.data || response;
@@ -298,4 +337,3 @@ export class ComplementaryTaskUpdateViewModel {
     });
   }
 }
-

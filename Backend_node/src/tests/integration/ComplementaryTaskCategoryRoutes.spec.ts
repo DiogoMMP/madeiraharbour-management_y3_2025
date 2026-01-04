@@ -204,7 +204,7 @@ describe('ComplementaryTaskCategory Routes Integration', () => {
         .set('Cookie', 'user-id=user-456');
 
       expect(response.status).toBe(200);
-      expect(response.body).toHaveLength(2);
+      expect(response.body.data).toHaveLength(2);
     });
   });
 
@@ -348,4 +348,3 @@ describe('ComplementaryTaskCategory Routes Integration', () => {
     });
   });
 });
-

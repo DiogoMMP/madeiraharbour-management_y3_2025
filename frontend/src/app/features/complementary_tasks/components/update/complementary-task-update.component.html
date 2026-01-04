@@ -18,7 +18,7 @@
         {{ vm.error() }}
       </div>
 
-      <!-- Form -->
+      <!-- Form (always rendered, but may be empty until data loads) -->
       <form class="grid-form" [formGroup]="form" (ngSubmit)="submit()">
 
         <!-- Task Record ID (Read-only but visible) -->
@@ -125,4 +125,3 @@
     </div>
   </div>
 </section>
-

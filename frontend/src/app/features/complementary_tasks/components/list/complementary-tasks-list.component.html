@@ -27,7 +27,7 @@
       <label>{{ vm.t.translate('COMPLEMENTARY_TASKS.FILTER_VVE') }}</label>
       <div>
         <input type="text" [ngModel]="vm.filterVveId$()" (ngModelChange)="vm.filterVveId$.set($event)"
-               placeholder="VVE-2025-00001"/>
+               [placeholder]="vm.t.translate('COMPLEMENTARY_TASKS.FILTER_VVE_PLACEHOLDER')"/>
       </div>
     </div>
 
@@ -100,8 +100,8 @@
           <td>{{ task.vveId }}</td>
           <td>
             <div style="font-size: 0.9em;">
-              <div><strong>Início:</strong> {{ vm.formatDateTime(task.startTime) }}</div>
-              <div><strong>Fim:</strong> {{ vm.formatDateTime(task.endTime) }}</div>
+              <div><strong>{{ vm.t.translate('COMPLEMENTARY_TASKS.START_TIME') }}:</strong> {{ vm.formatDateTime(task.startTime) }}</div>
+              <div><strong>{{ vm.t.translate('COMPLEMENTARY_TASKS.END_TIME') }}:</strong> {{ vm.formatDateTime(task.endTime) }}</div>
             </div>
           </td>
           <td>
@@ -293,4 +293,3 @@
     </div>
   </div>
 </div>
-

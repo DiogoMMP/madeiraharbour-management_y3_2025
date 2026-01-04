@@ -42,11 +42,7 @@ export class ComplementaryTaskUpdateComponent implements OnInit {
     console.log('[ComplementaryTaskUpdateComponent] Loading task with ID:', id);
 
     if (id) {
-      this.vm.init(id);
-      // Wait a bit for categories to load, then load the task
-      setTimeout(() => {
-        this.vm.loadTaskForEdit(this.form);
-      }, 200);
+      this.vm.init(id, this.form);
     } else {
       console.error('[ComplementaryTaskUpdateComponent] No task ID in route!');
       this.vm.setError('No task ID provided');
@@ -56,6 +52,10 @@ export class ComplementaryTaskUpdateComponent implements OnInit {
   // Getters for template
   submitting() { return this.vm.submitting(); }
   error() { return this.vm.error(); }
+
+  // Use observable for async pipe
+  categoriesOptions$ = this.vm.categoriesOptionsObs$;
+
   categoriesOptions() { return this.vm.categoriesOptions(); }
   categoriesLoading() { return this.vm.categoriesLoading(); }
   categoriesError() { return this.vm.categoriesError(); }
@@ -86,4 +86,3 @@ export class ComplementaryTaskUpdateComponent implements OnInit {
     }
   }
 }
-

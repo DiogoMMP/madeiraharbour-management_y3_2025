@@ -95,6 +95,7 @@
 
   "COMMON": {
     "SAVE": "Guardar",
+    "SAVE_DRAFT": "Guardar rascunho",
     "NAME": "Nome",
     "DESCRIPTION": "Descrição",
     "SEVERITY": "Severidade",
@@ -139,7 +140,7 @@
     "GENERATE": "Gerar",
 
     "NO_RESULTS": "Nenhum resultado encontrado.",
-
+    "CONCLUE": "Concluir",
     "ID": "ID"
   },
 
@@ -959,12 +960,14 @@
 
     "FILTER_STATUS": "Filtrar por Estado",
     "FILTER_VVE": "Filtrar por VVE",
+    "FILTER_VVE_PLACEHOLDER": "Ex: VVE-2025-00001",
     "FILTER_START_DATE": "Data de Início",
     "FILTER_END_DATE": "Data de Fim",
     "SHOW_ONLY_BLOCKING": "Mostrar apenas tarefas a bloquear",
 
     "STATUS_SCHEDULED": "Agendada",
     "STATUS_IN_PROGRESS": "Em Progresso",
+    "STATUS_INPROGRESS": "Em Progresso",
     "STATUS_COMPLETED": "Concluída",
     "STATUS_CANCELLED": "Cancelada",
     "STATUS_SUSPENDED": "Suspensa",
@@ -999,7 +1002,8 @@
     "DELETED": "Tarefa {id} eliminada com sucesso",
     "DELETE_FAILED": "Falha ao eliminar tarefa",
     "DELETE_CONFIRM_TITLE": "Confirmar Eliminação",
-    "DELETE_CONFIRM_MESSAGE": "Tem a certeza que pretende eliminar esta tarefa?"
+    "DELETE_CONFIRM_MESSAGE": "Tem a certeza que pretende eliminar esta tarefa?",
+    "CANCEL_CONFIRM": "Tem a certeza que pretende cancelar esta tarefa?"
   },
 
   "INCIDENT_TYPES": {
