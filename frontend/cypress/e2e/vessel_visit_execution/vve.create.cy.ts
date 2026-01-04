@@ -111,8 +111,8 @@ describe('VVE - Create E2E', () => {
     // Button should be disabled when form is invalid
     cy.get('button[type="submit"]').should('be.disabled');
 
-    // Validation error should appear
-    cy.get('small.error').should('be.visible');
+    // Validation error should appear (div.error contains small element)
+    cy.get('.error small').should('be.visible');
   });
 
   it('displays selected VVN details when a VVN is selected', () => {
@@ -141,8 +141,8 @@ describe('VVE - Create E2E', () => {
     // Button should be disabled
     cy.get('button[type="submit"]').should('be.disabled');
 
-    // Validation error should appear
-    cy.get('small.error').should('be.visible');
+    // Validation error should appear (div.error contains small element)
+    cy.get('.error small').should('be.visible');
   });
 
   it('shows loading state while fetching VVNs', () => {
@@ -176,8 +176,8 @@ describe('VVE - Create E2E', () => {
     cy.visit(basePath);
     cy.wait('@getVVNsError');
 
-    // Error message should be displayed
-    cy.get('.error-box').should('exist');
+    // Error message should be displayed (uses .error class)
+    cy.get('.error').should('exist');
   });
 
   it('filters and shows only approved VVNs in the dropdown', () => {
@@ -300,8 +300,8 @@ describe('VVE - Create E2E', () => {
     // Wait for error response
     cy.wait('@createVVEError');
 
-    // Error message should be displayed
-    cy.get('.error-box').should('be.visible');
+    // Error message should be displayed (uses .error class)
+    cy.get('.error').should('be.visible');
   });
 
   it('sends ISO formatted date in the POST request and verifies VVE was created', () => {
