@@ -4,39 +4,15 @@ describe('Incident Types — Update', () => {
   const initialName = `E2E Update Initial ${Date.now()}`;
   const updatedName = `E2E Updated ${Date.now()}`;
 
-  // helper to click edit for a given name, handling table and tree renderings
-  const clickEditForName = (name: string) => {
-    cy.get('body').then($body => {
-      const $tableRows = $body.find('table.data-table tbody tr');
-      if ($tableRows.length) {
-        // try to find a matching row via jQuery to avoid failing cy.contains on missing
-        const $match = $body.find(`table.data-table tbody tr:contains("${name}")`);
-        if ($match.length) {
-          cy.wrap($match.first()).within(() => {
-            cy.get('a.icon-btn, a[routerLink], button.node-action-btn, button.icon-btn').first().click({ force: true });
-          });
-          return;
-        }
-        // if table exists but no matching row, fall through to search body/tree below
-      }
-
-      // tree or other rendering: find the element containing the name, then locate nearest node and click its edit
-      const $found = $body.find(`*:contains("${name}")`).filter(function() { return Cypress.$(this).children().length === 0; }).first();
-      if ($found && $found.length) {
-        const $node = $found.closest('.tree-node, .node-card, li');
-        if ($node && $node.length) {
-          cy.wrap($node.first()).within(() => {
-            cy.get('a.icon-btn, a[routerLink], button.node-action-btn, button.icon-btn').first().click({ force: true });
-          });
-        } else {
-          // fallback: click the found element (may navigate in some UIs)
-          cy.wrap($found.first()).click({ force: true });
-        }
-      } else {
-        // final fallback: try a generic contains + click
-        cy.contains(name, { timeout: 10000 }).click({ force: true });
-      }
+  // helper to click edit for a given name
+  const clickEditForName = (name: string, id: string) => {
+    // Wait for the table to appear and click the edit button with routerLink
+    cy.get('table.data-table tbody', { timeout: 10000 }).should('exist');
+    cy.contains('table.data-table tbody tr', name, { timeout: 10000 }).within(() => {
+      cy.get(`button[routerLink*="${id}"], a[routerLink*="${id}"], button.icon-btn, a.icon-btn`).first().click({ force: true });
     });
+    // Wait for navigation to complete
+    cy.url().should('include', '/incident-types/update');
   };
 
   it('updates an incident type (stubbed)', () => {
@@ -58,13 +34,19 @@ describe('Incident Types — Update', () => {
       req.reply({ statusCode: 200, body: updated });
     }).as('updateIncidentType');
 
-    // Navigate to the list page and click the edit control for the seeded row (table or tree)
+    // Navigate to the list page and click the edit control for the seeded row
     cy.visit('/incident-types');
     cy.wait(['@getMe', '@i18n', '@getList']);
 
-    clickEditForName(initialName);
+    // Ensure flat table view is shown
+    cy.get('select').contains('option', /table/i).then($opt => {
+      cy.get('select').last().select($opt.val() as string);
+    });
 
-    // Wait for form population
+    clickEditForName(initialName, seeded.id);
+
+    // Wait for the update page to load and form to be populated
+    cy.wait('@getOne');
     cy.get('input[formControlName="name"]', { timeout: 10000 }).should('have.value', initialName);
 
     cy.get('input[formControlName="name"]').clear().type(updatedName);
@@ -85,7 +67,7 @@ describe('Incident Types — Update', () => {
 
   // New test: update severity level
   it('updates severity level of an incident type', () => {
-    const seeded = { id: 'upd-1', name: 'ToUpdateSeverity', description: '', severityLevel: 'Minor', parentIncidentType: null };
+    const seeded = { id: 'upd-1', name: 'ToUpdateSeverity', description: '', severityLevel: 'Minor', parentIncidentType: null, level: 1 };
     const updated = { ...seeded, severityLevel: 'Critical' };
 
     // stub auth and i18n
@@ -99,9 +81,16 @@ describe('Incident Types — Update', () => {
     // Navigate to list and click edit
     cy.visit('/incident-types');
     cy.wait(['@getMe', '@i18n', '@getList']);
-    clickEditForName(seeded.name);
 
-    // Wait for form population
+    // Ensure flat table view is shown
+    cy.get('select').contains('option', /table/i).then($opt => {
+      cy.get('select').last().select($opt.val() as string);
+    });
+
+    clickEditForName(seeded.name, seeded.id);
+
+    // Wait for the update page to load
+    cy.wait('@getOne');
     cy.get('input[formControlName="name"]', { timeout: 10000 }).should('have.value', seeded.name);
 
     cy.get('select[formControlName="severityLevel"]', { timeout: 10000 }).select('Critical');

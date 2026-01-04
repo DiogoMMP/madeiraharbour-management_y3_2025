@@ -460,16 +460,16 @@
   "CONTAINER": {
     "CONTAINER_ID": "ID do Contentor",
     "CARGO_TEU": "Carga (TEU)",
-    "CARGO_TYPE": "Tipo de Carga",
-    "DESCRIPTION": "Descrição",
-    "ROW": "Linha",
-    "BAY": "Baía",
-    "TIER": "Camada",
-    "SIZE_TEU": "Tamanho (TEU)",
+    "CARGO_TYPE": "Cargo Type",
+    "DESCRIPTION": "Description",
+    "ROW": "Row",
+    "BAY": "Bay",
+    "TIER": "Tier",
+    "SIZE_TEU": "Size (TEU)",
     "TYPE_REGULAR": "Regular",
-    "TYPE_HAZARDOUS": "Perigoso",
-    "TYPE_REFRIGERATED": "Refrigerado",
-    "TYPE_OVERSIZED": "Sobredimensionado"
+    "TYPE_HAZARDOUS": "Hazardous",
+    "TYPE_REFRIGERATED": "Refrigerated",
+    "TYPE_OVERSIZED": "Oversized"
   },
 
   "CREW": {

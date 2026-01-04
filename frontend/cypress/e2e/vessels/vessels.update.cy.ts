@@ -62,11 +62,15 @@ describe('Vessels - Update E2E', () => {
     cy.visit(`${basePath}/${imo}`);
     cy.wait(['@getMe','@getVessel', '@getVesselTypes']);
 
-    cy.get('input[formcontrolname="vesselName"]').should('exist').as('name2');
-    cy.get('@name2').focus().clear();
+    // Clear the vessel name field
+    cy.get('input[formcontrolname="vesselName"]').should('exist').focus().clear().blur();
+
+    // Click save to trigger validation
     cy.contains('button', /Save|Salvar/i).click({ force: true });
 
-    cy.get('input[formcontrolname="vesselName"]').parents('.row').within(() => {
+    // Wait for validation to trigger, then check error message exists
+    // The error div is inside the same .row div as the input
+    cy.get('input[formcontrolname="vesselName"]').parents('.row').first().within(() => {
       cy.get('.error').should('exist');
     });
   });

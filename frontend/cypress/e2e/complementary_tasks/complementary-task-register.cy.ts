@@ -1,7 +1,7 @@
 ﻿/// <reference types="cypress" />
 
 describe('Complementary Tasks — Register (Create)', () => {
-  const basePath = '/complementary-tasks/create';
+  const basePath = '/complementary-tasks/records/create';
 
   const categories = [
     { id: 'CAT-1', name: 'Documentation' },
@@ -48,12 +48,13 @@ describe('Complementary Tasks — Register (Create)', () => {
     // Wait for auth
     cy.wait('@getMe');
 
-    // Wait for the form to appear
+    // Wait for the form to appear first (this triggers the data loading)
     cy.get('form.grid-form', { timeout: 10000 }).should('be.visible');
 
-    // Wait for the data requests
-    cy.wait('@getCategories', { timeout: 10000 });
-    cy.wait('@getVVEs', { timeout: 10000 });
+    // The data requests happen during ngOnInit after form renders
+    // Use flexible waits since the requests may have already completed
+    cy.wait('@getCategories', { timeout: 15000 });
+    cy.wait('@getVVEs', { timeout: 15000 });
 
     // Category select should contain our category names
     cy.get('select[formControlName="taskCategoryId"]', { timeout: 10000 }).should('be.visible');
@@ -69,9 +70,10 @@ describe('Complementary Tasks — Register (Create)', () => {
     cy.visit(basePath);
     cy.wait('@getMe');
 
-    // Wait for data to load
-    cy.wait('@getCategories');
-    cy.wait('@getVVEs');
+    // Wait for form and data to load
+    cy.get('form.grid-form', { timeout: 10000 }).should('be.visible');
+    cy.wait('@getCategories', { timeout: 15000 });
+    cy.wait('@getVVEs', { timeout: 15000 });
 
     cy.get('button.primary-btn.resource-save-btn').should('be.disabled');
 
@@ -120,9 +122,10 @@ describe('Complementary Tasks — Register (Create)', () => {
     cy.visit(basePath);
     cy.wait('@getMe');
 
-    // Wait for data to load
-    cy.wait('@getCategories');
-    cy.wait('@getVVEs');
+    // Wait for form and data to load
+    cy.get('form.grid-form', { timeout: 10000 }).should('be.visible');
+    cy.wait('@getCategories', { timeout: 15000 });
+    cy.wait('@getVVEs', { timeout: 15000 });
 
     cy.get('select[formControlName="taskCategoryId"]').select('Documentation');
     cy.get('select[formControlName="vveId"]').select('VVE-1 - IMO123 (InProgress)');

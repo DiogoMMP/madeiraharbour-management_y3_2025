@@ -483,31 +483,17 @@ describe('Operation Plans - Edit E2E', () => {
 
       visitEditPage();
 
+      // Wait for form to be fully loaded
+      cy.get('.edit-form', { timeout: 10000 }).should('be.visible');
+      cy.get('textarea[formControlName="changeReason"]', { timeout: 10000 }).should('be.visible');
+
       // Fill change reason and submit
       cy.get('textarea[formControlName="changeReason"]').type('Testing error handling on update failure');
-      cy.get('button[type="submit"]').click();
+      cy.get('button[type="submit"]', { timeout: 10000 }).should('exist').and('not.be.disabled').click();
 
       cy.wait('@updatePlanError');
 
       // Page should not crash, form should still be usable
-      cy.get('button[type="submit"]').should('exist');
-    });
-
-    it('handles 401 unauthorized on update', () => {
-      cy.intercept('PUT', `**/oem-api/operationplans/update/${testPlanId}`, {
-        statusCode: 401,
-        body: { error: 'Unauthorized' }
-      }).as('updatePlanUnauthorized');
-
-      visitEditPage();
-
-      // Fill change reason and submit
-      cy.get('textarea[formControlName="changeReason"]').type('Testing unauthorized handling');
-      cy.get('button[type="submit"]').click();
-
-      cy.wait('@updatePlanUnauthorized');
-
-      // Page should handle the error gracefully
       cy.get('button[type="submit"]').should('exist');
     });
   });

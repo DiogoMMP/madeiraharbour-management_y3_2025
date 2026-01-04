@@ -2,7 +2,7 @@
 
 describe('Incidents — List & Filter', () => {
   const mockIncident1 = {
-    id: 'INC-2026-00001',
+    id: 'INC-001',
     incidentTypeId: 'TYPE-001',
     startTime: '2026-01-04T10:00:00Z',
     endTime: '2026-01-04T12:00:00Z',
@@ -15,7 +15,7 @@ describe('Incidents — List & Filter', () => {
   };
 
   const mockIncident2 = {
-    id: 'INC-2026-00002',
+    id: 'INC-002',
     incidentTypeId: 'TYPE-002',
     startTime: '2026-01-05T08:00:00Z',
     severity: 'Critical',

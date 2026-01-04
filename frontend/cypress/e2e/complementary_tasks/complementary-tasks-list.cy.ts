@@ -1,7 +1,7 @@
 ﻿/// <reference types="cypress" />
 
 describe('Complementary Tasks — List', () => {
-  const basePath = '/complementary-tasks';
+  const basePath = '/complementary-tasks/records';
 
   const categories = [
     { id: 'CAT-1', name: 'Documentation' },
@@ -90,18 +90,21 @@ describe('Complementary Tasks — List', () => {
     cy.visit(basePath);
     cy.wait(['@getMe', '@i18n', '@getTasks', '@getCategories']);
 
-    cy.window().then((win) => {
-      cy.stub(win, 'confirm').callsFake(() => true);
-    });
-
     // after cancel VM reloads list
     cy.intercept('GET', '**/oem-api/complementary-tasks*', {
       statusCode: 200,
       body: { data: tasks.map(t => t.taskRecordId === 'TR-1' ? { ...t, status: 'Cancelled', blocksCargoOperations: false } : t) }
     }).as('getTasksAfterCancel');
 
+    // Click cancel button on TR-1 row to open modal
     cy.contains('tr', 'TR-1').within(() => {
       cy.contains('button', /cancel/i).click({ force: true });
+    });
+
+    // Confirm cancel in popup modal - find and click the confirm button
+    cy.get('.popup-dialog', { timeout: 10000 }).should('be.visible').within(() => {
+      // The confirm button has the "danger" class and specific translation key text
+      cy.get('button.danger').click({ force: true });
     });
 
     cy.wait('@cancelTask').its('response.statusCode').should('eq', 200);
