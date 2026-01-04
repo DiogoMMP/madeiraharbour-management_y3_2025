@@ -39,6 +39,15 @@ export interface IOperationDTO {
 }
 
 /**
+ * Change log entry for tracking manual updates (US 4.1.4)
+ */
+export interface IChangeLogDTO {
+  date: IDateDTO;
+  author: string;
+  reason: string;
+}
+
+/**
  * Complete OperationPlan DTO sent to POST /api/operationplans
  */
 export interface IOperationPlanDTO {
@@ -52,6 +61,8 @@ export interface IOperationPlanDTO {
   staff: IStaffDTO[];
   operations: IOperationDTO[];
   createdAt: IDateDTO;
+  changeLogs?: IChangeLogDTO[]; // Audit trail for manual updates (US 4.1.4)
+  groupId?: string; // Optional group id assigned when plans are created in batch
 }
 
 /**

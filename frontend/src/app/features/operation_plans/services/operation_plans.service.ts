@@ -166,6 +166,20 @@ export class OperationPlansService {
    * @param id - Operation Plan ID (e.g., OP-2025-00001)
    */
   getOperationPlanById(id: string): Observable<IOperationPlanDTO> {
-    return this.http.get<IOperationPlanDTO>(`${this.oemBase}/${id}`, { withCredentials: true });
+    const url = `${this.oemBase}/${id}`;
+    return this.http.get<IOperationPlanDTO>(url, { withCredentials: true });
+  }
+
+  /**
+   * PUT /oem-api/operationplans/update/:id
+   * Updates an existing operation plan (US 4.1.4)
+   * @param id - Operation Plan ID (e.g., OP-2025-00001)
+   * @param updateDTO - Partial DTO with fields to update
+   * @param changeReason - Reason for the change (required for audit trail)
+   */
+  updateOperationPlan(id: string, updateDTO: Partial<IOperationPlanDTO>, changeReason: string): Observable<IOperationPlanDTO> {
+    const payload = { ...updateDTO, changeReason };
+    const url = `${this.oemBase}/update/${id}`;
+    return this.http.put<IOperationPlanDTO>(url, payload, { withCredentials: true });
   }
 }

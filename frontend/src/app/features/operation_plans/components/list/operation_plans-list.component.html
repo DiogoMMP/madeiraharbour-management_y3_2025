@@ -60,6 +60,7 @@
           <th> {{ t.translate('OPERATION_PLANS.LIST.TABLE.STAFF') }}</th>
           <th> {{ t.translate('OPERATION_PLANS.LIST.TABLE.ALGORITHM') }}</th>
           <th> {{ t.translate('OPERATION_PLANS.LIST.TABLE.AUTHOR') }}</th>
+          <th> {{ t.translate('COMMON.ACTIONS') }}</th>
         </tr>
         </thead>
 
@@ -75,6 +76,11 @@
           <td> {{ vm.getStaffSummary(plan) }}</td>
           <td> {{ plan.algorithm }}</td>
           <td> {{ plan.author }}</td>
+          <td>
+            <button *ngIf="plan.id" (click)="editPlan(plan.id)" class="edit-btn">
+              {{ t.translate('COMMON.EDIT') }}
+            </button>
+          </td>
         </tr>
         </tbody>
       </table>

@@ -111,6 +111,14 @@ export class OperationPlansListComponent implements OnInit {
   }
 
   /**
+   * Navigate to edit plan
+   */
+  editPlan(planId: string): void {
+    console.log('Editing plan:', planId);
+    this.router.navigate(['/operation-plans/edit', planId]);
+  }
+
+  /**
    * Export results to CSV (optional feature)
    */
   exportToCSV(): void {

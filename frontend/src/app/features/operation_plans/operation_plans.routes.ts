@@ -35,6 +35,11 @@ export const routes: Routes = [
     path: 'missing-plans',
     loadComponent: () => import('./components/missing_plans/missing-plans.component')
       .then(m => m.MissingPlansComponent)
+  },
+  {
+    path: 'edit/:id',
+    loadComponent: () => import('./components/edit/operation_plans-edit.component')
+      .then(m => m.OperationPlansEditComponent)
   }
 ];
 
