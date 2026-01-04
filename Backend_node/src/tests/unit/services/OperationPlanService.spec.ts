@@ -681,7 +681,8 @@ describe('OperationPlanService Unit Tests', () => {
       // The original createdAt should be preserved
       expect(result.getValue().createdAt.day).toBe(today.getDate());
       expect(result.getValue().createdAt.month).toBe(today.getMonth() + 1);
-      expect(result.getValue().createdAt.year).toBe(2025);
+      // Use dynamic current year to avoid hard-coded year failures
+      expect(result.getValue().createdAt.year).toBe(today.getFullYear());
     });
 
     it('should log update steps', async () => {

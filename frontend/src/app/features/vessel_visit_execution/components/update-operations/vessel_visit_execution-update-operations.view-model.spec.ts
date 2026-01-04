@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { of, throwError } from 'rxjs';
 import { VesselVisitExecutionService } from '../../services/vessel_visit_execution.service';
 import { PhysicalResourcesService } from '../../../physical_resources/data/physical_resources.service';
@@ -20,6 +21,7 @@ describe('VveUpdateOperationsViewModel', () => {
     };
 
     TestBed.configureTestingModule({
+      imports: [HttpClientTestingModule],
       providers: [
         { provide: VesselVisitExecutionService, useValue: {} },
         { provide: PhysicalResourcesService, useValue: {} },
