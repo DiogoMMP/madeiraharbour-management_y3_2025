@@ -8,7 +8,7 @@
         <input
           type="date"
           [(ngModel)]="startDateFilter"
-          (ngModelChange)="onStartDateChange($event)"
+          (change)="onStartDateChange($event)"
           name="startDate"
           aria-label="Start date"
         />
@@ -21,7 +21,7 @@
         <input
           type="date"
           [(ngModel)]="endDateFilter"
-          (ngModelChange)="onEndDateChange($event)"
+          (change)="onEndDateChange($event)"
           name="endDate"
           aria-label="End date"
         />
@@ -50,16 +50,16 @@
       <table *ngIf="plans.length > 0" class="table">
         <thead>
         <tr>
-          <th> {{ t.translate('OPERATION_PLANS.LIST.TABLE.ID') }}</th>
-          <th> {{ t.translate('OPERATION_PLANS.LIST.TABLE.VESSEL_IMO') }}</th>
-          <th> {{ t.translate('OPERATION_PLANS.LIST.TABLE.DATE') }}</th>
-          <th> {{ t.translate('OPERATION_PLANS.LIST.TABLE.START_TIME') }}</th>
-          <th> {{ t.translate('OPERATION_PLANS.LIST.TABLE.END_TIME') }}</th>
-          <th> {{ t.translate('OPERATION_PLANS.LIST.TABLE.DOCKS') }}</th>
+          <th (click)="onSort('id')" class="sortable"> {{ t.translate('OPERATION_PLANS.LIST.TABLE.ID') }} <span>{{ getSortIndicator('id') }}</span></th>
+          <th (click)="onSort('vesselImo')" class="sortable"> {{ t.translate('OPERATION_PLANS.LIST.TABLE.VESSEL_IMO') }} <span>{{ getSortIndicator('vesselImo') }}</span></th>
+          <th (click)="onSort('date')" class="sortable"> {{ t.translate('OPERATION_PLANS.LIST.TABLE.DATE') }} <span>{{ getSortIndicator('date') }}</span></th>
+          <th (click)="onSort('startTime')" class="sortable"> {{ t.translate('OPERATION_PLANS.LIST.TABLE.START_TIME') }} <span>{{ getSortIndicator('startTime') }}</span></th>
+          <th (click)="onSort('endTime')" class="sortable"> {{ t.translate('OPERATION_PLANS.LIST.TABLE.END_TIME') }} <span>{{ getSortIndicator('endTime') }}</span></th>
+          <th (click)="onSort('dock')" class="sortable"> {{ t.translate('OPERATION_PLANS.LIST.TABLE.DOCKS') }} <span>{{ getSortIndicator('dock') }}</span></th>
           <th> {{ t.translate('OPERATION_PLANS.LIST.TABLE.RESOURCES') }}</th>
           <th> {{ t.translate('OPERATION_PLANS.LIST.TABLE.STAFF') }}</th>
-          <th> {{ t.translate('OPERATION_PLANS.LIST.TABLE.ALGORITHM') }}</th>
-          <th> {{ t.translate('OPERATION_PLANS.LIST.TABLE.AUTHOR') }}</th>
+          <th (click)="onSort('algorithm')" class="sortable"> {{ t.translate('OPERATION_PLANS.LIST.TABLE.ALGORITHM') }} <span>{{ getSortIndicator('algorithm') }}</span></th>
+          <th (click)="onSort('author')" class="sortable"> {{ t.translate('OPERATION_PLANS.LIST.TABLE.AUTHOR') }} <span>{{ getSortIndicator('author') }}</span></th>
           <th> {{ t.translate('COMMON.ACTIONS') }}</th>
         </tr>
         </thead>
