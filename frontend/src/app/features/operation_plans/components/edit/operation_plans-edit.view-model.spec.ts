@@ -278,15 +278,16 @@ describe('OperationPlansEditViewModel', () => {
 
   describe('updateOperationPlan', () => {
 
-    it('should clear error state when updating', () => {
+    it('should clear error state when updating', fakeAsync(() => {
       viewModel.error$.next('Previous error');
       mockService.updateOperationPlan.and.returnValue(of(mockOperationPlan));
 
       viewModel.updateOperationPlan('OP-2025-00001', mockOperationPlan, 'Test change reason');
 
       expect(viewModel.error$.value).toBeNull();
-      expect(viewModel.updateSuccess$.value).toBe(false); // Not yet updated since async
-    });
+      tick(); // Process the observable
+      expect(viewModel.updateSuccess$.value).toBe(true);
+    }));
 
     it('should handle 401 Unauthorized error during update', fakeAsync(() => {
       const error = { status: 401, statusText: 'Unauthorized' };

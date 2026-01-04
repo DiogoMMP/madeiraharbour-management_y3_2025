@@ -127,41 +127,40 @@ describe('ComplementaryTasksListViewModel', () => {
   describe('createTask', () => {
     it('navigates to create route', () => {
       vm.createTask();
-      expect(router.navigate).toHaveBeenCalledWith(['/complementary-tasks/create']);
+      expect(router.navigate).toHaveBeenCalledWith(['/complementary-tasks/records/create']);
     });
   });
 
   describe('editTask', () => {
     it('navigates to edit route with id', () => {
       vm.editTask(baseTask);
-      expect(router.navigate).toHaveBeenCalledWith(['/complementary-tasks/edit', 'TR-1']);
+      expect(router.navigate).toHaveBeenCalledWith(['/complementary-tasks/records/edit', 'TR-1']);
     });
   });
 
   describe('cancelTask', () => {
     it('calls cancelTask and reloads on success', () => {
-      spyOn(window, 'confirm').and.returnValue(true);
       taskSvc.cancelTask.and.returnValue(of({}));
       taskSvc.getAllTasks.and.returnValue(of({ data: [baseTask] }));
 
-      vm.cancelTask(baseTask);
+      vm.confirmCancel(baseTask);
+      vm.cancelTask();
 
       expect(taskSvc.cancelTask).toHaveBeenCalledWith('TR-1');
       expect(notif.success).toHaveBeenCalled();
       expect(taskSvc.getAllTasks).toHaveBeenCalled();
     });
 
-    it('does nothing when confirm is false', () => {
-      spyOn(window, 'confirm').and.returnValue(false);
-      vm.cancelTask(baseTask);
+    it('does nothing when no task is set to cancel', () => {
+      vm.cancelTask();
       expect(taskSvc.cancelTask).not.toHaveBeenCalled();
     });
 
     it('shows error on failure', () => {
-      spyOn(window, 'confirm').and.returnValue(true);
       taskSvc.cancelTask.and.returnValue(throwError(() => ({ error: { message: 'no' } })));
 
-      vm.cancelTask(baseTask);
+      vm.confirmCancel(baseTask);
+      vm.cancelTask();
 
       expect(notif.error).toHaveBeenCalled();
       expect(vm.loading$()).toBeFalse();
