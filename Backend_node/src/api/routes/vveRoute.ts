@@ -159,6 +159,65 @@ export default (app: Router) => {
 
     /**
      * @openapi
+     * /vessel-visit-executions/filter/date-range:
+     *   get:
+     *     tags:
+     *       - VesselVisitExecutions
+     *     summary: Get VVEs filtered by date range
+     *     description: Returns all vessel visit executions within a specified date range
+     *     security:
+     *       - bearerAuth: []
+     *     parameters:
+     *       - name: startDate
+     *         in: query
+     *         required: true
+     *         schema:
+     *           type: string
+     *           format: date-time
+     *         description: Start date for the filter (ISO 8601 format)
+     *         example: "2026-01-01T00:00:00Z"
+     *       - name: endDate
+     *         in: query
+     *         required: true
+     *         schema:
+     *           type: string
+     *           format: date-time
+     *         description: End date for the filter (ISO 8601 format)
+     *         example: "2026-01-31T23:59:59Z"
+     *     responses:
+     *       200:
+     *         description: List of VVEs within date range
+     *         content:
+     *           application/json:
+     *             schema:
+     *               type: object
+     *               properties:
+     *                 count:
+     *                   type: integer
+     *                 startDate:
+     *                   type: string
+     *                 endDate:
+     *                   type: string
+     *                 data:
+     *                   type: array
+     *                   items:
+     *                     $ref: '#/components/schemas/VesselVisitExecution'
+     *       400:
+     *         description: Bad Request - Missing or invalid dates
+     *       401:
+     *         description: Unauthorized
+     *       403:
+     *         description: Forbidden
+     */
+    route.get(
+        '/filter/date-range',
+        isAuth,
+        authorize([Role.LogisticsOperator, Role.Admin]),
+        (req, res, next) => ctrl.getVvesByDateRange(req as AuthenticatedRequest, res, next)
+    );
+
+    /**
+     * @openapi
      * /vessel-visit-executions/by-vvn/{vvnId}:
      *   get:
      *     tags:
@@ -288,6 +347,52 @@ export default (app: Router) => {
         isAuth,
         authorize([Role.LogisticsOperator, Role.Admin]),
         (req, res, next) => ctrl.completeVve(req as AuthenticatedRequest, res, next)
+    );
+
+    /**
+     * @openapi
+     * /vessel-visit-executions/{id}/status/complete:
+     *   put:
+     *     tags:
+     *       - VesselVisitExecutions
+     *     summary: Update VVE status to completed
+     *     description: Alternative endpoint to update the status of a VVE to "Completed"
+     *     security:
+     *       - bearerAuth: []
+     *     parameters:
+     *       - name: id
+     *         in: path
+     *         required: true
+     *         schema:
+     *           type: string
+     *         description: The VVE ID
+     *         example: 2025-APRAM-VVE000001
+     *     responses:
+     *       200:
+     *         description: VVE status updated to completed
+     *         content:
+     *           application/json:
+     *             schema:
+     *               type: object
+     *               properties:
+     *                 message:
+     *                   type: string
+     *                 data:
+     *                   $ref: '#/components/schemas/VesselVisitExecution'
+     *       400:
+     *         description: Bad Request
+     *       401:
+     *         description: Unauthorized
+     *       403:
+     *         description: Forbidden
+     *       404:
+     *         description: VVE not found
+     */
+    route.put(
+        '/:id/status/complete',
+        isAuth,
+        authorize([Role.LogisticsOperator, Role.Admin]),
+        (req, res, next) => ctrl.updateStatusVVe(req as AuthenticatedRequest, res, next)
     );
 
     /**

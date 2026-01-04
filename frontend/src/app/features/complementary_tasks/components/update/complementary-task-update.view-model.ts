@@ -52,7 +52,7 @@ export class ComplementaryTaskUpdateViewModel {
   }
 
   /**
-  init(id: string, form: FormGroup): void {
+   init(id: string, form: FormGroup): void {
    */
   init(id: string, form: FormGroup): void {
     console.log('[ComplementaryTaskUpdateViewModel] init called with ID:', id);

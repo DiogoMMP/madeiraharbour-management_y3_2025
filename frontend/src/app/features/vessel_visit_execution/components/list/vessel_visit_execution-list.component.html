@@ -25,6 +25,29 @@
     <button type="button" (click)="loadVves()">{{ t.translate('COMMON.REFRESH') }}</button>
   </div>
 
+  <!-- Date Range Filter -->
+  <div class="filters date-filters">
+    <label>
+      {{ t.translate('VVE.START_DATE') }}:
+      <input
+        type="datetime-local"
+        [(ngModel)]="startDate"
+        (ngModelChange)="startDate.set($event)"
+      />
+    </label>
+    <label>
+      {{ t.translate('VVE.END_DATE') }}:
+      <input
+        type="datetime-local"
+        [(ngModel)]="endDate"
+        (ngModelChange)="endDate.set($event)"
+      />
+    </label>
+    <button type="button" (click)="filterByDateRange()">
+      {{ t.translate('VVE.FILTER_BY_DATE') }}
+    </button>
+  </div>
+
   <div *ngIf="loading()">{{ t.translate('COMMON.LOADING') }}</div>
   <div *ngIf="errorMessage()" class="error">{{ errorMessage() }}</div>
 
@@ -157,7 +180,7 @@
           <p>{{ t.translate('VVE.COMPLETE_NOTE') }}</p>
         </div>
 
-        <div class="card-actions">
+        <div class="card-actions"><
           <button class="primary-btn" (click)="confirmComplete()" [disabled]="loading()">{{ t.translate('COMMON.CONFIRM') }}</button>
           <button class="primary-btn" (click)="cancelComplete()" [disabled]="loading()">{{ t.translate('COMMON.CANCEL') }}</button>
         </div>

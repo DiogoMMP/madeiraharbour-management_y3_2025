@@ -33,6 +33,8 @@ export class VesselVisitExecutionListComponent implements OnInit {
   searchVveId = signal('');
   searchVesselImo = signal('');
   searchStatus = signal('');
+  startDate = signal('');
+  endDate = signal('');
 
   // Filtered VVEs based on search criteria
   filteredVves = computed(() => {
@@ -75,6 +77,41 @@ export class VesselVisitExecutionListComponent implements OnInit {
       error: (err: any) => {
         console.error('Failed to load VVEs', err);
         this.errorMessage.set(this.t.translate('VVE.ERROR_LOAD_VVES'));
+        this.loading.set(false);
+      }
+    });
+  }
+
+  /**
+   * Filter VVEs by date range
+   */
+  filterByDateRange(): void {
+    const start = this.startDate();
+    const end = this.endDate();
+
+    if (!start || !end) {
+      this.notificationService.error(this.t.translate('VVE.SELECT_BOTH_DATES'));
+      return;
+    }
+
+    // Convert to ISO format for backend
+    const startISO = new Date(start).toISOString();
+    const endISO = new Date(end).toISOString();
+
+    this.loading.set(true);
+    this.errorMessage.set(null);
+
+    this.vveService.getVvesByDateRange(startISO, endISO).subscribe({
+      next: (response: any) => {
+        this.allVves.set(response.data);
+        this.loading.set(false);
+        this.notificationService.success(
+          this.t.translate('VVE.FILTERED_RESULTS').replace('{count}', response.count)
+        );
+      },
+      error: (err: any) => {
+        console.error('Failed to filter VVEs by date range', err);
+        this.errorMessage.set(this.t.translate('VVE.ERROR_FILTER_DATE_RANGE'));
         this.loading.set(false);
       }
     });
@@ -157,6 +194,9 @@ export class VesselVisitExecutionListComponent implements OnInit {
     this.searchVveId.set('');
     this.searchVesselImo.set('');
     this.searchStatus.set('');
+    this.startDate.set('');
+    this.endDate.set('');
+    this.loadVves(); // Reload all VVEs
   }
 
   // Navigate helper to go to update operations page
@@ -191,3 +231,4 @@ export class VesselVisitExecutionListComponent implements OnInit {
     });
   }
 }
+

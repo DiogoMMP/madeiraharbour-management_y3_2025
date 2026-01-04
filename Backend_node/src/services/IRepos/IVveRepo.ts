@@ -9,4 +9,5 @@ export default interface IVveRepo {
     updateBerthInfo(vveId: string, dockId: string, actualArrive: string, timestamp: string, userId: string,
                     notes?: string): Promise<VesselVisitExecution | null>;
     updateOperations(vveId: string, operations: any[], operatorId: string, notes?: string): Promise<VesselVisitExecution | null>;
+    findByDateRange(startDate: Date, endDate: Date): Promise<VesselVisitExecution[]>;
 }

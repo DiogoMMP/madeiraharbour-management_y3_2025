@@ -101,4 +101,17 @@ export class VesselVisitExecution extends AggregateRoot<VesselVisitExecutionProp
 
         return Result.ok<VesselVisitExecution>(vesselVisitExecution);
     }
+
+    /**
+     * Updates the status of this VVE.
+     * Note: statuses are stored as free-text strings in this project.
+     */
+    public updateStatus(newStatus: string): Result<void> {
+        if (!newStatus || newStatus.trim().length === 0) {
+            return Result.fail<void>('Status is required');
+        }
+
+        this.props.status = newStatus.trim();
+        return Result.ok<void>();
+    }
 }

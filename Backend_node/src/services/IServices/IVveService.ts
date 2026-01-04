@@ -23,11 +23,25 @@ export default interface IVveService {
     getAllVves(): Promise<Result<IVveDTO[]>>;
 
     /**
+     * Gets VesselVisitExecutions filtered by date range.
+     * @param startDate - The start date (ISO 8601 format).
+     * @param endDate - The end date (ISO 8601 format).
+     * @returns Result containing array of VesselVisitExecution DTOs or error.
+     */
+    getVvesByDateRange(startDate: string, endDate: string): Promise<Result<IVveDTO[]>>;
+
+    /**
      * Gets all VesselVisitExecutions for a specific VVN.
      * @param vvnId - The VVN ID to filter by.
      * @returns Result containing array of VesselVisitExecution DTOs or error.
      */
     getVvesByVvnId(vvnId: string): Promise<Result<IVveDTO[]>>;
+
+    /**
+     * Marks a VesselVisitExecution as completed.
+     * @param id - The VesselVisitExecution ID.
+     */
+    completeVve(id: string): Promise<Result<IVveDTO>>;
 
     /**
      * Updates the status of a VesselVisitExecution.
@@ -60,4 +74,5 @@ export default interface IVveService {
      */
     updateVveOperations(vveId: string, operations: any[], operatorId: string, notes?: string): Promise<Result<IVveDTO>>;
 }
+
 

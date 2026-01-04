@@ -1068,6 +1068,12 @@
     "CANCEL_CONFIRM": "Are you sure you want to cancel this task?"
   },
 
+  "VVE": {
+    "SELECT_BOTH_DATES": "Please select both start and end dates to filter.",
+    "COMPLETED": "Vessel Visit Execution {id} marked as completed.",
+    "FAILED_COMPLETE": "Failed to mark VVE as completed"
+  },
+
   "PRIVACY_POLICY": {
     "TITLE": "Privacy Policy",
     "SUBTITLE": "Your privacy and data protection are our priority",
@@ -1155,6 +1161,12 @@
     "ALREADY_COMPLETED": "This vessel visit execution is already completed",
     "NO_ACTIONS": "No actions available",
     "SHOWING_COUNT": "Showing",
+    "START_DATE": "Start Date",
+    "END_DATE": "End Date",
+    "FILTER_BY_DATE": "Filter by Date Range",
+    "SELECT_BOTH_DATES": "Please select both start and end dates",
+    "FILTERED_RESULTS": "Found {count} results",
+    "ERROR_FILTER_DATE_RANGE": "Failed to filter by date range",
 
     "UPDATE_BERTHING": {
       "TITLE": "Update Dock Assignment",

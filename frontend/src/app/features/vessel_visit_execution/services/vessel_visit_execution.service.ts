@@ -34,6 +34,22 @@ export class VesselVisitExecutionService {
   }
 
   /**
+   * Get VVEs filtered by date range
+   * @param startDate - Start date in ISO format (e.g., "2026-01-01T00:00:00Z")
+   * @param endDate - End date in ISO format (e.g., "2026-01-31T23:59:59Z")
+   */
+  getVvesByDateRange(startDate: string, endDate: string): Observable<VveListResponse> {
+    const params = {
+      startDate,
+      endDate
+    };
+    return this.http.get<VveListResponse>(`${this.baseUrl}/filter/date-range`, {
+      params,
+      withCredentials: true
+    });
+  }
+
+  /**
    * Get VVE by ID
    * @param id
    */
@@ -65,6 +81,9 @@ export class VesselVisitExecutionService {
     return this.http.put<VveResponse>(`${this.baseUrl}/${id}/complete`, {}, { withCredentials: true });
   }
 
+  updateStatusVVe(id: string): Observable<VveResponse> {
+    return this.http.put<VveResponse>(`${this.baseUrl}/${id}/status/complete`, {}, { withCredentials: true });
+  }
   /**
    * Update berth information for a VVE
    * Payload should contain: dockId, actualArrive, userId, notes

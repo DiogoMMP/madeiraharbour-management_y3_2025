@@ -1049,7 +1049,13 @@
     "DELETE_CONFIRM_MESSAGE": "¿Está seguro de que desea eliminar esta tarea?",
     "CANCELLED": "Tarea {id} cancelada con éxito",
     "CANCEL_FAILED": "Error al cancelar la tarea",
-    "CANCEL_CONFIRM": "¿Está seguro de que desea cancelar esta tarea?"
+    "CANCEL_CONFIRM": "¿Estás seguro de que quieres cancelar esta tarea?"
+  },
+
+  "VVE": {
+    "SELECT_BOTH_DATES": "Por favor, selecciona las fechas de inicio y fin para filtrar.",
+    "COMPLETED": "La ejecución de visita de buque {id} ha sido marcada como completada.",
+    "FAILED_COMPLETE": "Error al marcar la VVE como completada"
   },
 
   "PRIVACY_POLICY": {

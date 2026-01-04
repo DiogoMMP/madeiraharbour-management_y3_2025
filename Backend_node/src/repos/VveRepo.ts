@@ -174,6 +174,23 @@ export default class VveRepo implements IVveRepo {
     }
 
     /**
+     * Finds VesselVisitExecutions where the arrival time is within the specified date range.
+     * @param startDate The start of the date range.
+     * @param endDate The end of the date range.
+     * @returns {Promise<VesselVisitExecution[]>} An array of matching VesselVisitExecutions.
+     */
+    public async findByDateRange(startDate: Date, endDate: Date): Promise<VesselVisitExecution[]> {
+        const records = await this.vveSchema.find({
+            arrivalTime: {
+                $gte: startDate,
+                $lte: endDate
+            }
+        }).lean().exec();
+
+        return records.map(record => VveMap.toDomain(record)).filter(v => v !== null) as VesselVisitExecution[];
+    }
+
+    /**
      * Updates the berth information for a specific VesselVisitExecution.
      * @param vveId The ID of the VesselVisitExecution to update.
      * @param dockId The new dock ID.

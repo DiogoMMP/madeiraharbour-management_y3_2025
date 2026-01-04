@@ -20,6 +20,12 @@ export default interface IVveController {
     getAllVves(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
 
     /**
+     * GET /api/vessel-visit-executions/filter/date-range
+     * Gets VesselVisitExecutions filtered by date range
+     */
+    getVvesByDateRange(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
+
+    /**
      * GET /api/vessel-visit-executions/by-vvn/:vvnId
      * Gets all VesselVisitExecutions for a specific VVN
      */
@@ -36,4 +42,6 @@ export default interface IVveController {
      * Updates the berth information for a specific VesselVisitExecution
      */
     updateBerthInfo(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
+
+    updateOperations(req: Request, res: Response, next: NextFunction): Promise<Response | void>;
 }

@@ -102,6 +102,42 @@ export default class VveService implements IVveService {
         }
     }
 
+    public async getVvesByDateRange(startDate: string, endDate: string): Promise<Result<IVveDTO[]>> {
+        try {
+            if (!startDate || !endDate) {
+                return Result.fail<IVveDTO[]>('Start date and end date are required');
+            }
+
+            const start = new Date(startDate);
+            const end = new Date(endDate);
+
+            if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+                return Result.fail<IVveDTO[]>('Invalid date format');
+            }
+
+            if (start > end) {
+                return Result.fail<IVveDTO[]>('Start date must be before end date');
+            }
+
+            this.logger.debug('VveService: Fetching VVEs between %s and %s', startDate, endDate);
+            const allVves = await this.vveRepo.findAll();
+            
+            // Filter VVEs by arrivalTime within date range
+            const filteredVves = allVves.filter(vve => {
+                const arrivalTime = new Date(vve.arrivalTime);
+                return arrivalTime >= start && arrivalTime <= end;
+            });
+
+            const dtos = filteredVves.map(vve => VveMap.toDTO(vve));
+
+            this.logger.info('VveService: Found %d VVEs between %s and %s', dtos.length, startDate, endDate);
+            return Result.ok<IVveDTO[]>(dtos);
+        } catch (err: any) {
+            this.logger.error('VveService.getVvesByDateRange error: %o', err);
+            return Result.fail<IVveDTO[]>(err.message || 'Error fetching VesselVisitExecutions by date range');
+        }
+    }
+
     public async getVvesByVvnId(vvnId: string): Promise<Result<IVveDTO[]>> {
         try {
             if (!vvnId || vvnId.trim().length === 0) {
@@ -159,6 +195,11 @@ export default class VveService implements IVveService {
             this.logger.error('VveService.updateVveStatus error: %o', err);
             return Result.fail<IVveDTO>(err.message || 'Error updating VesselVisitExecution status');
         }
+    }
+
+    public async completeVve(id: string): Promise<Result<IVveDTO>> {
+        // Dedicated method requested by UI/Controller; keeps the status string as-is.
+        return this.updateVveStatus(id, 'Completed');
     }
 
     /**
@@ -344,5 +385,6 @@ export default class VveService implements IVveService {
             return Result.fail<IVveDTO>(err.message || 'Error updating VVE operations');
         }
     }
+    
+    
 }
-

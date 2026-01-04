@@ -301,4 +301,71 @@ export default class VveController implements IVveController {
       next(e);
     }
   }
+
+  /**
+   * GET /vessel-visit-executions/filter/date-range
+   * Gets VVEs filtered by date range
+   */
+  public async getVvesByDateRange(req: Request, res: Response, next: NextFunction): Promise<Response | void> {
+    try {
+      const { startDate, endDate } = req.query;
+
+      if (!startDate || !endDate) {
+        return res.status(400).json({ error: 'startDate and endDate query parameters are required' });
+      }
+
+      this.logger.debug('VveController: Fetching VVEs between %s and %s', startDate, endDate);
+      const result = await this.vveService.getVvesByDateRange(startDate as string, endDate as string);
+
+      if (result.isFailure) {
+        this.logger.error('VveController: Error fetching VVEs by date range: %s', result.error);
+        return res.status(500).json({ error: result.error });
+      }
+
+      const vves = result.getValue();
+      this.logger.info('VveController: Found %d VVEs between %s and %s', vves.length, startDate, endDate);
+
+      return res.status(200).json({
+        count: vves.length,
+        startDate,
+        endDate,
+        data: vves
+      });
+    } catch (e) {
+      this.logger.error('VveController: Unexpected error fetching VVEs by date range: %o', e);
+      next(e);
+    }
+  }
+
+  /**
+   * PATCH /vessel-visit-executions/:vveId/status
+   * Updates the status of a specific VVE
+   */
+  public async updateStatusVVe(req: Request, res: Response, next: NextFunction): Promise<Response | void> {
+    try {
+      const id = req.params.id;
+      if (!id) {
+        return res.status(400).json({ error: 'VVE ID is required' });
+      }
+
+      this.logger.info('VveController: Marking VVE as completed: %s', id);
+      const result = await this.vveService.completeVve(id);
+
+      if (result.isFailure) {
+        this.logger.error('VveController: Failed to complete VVE: %s', result.error);
+        return res.status(400).json({ error: result.error });
+      }
+
+      const updatedVve = result.getValue();
+      this.logger.info('VveController: Successfully completed VVE: %s', id);
+
+      return res.status(200).json({
+        message: 'Vessel Visit Execution marked as completed',
+        data: updatedVve
+      });
+    } catch (e) {
+      this.logger.error('VveController: Unexpected error completing VVE: %o', e);
+      next(e);
+    }
+  }
 }

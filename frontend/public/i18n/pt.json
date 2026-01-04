@@ -1154,6 +1154,12 @@
     "ALREADY_COMPLETED": "Esta execução de visita de embarcação já está concluída",
     "NO_ACTIONS": "Nenhuma ação disponível",
     "SHOWING_COUNT": "Mostrando",
+    "START_DATE": "Data Inicial",
+    "END_DATE": "Data Final",
+    "FILTER_BY_DATE": "Filtrar por Intervalo de Datas",
+    "SELECT_BOTH_DATES": "Por favor, selecione ambas as datas de início e fim",
+    "FILTERED_RESULTS": "Encontrados {count} resultados",
+    "ERROR_FILTER_DATE_RANGE": "Falha ao filtrar por intervalo de datas",
 
     "UPDATE_BERTHING": {
       "TITLE": "Atualizar Atribuição de Doca",
