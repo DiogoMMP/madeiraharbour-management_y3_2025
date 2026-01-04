@@ -91,4 +91,13 @@ describe('OperationPlansListComponent', () => {
   it('should have TranslationService injected', () => {
     expect(component.t).toEqual(translationService);
   });
+
+  it('should navigate to edit page when editPlan is called', () => {
+    const navigateSpy = spyOn(component['router'], 'navigate');
+    const planId = 'OP-2026-00001';
+
+    component.editPlan(planId);
+
+    expect(navigateSpy).toHaveBeenCalledWith(['/operation-plans/edit', planId]);
+  });
 });
