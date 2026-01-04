@@ -1,0 +1,139 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam database {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+participant "Backend Api (OEM)" as BackendApi <<component>> <<container (C4)>>
+participant "VVNController" as Controller <<component>> <<Routing>> <<controller>>
+participant "VVNService" as Service <<component>> <<service>>
+participant "OperationPlanRepo" as Repository <<component>> <<repository>>
+participant "Main Backend (C#)" as MainBackend <<component>> <<external>>
+database "MongoDB" as DB <<component>> <<persistence>>
+
+note over BackendApi : Note: The initial arrows come from the\nlevel3_process_view_us4.1.5_frontend diagram.\n\nEndpoints:\n1) GET /api/vvns/without-plan (Detection)\n2) POST /api/vvns/cleanup-plans (Cleanup)\n3) POST /api/vvns/regenerate-plans (Generation)
+
+== Phase 1: Detection (Get VVNs Without Plans) ==
+
+ -> BackendApi: 1a. GET /api/vvns/without-plan
+
+activate BackendApi
+BackendApi -> Controller: 2a. getVVNsWithoutOperationPlan(req, res, next)
+activate Controller
+
+Controller -> Service: 3a. getVVNsWithoutOperationPlan()
+activate Service
+
+Service -> MainBackend: 4a. GET /api/VesselVisitNotification/internal\n(Header: X-Internal-Api-Key)
+activate MainBackend
+MainBackend --> Service: 5a. Returns all approved VVNs
+deactivate MainBackend
+
+Service -> Repository: 6a. findAll()
+activate Repository
+
+Repository -> DB: 7a. find({})
+activate DB
+DB --> Repository: 8a. Returns all Operation Plans
+deactivate DB
+
+Repository --> Service: 9a. Returns Operation Plans
+deactivate Repository
+
+Service -> Service: 10a. Extracts IMO numbers from VVNs
+Service -> Service: 11a. Extracts IMO numbers from existing plans
+Service -> Service: 12a. Computes difference (VVNs without matching plans)
+
+Service --> Controller: 13a. Returns Result.ok(vvnIds[])
+deactivate Service
+
+Controller --> BackendApi: 14a. 200 OK ({ vvnIds: string[] })
+deactivate Controller
+
+ <- BackendApi: 15a. Returns VVN IDs without plans
+deactivate BackendApi
+
+== Phase 2: Cleanup (Delete Existing Plans) ==
+
+ -> BackendApi: 1b. POST /api/vvns/cleanup-plans { day, month, year, dockId }
+
+activate BackendApi
+BackendApi -> Controller: 2b. checkAndCleanupOperationPlans(req, res, next)
+activate Controller
+
+Controller -> Service: 3b. checkAndCleanupOperationPlans(day, month, year, dockId)
+activate Service
+
+Service -> Repository: 4b. deleteByDayAndDock(day, month, year, dockId)
+activate Repository
+
+Repository -> DB: 5b. deleteMany({ "day.day": day, "day.month": month,\n"day.year": year, "docks.dockId": dockId })
+activate DB
+DB --> Repository: 6b. Returns { deletedCount: number }
+deactivate DB
+
+Repository --> Service: 7b. Returns deleted count
+deactivate Repository
+
+Service --> Controller: 8b. Returns Result.ok({ deleted: number })
+deactivate Service
+
+Controller --> BackendApi: 9b. 200 OK ({ deleted: 3, message: "..." })
+deactivate Controller
+
+ <- BackendApi: 10b. Returns cleanup result
+deactivate BackendApi
+
+== Phase 3: Regeneration (Generate New Plans) ==
+
+ -> BackendApi: 1c. POST /api/vvns/regenerate-plans { day, author, algorithm, dockId, ... }
+
+activate BackendApi
+BackendApi -> Controller: 2c. regeneratePlansForDay(req, res, next)
+activate Controller
+
+Controller -> Service: 3c. regeneratePlansForDay(payload)
+activate Service
+
+Service -> MainBackend: 4c. GET /api/VesselVisitNotification/internal
+activate MainBackend
+MainBackend --> Service: 5c. Returns VVNs for the day
+deactivate MainBackend
+
+Service -> Service: 6c. Executes scheduling algorithm\n(Optimal/Evolutionary/Heuristic)
+
+Service -> Service: 7c. Creates Operation Plans with metadata:\n- author: from payload\n- algorithm: from payload\n- createdAt: current date\n- groupId: batch identifier
+
+Service -> Repository: 8c. save(operationPlans[])
+activate Repository
+
+Repository -> DB: 9c. insertMany(plans)
+activate DB
+DB --> Repository: 10c. Returns inserted plans
+deactivate DB
+
+Repository --> Service: 11c. Returns saved plans
+deactivate Repository
+
+Service --> Controller: 12c. Returns Result.ok({ success: true, generatedCount: n })
+deactivate Service
+
+Controller --> BackendApi: 13c. 200 OK ({ success, generatedCount, algorithm, groupId })
+deactivate Controller
+
+ <- BackendApi: 14c. Returns generation result
+deactivate BackendApi
+
+@enduml

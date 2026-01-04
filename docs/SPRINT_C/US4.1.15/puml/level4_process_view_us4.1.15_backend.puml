@@ -1,0 +1,176 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam database {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+participant "Backend Api" as API <<component>> <<container (C4)>>
+participant "isAuth / authorize" as Middleware <<middleware>>
+participant "ComplementaryTaskRecordController" as Controller <<component>> <<controller>>
+participant "ComplementaryTaskRecordService" as Service <<component>> <<service>>
+participant "ComplementaryTaskRecordMap" as Mapper <<component>> <<mapper>>
+participant "ComplementaryTaskRecord" as Domain <<component>> <<domain>>
+participant "TaskStartTime" as StartTimeVO <<component>> <<value-object>>
+participant "TaskEndTime" as EndTimeVO <<component>> <<value-object>>
+participant "TaskStatus" as StatusVO <<component>> <<value-object>>
+participant "TaskExecutionMode" as ModeVO <<component>> <<value-object>>
+participant "ComplementaryTaskRecordRepo" as Repository <<component>> <<repository>>
+database "Database" as DB <<component>> <<persistence>>
+
+note over API : Note: The initial arrows come from the\nlevel4_process_view_us4.1.15_frontend diagram.
+
+== Task Creation Flow ==
+
+-> API: 1. POST /api/complementary-tasks (ICreateComplementaryTaskRecordDTO)
+activate API
+
+API -> Middleware: 1.1. Validate Token & Role (LogisticsOperator)
+activate Middleware
+Middleware --> API: 1.2. Authorized
+deactivate Middleware
+
+API -> Controller: 1.3. createTask(req, res, next)
+activate Controller
+
+Controller -> Service: 2. createTask(ICreateComplementaryTaskRecordDTO)
+activate Service
+
+Service -> Service: 2.1. Validate required fields\n(taskCategoryId, vveId, createdBy, assignedStaff, startTime, endTime, executionMode)
+
+Service -> StartTimeVO: 2.2. TaskStartTime.create(dto.startTime)
+activate StartTimeVO
+note right: Validates datetime format\nand value
+StartTimeVO --> Service: 2.3. startTimeVO
+deactivate StartTimeVO
+
+Service -> EndTimeVO: 2.4. TaskEndTime.create(dto.endTime)
+activate EndTimeVO
+note right: Validates datetime format\nand must be valid
+EndTimeVO --> Service: 2.5. endTimeVO
+deactivate EndTimeVO
+
+Service -> ModeVO: 2.6. TaskExecutionMode.create(dto.executionMode)
+activate ModeVO
+note right: Validates mode is\nParallel or Blocking
+ModeVO --> Service: 2.7. executionModeVO
+deactivate ModeVO
+
+Service -> Domain: 2.8. ComplementaryTaskRecord.create(props)
+activate Domain
+note right: Creates aggregate with:\n- Auto-generated TaskRecordID\n- Initial status: InProgress\n- Validates time window
+Domain --> Service: 2.9. taskRecordEntity
+deactivate Domain
+
+Service -> Repository: 3. save(taskRecordEntity)
+activate Repository
+
+Repository -> Mapper: 3.1. toPersistence(taskRecordEntity)
+activate Mapper
+Mapper --> Repository: 3.2. rawTask (Persistence Schema)
+deactivate Mapper
+
+Repository -> DB: 3.3. create(rawTask)
+activate DB
+DB --> Repository: 3.4. persistenceDocument
+deactivate DB
+
+Repository -> Mapper: 3.5. toDomain(persistenceDocument)
+activate Mapper
+Mapper --> Repository: 3.6. savedTaskEntity
+deactivate Mapper
+
+Repository --> Service: 4. savedTaskEntity
+deactivate Repository
+
+Service -> Mapper: 5. toDTO(savedTaskEntity)
+activate Mapper
+note right: Includes computed:\n- blocksCargoOperations\n- durationMinutes
+Mapper --> Service: 6. IComplementaryTaskRecordDTO
+deactivate Mapper
+
+Service --> Controller: 7. Result.ok(IComplementaryTaskRecordDTO)
+deactivate Service
+
+Controller --> API: 8. 201 Created (IComplementaryTaskRecordDTO)
+deactivate Controller
+
+<-- API: 9. Returns success with created task data
+deactivate API
+
+== Task Status Update Flow ==
+
+-> API: 1. PATCH /api/complementary-tasks/:id/status (IUpdateTaskStatusDTO)
+activate API
+
+API -> Middleware: 1.1. Validate Token & Role
+activate Middleware
+Middleware --> API: 1.2. Authorized
+deactivate Middleware
+
+API -> Controller: 1.3. updateTaskStatus(req, res, next)
+activate Controller
+
+Controller -> Service: 2. updateTaskStatus(id, IUpdateTaskStatusDTO)
+activate Service
+
+Service -> Repository: 2.1. findById(id)
+activate Repository
+Repository -> DB: 2.2. findOne({ _id: id })
+activate DB
+DB --> Repository: 2.3. persistenceDocument
+deactivate DB
+Repository -> Mapper: 2.4. toDomain(doc)
+activate Mapper
+Mapper --> Repository: 2.5. taskEntity
+deactivate Mapper
+Repository --> Service: 2.6. taskEntity
+deactivate Repository
+
+Service -> StatusVO: 3. TaskStatus.create(dto.status)
+activate StatusVO
+note right: Validates status value\n(InProgress, Completed, Cancelled)
+StatusVO --> Service: 3.1. newStatusVO
+deactivate StatusVO
+
+Service -> Domain: 4. taskEntity.updateStatus(newStatusVO)
+activate Domain
+note right: Validates transition:\n- InProgress -> Completed ✓\n- InProgress -> Cancelled ✓\n- Completed -> * ✗
+Domain --> Service: 4.1. Result<void>
+deactivate Domain
+
+Service -> Repository: 5. save(taskEntity)
+activate Repository
+Repository -> DB: 5.1. findOneAndUpdate()
+activate DB
+DB --> Repository: 5.2. updatedDocument
+deactivate DB
+Repository --> Service: 5.3. savedEntity
+deactivate Repository
+
+Service -> Mapper: 6. toDTO(savedEntity)
+activate Mapper
+Mapper --> Service: 7. IComplementaryTaskRecordDTO
+deactivate Mapper
+
+Service --> Controller: 8. Result.ok(DTO)
+deactivate Service
+
+Controller --> API: 9. 200 OK (IComplementaryTaskRecordDTO)
+deactivate Controller
+
+<-- API: 10. Returns updated task
+deactivate API
+
+@enduml

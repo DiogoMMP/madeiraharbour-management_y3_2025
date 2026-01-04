@@ -1,64 +1,117 @@
-# US 3.2.5
+# US 4.1.5
 
 ## 1. Context
 
-The purpose of this task is to enable **Administrators** to assign or update internal authorization roles for users authenticated via the external IAM provider.  
-This ensures that each user can only access features appropriate to their responsibilities and reinforces the system's role-based access control (RBAC) model.  
-This task belongs to **Sprint B** and builds upon the authentication features introduced in Sprint B (US 3.2.1 → US 3.2.4).
+As a **Logistics Operator**, I need to identify **Vessel Visit Notifications (VVNs)** that do not yet have an 
+**Operation Plan**, so that missing plans can be easily detected and generated. This functionality is critical 
+for ensuring that all approved vessel visits have proper operational scheduling before they arrive at the port.
+
+Without this capability, operators would need to manually cross-reference VVNs against existing operation plans, 
+which is time-consuming and error-prone. This user story provides automated detection of planning gaps and 
+enables bulk regeneration of operation plans using scheduling algorithms.
+
+This user story belongs to **Sprint C** and is a core component of the **Operations & Execution Management (OEM)** 
+module, working alongside the Operation Plan generation features (US 4.1.3, US 4.1.4).
 
 ### 1.1 List of issues
 
-Analysis: ✅ Done  
-Design: ✅ Done  
-Implement: ✅ Done  
-Test: ✅ Done  
+Analysis: ✅ Done
+
+Design: ✅ Done
+
+Implement: ✅ Done
+
+Test: ✅ Done
 
 ---
 
 ## 2. Requirements
 
-**As** an Administrator,  
-**I want** to assign (or update) the internal role(s) of a given user,  
-**So that** they can access only the features appropriate to their responsibilities.  
+**As** a Logistics Operator,
+
+**I want** to identify Vessel Visit Notifications (VVNs) that do not yet have an Operation Plan,
+
+**So that** missing plans can be easily detected and generated.
 
 ### Acceptance Criteria
 
-* ***AC01***  Users are identified by IAM-provided attributes (`userId`, `email`, `name`).  
-* ***AC02***  When authorizing a user for the first time, a unique activation link must be sent to their email.  
-* ***AC03***  By default, new users are set to a "deactivated" status until the Administrator explicitly assigns a role.  
-* ***AC04***  Internal roles determine system access level (e.g., Admin, PortAuthority, LogisticsOperator, ShippingAgentRepresentative).  
-* ***AC05***  Role assignments and updates must be traceable and auditable.  
+* ***AC01*** – The REST API must include an endpoint returning VVNs without an associated Operation Plan.
+* ***AC02*** – The SPA must display these VVNs in a dedicated section or tab ("Missing Plans").
+* ***AC03*** – If one or more VVNs of a given day are missing an Operation Plan, the operator must be able to 
+trigger regeneration of all Operation Plans for that day using the selected scheduling algorithm.
+* ***AC04*** – For regenerated plans, the system must record metadata such as creation date, author, and 
+algorithm used.
+* ***AC05*** – Operators must be warned that regeneration will overwrite any existing plans for that day as 
+soon as they are confirmed.
 
 ### Dependencies
 
-* **US 3.2.1 – Authenticate using IAM provider** (creates the link between IAM identity and internal system user).  
-* **US 3.2.2 – Load internal authorization role after authentication** (consumes the role assigned here).  
-* **US 3.2.3 – Maintain secure session** (ensures session validity for role-based access).  
-* **US 3.2.4 – Restrict access to actions/features based on role** (depends on assigned roles).  
-* **US 3.2.6 – User first access activation link** (utilizes activation status and role data set here).  
+* **US 4.1.3 – Generate Operation Plans (Automatic)** – Provides the scheduling algorithms for plan generation.
+* **US 4.1.4 – Generate Operation Plans (Manual)** – Provides manual plan creation capabilities.
+* **VVN Management (Main Backend)** – Provides the list of approved vessel visit notifications.
 
 ---
 
 ## 3. Analysis
 
-This user story manages the **authorization layer** of the system by allowing administrators to control user access through role assignment.  
-After a user authenticates through the IAM (US 3.2.1), the system retrieves their internal record and determines permissions based on the assigned role.  
+This User Story focuses on identifying gaps in operational planning by comparing approved VVNs from the main 
+backend with existing Operation Plans stored in the OEM module. The goal is to provide operators with a clear 
+view of which vessels still need planning and enable efficient bulk plan generation.
 
-Key concerns include:  
+### Key Concepts
 
-* **User Identification**: Linking IAM identity (email, userId) to internal user records.  
-* **Role Assignment**: Associating users with specific roles that grant access to features.  
-* **Activation Status**: New users remain inactive until explicitly activated by an administrator.  
-* **Activation Link**: First-time activation generates a unique link sent to the user's email.  
-* **Audit Trail**: All role assignments and changes must be logged with timestamp and admin identity.  
+**VVN (Vessel Visit Notification)**: A notification submitted by shipping agents containing vessel details, 
+expected arrival/departure dates, and cargo manifest information. VVNs are managed by the main C# backend 
+and exposed via internal API.
 
-The main domain entities are:  
+**Operation Plan**: A detailed schedule of operations (Preparing, Unloading, Loading) for a vessel visit, 
+including resource assignments, time windows, and staff allocation. Stored in MongoDB by the OEM module.
 
-* **User** – aggregate root containing IAM identity data (`userId`, `email`, `name`), role assignment, and activation status.  
-* **Role** – value object defining authorization scope (Admin, PortAuthority, LogisticsOperator, ShippingAgentRepresentative, Guest).  
-* **ActivationToken** – unique token generated for first-time user activation.  
-* **UserRoleAssignment** – audit record capturing who assigned the role, when, and previous/new values.  
+**Missing Plan Detection**: The process of comparing VVN IDs from the main backend against Operation Plans 
+in the OEM database to identify which vessels lack operational schedules.
 
+### Domain Model
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    VVN (from Main Backend)                       │
+├─────────────────────────────────────────────────────────────────┤
+│  - vvnId: string (unique identifier)                            │
+│  - imo: string (vessel IMO number)                              │
+│  - vesselName: string                                           │
+│  - expectedArrivalDate: IDateDTO                                │
+│  - expectedDepartureDate: IDateDTO                              │
+│  - status: string (Pending | Approved | Rejected)               │
+│  - assignedDock: string                                         │
+│  - cargoManifest: CargoManifestDTO                              │
+└─────────────────────────────────────────────────────────────────┘
+                              ↓
+                    [Comparison Logic]
+                              ↓
+┌─────────────────────────────────────────────────────────────────┐
+│                    OperationPlan (OEM Module)                    │
+├─────────────────────────────────────────────────────────────────┤
+│  - id: string (auto-generated)                                  │
+│  - imo: string (vessel IMO - links to VVN)                      │
+│  - day: IDateDTO                                                │
+│  - author: string                                               │
+│  - algorithm: string (scheduling algorithm used)                │
+│  - createdAt: IDateDTO                                          │
+│  - docks: IDockDTO[]                                            │
+│  - resources: IResourceDTO[]                                    │
+│  - staff: IStaffDTO[]                                           │
+│  - operations: IOperationDTO[]                                  │
+│  - groupId: string (batch identifier)                           │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Business Rules
+
+1. **Only Approved VVNs** are considered for missing plan detection (status = "Approved").
+2. **IMO-based Matching**: VVNs are matched to Operation Plans by their IMO number.
+3. **Date Filtering**: Missing plans can be filtered by specific day (arrival date).
+4. **Regeneration Warning**: Users must confirm before regeneration overwrites existing plans.
+5. **Metadata Recording**: All regenerated plans include author, algorithm, and creation timestamp.
 
 ---
 
@@ -66,370 +119,338 @@ The main domain entities are:
 
 ### Level 1 – Process View
 
-This functionality allows administrators to manage user permissions by assigning roles to users identified through IAM authentication.  
-The process starts when an administrator accesses the **User Management** interface in the admin panel.  
+This functionality allows the **Logistics Operator** to identify VVNs without operation plans and trigger 
+plan regeneration. The process ensures operational gaps are detected and addressed efficiently.
 
-Process steps:  
+The workflow begins when the operator accesses the "Missing Plans" section. The system fetches approved 
+VVNs from the main backend, compares them against existing operation plans, and displays those without 
+plans. The operator can filter by date, select a scheduling algorithm, and trigger regeneration with 
+appropriate warnings.
 
-1. Administrator authenticates and navigates to User Management.  
-2. System displays list of users (authenticated via IAM but potentially not yet assigned roles).  
-3. Administrator selects a user and assigns/updates their role.  
-4. System validates the role, updates the user record, generates activation link if first-time, and logs the change.  
-5. If first activation, system sends email with activation link.  
-6. User can now authenticate and access features according to their assigned role.  
-
-
----
+![Level 1 US 4.1.5](images/level1_process_view_us4.1.5.svg)
 
 ### Level 2 – Process View
 
-Detailed interaction flows:
+This view illustrates the interaction between the **Logistics Operator**, the **Visualization (UI)**, 
+the **Information Management (OEM)** backend, and the **Main Backend (C#)**.
 
-**List Users Flow**  
-1. Admin clicks "User Management" in admin panel.  
-2. Frontend calls `GET /api/user` or `GET /api/user?status=all`.  
-3. Backend retrieves all users (from User repository).  
-4. Returns list with userId, email, name, current role, activation status.  
-5. Frontend displays user table.  
+The process covers four main phases:
+1. **Detection**: Fetching VVNs and comparing against existing Operation Plans.
+2. **Display**: Showing VVNs without plans in a dedicated section with filtering.
+3. **Configuration**: Selecting date, dock, algorithm, and confirming regeneration.
+4. **Regeneration**: Deleting existing plans and generating new ones with metadata.
 
-**Assign Role Flow (First Time)**  
-1. Admin selects user from list → clicks "Assign Role".  
-2. Frontend displays role selection form (Admin, PortAuthority, LogisticsOperator, ShippingAgentRepresentative).  
-3. Admin selects role → submits form.  
-4. Frontend calls `POST /api/user/{userId}/role` with payload:  
-   ```json
-   {
-     "role": "PortAuthority",
-     "adminEmail": "admin@system.com"
-   }
-   ```  
-5. Backend validates:  
-   - User exists  
-   - Role is valid  
-   - Admin has permission  
-   - User is not already active  
-6. Backend generates unique activation token.  
-7. Backend updates user: `role = PortAuthority`, `status = Inactive`, `activationToken = <generated>`.  
-8. Backend creates audit log entry.  
-9. Backend triggers email service to send activation link: `https://system.com/activate?token=<generated>`.  
-10. Backend returns `200 OK` with success message.  
-11. Frontend displays success notification.  
+![Level 2 US 4.1.5](images/level2_process_view_us4.1.5.svg)
 
-**Update Role Flow (Already Active)**  
-1. Admin selects active user → clicks "Update Role".  
-2. Frontend shows current role and new role selector.  
-3. Admin changes role → submits.  
-4. Frontend calls `PUT /api/user/{userId}/role` with payload:  
-   ```json
-   {
-     "role": "LogisticsOperator",
-     "adminEmail": "admin@system.com"
-   }
-   ```  
-5. Backend validates change.  
-6. Backend updates user role.  
-7. Backend creates audit log entry with old/new role.  
-8. Backend returns `200 OK`.  
-9. User's next login will load new role (US 3.2.2).  
+### Level 3 – Process View Frontend
 
-**View User Role Flow**  
-1. Admin clicks user details.  
-2. Frontend calls `GET /api/user/{userId}`.  
-3. Backend returns user data including current role and activation status.  
-4. Frontend displays user profile with role and status.  
+This process view details the interaction between the **Logistics Operator** and the **Single Page 
+Application (SPA)** to manage missing operation plans.
 
-**Postconditions**  
+#### Phase 1: Missing VVNs Detection
 
-* Role assignment is stored and becomes effective on next user login.  
-* Audit record created with timestamp, admin identity, and role change details.  
-* Activation email sent for first-time role assignments.  
-* User status updated accordingly.  
+* **Initialization**: When the operator accesses the "Missing Plans" section, the **View** triggers 
+  initialization via `ngOnInit()`.
+* **Data Request**: The **ViewModel** calls `getVVNsWithoutOperationPlan()` from the **VvnsService**.
+* **VVN Details Fetch**: After getting VVN IDs without plans, the service fetches full VVN details 
+  via `getAllVVNs()`.
+* **UI Update**: The filtered list of VVNs without plans is displayed with vessel details and 
+  expected arrival dates.
 
----
+#### Phase 2: Date and Dock Selection
 
-### Level 3 – Process View
+* **Date Filter**: The operator selects a specific date to filter VVNs by expected arrival.
+* **Dock Selection**: The operator selects an approved dock for the selected date.
+* **Refresh**: The system reloads the list filtered by the selected criteria.
 
-Internal components and implementation details:
+#### Phase 3: Regeneration Configuration
 
-**Frontend Components**  
+* **Algorithm Selection**: The operator selects a scheduling algorithm (Optimal, Evolutionary, Heuristic).
+* **Parameter Configuration**: For genetic algorithms, additional parameters (population size, 
+  generations, time limit) can be configured.
+* **Warning Display**: The system warns that regeneration will overwrite existing plans.
 
-1. **AdminUserManagement Component** (`admin-user-management.component.ts`)  
-   - Lists all users from the system.  
-   - Displays user email, name, current role, activation status.  
-   - Provides actions: "Assign Role", "Update Role", "View Details".  
+#### Phase 4: Plan Regeneration
 
-2. **AssignRoleDialog Component** (`assign-role-dialog.component.ts`)  
-   - Modal/dialog for role selection.  
-   - Dropdown with available roles (Admin, PortAuthority, LogisticsOperator, ShippingAgentRepresentative).  
-   - Submit button triggers API call.  
+* **Confirmation**: The operator confirms the regeneration action.
+* **Cleanup**: Existing plans for the day/dock are deleted via `cleanup-plans` endpoint.
+* **Generation**: New plans are generated using the selected algorithm.
+* **Feedback**: Success or error notification is displayed.
 
-3. **UserService** (`user.service.ts`)  
-   - Methods: `getUsers()`, `getUserById(userId)`, `assignRole(userId, role)`, `updateRole(userId, role)`.  
-   - Handles HTTP requests to backend user API.  
+![Level 3 Frontend](images/level3_process_view_us4.1.5_frontend.svg)
 
-**Backend Components**  
+### Level 3 – Process View Backend
 
-1. **UserController** (`src/WebApi/Api/routes/UserController.cs`)  
-   - `GET /api/user` → list all users.  
-   - `GET /api/user/{userId}` → get user details.  
-   - `POST /api/user/{userId}/role` → assign role (first time).  
-   - `PUT /api/user/{userId}/role` → update existing role.  
-   - Validates admin permissions via `[Authorize(Roles = "Admin")]` attribute.  
+The backend implementation for **US 4.1.5** provides the RESTful infrastructure to identify VVNs 
+without operation plans and support bulk plan regeneration.
 
-2. **UserService** (`src/Application/Services/UserService.cs`)  
-   - `GetUsersAsync()` → retrieves all users from repository.  
-   - `GetUserByIdAsync(userId)` → retrieves specific user.  
-   - `AssignRoleAsync(userId, role, adminEmail)` → business logic for first-time assignment:  
-     * Validates role exists  
-     * Generates activation token  
-     * Updates user record  
-     * Triggers email service  
-     * Creates audit log  
-   - `UpdateRoleAsync(userId, role, adminEmail)` → business logic for role updates:  
-     * Validates user is active  
-     * Updates role  
-     * Creates audit log  
+**Endpoints:**
 
-3. **UserRepository** (`src/DataModel/Repository/UserRepository.cs`)  
-   - `GetAllAsync()` → fetches all users from database.  
-   - `GetByUserIdAsync(userId)` → fetches user by IAM userId.  
-   - `GetByEmailAsync(email)` → fetches user by email.  
-   - `UpdateAsync(user)` → persists user changes.  
+* **GET /api/vvns/without-plan**: Returns all VVN IDs that don't have operation plans.
+  - Fetches approved VVNs from main backend (internal API with API key).
+  - Queries MongoDB for existing operation plans.
+  - Returns the difference (VVNs without matching plans).
 
-4. **EmailService** (`src/Application/Services/EmailService.cs`)  
-   - `SendActivationEmailAsync(email, activationToken)` → composes and sends activation email.  
-   - Email template includes activation link with token.  
+* **GET /api/vvns/without-plan/day**: Returns VVN IDs without plans for a specific day.
+  - Query params: `day`, `month`, `year`.
+  - Filters by expected arrival date.
 
-5. **AuditService** (`src/Application/Services/AuditService.cs`)  
-   - `LogRoleAssignmentAsync(userId, role, adminEmail, timestamp)` → creates audit entry.  
-   - `LogRoleUpdateAsync(userId, oldRole, newRole, adminEmail, timestamp)` → logs role changes.  
+* **POST /api/vvns/cleanup-plans**: Checks and cleans up operation plans for regeneration.
+  - Body: `{ day, month, year, dockId }`.
+  - Deletes existing plans for the day/dock combination.
+  - Returns count of deleted plans.
 
-**Domain Models**  
+* **POST /api/vvns/regenerate-plans**: Triggers regeneration of plans for a day.
+  - Body includes: day, month, year, author, algorithm, dockId, craneCount, etc.
+  - Records metadata (author, algorithm, createdAt) in generated plans.
 
-```csharp
-// User aggregate root
-public class User {
-    public string UserId { get; set; } // IAM userId
-    public string Email { get; set; }
-    public string Name { get; set; }
-    public Role Role { get; set; } // Admin, PortAuthority, etc.
-    public Status Status { get; set; } // Active, Inactive
-    public string? ActivationToken { get; set; }
-    public DateTime? ActivatedAt { get; set; }
-}
+![Level 3 Backend](images/level3_process_view_us4.1.5_backend.svg)
 
-// Role value object (enum)
-public enum Role {
-    Admin,
-    PortAuthority,
-    LogisticsOperator,
-    ShippingAgentRepresentative,
-    Guest
-}
+### Level 4 – Process View Frontend
 
-// Status value object (enum)
-public enum Status {
-    Active,
-    Inactive
-}
+This level provides a detailed implementation view of the frontend flow for the "Missing Plans" feature.
 
-// Audit log
-public class UserRoleAudit {
-    public Guid Id { get; set; }
-    public string UserId { get; set; }
-    public string AdminEmail { get; set; }
-    public Role? OldRole { get; set; }
-    public Role NewRole { get; set; }
-    public DateTime Timestamp { get; set; }
-}
-```
+The frontend architecture follows these principles:
 
-**Postconditions**  
+* **Authorization & Routing**: The `RoleGuard` ensures only **Logistics Operators** or **Admins** 
+  can access the Missing Plans section.
+* **State Management**: The `MissingPlansViewModel` extends `OperationPlansGenerateMultiCraneViewModel` 
+  to reuse scheduling logic while adding missing-plan-specific functionality.
+* **Reactive Updates**: BehaviorSubjects manage state for VVN lists, filters, loading states, and 
+  error messages.
+* **Service Integration**: `VvnsService` handles all API communication with the OEM backend.
 
-* User role stored in database.  
-* Activation token generated and stored for first-time assignments.  
-* Email sent with activation link.  
-* Audit trail entry created.  
-* User can authenticate and role is loaded (US 3.2.2).  
+#### Key Components
 
----
+| Component | Description |
+|-----------|-------------|
+| `MissingPlansComponent` | Main container component for the Missing Plans view |
+| `MissingPlansViewModel` | State management and business logic |
+| `VvnsService` | HTTP service for VVN and regeneration endpoints |
+| `OperationPlansService` | HTTP service for operation plan CRUD |
 
-### Level 4 – Process View
+![Level 4 Frontend](images/level4_process_view_us4.1.5_frontend.svg)
 
-Runtime/deployment considerations:
+### Level 4 – Process View Backend
 
-* **Frontend (Angular SPA)**  
-  - Admin panel accessible only to users with Admin role (route guard).  
-  - Components: `AdminUserManagementComponent`, `AssignRoleDialogComponent`.  
-  - Services: `UserService` for API communication.  
-  - Routes: `/admin/users`, `/admin/users/:id`.  
+This level provides a detailed implementation view of the backend flow for missing plan detection 
+and regeneration.
 
-* **Backend (ASP.NET Core WebAPI)**  
-  - Controller: `UserController` with admin authorization.  
-  - Service layer: `UserService`, `EmailService`, `AuditService`.  
-  - Repository layer: `UserRepository` using EF Core.  
-  - Database tables: `Users`, `UserRoleAudits`.  
+**Architecture Components:**
 
-* **Security**  
-  - Admin endpoints protected with `[Authorize(Roles = "Admin")]`.  
-  - Activation tokens are cryptographically secure (GUID or JWT).  
-  - Activation links expire after configured time (e.g., 24 hours).  
-  - HTTPS required for all communication.  
+* **VVNController**: Handles HTTP routing for VVN-related endpoints.
+* **VVNService**: Coordinates business logic for VVN operations.
+  - Fetches VVNs from main backend via internal API (requires `X-Internal-Api-Key` header).
+  - Compares VVN IMOs against existing Operation Plans.
+  - Handles cleanup and regeneration coordination.
+* **OperationPlanRepo**: MongoDB repository for Operation Plans.
+* **Main Backend (C#)**: Source of truth for VVN data, accessed via internal API.
 
-* **Email Service**  
-  - Uses SMTP or cloud email service (SendGrid, AWS SES).  
-  - Configuration in `appsettings.json`:  
-    ```json
-    {
-      "Email": {
-        "SmtpServer": "smtp.gmail.com",
-        "Port": 587,
-        "From": "noreply@system.com",
-        "Username": "...",
-        "Password": "..."
-      }
-    }
-    ```  
-  - Activation email template includes:  
-    * Welcome message  
-    * Assigned role information  
-    * Activation link: `https://system.com/activate?token={token}`  
-    * Link expiration notice  
+**Internal API Communication:**
 
-* **Audit Trail**  
-  - All role assignments and updates logged in `UserRoleAudits` table.  
-  - Includes: userId, adminEmail, oldRole, newRole, timestamp.  
-  - Audit logs retained according to compliance requirements (e.g., GDPR).  
-  - Admin dashboard can display audit history.
+The OEM module communicates with the main C# backend using:
+- **Endpoint**: `GET /api/VesselVisitNotification/internal`
+- **Authentication**: `X-Internal-Api-Key` header
+- **SSL**: Disabled verification for development (self-signed certificates)
 
-![Level 4 – Process View US 3.2.5](images/level4_process_view_us3.2.5.svg)
+**Metadata Recording:**
+
+When plans are generated/regenerated, the following metadata is recorded:
+- `author`: User who triggered the generation
+- `algorithm`: Scheduling algorithm used (Optimal, Evolutionary, Heuristic)
+- `createdAt`: Timestamp of plan creation
+- `groupId`: Batch identifier for plans generated together
+
+![Level 4 Backend](images/level4_process_view_us4.1.5_backend.svg)
 
 ---
 
 ## 5. Implementation
 
-The implementation follows the layered architecture pattern (Domain / Application / DataModel / WebApi / Frontend):
+### API Endpoints
 
-**Error Handling**  
-- 400 Bad Request – invalid role name or missing required fields.  
-- 404 Not Found – user does not exist in the system.  
-- 409 Conflict – user already has a role (should use update endpoint).  
-- 401 Unauthorized – admin not authenticated.  
-- 403 Forbidden – user does not have admin role.  
-- 500 Internal Server Error – unexpected error (logged for debugging).  
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/vvns` | Get all approved VVNs |
+| GET | `/api/vvns/approved` | Get approved VVNs only |
+| GET | `/api/vvns/without-plan` | Get VVN IDs without operation plans |
+| GET | `/api/vvns/without-plan/day` | Get VVN IDs without plans for specific day |
+| POST | `/api/vvns/cleanup-plans` | Delete plans for day/dock before regeneration |
+| POST | `/api/vvns/regenerate-plans` | Trigger plan regeneration for a day |
 
----
+### Request/Response Examples
 
-## 6. Integration / Demonstration
+**Get VVNs Without Plans:**
+```json
+GET /api/vvns/without-plan
 
-**End-to-End Flow:**
-
-1. **User Authenticates via IAM (US 3.2.1)**  
-   - User logs in with Google → system creates user record with Guest role and Inactive status.  
-
-2. **Administrator Assigns Role**  
-   - Admin logs in → navigates to `/admin/users`.  
-   - Admin sees list of users including new user with Guest role.  
-   - Admin clicks "Assign Role" for the user.  
-   - Admin selects "PortAuthority" from dropdown → clicks "Submit".  
-
-3. **Backend Processing**  
-   ```bash
-   POST /api/user/a1b2c3d4/role
-   Body: { "role": "PortAuthority", "adminEmail": "admin@system.com" }
-   
-   Response: 200 OK
-   {
-     "message": "Role assigned successfully. Activation email sent.",
-     "activationToken": "8f3d2a1b-c4e5-6789-0abc-def123456789"
-   }
-   ```
-
-4. **User Receives Email (Can be changed)**  
-   ```
-   Subject: Activate Your Account
-   
-   Welcome to the System!
-   
-   Your account has been created and you have been assigned the role: Port Authority.
-   
-   Please click the link below to activate your account:
-   https://system.com/activate?token=8f3d2a1b-c4e5-6789-0abc-def123456789
-   
-   This link will expire in 24 hours.
-   ```
-
-5. **User Activates Account (US 3.2.6)**  
-   - User clicks activation link.  
-   - System validates token → sets user status to Active.  
-   - User can now log in.  
-
-6. **User Logs In with Full Access**  
-   - User authenticates → system loads PortAuthority role (US 3.2.2).  
-   - Session maintained (US 3.2.3).  
-   - UI shows menus appropriate for PortAuthority role (US 3.1.3).  
-   - User can only access PortAuthority features (US 3.2.4).  
-
-**Update Role Scenario:**
-
-1. Admin navigates to user who already has LogisticsOperator role.  
-2. Admin clicks "Update Role" → selects "Admin".  
-3. System updates role without sending activation email (user already active).  
-4. User's next login will load new Admin role.  
-
-**Testing Examples:**
-
-```typescript
-// Frontend test
-it('should assign role to user', async () => {
-    const userId = 'user123';
-    const role = 'PortAuthority';
-    
-    await userService.assignRole(userId, role);
-    
-    const req = httpMock.expectOne(`/api/user/${userId}/role`);
-    expect(req.request.method).toBe('POST');
-    expect(req.request.body.role).toBe(role);
-    req.flush({ message: 'Success' });
-});
-```
-
-```csharp
-// Backend test
-[Fact]
-public async Task AssignRole_NewUser_SendsActivationEmail()
+Response: 200 OK
 {
-    var userId = "user123";
-    var role = "PortAuthority";
-    var adminEmail = "admin@system.com";
-    
-    var result = await _userService.AssignRoleAsync(userId, role, adminEmail);
-    
-    Assert.Equal(AuthResultStatus.Ok, result.Status);
-    _emailServiceMock.Verify(x => 
-        x.SendActivationEmailAsync(It.IsAny<string>(), It.IsAny<string>()), 
-        Times.Once);
+  "vvnIds": ["VVN-001", "VVN-002", "VVN-003"]
 }
 ```
 
+**Get VVNs Without Plans for Specific Day:**
+```json
+GET /api/vvns/without-plan/day?day=15&month=1&year=2026
+
+Response: 200 OK
+{
+  "day": 15,
+  "month": 1,
+  "year": 2026,
+  "vvnIds": ["VVN-001", "VVN-002"]
+}
+```
+
+**Cleanup Plans Before Regeneration:**
+```json
+POST /api/vvns/cleanup-plans
+{
+  "day": 15,
+  "month": 1,
+  "year": 2026,
+  "dockId": "DOCK-A1"
+}
+
+Response: 200 OK
+{
+  "deleted": 3,
+  "message": "Deleted 3 operation plans for 15/1/2026 at dock DOCK-A1"
+}
+```
+
+**Regenerate Plans:**
+```json
+POST /api/vvns/regenerate-plans
+{
+  "day": 15,
+  "month": 1,
+  "year": 2026,
+  "author": "operator@port.com",
+  "algorithm": "Evolutionary",
+  "dockId": "DOCK-A1",
+  "craneCount": 2,
+  "populationSize": 100,
+  "maxGenerations": 50,
+  "timeLimitSeconds": 30
+}
+
+Response: 200 OK
+{
+  "success": true,
+  "message": "Generated 5 operation plans",
+  "generatedCount": 5,
+  "algorithm": "Evolutionary",
+  "groupId": "GP-123"
+}
+```
+
+### Frontend Components
+
+| Component | Description |
+|-----------|-------------|
+| `MissingPlansComponent` | Main view component (`missing-plans.component.ts`) |
+| `MissingPlansViewModel` | State management (`missing-plans.view-model.ts`) |
+| `VvnsService` | API service (`missing-plans.service.ts`) |
+
+### Key UI Features
+
+1. **VVN List Table**: Displays VVNs without plans with columns for:
+   - VVN ID
+   - Vessel Name
+   - IMO Number
+   - Expected Arrival Date
+   - Assigned Dock
+   - Actions (View Details)
+
+2. **Filter Controls**:
+   - Date picker for filtering by expected arrival
+   - Dock selector (populated with approved docks for selected date)
+   - Show all / Show filtered toggle
+
+3. **Regeneration Panel**:
+   - Algorithm selector (Optimal, Evolutionary, Heuristic)
+   - Genetic algorithm parameters (when applicable)
+   - Warning message about overwriting existing plans
+   - Confirm/Cancel buttons
+
+4. **Status Indicators**:
+   - Loading spinner during API calls
+   - Success/Error notifications
+   - Count of VVNs without plans
+
+### Error Handling
+
+| Status Code | Description |
+|-------------|-------------|
+| 400 Bad Request | Invalid query parameters (day, month, year) |
+| 401 Unauthorized | User not authenticated |
+| 403 Forbidden | User lacks LogisticsOperator or Admin role |
+| 500 Internal Server Error | Backend error (main API unreachable, etc.) |
+
 ---
 
-## 7. Observations
+## 6. Observations
 
-* **Security**: Only administrators can assign/update roles; endpoints protected with `[Authorize(Roles = "Admin")]`.  
-* **Audit Trail**: All role changes are logged with admin email, timestamp, and old/new role values for compliance and traceability.  
-* **Activation Flow**: New users cannot access the system until they activate via email link, ensuring valid email addresses.  
-* **User Experience**: Clear notifications for admins when role assignment succeeds; users receive welcoming email with clear instructions.  
-* **Architecture Alignment**: Follows existing patterns (layered architecture, repository pattern, DTO mapping) for consistency.  
-* **Integration**: Works seamlessly with IAM authentication (US 3.2.1), role loading (US 3.2.2), session management (US 3.2.3), and access control (US 3.2.4).  
-* **Scalability**: Audit logs can grow large; consider archiving strategy or separate audit database for long-term compliance.  
-* **Future Enhancements**:  
-  - Support for multiple roles per user (e.g., user can be both PortAuthority and LogisticsOperator).  
-  - Role templates with predefined permission sets.  
-  - Self-service role request workflow (user requests role → admin approves).  
-  - Temporary role assignments with expiration dates.  
-  - Bulk role assignment for onboarding multiple users.  
-* **Testing**: Comprehensive unit tests for UserService; integration tests for API endpoints; E2E tests for admin UI workflow.  
-* **Email Configuration**: Ensure SMTP credentials are stored securely (Azure Key Vault, AWS Secrets Manager, or environment variables).  
-* **Dependencies**: Requires email service configuration and activation link endpoint (US 3.2.6) to be fully functional.
+### **Back-end Technology Stack**
 
+* **Architectures:**
+  * The OEM module follows **Onion Architecture** principles.
+  * Communication with main backend uses internal API with API key authentication.
+
+* **Frameworks & Libraries:**
+  * **Node.js & TypeScript:** Backend runtime for the OEM module.
+  * **Express.js:** Web framework for RESTful API.
+  * **Mongoose:** ODM for MongoDB operations.
+  * **TypeDI:** Dependency injection container.
+  * **node-fetch:** HTTP client for main backend communication.
+
+* **Databases:**
+  * **MongoDB:** Stores Operation Plans in the OEM module.
+  * **SQL Server (Main Backend):** Source of VVN data.
+
+### **Front-end Technology Stack**
+
+* **Frameworks & Libraries:**
+  * **Angular 17+:** SPA framework with standalone components.
+  * **RxJS:** Reactive programming with BehaviorSubjects.
+  * **Angular HttpClient:** API communication.
+
+* **State Management:**
+  * `MissingPlansViewModel` extends base generation ViewModel for code reuse.
+  * BehaviorSubjects for reactive state updates.
+
+### **Security Considerations**
+
+* **API Key Authentication**: Backend-to-backend communication uses `X-Internal-Api-Key` header.
+* **Role-Based Access**: Endpoints protected with `authorize([Role.LogisticsOperator, Role.Admin])`.
+* **SSL Configuration**: Development mode allows self-signed certificates.
+
+### **Key Features**
+
+* **Automatic Detection**: System automatically identifies VVNs without operation plans.
+* **Date-based Filtering**: Filter missing plans by expected arrival date.
+* **Bulk Regeneration**: Generate multiple operation plans with a single action.
+* **Metadata Recording**: All generated plans include audit metadata.
+* **Overwrite Warning**: Clear warning before regeneration to prevent accidental data loss.
+
+### **Integration Points**
+
+* **Main Backend (C#)**: Provides VVN data via internal API endpoint.
+* **US 4.1.3 (Automatic Generation)**: Scheduling algorithms for plan generation.
+* **US 4.1.4 (Manual Generation)**: Alternative manual plan creation.
+* **Operation Plans Module**: CRUD operations for generated plans.
+
+### **Performance Considerations**
+
+* **Batch Operations**: Plans are generated and deleted in batches for efficiency.
+* **API Caching**: VVN data could be cached to reduce main backend load.
+* **Timeout Handling**: 10-second timeout on main backend requests prevents hanging.
+
+### **Future Enhancements**
+
+* **Scheduled Detection**: Automatic periodic check for missing plans.
+* **Email Notifications**: Alert operators when new VVNs lack plans.
+* **Partial Regeneration**: Regenerate only missing plans without affecting existing ones.
+* **Plan Comparison**: Compare regenerated plans against previous versions.

@@ -1,0 +1,166 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam database {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+participant "Backend Api (OEM)" as API <<component>> <<container (C4)>>
+participant "isAuth / authorize" as Middleware <<middleware>>
+participant "VVNController" as Controller <<component>> <<controller>>
+participant "VVNService" as Service <<component>> <<service>>
+participant "OperationPlanRepo" as Repository <<component>> <<repository>>
+participant "Main Backend (C#)" as MainBackend <<component>> <<external>>
+database "MongoDB" as DB <<component>> <<persistence>>
+
+note over API : Note: The initial arrows come from the\nlevel4_process_view_us4.1.5_frontend diagram.
+
+== VVNs Without Plans Detection Flow ==
+
+-> API: 1. GET /api/vvns/without-plan
+activate API
+
+API -> Middleware: 1.1. Validate Token & Role (LogisticsOperator/Admin)
+activate Middleware
+Middleware --> API: 1.2. Authorized
+deactivate Middleware
+
+API -> Controller: 1.3. getVVNsWithoutOperationPlan(req, res, next)
+activate Controller
+
+Controller -> Service: 2. getVVNsWithoutOperationPlan()
+activate Service
+
+Service -> Service: 2.1. fetchAllVVNsFromMainBackend()
+
+Service -> MainBackend: 2.2. GET /api/VesselVisitNotification/internal\nHeaders: { X-Internal-Api-Key: <key> }
+activate MainBackend
+note right: Internal API requires\nAPI Key authentication
+MainBackend --> Service: 2.3. Returns all VVNs
+deactivate MainBackend
+
+Service -> Service: 2.4. Filter approved VVNs (status === 'Approved')
+
+Service -> Repository: 3. findAll()
+activate Repository
+
+Repository -> DB: 3.1. find({})
+activate DB
+DB --> Repository: 3.2. Returns all Operation Plan documents
+deactivate DB
+
+Repository --> Service: 3.3. Returns Operation Plans
+deactivate Repository
+
+Service -> Service: 4. Extract IMO numbers from VVNs
+Service -> Service: 5. Extract IMO numbers from existing plans
+Service -> Service: 6. Compute set difference:\n   vvnsWithoutPlans = vvnIMOs - planIMOs
+
+Service --> Controller: 7. Result.ok(vvnIds[])
+deactivate Service
+
+Controller --> API: 8. 200 OK ({ vvnIds: string[] })
+deactivate Controller
+
+<-- API: 9. Returns VVN IDs without Operation Plans
+deactivate API
+
+== Cleanup Flow ==
+
+-> API: 1. POST /api/vvns/cleanup-plans { day, month, year, dockId }
+activate API
+
+API -> Middleware: 1.1. Validate Token & Role
+activate Middleware
+Middleware --> API: 1.2. Authorized
+deactivate Middleware
+
+API -> Controller: 1.3. checkAndCleanupOperationPlans(req, res, next)
+activate Controller
+
+Controller -> Controller: 2. Validate request body:\n- day (1-31)\n- month (1-12)\n- year (>= 1900)\n- dockId (required)
+
+Controller -> Service: 3. checkAndCleanupOperationPlans(day, month, year, dockId)
+activate Service
+
+Service -> Repository: 4. deleteByDayAndDock(day, month, year, dockId)
+activate Repository
+
+Repository -> DB: 4.1. deleteMany({\n  "day.day": day,\n  "day.month": month,\n  "day.year": year,\n  "docks.dockId": dockId\n})
+activate DB
+DB --> Repository: 4.2. { deletedCount: number }
+deactivate DB
+
+Repository --> Service: 5. Returns deleted count
+deactivate Repository
+
+Service --> Controller: 6. Result.ok({ deleted: n, message: "..." })
+deactivate Service
+
+Controller --> API: 7. 200 OK ({ deleted: 3, message: "Deleted 3 plans..." })
+deactivate Controller
+
+<-- API: 8. Returns cleanup result
+deactivate API
+
+== Regeneration Flow ==
+
+-> API: 1. POST /api/vvns/regenerate-plans { day, month, year, author, algorithm, dockId, craneCount, ... }
+activate API
+
+API -> Middleware: 1.1. Validate Token & Role
+activate Middleware
+Middleware --> API: 1.2. Authorized
+deactivate Middleware
+
+API -> Controller: 1.3. regeneratePlansForDay(req, res, next)
+activate Controller
+
+Controller -> Service: 2. regeneratePlansForDay(payload)
+activate Service
+
+Service -> MainBackend: 3. GET /api/VesselVisitNotification/internal
+activate MainBackend
+MainBackend --> Service: 4. Returns VVNs for the specified day
+deactivate MainBackend
+
+Service -> Service: 5. Filter VVNs by expected arrival date
+
+Service -> Service: 6. Execute scheduling algorithm:\n- Optimal (Linear Programming)\n- Evolutionary (Genetic Algorithm)\n- Heuristic (Rule-based)
+
+Service -> Service: 7. Build Operation Plans with metadata:\n- author: payload.author\n- algorithm: payload.algorithm\n- createdAt: { day, month, year }\n- groupId: generateGroupId()
+
+loop For each generated plan
+  Service -> Repository: 8. save(operationPlan)
+  activate Repository
+
+  Repository -> DB: 8.1. insertOne(plan)
+  activate DB
+  DB --> Repository: 8.2. Returns inserted document
+  deactivate DB
+
+  Repository --> Service: 8.3. Returns saved plan
+  deactivate Repository
+end
+
+Service --> Controller: 9. Result.ok({\n  success: true,\n  generatedCount: n,\n  algorithm: "...",\n  groupId: "GP-xxx"\n})
+deactivate Service
+
+Controller --> API: 10. 200 OK (generation result)
+deactivate Controller
+
+<-- API: 11. Returns success with generated plan count
+deactivate API
+
+@enduml
