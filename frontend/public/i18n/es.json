@@ -75,6 +75,9 @@
     "COMPLEMENTARY_TASKS_LIST": "Lista de Tareas",
     "ADD_COMPLEMENTARY_TASK": "Añadir Tarea",
     "CREATE_COMPLEMENTARY_TASK": "Crear Tarea Complementaria",
+    "COMPLEMENTARY_TASKS_CATEGORIES": "Categorías de Tareas",
+    "COMPLEMENTARY_TASKS_CATEGORIES_LIST": "Lista de Categorías",
+    "ADD_COMPLEMENTARY_TASK_CATEGORY": "Añadir Categoría",
 
     "PHYSICAL_RESOURCES": "Recursos Físicos",
     "PHYSICAL_RESOURCES_LIST": "Lista de Recursos",
@@ -135,15 +138,31 @@
     "CREATED_BY": "Creado Por",
     "CREATED_AT": "Creado En",
     "UPDATE": "Actualizar",
+    "CREATING": "Creando...",
+    "UPDATING": "Actualizando...",
+    "ACTIONS": "Acciones",
+
+    "TIME_UNIT": {
+      "MINUTES": "minutos",
+      "HOURS": "horas",
+      "DAYS": "días"
+    },
+
     "OPTIONAL": "Opcional",
     "SAVING": "Guardando...",
     "RETRY": "Reintentar",
-    "GENERATE": "Generar",
-    "ACTIONS": "Acciones",
+    "GENERATE": "Generar"
+  },
+
+  "VALIDATION": {
+    "REQUIRED": "Este campo es obligatorio",
+    "MIN_LENGTH": "Se requieren mínimo 2 caracteres",
+    "MIN_LENGTH_5": "Se requieren mínimo 5 caracteres",
+    "MIN_VALUE": "El valor debe ser al menos 1"
+  },
 
     "NO_RESULTS": "No se encontraron resultados.",
-    "ID": "ID"
-  },
+    "ID": "ID",
 
   "ERRORS": {
     "FILL_REQUIRED": "Por favor, rellene los campos obligatorios.",
@@ -1053,7 +1072,37 @@
     "DELETE_CONFIRM_MESSAGE": "¿Está seguro de que desea eliminar esta tarea?",
     "CANCELLED": "Tarea {id} cancelada con éxito",
     "CANCEL_FAILED": "Error al cancelar la tarea",
-    "CANCEL_CONFIRM": "¿Estás seguro de que quieres cancelar esta tarea?"
+    "CANCEL_CONFIRM": "¿Estás seguro de que quieres cancelar esta tarea?",
+
+    "CATEGORIES": {
+      "TITLE": "Categorías de Tareas Complementarias",
+      "SUBTITLE": "Gestionar categorías de actividades no relacionadas con la carga",
+      "CREATE_NEW": "Crear Nueva Categoría",
+      "CREATE_TITLE": "Crear Categoría de Tarea Complementaria",
+      "CREATE_SUBTITLE": "Definir una nueva categoría para actividades no relacionadas con la carga",
+      "CREATE_BUTTON": "Crear Categoría",
+      "CREATE_SUCCESS": "¡Categoría creada exitosamente! Redirigiendo...",
+      "EDIT_TITLE": "Editar Categoría de Tarea Complementaria",
+      "EDIT_SUBTITLE": "Editando categoría:",
+      "UPDATE_BUTTON": "Actualizar Categoría",
+      "UPDATE_SUCCESS": "¡Categoría actualizada exitosamente! Redirigiendo...",
+      "BASIC_INFO": "Información Básica",
+      "DURATION_SETTINGS": "Configuración de Duración (Opcional)",
+      "CODE": "Código",
+      "NAME": "Nombre",
+      "NAME_PLACEHOLDER": "ej: Verificación de Seguridad, Mantenimiento del Casco",
+      "DESCRIPTION": "Descripción",
+      "DESCRIPTION_PLACEHOLDER": "Describa el tipo de tarea o contexto...",
+      "DEFAULT_DURATION": "Duración Predeterminada",
+      "HAS_DEFAULT_DURATION": "Establecer duración/impacto predeterminado",
+      "DURATION_HELP": "Definir impacto de tiempo esperado (ej: retraso típico de 1h)",
+      "DURATION_VALUE": "Valor de Duración",
+      "DURATION_PLACEHOLDER": "ej: 60",
+      "DURATION_UNIT": "Unidad",
+      "SEARCH_PLACEHOLDER": "Buscar por código, nombre o descripción...",
+      "NO_DATA": "No se encontraron categorías",
+      "EXAMPLES": "Ejemplos de Categorías"
+    }
   },
 
   "VVE": {

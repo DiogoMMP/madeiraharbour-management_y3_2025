@@ -6,15 +6,32 @@ import { ComplementaryTaskUpdateComponent } from './components/update/complement
 export const complementaryTasksRoutes: Routes = [
   {
     path: '',
+    redirectTo: 'records',
+    pathMatch: 'full'
+  },
+  {
+    path: 'records',
     component: ComplementaryTasksListComponent
   },
   {
-    path: 'create',
+    path: 'records/create',
     component: ComplementaryTaskRegisterComponent
   },
   {
-    path: 'edit/:id',
+    path: 'records/edit/:id',
     component: ComplementaryTaskUpdateComponent
+  },
+  {
+    path: 'categories',
+    loadComponent: () => import('./components/categories/list/categories-list.component').then(m => m.CategoriesListComponent)
+  },
+  {
+    path: 'categories/create',
+    loadComponent: () => import('./components/categories/create/categories-create.component').then(m => m.CategoriesCreateComponent)
+  },
+  {
+    path: 'categories/edit/:id',
+    loadComponent: () => import('./components/categories/edit/categories-edit.component').then(m => m.CategoriesEditComponent)
   }
 ];
 
