@@ -19,9 +19,9 @@ Analysis: ✅ Done
 
 Design: ✅ Done
 
-Implement: 📝 To Do
+Implement: ✅ Done
 
-Test: 📝 To Do
+Test: ✅ Done
 
 ---
 
@@ -220,7 +220,361 @@ category (e.g., "Customs Inspection") is now available for operational recording
 
 ## 5. Implementation
 
-Todo
+### 5.1 Backend Implementation
+
+The backend implementation follows the design specified in the sequence diagrams. The **Operations & Execution Management (OEM)** module provides comprehensive CRUD endpoints for complementary task category management with validation and conflict detection.
+
+#### REST API Endpoints
+
+**POST /oem-api/complementary_task_categories** - Creates a new category
+
+**Request:**
+- **Headers:** 
+  - `Authorization: Bearer <token>` (JWT token required)
+  - `Content-Type: application/json`
+- **Body:**
+```json
+{
+  "name": "Security Check",
+  "description": "Safety and Security: Onboard security inspection and clearance",
+  "duration": {
+    "duration": 60,
+    "unit": "minutes"
+  }
+}
+```
+
+**Response (Success - 201 Created):**
+```json
+{
+  "id": "CTC001",
+  "name": "Security Check",
+  "description": "Safety and Security: Onboard security inspection and clearance",
+  "duration": {
+    "duration": 60,
+    "unit": "minutes"
+  }
+}
+```
+
+**GET /oem-api/complementary_task_categories** - Lists all categories
+
+**Response (Success - 200 OK):**
+```json
+{
+  "data": [
+    {
+      "id": "CTC001",
+      "name": "Security Check",
+      "description": "Safety and Security: Onboard security inspection and clearance",
+      "duration": {
+        "duration": 60,
+        "unit": "minutes"
+      }
+    },
+    {
+      "id": "CTC002",
+      "name": "Hull Maintenance",
+      "description": "Maintenance: Regular hull repair and maintenance",
+      "duration": {
+        "duration": 2,
+        "unit": "hours"
+      }
+    }
+  ]
+}
+```
+
+**GET /oem-api/complementary_task_categories/:id** - Gets category by ID
+
+**Response (Success - 200 OK):**
+```json
+{
+  "id": "CTC001",
+  "name": "Security Check",
+  "description": "Safety and Security: Onboard security inspection and clearance",
+  "duration": {
+    "duration": 60,
+    "unit": "minutes"
+  }
+}
+```
+
+**GET /oem-api/complementary_task_categories/name/:name** - Gets category by name
+
+**Response (Success - 200 OK):**
+```json
+{
+  "id": "CTC001",
+  "name": "Security Check",
+  "description": "Safety and Security: Onboard security inspection and clearance",
+  "duration": {
+    "duration": 60,
+    "unit": "minutes"
+  }
+}
+```
+
+**PUT /oem-api/complementary_task_categories/:id** - Updates an existing category
+
+**Request:**
+- **URL Parameter:** `id` - The category ID (e.g., `CTC001`)
+- **Headers:** Same as POST
+- **Body:** Same structure as POST (all fields optional except those being updated)
+
+**Response (Success - 200 OK):**
+```json
+{
+  "id": "CTC001",
+  "name": "Enhanced Security Check",
+  "description": "Safety and Security: Comprehensive onboard security inspection with updated protocols",
+  "duration": {
+    "duration": 75,
+    "unit": "minutes"
+  }
+}
+```
+
+**DELETE /oem-api/complementary_task_categories/:id** - Deletes a category
+
+**Response (Success - 200 OK):**
+```json
+{
+  "success": true,
+  "message": "Complementary task category deleted"
+}
+```
+
+**Error Responses:**
+- **400 Bad Request:** Missing required fields, invalid data, validation errors, or category has associated tasks
+- **401 Unauthorized:** Authentication required
+- **403 Forbidden:** Insufficient permissions (requires PortOperationsSupervisor or Admin role)
+- **404 Not Found:** Category not found
+- **409 Conflict:** Category name already exists
+- **500 Internal Server Error:** Unexpected error (logged for debugging)
+
+**Authorization:**
+- Requires authentication via JWT token
+- Requires `PortOperationsSupervisor` or `Admin` role
+
+#### Service Layer
+
+The `ComplementaryTaskCategoryService` implements CRUD operations with the following key features:
+
+1. **Create Category:**
+   - Generates unique category ID in format `CTC###` (sequential 3-digit number)
+   - Validates category name is unique
+   - Validates name and description meet minimum requirements
+   - Optionally validates duration if provided
+   - Persists to MongoDB
+
+2. **Update Category:**
+   - Loads existing category by immutable ID
+   - Validates updated data
+   - Ensures name uniqueness (if changed)
+   - Updates all fields except ID
+   - Maintains data integrity
+
+3. **List Categories:**
+   - Returns all categories
+   - No filtering or pagination (master data catalogue)
+   - Includes all fields including duration
+
+4. **Get by ID:**
+   - Retrieves single category with full details
+   - Returns 404 if not found
+
+5. **Get by Name:**
+   - Retrieves category by exact name match
+   - Used for name uniqueness validation
+   - Returns null if not found
+
+6. **Delete Category:**
+   - Validates category exists
+   - Prevents deletion if category is referenced by tasks
+   - Removes from database
+   - Returns success confirmation
+
+**Key Features:**
+- **Unique Code Generation:** Auto-generates sequential IDs (CTC001, CTC002, etc.)
+- **Name Uniqueness:** Enforces unique category names across the catalogue
+- **Optional Duration:** Supports categories with or without default duration
+- **Duration Units:** Supports minutes, hours, and days
+- **Immutable ID:** Category code cannot be changed after creation
+- **Validation:** Comprehensive validation for all fields
+
+#### Domain Model
+
+**ComplementaryTaskCategory Entity:**
+```typescript
+class ComplementaryTaskCategory extends AggregateRoot {
+  id: string;                        // CTC### (auto-generated, immutable)
+  name: TaskCategoryName;            // Value object
+  description: TaskCategoryDescription; // Value object
+  duration?: TaskDuration;           // Optional value object
+}
+```
+
+**Value Objects:**
+- `TaskCategoryName`: Validates name length and format
+- `TaskCategoryDescription`: Validates description content
+- `TaskDuration`: Contains duration value and unit (minutes, hours, days)
+
+#### Repository Layer
+
+The `ComplementaryTaskCategoryRepo` uses MongoDB with Mongoose:
+- Collection: `complementary_task_categories`
+- Indexes: `id` (unique), `name` (unique)
+- Supports full CRUD operations
+- Enforces business identifier uniqueness
+
+### 5.2 Frontend Implementation
+
+The frontend implementation follows the MVVM (Model-View-ViewModel) pattern and provides comprehensive category management interfaces.
+
+#### Files Created/Modified
+
+**New Files:**
+- `frontend/src/app/features/complementary_tasks/components/categories/create/categories-create.component.ts`
+- `frontend/src/app/features/complementary_tasks/components/categories/create/categories-create.component.html`
+- `frontend/src/app/features/complementary_tasks/components/categories/create/categories-create.component.css`
+- `frontend/src/app/features/complementary_tasks/components/categories/create/categories-create.view-model.ts`
+- `frontend/src/app/features/complementary_tasks/components/categories/edit/categories-edit.component.ts`
+- `frontend/src/app/features/complementary_tasks/components/categories/edit/categories-edit.component.html`
+- `frontend/src/app/features/complementary_tasks/components/categories/edit/categories-edit.component.css`
+- `frontend/src/app/features/complementary_tasks/components/categories/edit/categories-edit.view-model.ts`
+- `frontend/src/app/features/complementary_tasks/components/categories/list/categories-list.component.ts`
+- `frontend/src/app/features/complementary_tasks/components/categories/list/categories-list.component.html`
+- `frontend/src/app/features/complementary_tasks/components/categories/list/categories-list.component.css`
+- `frontend/src/app/features/complementary_tasks/components/categories/list/categories-list.view-model.ts`
+- `frontend/src/app/features/complementary_tasks/services/complementary-task-category.service.ts`
+- `frontend/src/app/features/complementary_tasks/models/complementary-task-category.model.ts`
+- `frontend/cypress/e2e/complementary_tasks/complementary-task-categories.cy.ts`
+
+**Modified Files:**
+- `frontend/src/app/features/complementary_tasks/complementary-tasks.routes.ts` - Added routes for categories
+- `frontend/public/i18n/en.json` - Added category-related translations
+- `frontend/public/i18n/pt.json` - Added category-related translations
+- `frontend/public/i18n/es.json` - Added category-related translations
+
+#### Architecture
+
+**ViewModel Pattern**
+
+Each component has a dedicated ViewModel managing state using RxJS BehaviorSubjects:
+
+**Create ViewModel:**
+- `isLoading$` - Loading state during category creation
+- `error$` - Error messages
+- `success$` - Success state after creation
+- `showCancelModal$` - Cancel confirmation modal state
+
+**Edit ViewModel:**
+- Same as Create ViewModel plus:
+- `category$` - Current category being edited
+- Loads existing category data on initialization
+
+**List ViewModel:**
+- `isLoading$` - Loading state
+- `categories$` - All categories
+- `filteredCategories$` - Filtered results based on search
+- `searchTerm$` - Current search filter
+- `error$` - Error messages
+- `categoryToDelete$` - Category pending deletion (for modal)
+
+**Key Features:**
+
+1. **Create Category**
+   - **Form Fields:**
+     - Name (text input, required, min 2 characters)
+     - Description (textarea, required, min 5 characters)
+     - Has Duration (checkbox)
+     - Duration (number input, conditionally required)
+     - Duration Unit (dropdown: minutes/hours/days, conditionally required)
+   
+   - **Validation:**
+     - Required fields enforced
+     - Minimum length validation
+     - Duration must be positive number when enabled
+     - Real-time validation feedback
+   
+   - **User Feedback:**
+     - Loading indicator during save
+     - Success message with 1.5s delay
+     - Error messages displayed
+     - Automatic redirect to list after success
+
+2. **Edit Category**
+   - **Navigation:** Accessed via Edit button in list view (route: `/complementary-tasks/categories/edit/:id`)
+   - **Flow:** List → Click Edit → Edit Form (pre-populated with category data)
+   - **Editable Fields:** All fields except ID
+   - **Read-Only Display:** Category ID (generated code)
+   - **Pre-population:** Form automatically populated with existing category data
+   - **Duration Management:** Can add, remove, or modify duration
+   - **Validation:** Same as create form
+
+3. **List Categories**
+   - **Table Columns:**
+     - Code (ID)
+     - Name
+     - Description
+     - Default Duration (formatted display: "60 minutes", "2 hours", or "N/A")
+     - Actions (Edit, Delete buttons)
+   
+   - **Search/Filter:**
+     - Text search box (searches across code, name, and description)
+     - Clear button to reset search
+     - Client-side filtering for instant results
+   
+   - **Features:**
+     - Create New Category button (navigates to create page)
+     - Edit buttons for each category
+     - Delete buttons with confirmation modal
+     - Responsive table design
+     - No data message when empty or no results
+
+4. **Delete Confirmation Modal**
+   - **Trigger:** Click delete button on any category
+   - **Display:**
+     - Modal overlay with category details
+     - Warning message about permanent deletion
+     - Category information (Code, Name, Description)
+     - Cancel and Delete buttons
+   - **Actions:**
+     - Cancel: Closes modal, no changes
+     - Delete: Calls delete API, refreshes list on success
+     - Error handling: Displays error message if deletion fails
+
+5. **Service Layer**
+
+```typescript
+// ComplementaryTaskCategoryService methods
+getAllCategories(): Observable<{ data: ComplementaryTaskCategory[] }>
+getCategoryById(id: string): Observable<ComplementaryTaskCategory>
+getCategoryByName(name: string): Observable<ComplementaryTaskCategory | null>
+createCategory(dto: ComplementaryTaskCategoryInputDTO): Observable<ComplementaryTaskCategory>
+updateCategory(id: string, dto: ComplementaryTaskCategoryInputDTO): Observable<ComplementaryTaskCategory>
+deleteCategory(id: string): Observable<{ success: boolean; message: string }>
+```
+
+All methods use `withCredentials: true` for authentication.
+
+6. **Routing**
+
+```typescript
+// complementary-tasks.routes.ts
+{
+  path: 'complementary-tasks/categories',
+  children: [
+    { path: '', component: CategoriesListComponent },
+    { path: 'create', component: CategoriesCreateComponent },
+    { path: 'edit/:id', component: CategoriesEditComponent }
+  ],
+  canActivate: [AuthGuard],
+  data: { roles: ['PortOperationsSupervisor', 'Admin'] }
+}
+```
+
 ---
 
 ## 6. Observations
