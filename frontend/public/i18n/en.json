@@ -43,6 +43,10 @@
     "INCIDENT_TYPES_LIST": "Incident Types List",
     "ADD_INCIDENT_TYPE": "Add Incident Type",
 
+    "INCIDENTS": "Incidents",
+    "INCIDENTS_LIST": "Incidents List",
+    "CREATE_INCIDENT": "Create Incident",
+
     "STORAGE_AREAS": "Storage Areas",
     "STORAGE_AREAS_LIST": "Storage Area List",
     "ADD_STORAGE_AREA": "Add Area",
@@ -1113,6 +1117,36 @@
     "PARENT_LABEL": "Parent (previous level)",
     "NO_PARENTS_AVAILABLE": "No parents available for this level.",
     "LEVEL": "Level"
+  },
+
+  "INCIDENTS": {
+    "TITLE": "Incidents Management",
+    "CREATE_NEW": "Create New Incident",
+    "CREATE_TITLE": "Create New Incident",
+    "UPDATE_TITLE": "Update Incident",
+    "FILTERS": "Filters",
+    "FILTER_VVE": "VVE ID",
+    "FILTER_START_DATE": "Start Date",
+    "FILTER_END_DATE": "End Date",
+    "FILTER_SEVERITY": "Severity",
+    "FILTER_STATUS": "Status",
+    "FILTER_TYPE": "Incident Type",
+    "CLEAR_FILTERS": "Clear Filters",
+    "ALL": "All",
+    "ID": "ID",
+    "TYPE": "Type",
+    "INCIDENT_TYPE": "Incident Type",
+    "SELECT_TYPE": "Select Incident Type",
+    "SEVERITY": "Severity",
+    "STATUS": "Status",
+    "START_TIME": "Start Time",
+    "END_TIME": "End Time",
+    "DURATION": "Duration (min)",
+    "AFFECTED_VVES": "Affected VVEs",
+    "DESCRIPTION": "Description",
+    "ACTIONS": "Actions",
+    "NO_DATA": "No incidents found",
+    "NO_VVES": "No VVEs available"
   },
 
   "SEVERITY": {

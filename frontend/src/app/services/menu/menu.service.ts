@@ -188,6 +188,17 @@ export class MenuService {
       ]
     },
 
+    // Incidents
+    {
+      id: 'incidents',
+      labelKey: 'MENU.INCIDENTS',
+      route: '/incidents',
+      roles: ['Admin', 'LogisticsOperator'],
+      children: [
+        { id: 'incidents.list', labelKey: 'MENU.INCIDENTS_LIST', route: '/incidents', roles: ['Admin', 'LogisticsOperator'] },
+        { id: 'incidents.create', labelKey: 'MENU.CREATE_INCIDENT', route: '/incidents/create', roles: ['Admin', 'LogisticsOperator'] }
+      ]
+    },
 
     // Physical Resources
     {

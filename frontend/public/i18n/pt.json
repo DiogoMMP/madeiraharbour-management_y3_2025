@@ -43,6 +43,10 @@
     "INCIDENT_TYPES_LIST": "Lista de Tipos de Incidente",
     "ADD_INCIDENT_TYPE": "Adicionar Tipo de Incidente",
 
+    "INCIDENTS": "Incidentes",
+    "INCIDENTS_LIST": "Lista de Incidentes",
+    "CREATE_INCIDENT": "Criar Incidente",
+
     "STORAGE_AREAS": "Áreas de Armazenamento",
     "STORAGE_AREAS_LIST": "Lista de Áreas",
     "ADD_STORAGE_AREA": "Adicionar Área",
@@ -1106,6 +1110,36 @@
     "TARGET_LEVEL_LABEL": "Nível do Subtipo (ex: 2, 3...)",
     "PARENT_LABEL": "Pai (do nível anterior)",
     "NO_PARENTS_AVAILABLE": "Não existem pais disponíveis para este nível."
+  },
+
+  "INCIDENTS": {
+    "TITLE": "Gestão de Incidentes",
+    "CREATE_NEW": "Criar Novo Incidente",
+    "CREATE_TITLE": "Criar Novo Incidente",
+    "UPDATE_TITLE": "Atualizar Incidente",
+    "FILTERS": "Filtros",
+    "FILTER_VVE": "ID VVE",
+    "FILTER_START_DATE": "Data de Início",
+    "FILTER_END_DATE": "Data de Fim",
+    "FILTER_SEVERITY": "Severidade",
+    "FILTER_STATUS": "Estado",
+    "FILTER_TYPE": "Tipo de Incidente",
+    "CLEAR_FILTERS": "Limpar Filtros",
+    "ALL": "Todos",
+    "ID": "ID",
+    "TYPE": "Tipo",
+    "INCIDENT_TYPE": "Tipo de Incidente",
+    "SELECT_TYPE": "Selecionar Tipo de Incidente",
+    "SEVERITY": "Severidade",
+    "STATUS": "Estado",
+    "START_TIME": "Hora de Início",
+    "END_TIME": "Hora de Fim",
+    "DURATION": "Duração (min)",
+    "AFFECTED_VVES": "VVEs Afetados",
+    "DESCRIPTION": "Descrição",
+    "ACTIONS": "Ações",
+    "NO_DATA": "Nenhum incidente encontrado",
+    "NO_VVES": "Nenhum VVE disponível"
   },
 
   "SEVERITY": {

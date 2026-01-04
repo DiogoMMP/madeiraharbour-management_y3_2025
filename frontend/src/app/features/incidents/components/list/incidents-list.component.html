@@ -1,0 +1,126 @@
+<div class="incidents-list-container">
+  <h1>{{ t.translate('INCIDENTS.TITLE') || 'Incidents Management' }}</h1>
+
+  <div class="actions-bar">
+    <button class="btn btn-primary" [routerLink]="['/incidents/create']">
+      {{ t.translate('INCIDENTS.CREATE_NEW') || 'Create New Incident' }}
+    </button>
+  </div>
+
+  <div class="filters-section">
+    <h3>{{ t.translate('INCIDENTS.FILTERS') || 'Filters' }}</h3>
+    <div class="filters-grid">
+      <div class="filter-item">
+        <label>{{ t.translate('INCIDENTS.FILTER_VVE') || 'VVE ID' }}</label>
+        <input type="text" [ngModel]="vm.filterVveId$ | async"
+               (ngModelChange)="vm.filterVveId$.next($event)"
+               placeholder="Enter VVE ID">
+      </div>
+
+      <div class="filter-item">
+        <label>{{ t.translate('INCIDENTS.FILTER_START_DATE') || 'Start Date' }}</label>
+        <input type="date" [ngModel]="vm.filterStartDate$ | async"
+               (ngModelChange)="vm.filterStartDate$.next($event)">
+      </div>
+
+      <div class="filter-item">
+        <label>{{ t.translate('INCIDENTS.FILTER_END_DATE') || 'End Date' }}</label>
+        <input type="date" [ngModel]="vm.filterEndDate$ | async"
+               (ngModelChange)="vm.filterEndDate$.next($event)">
+      </div>
+
+      <div class="filter-item">
+        <label>{{ t.translate('INCIDENTS.FILTER_SEVERITY') || 'Severity' }}</label>
+        <select [ngModel]="vm.filterSeverity$ | async"
+                (ngModelChange)="vm.filterSeverity$.next($event)">
+          <option value="">{{ t.translate('INCIDENTS.ALL') || 'All' }}</option>
+          <option *ngFor="let sev of severities" [value]="sev">{{ sev }}</option>
+        </select>
+      </div>
+
+      <div class="filter-item">
+        <label>{{ t.translate('INCIDENTS.FILTER_STATUS') || 'Status' }}</label>
+        <select [ngModel]="vm.filterStatus$ | async"
+                (ngModelChange)="vm.filterStatus$.next($event)">
+          <option value="">{{ t.translate('INCIDENTS.ALL') || 'All' }}</option>
+          <option *ngFor="let stat of statuses" [value]="stat">{{ stat }}</option>
+        </select>
+      </div>
+
+      <div class="filter-item">
+        <label>{{ t.translate('INCIDENTS.FILTER_TYPE') || 'Incident Type' }}</label>
+        <input type="text" [ngModel]="vm.filterIncidentTypeId$ | async"
+               (ngModelChange)="vm.filterIncidentTypeId$.next($event)"
+               placeholder="Enter Incident Type ID">
+      </div>
+    </div>
+
+    <button class="btn btn-secondary" (click)="vm.clearFilters()">
+      {{ t.translate('INCIDENTS.CLEAR_FILTERS') || 'Clear Filters' }}
+    </button>
+  </div>
+
+  <div class="loading" *ngIf="vm.isLoading$ | async">
+    {{ t.translate('COMMON.LOADING') || 'Loading...' }}
+  </div>
+
+  <div class="incidents-table" *ngIf="!(vm.isLoading$ | async)">
+    <table>
+      <thead>
+        <tr>
+          <th>{{ t.translate('INCIDENTS.ID') || 'ID' }}</th>
+          <th>{{ t.translate('INCIDENTS.TYPE') || 'Type' }}</th>
+          <th>{{ t.translate('INCIDENTS.SEVERITY') || 'Severity' }}</th>
+          <th>{{ t.translate('INCIDENTS.STATUS') || 'Status' }}</th>
+          <th>{{ t.translate('INCIDENTS.START_TIME') || 'Start Time' }}</th>
+          <th>{{ t.translate('INCIDENTS.END_TIME') || 'End Time' }}</th>
+          <th>{{ t.translate('INCIDENTS.DURATION') || 'Duration (min)' }}</th>
+          <th>{{ t.translate('INCIDENTS.AFFECTED_VVES') || 'Affected VVEs' }}</th>
+          <th>{{ t.translate('INCIDENTS.ACTIONS') || 'Actions' }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let incident of vm.filteredData$ | async"
+            [class.active-incident]="isActive(incident)">
+          <td>{{ incident.id }}</td>
+          <td>{{ incident.incidentTypeId }}</td>
+          <td>
+            <span [class]="getSeverityClass(incident.severity)">
+              {{ incident.severity }}
+            </span>
+          </td>
+          <td>
+            <span [class]="getStatusClass(incident.status)">
+              {{ incident.status }}
+            </span>
+          </td>
+          <td>{{ formatDate(incident.startTime) }}</td>
+          <td>{{ formatDate(incident.endTime) }}</td>
+          <td>{{ incident.duration || '-' }}</td>
+          <td>
+            <span *ngIf="incident.affectedVves.length === 0">-</span>
+            <span *ngIf="incident.affectedVves.length > 0">
+              {{ incident.affectedVves.length }} VVE(s)
+            </span>
+          </td>
+          <td class="actions">
+            <button class="btn btn-sm btn-info"
+                    [routerLink]="['/incidents/update', incident.id]">
+              {{ t.translate('COMMON.EDIT') || 'Edit' }}
+            </button>
+            <button class="btn btn-sm btn-danger"
+                    (click)="vm.deleteItem(incident)">
+              {{ t.translate('COMMON.DELETE') || 'Delete' }}
+            </button>
+          </td>
+        </tr>
+        <tr *ngIf="(vm.filteredData$ | async)?.length === 0">
+          <td colspan="9" class="no-data">
+            {{ t.translate('INCIDENTS.NO_DATA') || 'No incidents found' }}
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+

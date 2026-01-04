@@ -59,6 +59,9 @@ export const routes: Routes = [
       // Incident types management
       { path: 'incident-types', loadChildren: () => import('./features/incident_types/incident_types.routes').then(m => m.routes), data: { allowedRoles: ['Admin','PortAuthority'] } },
 
+      // Incidents management
+      { path: 'incidents', loadChildren: () => import('./features/incidents/incidents.routes').then(m => m.routes), data: { allowedRoles: ['Admin','LogisticsOperator'] } },
+
       // Admin user creation (lazy-loaded feature)
       { path: 'admin', loadChildren: () => import('./features/admin/admin.routes').then(m => m.routes), data: { allowedRoles: ['Admin'] } },
 
