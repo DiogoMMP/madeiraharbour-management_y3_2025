@@ -1,0 +1,89 @@
+<div class="categories-container">
+  <div class="header">
+    <h1>{{ t.translate('COMPLEMENTARY_TASKS.CATEGORIES.TITLE') || 'Complementary Task Categories' }}</h1>
+    <p class="subtitle">
+      {{ t.translate('COMPLEMENTARY_TASKS.CATEGORIES.SUBTITLE') || 'Manage non-cargo-related activity categories' }}
+    </p>
+  </div>
+
+  <div class="actions-bar">
+    <button class="btn btn-primary" [routerLink]="['create']">
+      <i class="icon-plus"></i>
+      {{ t.translate('COMPLEMENTARY_TASKS.CATEGORIES.CREATE_NEW') || 'Create New Category' }}
+    </button>
+  </div>
+
+  <div class="alert alert-danger" *ngIf="vm.error$ | async as error">
+    {{ error }}
+  </div>
+
+  <div class="search-section">
+    <div class="search-box">
+      <input
+        type="text"
+        class="form-control"
+        [value]="vm.searchTerm$ | async"
+        (input)="onSearchChange($any($event.target).value)"
+        [placeholder]="t.translate('COMPLEMENTARY_TASKS.CATEGORIES.SEARCH_PLACEHOLDER') || 'Search by code, name, or description...'"
+      />
+      <button
+        class="btn btn-secondary btn-sm"
+        *ngIf="(vm.searchTerm$ | async)"
+        (click)="vm.clearSearch()"
+      >
+        {{ t.translate('COMMON.CLEAR') || 'Clear' }}
+      </button>
+    </div>
+  </div>
+
+  <div class="loading-container" *ngIf="vm.isLoading$ | async">
+    <div class="spinner"></div>
+    <p>{{ t.translate('COMMON.LOADING') || 'Loading...' }}</p>
+  </div>
+
+  <div class="table-container" *ngIf="!(vm.isLoading$ | async)">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>{{ t.translate('COMPLEMENTARY_TASKS.CATEGORIES.CODE') || 'Code' }}</th>
+          <th>{{ t.translate('COMPLEMENTARY_TASKS.CATEGORIES.NAME') || 'Name' }}</th>
+          <th>{{ t.translate('COMPLEMENTARY_TASKS.CATEGORIES.DESCRIPTION') || 'Description' }}</th>
+          <th>{{ t.translate('COMPLEMENTARY_TASKS.CATEGORIES.DEFAULT_DURATION') || 'Default Duration' }}</th>
+          <th class="actions-col">{{ t.translate('COMMON.ACTIONS') || 'Actions' }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let category of vm.filteredCategories$ | async">
+          <td class="code-cell">{{ category.id }}</td>
+          <td class="name-cell">{{ category.name }}</td>
+          <td class="description-cell">{{ category.description }}</td>
+          <td class="duration-cell">{{ formatDuration(category) }}</td>
+          <td class="actions-cell">
+            <button
+              class="btn btn-sm btn-info"
+              [routerLink]="['edit', category.id]"
+              [title]="t.translate('COMMON.EDIT') || 'Edit'"
+            >
+              <i class="icon-edit"></i>
+              {{ t.translate('COMMON.EDIT') || 'Edit' }}
+            </button>
+            <button
+              class="btn btn-sm btn-danger"
+              (click)="vm.deleteCategory(category)"
+              [title]="t.translate('COMMON.DELETE') || 'Delete'"
+            >
+              <i class="icon-delete"></i>
+              {{ t.translate('COMMON.DELETE') || 'Delete' }}
+            </button>
+          </td>
+        </tr>
+        <tr *ngIf="(vm.filteredCategories$ | async)?.length === 0" class="no-data-row">
+          <td colspan="5" class="text-center">
+            {{ t.translate('COMPLEMENTARY_TASKS.CATEGORIES.NO_DATA') || 'No categories found' }}
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+

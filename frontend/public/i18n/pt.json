@@ -78,6 +78,9 @@
     "COMPLEMENTARY_TASKS": "Tarefas Complementares",
     "COMPLEMENTARY_TASKS_LIST": "Lista de Tarefas",
     "ADD_COMPLEMENTARY_TASK": "Adicionar Tarefa",
+    "COMPLEMENTARY_TASKS_CATEGORIES": "Categorias de Tarefas",
+    "COMPLEMENTARY_TASKS_CATEGORIES_LIST": "Lista de Categorias",
+    "ADD_COMPLEMENTARY_TASK_CATEGORY": "Adicionar Categoria",
 
     "PHYSICAL_RESOURCES": "Recursos Físicos",
     "PHYSICAL_RESOURCES_LIST": "Lista de Recursos",
@@ -139,16 +142,32 @@
     "CREATED_BY": "Criado Por",
     "CREATED_AT": "Criado Em",
     "UPDATE": "Atualizar",
+    "CREATING": "A criar...",
+    "UPDATING": "A atualizar...",
+    "ACTIONS": "Ações",
+
+    "TIME_UNIT": {
+      "MINUTES": "minutos",
+      "HOURS": "horas",
+      "DAYS": "dias"
+    },
+
     "OPTIONAL": "Opcional",
     "SAVING": "A guardar...",
     "RETRY": "Tentar Novamente",
-    "GENERATE": "Gerar",
-    "ACTIONS": "Ações",
-
-    "NO_RESULTS": "Nenhum resultado encontrado.",
-    "CONCLUE": "Concluir",
-    "ID": "ID"
+    "GENERATE": "Gerar"
   },
+
+  "VALIDATION": {
+    "REQUIRED": "Este campo é obrigatório",
+    "MIN_LENGTH": "Mínimo de 2 caracteres necessários",
+    "MIN_LENGTH_5": "Mínimo de 5 caracteres necessários",
+    "MIN_VALUE": "O valor deve ser pelo menos 1"
+  },
+
+  "NO_RESULTS": "Nenhum resultado encontrado.",
+  "CONCLUE": "Concluir",
+  "ID": "ID",
 
   "SUCCESS": {
     "SUCCESS": "Sucesso"
@@ -1085,7 +1104,37 @@
     "DELETE_FAILED": "Falha ao eliminar tarefa",
     "DELETE_CONFIRM_TITLE": "Confirmar Eliminação",
     "DELETE_CONFIRM_MESSAGE": "Tem a certeza que pretende eliminar esta tarefa?",
-    "CANCEL_CONFIRM": "Tem a certeza que pretende cancelar esta tarefa?"
+    "CANCEL_CONFIRM": "Tem a certeza que pretende cancelar esta tarefa?",
+
+    "CATEGORIES": {
+      "TITLE": "Categorias de Tarefas Complementares",
+      "SUBTITLE": "Gerir categorias de atividades não relacionadas com carga",
+      "CREATE_NEW": "Criar Nova Categoria",
+      "CREATE_TITLE": "Criar Categoria de Tarefa Complementar",
+      "CREATE_SUBTITLE": "Definir uma nova categoria para atividades não relacionadas com carga",
+      "CREATE_BUTTON": "Criar Categoria",
+      "CREATE_SUCCESS": "Categoria criada com sucesso! A redirecionar...",
+      "EDIT_TITLE": "Editar Categoria de Tarefa Complementar",
+      "EDIT_SUBTITLE": "A editar categoria:",
+      "UPDATE_BUTTON": "Atualizar Categoria",
+      "UPDATE_SUCCESS": "Categoria atualizada com sucesso! A redirecionar...",
+      "BASIC_INFO": "Informação Básica",
+      "DURATION_SETTINGS": "Configurações de Duração (Opcional)",
+      "CODE": "Código",
+      "NAME": "Nome",
+      "NAME_PLACEHOLDER": "ex: Verificação de Segurança, Manutenção do Casco",
+      "DESCRIPTION": "Descrição",
+      "DESCRIPTION_PLACEHOLDER": "Descreva o tipo de tarefa ou contexto...",
+      "DEFAULT_DURATION": "Duração Padrão",
+      "HAS_DEFAULT_DURATION": "Definir duração/impacto padrão",
+      "DURATION_HELP": "Definir impacto de tempo esperado (ex: atraso típico de 1h)",
+      "DURATION_VALUE": "Valor de Duração",
+      "DURATION_PLACEHOLDER": "ex: 60",
+      "DURATION_UNIT": "Unidade",
+      "SEARCH_PLACEHOLDER": "Pesquisar por código, nome ou descrição...",
+      "NO_DATA": "Nenhuma categoria encontrada",
+      "EXAMPLES": "Exemplos de Categorias"
+    }
   },
 
   "INCIDENT_TYPES": {
