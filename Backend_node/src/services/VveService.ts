@@ -121,7 +121,7 @@ export default class VveService implements IVveService {
 
             this.logger.debug('VveService: Fetching VVEs between %s and %s', startDate, endDate);
             const allVves = await this.vveRepo.findAll();
-            
+
             // Filter VVEs by arrivalTime within date range
             const filteredVves = allVves.filter(vve => {
                 const arrivalTime = new Date(vve.arrivalTime);
@@ -173,12 +173,10 @@ export default class VveService implements IVveService {
                 return Result.fail<IVveDTO>(`VesselVisitExecution not found with id=${id}`);
             }
 
-            // Update the status by creating a new entity with updated data
+            // Convert existing VVE to DTO, update status, and create updated domain entity
+            const existingDto = VveMap.toDTO(vve);
             const updatedVve = VveMap.toDomainFromDTO({
-                vveId: vve.id.toString(),
-                vvnId: vve.vvnId,
-                arrivalTime: vve.arrivalTime,
-                userId: vve.userId,
+                ...existingDto,
                 status: newStatus
             });
 
@@ -385,6 +383,6 @@ export default class VveService implements IVveService {
             return Result.fail<IVveDTO>(err.message || 'Error updating VVE operations');
         }
     }
-    
-    
+
+
 }

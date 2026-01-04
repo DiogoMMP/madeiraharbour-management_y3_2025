@@ -275,13 +275,16 @@ describe('VVE - CRUD E2E', () => {
     cy.visit(listPath);
     cy.wait('@getVVEs');
 
-    // Apply filter by vessel IMO - break the chain to avoid DOM detachment
-    cy.get('input[placeholder*="Vessel IMO"], input[placeholder*="IMO"]').first().as('imoFilter');
-    cy.get('@imoFilter').clear();
-    cy.get('@imoFilter').type('2345674');
-    cy.wait(300);
+    // Wait for table to render with the 2 VVEs
+    cy.get('table tbody tr', { timeout: 10000 }).should('have.length', 2);
 
-    // Both VVEs have same IMO, so both should be visible
+    // Apply filter by vessel IMO - target the second text input in the first .filters div (not .date-filters)
+    cy.get('.filters:not(.date-filters) input[type="text"]').eq(1).clear().type('2345674');
+
+    // Wait for filter to be applied (client-side computed)
+    cy.wait(500);
+
+    // Both VVEs have same IMO, so both should still be visible
     cy.get('table tbody tr').should('have.length', 2);
   });
 
