@@ -98,9 +98,9 @@
         <div class="vve-checkbox" *ngFor="let vve of vm.availableVves$ | async">
           <label>
             <input type="checkbox"
-                   [checked]="vm.isVveSelected(vve.id)"
-                   (change)="vm.toggleVve(vve.id)">
-            {{ vve.id }} - {{ vve.vesselImo }} ({{ vve.vvnId }})
+                   [checked]="vm.isVveSelected(vve.vveId)"
+                   (change)="vm.toggleVve(vve.vveId)">
+            {{ vve.vveId }} - {{ vve.vesselIMO }} ({{ vve.vvnId }})
           </label>
         </div>
       </div>
