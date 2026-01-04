@@ -1,64 +1,119 @@
-# US 3.2.5
+# US 4.1.15
 
 ## 1. Context
 
-The purpose of this task is to enable **Administrators** to assign or update internal authorization roles for users authenticated via the external IAM provider.  
-This ensures that each user can only access features appropriate to their responsibilities and reinforces the system's role-based access control (RBAC) model.  
-This task belongs to **Sprint B** and builds upon the authentication features introduced in Sprint B (US 3.2.1 → US 3.2.4).
+As a **Logistics Operator**, I need to record and manage **Complementary Tasks** performed during vessel visits. 
+Complementary Tasks represent non-cargo activities such as inspections, cleaning, maintenance, and safety procedures 
+that are essential for vessel compliance and port operations efficiency.
+
+Unlike primary cargo operations, complementary tasks may either:
+- **Run in parallel** with ongoing cargo operations (e.g., inspections that don't interfere with loading/unloading), or
+- **Temporarily suspend** execution of ongoing cargo operations until completion (e.g., maintenance, safety procedures).
+
+By tracking these tasks, the system can better account for operational efficiency and time spent on mandatory 
+auxiliary activities during vessel visits.
+
+This user story belongs to **Sprint C** and is a core component of the **Operations & Execution Management (OEM)** 
+module, building upon US 4.1.14 (Complementary Task Categories).
 
 ### 1.1 List of issues
 
-Analysis: ✅ Done  
-Design: ✅ Done  
-Implement: ✅ Done  
-Test: ✅ Done  
+Analysis: ✅ Done
+
+Design: ✅ Done
+
+Implement: ✅ Done
+
+Test: ✅ Done
 
 ---
 
 ## 2. Requirements
 
-**As** an Administrator,  
-**I want** to assign (or update) the internal role(s) of a given user,  
-**So that** they can access only the features appropriate to their responsibilities.  
+**As** a Logistics Operator,
+
+**I want** to record and manage Complementary Tasks performed during vessel visits,
+
+**So that** non-cargo activities (e.g., inspections, cleaning, maintenance) can be tracked and correlated with 
+operational efficiency.
 
 ### Acceptance Criteria
 
-* ***AC01***  Users are identified by IAM-provided attributes (`userId`, `email`, `name`).  
-* ***AC02***  When authorizing a user for the first time, a unique activation link must be sent to their email.  
-* ***AC03***  By default, new users are set to a "deactivated" status until the Administrator explicitly assigns a role.  
-* ***AC04***  Internal roles determine system access level (e.g., Admin, PortAuthority, LogisticsOperator, ShippingAgentRepresentative).  
-* ***AC05***  Role assignments and updates must be traceable and auditable.  
-
-### Dependencies
-
-* **US 3.2.1 – Authenticate using IAM provider** (creates the link between IAM identity and internal system user).  
-* **US 3.2.2 – Load internal authorization role after authentication** (consumes the role assigned here).  
-* **US 3.2.3 – Maintain secure session** (ensures session validity for role-based access).  
-* **US 3.2.4 – Restrict access to actions/features based on role** (depends on assigned roles).  
-* **US 3.2.6 – User first access activation link** (utilizes activation status and role data set here).  
-
----
+* ***AC01*** – A Complementary Task may either run in parallel with ongoing cargo operations (e.g., inspection), or 
+temporarily suspend execution of ongoing cargo operations until it is concluded (e.g., maintenance, safety procedure).
+* ***AC02*** – CRUD operations for Complementary Tasks must be provided via the REST API.
+* ***AC03*** – The SPA must provide a simple form to log or edit Complementary Tasks.
+* ***AC04*** – The SPA must provide filtering and listing Complementary Tasks by vessel (VVE), date range, or status.
+* ***AC05*** – The SPA must highlight ongoing tasks that are currently impacting operations (blocking tasks).
+* ***AC06*** – Each task record must include:
+  * A unique generated ID (`taskRecordId`)
+  * A reference to its Category (`taskCategoryId`)
+  * The responsible team or service (`assignedStaff`)
+  * The start and end timestamps (time window: `startTime`, `endTime`)
+  * The completion status (`status`: InProgress, Completed, Cancelled)
+  * The VVE on which the task is being performed (`vveId`)
+  * The execution mode (`executionMode`: Parallel or Blocking)
 
 ## 3. Analysis
 
-This user story manages the **authorization layer** of the system by allowing administrators to control user access through role assignment.  
-After a user authenticates through the IAM (US 3.2.1), the system retrieves their internal record and determines permissions based on the assigned role.  
+This User Story focuses on the **ComplementaryTaskRecord** aggregate within the OEM module. The goal is to provide a 
+comprehensive system for logging, tracking, and managing non-cargo activities during vessel visits.
 
-Key concerns include:  
+The `ComplementaryTaskRecord` aggregate captures the execution details of auxiliary port activities. It links to both 
+a task category (defined in US 4.1.14) and a specific Vessel Visit Execution (VVE), enabling correlation between 
+tasks and their impact on operational timelines.
 
-* **User Identification**: Linking IAM identity (email, userId) to internal user records.  
-* **Role Assignment**: Associating users with specific roles that grant access to features.  
-* **Activation Status**: New users remain inactive until explicitly activated by an administrator.  
-* **Activation Link**: First-time activation generates a unique link sent to the user's email.  
-* **Audit Trail**: All role assignments and changes must be logged with timestamp and admin identity.  
+Primary elements of the **ComplementaryTaskRecord** aggregate:
 
-The main domain entities are:  
+* **TaskRecordID**: A unique auto-generated identifier for each task record.
+* **TaskCategoryId**: Reference to the ComplementaryTaskCategory (from US 4.1.14) classifying the task type.
+* **VveId**: Reference to the Vessel Visit Execution during which the task is performed.
+* **CreatedBy**: The Logistics Operator who logged the task.
+* **AssignedStaff**: Array of staff IDs responsible for executing the task.
+* **StartTime**: The timestamp when the task begins (required).
+* **EndTime**: The timestamp when the task is expected to or did end (required).
+* **Status**: Current status of the task (InProgress, Completed, Cancelled).
+* **ExecutionMode**: Indicates whether the task runs in Parallel or Blocking mode.
+* **Notes**: Optional free-text field for additional context.
+* **BlocksCargoOperations**: Computed boolean indicating if the task is currently impacting operations.
 
-* **User** – aggregate root containing IAM identity data (`userId`, `email`, `name`), role assignment, and activation status.  
-* **Role** – value object defining authorization scope (Admin, PortAuthority, LogisticsOperator, ShippingAgentRepresentative, Guest).  
-* **ActivationToken** – unique token generated for first-time user activation.  
-* **UserRoleAssignment** – audit record capturing who assigned the role, when, and previous/new values.  
+### Domain Model
 
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    ComplementaryTaskRecord                       │
+├─────────────────────────────────────────────────────────────────┤
+│  - taskRecordId: TaskRecordID (unique, auto-generated)          │
+│  - taskCategoryId: string (FK → ComplementaryTaskCategory)      │
+│  - vveId: string (FK → VesselVisitExecution)                    │
+│  - createdBy: string (user ID)                                  │
+│  - assignedStaff: string[]                                      │
+│  - startTime: TaskStartTime                                     │
+│  - endTime: TaskEndTime                                         │
+│  - status: TaskStatus (InProgress | Completed | Cancelled)      │
+│  - executionMode: TaskExecutionMode (Parallel | Blocking)       │
+│  - notes: string (optional)                                     │
+│  - createdAt: Date                                              │
+│  - updatedAt: Date                                              │
+├─────────────────────────────────────────────────────────────────┤
+│  + start(): Result<void>                                        │
+│  + complete(endTime): Result<void>                              │
+│  + cancel(): Result<void>                                       │
+│  + updateAssignedStaff(staffIds): Result<void>                  │
+│  + updateStartTime(time): Result<void>                          │
+│  + updateEndTime(time): Result<void>                            │
+│  + updateNotes(notes): Result<void>                             │
+│  + blocksCargoOperations(): boolean                             │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Value Objects
+
+* **TaskRecordID**: Unique identifier, auto-generated UUID.
+* **TaskStartTime**: Validated datetime ensuring the task start is valid.
+* **TaskEndTime**: Validated datetime, must be after start time.
+* **TaskStatus**: Enumeration with valid transitions (InProgress → Completed/Cancelled).
+* **TaskExecutionMode**: Enumeration (Parallel, Blocking).
 
 ---
 
@@ -66,370 +121,307 @@ The main domain entities are:
 
 ### Level 1 – Process View
 
-This functionality allows administrators to manage user permissions by assigning roles to users identified through IAM authentication.  
-The process starts when an administrator accesses the **User Management** interface in the admin panel.  
+This functionality allows the **Logistics Operator** to manage complementary task records during vessel visits. 
+The process ensures that non-cargo activities are logged with their execution details, enabling tracking of 
+operational efficiency and identification of tasks impacting cargo operations.
 
-Process steps:  
+The workflow begins when the operator accesses the task management section. The system displays a list of existing 
+tasks with filtering options. The operator can create new tasks, edit existing ones, or update task status. 
+Tasks with blocking execution mode that are currently in progress are highlighted to alert operators.
 
-1. Administrator authenticates and navigates to User Management.  
-2. System displays list of users (authenticated via IAM but potentially not yet assigned roles).  
-3. Administrator selects a user and assigns/updates their role.  
-4. System validates the role, updates the user record, generates activation link if first-time, and logs the change.  
-5. If first activation, system sends email with activation link.  
-6. User can now authenticate and access features according to their assigned role.  
-
-
----
+![Level 1 US 4.1.15](images/level1_process_view_us4.1.15.svg)
 
 ### Level 2 – Process View
 
-Detailed interaction flows:
+This view illustrates the interaction between the **Logistics Operator**, the **Visualization (UI)**, and the 
+**Information Management (OEM)** backend. The OEM module operates as a decentralized service responsible for the 
+persistence and business logic of the task records.
 
-**List Users Flow**  
-1. Admin clicks "User Management" in admin panel.  
-2. Frontend calls `GET /api/user` or `GET /api/user?status=all`.  
-3. Backend retrieves all users (from User repository).  
-4. Returns list with userId, email, name, current role, activation status.  
-5. Frontend displays user table.  
+The process covers three main phases:
+1. **Retrieval**: Loading existing tasks with optional filters (VVE, status, date range).
+2. **Creation/Update**: Submitting new task data or modifications to existing tasks.
+3. **Status Management**: Updating task status (marking as completed or cancelled).
 
-**Assign Role Flow (First Time)**  
-1. Admin selects user from list → clicks "Assign Role".  
-2. Frontend displays role selection form (Admin, PortAuthority, LogisticsOperator, ShippingAgentRepresentative).  
-3. Admin selects role → submits form.  
-4. Frontend calls `POST /api/user/{userId}/role` with payload:  
-   ```json
-   {
-     "role": "PortAuthority",
-     "adminEmail": "admin@system.com"
-   }
-   ```  
-5. Backend validates:  
-   - User exists  
-   - Role is valid  
-   - Admin has permission  
-   - User is not already active  
-6. Backend generates unique activation token.  
-7. Backend updates user: `role = PortAuthority`, `status = Inactive`, `activationToken = <generated>`.  
-8. Backend creates audit log entry.  
-9. Backend triggers email service to send activation link: `https://system.com/activate?token=<generated>`.  
-10. Backend returns `200 OK` with success message.  
-11. Frontend displays success notification.  
+![Level 2 US 4.1.15](images/level2_process_view_us4.1.15.svg)
 
-**Update Role Flow (Already Active)**  
-1. Admin selects active user → clicks "Update Role".  
-2. Frontend shows current role and new role selector.  
-3. Admin changes role → submits.  
-4. Frontend calls `PUT /api/user/{userId}/role` with payload:  
-   ```json
-   {
-     "role": "LogisticsOperator",
-     "adminEmail": "admin@system.com"
-   }
-   ```  
-5. Backend validates change.  
-6. Backend updates user role.  
-7. Backend creates audit log entry with old/new role.  
-8. Backend returns `200 OK`.  
-9. User's next login will load new role (US 3.2.2).  
+### Level 3 – Process View Frontend
 
-**View User Role Flow**  
-1. Admin clicks user details.  
-2. Frontend calls `GET /api/user/{userId}`.  
-3. Backend returns user data including current role and activation status.  
-4. Frontend displays user profile with role and status.  
+This process view details the interaction between the **Logistics Operator** and the **Single Page Application 
+(SPA)** to manage **Complementary Task Records**. The workflow ensures a clear separation between the UI 
+presentation, state management, and the OEM backend module.
 
-**Postconditions**  
+#### Phase 1: Task List Retrieval and Filtering
 
-* Role assignment is stored and becomes effective on next user login.  
-* Audit record created with timestamp, admin identity, and role change details.  
-* Activation email sent for first-time role assignments.  
-* User status updated accordingly.  
+* **Initialization**: When the operator accesses the task management section, the **View** triggers initialization.
+* **Data Request**: The **Component** delegates to the **ViewModel**, which calls the `getAllTasks()` method in 
+  the **ComplementaryTaskService**.
+* **Service Communication**: The service executes a `GET` request to the `/api/complementary-tasks` endpoint with 
+  optional query parameters for filtering.
+* **UI Update**: The returned list is stored in the **ViewModel's** state. The **View** renders the list with 
+  visual highlighting for blocking tasks currently in progress.
 
----
+#### Phase 2: Task Creation
 
-### Level 3 – Process View
+* **Form Display**: The operator navigates to the create form and enters task details (category, VVE, staff, 
+  time window, execution mode).
+* **DTO Transformation**: The **ViewModel** uses a **Mapper** to convert form input into an 
+  `ICreateComplementaryTaskRecordDTO`.
+* **API Interaction**: The **Service** sends a `POST` request to create the task.
+* **Feedback**: Upon success (`201 Created`), the **NotificationService** displays a success message and the 
+  operator is redirected to the task list.
 
-Internal components and implementation details:
+#### Phase 3: Task Update
 
-**Frontend Components**  
+* **Edit Navigation**: The operator selects a task to edit, triggering navigation to the edit form.
+* **Data Loading**: The **ViewModel** loads the existing task data by ID.
+* **Modification**: The operator modifies allowed fields (assigned staff, time window, notes).
+* **Persistence**: The **Service** sends a `PUT` request with the updated data.
 
-1. **AdminUserManagement Component** (`admin-user-management.component.ts`)  
-   - Lists all users from the system.  
-   - Displays user email, name, current role, activation status.  
-   - Provides actions: "Assign Role", "Update Role", "View Details".  
+> **Note:** The concluding arrows refer to the `level3_process_view_us4.1.15_backend` diagram.
 
-2. **AssignRoleDialog Component** (`assign-role-dialog.component.ts`)  
-   - Modal/dialog for role selection.  
-   - Dropdown with available roles (Admin, PortAuthority, LogisticsOperator, ShippingAgentRepresentative).  
-   - Submit button triggers API call.  
+![Level 3 Frontend](images/level3_process_view_us4.1.15_frontend.svg)
 
-3. **UserService** (`user.service.ts`)  
-   - Methods: `getUsers()`, `getUserById(userId)`, `assignRole(userId, role)`, `updateRole(userId, role)`.  
-   - Handles HTTP requests to backend user API.  
+### Level 3 – Process View Backend
 
-**Backend Components**  
+The backend implementation for **US 4.1.15** provides the RESTful infrastructure to manage complementary task 
+records. It ensures all tasks are validated, properly linked to their categories and VVEs, and stored with 
+accurate timestamps.
 
-1. **UserController** (`src/WebApi/Api/routes/UserController.cs`)  
-   - `GET /api/user` → list all users.  
-   - `GET /api/user/{userId}` → get user details.  
-   - `POST /api/user/{userId}/role` → assign role (first time).  
-   - `PUT /api/user/{userId}/role` → update existing role.  
-   - Validates admin permissions via `[Authorize(Roles = "Admin")]` attribute.  
+* **Retrieval**: The `ComplementaryTaskRecordController` handles `GET` requests with various filtering options:
+  - `GET /api/complementary-tasks` - All tasks (with optional query filters)
+  - `GET /api/complementary-tasks/:id` - Specific task by ID
+  - `GET /api/complementary-tasks/vve/:vveId` - Tasks by VVE
+  - `GET /api/complementary-tasks/category/:categoryId` - Tasks by category
+  - `GET /api/complementary-tasks/blocking/active` - Active blocking tasks
 
-2. **UserService** (`src/Application/Services/UserService.cs`)  
-   - `GetUsersAsync()` → retrieves all users from repository.  
-   - `GetUserByIdAsync(userId)` → retrieves specific user.  
-   - `AssignRoleAsync(userId, role, adminEmail)` → business logic for first-time assignment:  
-     * Validates role exists  
-     * Generates activation token  
-     * Updates user record  
-     * Triggers email service  
-     * Creates audit log  
-   - `UpdateRoleAsync(userId, role, adminEmail)` → business logic for role updates:  
-     * Validates user is active  
-     * Updates role  
-     * Creates audit log  
+* **Creation**: For `POST` requests, the `ComplementaryTaskRecordService` validates all required fields, 
+  creates value objects for timestamps and status, and delegates to the **Repository** for persistence.
 
-3. **UserRepository** (`src/DataModel/Repository/UserRepository.cs`)  
-   - `GetAllAsync()` → fetches all users from database.  
-   - `GetByUserIdAsync(userId)` → fetches user by IAM userId.  
-   - `GetByEmailAsync(email)` → fetches user by email.  
-   - `UpdateAsync(user)` → persists user changes.  
+* **Update**: `PUT` requests allow modification of assigned staff, time window, and notes. The domain entity 
+  enforces business rules such as ensuring end time is after start time.
 
-4. **EmailService** (`src/Application/Services/EmailService.cs`)  
-   - `SendActivationEmailAsync(email, activationToken)` → composes and sends activation email.  
-   - Email template includes activation link with token.  
+* **Status Management**: `PATCH` requests to `/api/complementary-tasks/:id/status` handle status transitions 
+  with proper validation of allowed transitions.
 
-5. **AuditService** (`src/Application/Services/AuditService.cs`)  
-   - `LogRoleAssignmentAsync(userId, role, adminEmail, timestamp)` → creates audit entry.  
-   - `LogRoleUpdateAsync(userId, oldRole, newRole, adminEmail, timestamp)` → logs role changes.  
+* **Deletion**: `DELETE` requests remove task records when necessary.
 
-**Domain Models**  
+![Level 3 Backend](images/level3_process_view_us4.1.15_backend.svg)
 
-```csharp
-// User aggregate root
-public class User {
-    public string UserId { get; set; } // IAM userId
-    public string Email { get; set; }
-    public string Name { get; set; }
-    public Role Role { get; set; } // Admin, PortAuthority, etc.
-    public Status Status { get; set; } // Active, Inactive
-    public string? ActivationToken { get; set; }
-    public DateTime? ActivatedAt { get; set; }
-}
+### Level 4 – Process View Frontend
 
-// Role value object (enum)
-public enum Role {
-    Admin,
-    PortAuthority,
-    LogisticsOperator,
-    ShippingAgentRepresentative,
-    Guest
-}
+This level provides a detailed, implementation-oriented view of the frontend flow for managing **Complementary 
+Task Records**. It illustrates how the Angular SPA orchestrates the lifecycle from route authorization, 
+data retrieval, form handling, to task persistence.
 
-// Status value object (enum)
-public enum Status {
-    Active,
-    Inactive
-}
+The frontend architecture for this user story is designed for operational efficiency and data accuracy:
 
-// Audit log
-public class UserRoleAudit {
-    public Guid Id { get; set; }
-    public string UserId { get; set; }
-    public string AdminEmail { get; set; }
-    public Role? OldRole { get; set; }
-    public Role NewRole { get; set; }
-    public DateTime Timestamp { get; set; }
-}
-```
+* **Authorization & Routing**: The `RoleGuard` ensures that only users with the **Logistics Operator** role can 
+  access the task management interface.
+* **Reactive State Management**: The `ComplementaryTasksListViewModel` uses Angular signals to maintain real-time 
+  task lists with filtering capabilities.
+* **Filter Management**: Filters for status, VVE, and date range are managed as reactive signals that automatically 
+  update the displayed task list.
+* **Visual Highlighting**: Blocking tasks with `InProgress` status are visually highlighted to alert operators.
+* **Data Transformation**: Mappers convert form states into standardized DTOs for API communication.
+* **User Feedback**: The `NotificationService` provides context-aware feedback for all operations.
 
-**Postconditions**  
+#### Detailed Flow
 
-* User role stored in database.  
-* Activation token generated and stored for first-time assignments.  
-* Email sent with activation link.  
-* Audit trail entry created.  
-* User can authenticate and role is loaded (US 3.2.2).  
+1. **Initialization**: When the operator navigates to the task list route, the system validates their credentials. 
+   Upon success, the **ViewModel** triggers a fetch of all tasks and available categories.
+2. **Filtering**: The operator can filter tasks by status, VVE ID, start date, end date, or toggle to show only 
+   blocking tasks.
+3. **Task Management**: The operator can create new tasks, edit existing ones, cancel in-progress tasks, or 
+   delete task records.
+4. **Real-time Updates**: After any modification, the task list is refreshed to reflect current state.
 
----
+![Level 4 Frontend](images/level4_process_view_us4.1.15_frontend.svg)
 
-### Level 4 – Process View
+### Level 4 – Process View Backend
 
-Runtime/deployment considerations:
+This level provides a detailed, implementation-oriented view of the backend persistence flow for **Complementary 
+Task Records**. It demonstrates how data flows through the OEM backend layers—from the API entry point through 
+security middleware, controller, service, mapper, domain entities, and repository.
 
-* **Frontend (Angular SPA)**  
-  - Admin panel accessible only to users with Admin role (route guard).  
-  - Components: `AdminUserManagementComponent`, `AssignRoleDialogComponent`.  
-  - Services: `UserService` for API communication.  
-  - Routes: `/admin/users`, `/admin/users/:id`.  
+The backend implementation follows a strictly decoupled layered architecture:
 
-* **Backend (ASP.NET Core WebAPI)**  
-  - Controller: `UserController` with admin authorization.  
-  - Service layer: `UserService`, `EmailService`, `AuditService`.  
-  - Repository layer: `UserRepository` using EF Core.  
-  - Database tables: `Users`, `UserRoleAudits`.  
+* **Backend API**: The entry point that handles HTTP routing for task operations.
+* **Middleware (isAuth / authorize)**: Security layer that validates the user's session and verifies the 
+  **Logistics Operator** role before allowing task management operations.
+* **Controller**: The `ComplementaryTaskRecordController` coordinates the HTTP request/response cycle for all 
+  task-related endpoints.
+* **Service**: The `ComplementaryTaskRecordService` orchestrates the domain logic, validating inputs, creating 
+  value objects, and coordinating with the repository.
+* **Mapper**: The `ComplementaryTaskRecordMap` serves as an anti-corruption layer, isolating the domain from 
+  persistence schemas and external DTOs.
+* **Domain Entity**: The `ComplementaryTaskRecord` aggregate root enforces business rules such as valid status 
+  transitions and time window validation.
+* **Repository**: The `ComplementaryTaskRecordRepo` handles persistence in **MongoDB**, performing CRUD operations 
+  and filtering queries.
 
-* **Security**  
-  - Admin endpoints protected with `[Authorize(Roles = "Admin")]`.  
-  - Activation tokens are cryptographically secure (GUID or JWT).  
-  - Activation links expire after configured time (e.g., 24 hours).  
-  - HTTPS required for all communication.  
+#### Detailed Flow for Task Creation
 
-* **Email Service**  
-  - Uses SMTP or cloud email service (SendGrid, AWS SES).  
-  - Configuration in `appsettings.json`:  
-    ```json
-    {
-      "Email": {
-        "SmtpServer": "smtp.gmail.com",
-        "Port": 587,
-        "From": "noreply@system.com",
-        "Username": "...",
-        "Password": "..."
-      }
-    }
-    ```  
-  - Activation email template includes:  
-    * Welcome message  
-    * Assigned role information  
-    * Activation link: `https://system.com/activate?token={token}`  
-    * Link expiration notice  
+1. **Request & Authorization**: The backend receives a `POST /api/complementary-tasks` request. The middleware 
+   verifies the operator's identity and permissions.
+2. **Validation**: The service validates all required fields (category ID, VVE ID, staff, time window, 
+   execution mode).
+3. **Value Object Creation**: Value objects are created for `TaskStartTime`, `TaskEndTime`, `TaskStatus`, and 
+   `TaskExecutionMode` with appropriate validation.
+4. **Domain Entity Creation**: The `ComplementaryTaskRecord.create()` factory method constructs the aggregate 
+   with initial `InProgress` status.
+5. **Persistence**: The repository saves the domain entity to MongoDB.
+6. **Response**: The persisted entity is mapped to a DTO and returned with `201 Created` status.
 
-* **Audit Trail**  
-  - All role assignments and updates logged in `UserRoleAudits` table.  
-  - Includes: userId, adminEmail, oldRole, newRole, timestamp.  
-  - Audit logs retained according to compliance requirements (e.g., GDPR).  
-  - Admin dashboard can display audit history.
-
-![Level 4 – Process View US 3.2.5](images/level4_process_view_us3.2.5.svg)
+![Level 4 Backend](images/level4_process_view_us4.1.15_backend.svg)
 
 ---
 
 ## 5. Implementation
 
-The implementation follows the layered architecture pattern (Domain / Application / DataModel / WebApi / Frontend):
+### API Endpoints
 
-**Error Handling**  
-- 400 Bad Request – invalid role name or missing required fields.  
-- 404 Not Found – user does not exist in the system.  
-- 409 Conflict – user already has a role (should use update endpoint).  
-- 401 Unauthorized – admin not authenticated.  
-- 403 Forbidden – user does not have admin role.  
-- 500 Internal Server Error – unexpected error (logged for debugging).  
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/complementary-tasks` | Create a new task record |
+| GET | `/api/complementary-tasks` | Get all tasks (with optional filters) |
+| GET | `/api/complementary-tasks/:id` | Get task by ID |
+| GET | `/api/complementary-tasks/vve/:vveId` | Get tasks by VVE |
+| GET | `/api/complementary-tasks/category/:categoryId` | Get tasks by category |
+| GET | `/api/complementary-tasks/blocking/active` | Get active blocking tasks |
+| PUT | `/api/complementary-tasks/:id` | Update task details |
+| PATCH | `/api/complementary-tasks/:id/status` | Update task status |
+| POST | `/api/complementary-tasks/:id/cancel` | Cancel a task |
+| DELETE | `/api/complementary-tasks/:id` | Delete a task |
 
----
+### Request/Response Examples
 
-## 6. Integration / Demonstration
-
-**End-to-End Flow:**
-
-1. **User Authenticates via IAM (US 3.2.1)**  
-   - User logs in with Google → system creates user record with Guest role and Inactive status.  
-
-2. **Administrator Assigns Role**  
-   - Admin logs in → navigates to `/admin/users`.  
-   - Admin sees list of users including new user with Guest role.  
-   - Admin clicks "Assign Role" for the user.  
-   - Admin selects "PortAuthority" from dropdown → clicks "Submit".  
-
-3. **Backend Processing**  
-   ```bash
-   POST /api/user/a1b2c3d4/role
-   Body: { "role": "PortAuthority", "adminEmail": "admin@system.com" }
-   
-   Response: 200 OK
-   {
-     "message": "Role assigned successfully. Activation email sent.",
-     "activationToken": "8f3d2a1b-c4e5-6789-0abc-def123456789"
-   }
-   ```
-
-4. **User Receives Email (Can be changed)**  
-   ```
-   Subject: Activate Your Account
-   
-   Welcome to the System!
-   
-   Your account has been created and you have been assigned the role: Port Authority.
-   
-   Please click the link below to activate your account:
-   https://system.com/activate?token=8f3d2a1b-c4e5-6789-0abc-def123456789
-   
-   This link will expire in 24 hours.
-   ```
-
-5. **User Activates Account (US 3.2.6)**  
-   - User clicks activation link.  
-   - System validates token → sets user status to Active.  
-   - User can now log in.  
-
-6. **User Logs In with Full Access**  
-   - User authenticates → system loads PortAuthority role (US 3.2.2).  
-   - Session maintained (US 3.2.3).  
-   - UI shows menus appropriate for PortAuthority role (US 3.1.3).  
-   - User can only access PortAuthority features (US 3.2.4).  
-
-**Update Role Scenario:**
-
-1. Admin navigates to user who already has LogisticsOperator role.  
-2. Admin clicks "Update Role" → selects "Admin".  
-3. System updates role without sending activation email (user already active).  
-4. User's next login will load new Admin role.  
-
-**Testing Examples:**
-
-```typescript
-// Frontend test
-it('should assign role to user', async () => {
-    const userId = 'user123';
-    const role = 'PortAuthority';
-    
-    await userService.assignRole(userId, role);
-    
-    const req = httpMock.expectOne(`/api/user/${userId}/role`);
-    expect(req.request.method).toBe('POST');
-    expect(req.request.body.role).toBe(role);
-    req.flush({ message: 'Success' });
-});
-```
-
-```csharp
-// Backend test
-[Fact]
-public async Task AssignRole_NewUser_SendsActivationEmail()
+**Create Task Request:**
+```json
+POST /api/complementary-tasks
 {
-    var userId = "user123";
-    var role = "PortAuthority";
-    var adminEmail = "admin@system.com";
-    
-    var result = await _userService.AssignRoleAsync(userId, role, adminEmail);
-    
-    Assert.Equal(AuthResultStatus.Ok, result.Status);
-    _emailServiceMock.Verify(x => 
-        x.SendActivationEmailAsync(It.IsAny<string>(), It.IsAny<string>()), 
-        Times.Once);
+  "taskCategoryId": "CTC001",
+  "vveId": "VVE-2024-001",
+  "createdBy": "operator@port.com",
+  "assignedStaff": ["staff001", "staff002"],
+  "startTime": "2024-01-15T08:00:00Z",
+  "endTime": "2024-01-15T10:00:00Z",
+  "executionMode": "Blocking",
+  "notes": "Scheduled hull inspection"
 }
 ```
 
+**Create Task Response:**
+```json
+{
+  "message": "Complementary task created successfully",
+  "data": {
+    "taskRecordId": "task-uuid-12345",
+    "taskCategoryId": "CTC001",
+    "vveId": "VVE-2024-001",
+    "createdBy": "operator@port.com",
+    "assignedStaff": ["staff001", "staff002"],
+    "startTime": "2024-01-15T08:00:00Z",
+    "endTime": "2024-01-15T10:00:00Z",
+    "status": "InProgress",
+    "executionMode": "Blocking",
+    "notes": "Scheduled hull inspection",
+    "blocksCargoOperations": true,
+    "durationMinutes": 120,
+    "createdAt": "2024-01-15T07:30:00Z",
+    "updatedAt": "2024-01-15T07:30:00Z"
+  }
+}
+```
+
+**Update Task Status Request:**
+```json
+PATCH /api/complementary-tasks/task-uuid-12345/status
+{
+  "status": "Completed",
+  "endTime": "2024-01-15T09:45:00Z"
+}
+```
+
+### Frontend Components
+
+| Component | Description |
+|-----------|-------------|
+| `ComplementaryTasksListComponent` | Main list view with filtering and task management |
+| `ComplementaryTasksListViewModel` | State management with signals and computed properties |
+| `ComplementaryTaskRegisterComponent` | Form for creating new tasks |
+| `ComplementaryTaskRegisterViewModel` | Creation form logic and validation |
+| `ComplementaryTaskUpdateComponent` | Form for editing existing tasks |
+| `ComplementaryTaskUpdateViewModel` | Update form logic and validation |
+| `ComplementaryTaskService` | HTTP service for API communication |
+
+### Error Handling
+
+| Status Code | Description |
+|-------------|-------------|
+| 400 Bad Request | Invalid input data or validation failure |
+| 401 Unauthorized | User not authenticated |
+| 403 Forbidden | User lacks required permissions |
+| 404 Not Found | Task record not found |
+| 500 Internal Server Error | Unexpected server error |
+
 ---
 
-## 7. Observations
+## 6. Observations
 
-* **Security**: Only administrators can assign/update roles; endpoints protected with `[Authorize(Roles = "Admin")]`.  
-* **Audit Trail**: All role changes are logged with admin email, timestamp, and old/new role values for compliance and traceability.  
-* **Activation Flow**: New users cannot access the system until they activate via email link, ensuring valid email addresses.  
-* **User Experience**: Clear notifications for admins when role assignment succeeds; users receive welcoming email with clear instructions.  
-* **Architecture Alignment**: Follows existing patterns (layered architecture, repository pattern, DTO mapping) for consistency.  
-* **Integration**: Works seamlessly with IAM authentication (US 3.2.1), role loading (US 3.2.2), session management (US 3.2.3), and access control (US 3.2.4).  
-* **Scalability**: Audit logs can grow large; consider archiving strategy or separate audit database for long-term compliance.  
-* **Future Enhancements**:  
-  - Support for multiple roles per user (e.g., user can be both PortAuthority and LogisticsOperator).  
-  - Role templates with predefined permission sets.  
-  - Self-service role request workflow (user requests role → admin approves).  
-  - Temporary role assignments with expiration dates.  
-  - Bulk role assignment for onboarding multiple users.  
-* **Testing**: Comprehensive unit tests for UserService; integration tests for API endpoints; E2E tests for admin UI workflow.  
-* **Email Configuration**: Ensure SMTP credentials are stored securely (Azure Key Vault, AWS Secrets Manager, or environment variables).  
-* **Dependencies**: Requires email service configuration and activation link endpoint (US 3.2.6) to be fully functional.
+### **Back-end Technology Stack**
 
+* **Architectures:**
+  * The primary back-end follows **Onion Architecture** principles to ensure a decoupled and testable system.
+  * The OEM module is implemented as an independent and modular service.
+
+* **Frameworks & Libraries:**
+  * **Node.js & TypeScript:** Utilized for the **OEM back-end module** to ensure a scalable and type-safe environment.
+  * **Express.js:** Web framework for RESTful API development.
+  * **Mongoose:** Employed for object modelling and data persistence with MongoDB.
+  * **TypeDI:** Dependency injection container for service management.
+  * **Domain-Driven Design (DDD):** Implementation of **Entities**, **Value Objects**, **Aggregates**, and 
+    **Repositories**.
+
+* **Databases:**
+  * **MongoDB:** NoSQL database used by the OEM module to store complementary task records with flexible schema.
+
+### **Front-end Technology Stack**
+
+* **Architecture:** A **modular and feature-based structure** designed for scalability, following Angular best practices.
+
+* **Frameworks & Libraries:**
+  * **Angular 17+:** The primary framework for the **Single Page Application (SPA)** with standalone components.
+  * **Angular Signals:** Reactive state management for real-time UI updates.
+  * **Angular Router:** Manages navigation within the application.
+  * **Angular HttpClient:** Handles communication with the OEM REST API.
+
+* **Design & UI:** **Angular Material** or custom CSS for consistent and responsive interface.
+
+* **Internationalisation (i18n):** **ngx-translate** provides multilingual support for **English**, **Portuguese**, 
+  and **Spanish**.
+
+* **Coding Standards:** **TypeScript strict mode** and **ESLint** are adopted to ensure code quality and robustness.
+
+### **Key Features**
+
+* **Blocking Task Highlighting:** Tasks with `Blocking` execution mode and `InProgress` status are visually 
+  highlighted in the UI to alert operators of potential cargo operation impacts.
+
+* **Flexible Filtering:** The task list supports filtering by:
+  * Task status (InProgress, Completed, Cancelled)
+  * VVE ID (partial match)
+  * Start date and end date
+  * Blocking tasks only toggle
+
+* **Real-time Updates:** The UI automatically refreshes after any task modification to ensure operators see 
+  current state.
+
+* **Audit Trail:** Each task record includes `createdAt` and `updatedAt` timestamps for tracking changes.
+
+* **Duration Calculation:** Task duration in minutes is automatically calculated from start and end times.
+
+### **Integration Points**
+
+* **US 4.1.14 (Complementary Task Categories):** Task records reference categories defined in US 4.1.14.
+* **VVE (Vessel Visit Execution):** Tasks are associated with specific vessel visits.
+* **User Management:** Task creation records the operator who logged the task.

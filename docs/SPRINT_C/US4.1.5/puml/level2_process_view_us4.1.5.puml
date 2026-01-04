@@ -1,0 +1,85 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+actor "Logistics Operator" as Operator
+participant "Visualization (UI)" as UI <<component>> <<container (C4)>>
+participant "Information Management (OEM)" as OEM <<component>> <<container (C4)>>
+participant "Main Backend (C#)" as MainBackend <<component>> <<container (C4)>>
+
+activate Operator
+
+'' Phase 1: Detection
+Operator -> UI : 1. Accesses "Missing Plans" section
+
+activate UI
+UI -> OEM : 2. GET /api/vvns/without-plan
+
+activate OEM
+OEM -> MainBackend : 3. GET /api/VesselVisitNotification/internal (with API Key)
+
+activate MainBackend
+MainBackend --> OEM : 4. Returns all approved VVNs
+deactivate MainBackend
+
+OEM -> OEM : 5. Queries MongoDB for existing Operation Plans
+OEM -> OEM : 6. Compares VVN IMOs with plan IMOs
+OEM --> UI : 7. Returns VVN IDs without plans
+deactivate OEM
+
+UI -> OEM : 8. GET /api/vvns (for full VVN details)
+activate OEM
+OEM --> UI : 9. Returns full VVN details
+deactivate OEM
+
+UI --> Operator : 10. Displays VVNs without Operation Plans
+deactivate UI
+
+'' Phase 2: Filtering
+Operator -> UI : 11. Selects date filter and approved dock
+
+activate UI
+UI -> UI : 12. Filters VVNs by expected arrival date
+UI --> Operator : 13. Displays filtered VVNs for selected date/dock
+deactivate UI
+
+'' Phase 3: Regeneration Configuration
+Operator -> UI : 14. Selects scheduling algorithm and parameters
+
+activate UI
+UI --> Operator : 15. Displays regeneration warning (will overwrite existing plans)
+deactivate UI
+
+'' Phase 4: Regeneration
+Operator -> UI : 16. Confirms regeneration
+
+activate UI
+UI -> OEM : 17. POST /api/vvns/cleanup-plans { day, month, year, dockId }
+
+activate OEM
+OEM -> OEM : 18. Deletes existing plans for day/dock
+OEM --> UI : 19. Returns deleted count
+deactivate OEM
+
+UI -> OEM : 20. POST /api/vvns/regenerate-plans { day, author, algorithm, ... }
+
+activate OEM
+OEM -> OEM : 21. Generates new Operation Plans with selected algorithm
+OEM -> OEM : 22. Records metadata (author, algorithm, createdAt, groupId)
+OEM --> UI : 23. Returns success with generated plan count
+deactivate OEM
+
+UI --> Operator : 24. Displays success notification
+deactivate UI
+
+deactivate Operator
+@enduml

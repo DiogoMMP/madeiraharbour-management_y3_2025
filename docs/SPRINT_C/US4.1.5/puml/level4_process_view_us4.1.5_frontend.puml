@@ -1,0 +1,170 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+actor "Logistics Operator" as User <<user (C4)>>
+participant "Routes" as Routes <<component (C4)>>
+participant "RoleGuard" as RoleGuard <<component (C4)>>
+participant "View (HTML)" as View <<component (C4)>>
+participant "MissingPlans\nComponent" as Component <<component (C4)>>
+participant "MissingPlans\nViewModel" as ViewModel <<component (C4)>>
+participant "TranslationService" as TranslationService <<component (C4)>>
+participant "NotificationService" as NotificationService <<component (C4)>>
+participant "VvnsService" as Service <<component (C4)>>
+participant "Backend API (OEM)" as BackendAPI <<component (C4)>>
+
+note over BackendAPI : Note: The concluding arrows refer to the\nlevel4_process_view_us4.1.5_backend diagram.
+
+activate User
+
+== Initialization ==
+
+User -> Routes : Navigate to /operation-plans/missing
+activate Routes
+
+Routes -> RoleGuard : Verify user has LogisticsOperator or Admin role
+activate RoleGuard
+
+RoleGuard -> RoleGuard : roleGuardCheck()
+RoleGuard --> Routes : Access granted
+deactivate RoleGuard
+
+Routes -> Component : Load MissingPlansComponent
+deactivate Routes
+activate Component
+
+Component -> ViewModel : Constructor / ngOnInit() / init()
+activate ViewModel
+
+ViewModel -> TranslationService : Load translations for UI labels
+activate TranslationService
+TranslationService --> ViewModel : Returns translation keys
+deactivate TranslationService
+
+ViewModel -> Service : getVVNsWithoutOperationPlan()
+activate Service
+
+Service -> BackendAPI : GET /api/vvns/without-plan
+activate BackendAPI
+BackendAPI --> Service : Returns { vvnIds: string[] }
+deactivate BackendAPI
+
+Service --> ViewModel : Observable<{ vvnIds: string[] }>
+deactivate Service
+
+ViewModel -> Service : getAllVVNs()
+activate Service
+
+Service -> BackendAPI : GET /api/vvns
+activate BackendAPI
+BackendAPI --> Service : Returns full VVN details
+deactivate BackendAPI
+
+Service --> ViewModel : Observable<IVVNDTO[]>
+deactivate Service
+
+ViewModel -> ViewModel : Filter VVNs to show only those without plans
+ViewModel -> ViewModel : Initialize allVvns$ and filteredVvns$ BehaviorSubjects
+ViewModel --> Component : Ready
+deactivate ViewModel
+
+Component --> View : Render VVN list with filters
+activate View
+
+View --> User : Display VVNs without Operation Plans
+deactivate View
+deactivate Component
+
+== Filtering ==
+
+User -> View : Selects date from date picker
+activate View
+
+View -> Component : (change) event triggers date selection
+activate Component
+
+Component -> ViewModel : setDate(date)
+activate ViewModel
+
+ViewModel -> ViewModel : applyFilterToMissingVvns(date)
+ViewModel -> Service : Fetch approved docks for date
+activate Service
+Service -> BackendAPI : GET /api/docks/approved-for-date
+activate BackendAPI
+BackendAPI --> Service : Returns approved docks
+deactivate BackendAPI
+Service --> ViewModel : Returns docks
+deactivate Service
+
+ViewModel --> Component : Signal change detected
+deactivate ViewModel
+
+Component --> View : Update list with filtered VVNs
+deactivate Component
+
+View --> User : Display filtered VVNs for selected date
+deactivate View
+
+== Regeneration ==
+
+User -> View : Selects algorithm, confirms regeneration
+activate View
+
+View -> Component : (click) triggers regeneration
+activate Component
+
+Component -> ViewModel : regeneratePlans()
+activate ViewModel
+
+ViewModel -> Service : checkAndCleanupOperationPlans(day, month, year, dockId)
+activate Service
+
+Service -> BackendAPI : POST /api/vvns/cleanup-plans
+activate BackendAPI
+BackendAPI --> Service : Returns { deleted: number }
+deactivate BackendAPI
+
+Service --> ViewModel : Returns cleanup result
+deactivate Service
+
+alt Cleanup successful
+  ViewModel -> Service : regeneratePlansForDay(payload)
+  activate Service
+
+  Service -> BackendAPI : POST /api/vvns/regenerate-plans\n{ day, author, algorithm, dockId, craneCount, ... }
+  activate BackendAPI
+
+  BackendAPI --> Service : Returns { success: true, generatedCount: n, groupId }
+  deactivate BackendAPI
+
+  Service --> ViewModel : Observable<success>
+  deactivate Service
+
+  ViewModel -> NotificationService : Show success: "Generated N operation plans"
+  activate NotificationService
+  NotificationService --> ViewModel : Notification displayed
+  deactivate NotificationService
+
+  ViewModel -> ViewModel : Refresh VVN list (loadAllVvnsWithoutPlans())
+end
+
+ViewModel --> Component : Notify completion
+deactivate ViewModel
+
+Component --> View : Update UI
+deactivate Component
+
+View --> User : Display success message
+deactivate View
+
+deactivate User
+@enduml
