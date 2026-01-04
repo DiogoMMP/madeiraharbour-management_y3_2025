@@ -1,0 +1,111 @@
+@startuml level3_process_view_us4.1.7_backend
+set separator none
+title Level 3 Process View (Backend) - US 4.1.7 Create VVE
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam database {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+participant "Backend Api" as API <<component>> <<container (C4)>>
+participant "VveController" as Controller <<component>> <<controller>>
+participant "VveService" as Service <<component>> <<service>>
+participant "VveMap" as Mapper <<component>> <<mapper>>
+participant "VveRepo" as Repository <<component>> <<repository>>
+database "Database" as DB <<component>> <<persistence>>
+
+note over API : Note: The initial arrows come from the\nlevel3_process_view_us4.1.7_frontend diagram.
+
+== Phase 1: Retrieve Scheduled VVNs ==
+
+ -> API: 1a. GET /api/vessel-visit-notifications
+activate API
+
+API -> Controller: 2a. getApprovedVvns()
+activate Controller
+
+Controller -> Service: 3a. fetchApprovedVvns()
+activate Service
+
+Service -> Repository: 4a. findByStatus("Approved")
+activate Repository
+Repository -> DB: 5a. Query
+activate DB
+DB --> Repository: 6a. List<VVN Entity>
+deactivate DB
+Repository --> Service: 7a. List<VVN Entity>
+deactivate Repository
+
+' MAPPER NA LEITURA (Entity -> DTO)
+Service -> Mapper: 8a. toDTOList(vvnEntities)
+activate Mapper
+Mapper --> Service: 9a. List<IVvnDTO>
+deactivate Mapper
+
+Service --> Controller: 10a. Result.ok(List<IVvnDTO>)
+deactivate Service
+
+Controller --> API: 11a. 200 OK (List<IVvnDTO>)
+deactivate Controller
+
+ <- API: 12a. Returns List
+deactivate API
+
+== Phase 2: Persist Arrival (Create VVE) ==
+
+ -> API: 1b. POST /api/vessel-visit-executions (IVveDTO)
+activate API
+
+API -> Controller: 2b. createVve(IVveDTO)
+activate Controller
+
+Controller -> Service: 3b. createVve(IVveDTO)
+activate Service
+
+' MAPPER NA ESCRITA (DTO -> Entity)
+Service -> Mapper: 4b. toDomainFromDTO(IVveDTO)
+activate Mapper
+Mapper --> Service: 5b. vveEntity
+deactivate Mapper
+
+Service -> Repository: 6b. save(vveEntity)
+activate Repository
+
+group ID Generation
+    Repository -> Repository: 7b. getNextId()
+end
+
+Repository -> DB: 8b. Persist VVE
+activate DB
+DB --> Repository: 9b. Success
+deactivate DB
+
+Repository --> Service: 10b. Saved Entity
+deactivate Repository
+
+' MAPPER NA RESPOSTA (Entity -> DTO)
+Service -> Mapper: 11b. toDTO(savedEntity)
+activate Mapper
+Mapper --> Service: 12b. IVveDTO
+deactivate Mapper
+
+Service --> Controller: 13b. Result.ok(IVveDTO)
+deactivate Service
+
+Controller --> API: 14b. 201 Created
+deactivate Controller
+
+ <- API: 15b. Returns Success
+deactivate API
+
+@enduml

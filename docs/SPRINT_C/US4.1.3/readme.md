@@ -1,64 +1,98 @@
-# US 3.2.5
+# US 4.1.3
 
 ## 1. Context
 
-The purpose of this task is to enable **Administrators** to assign or update internal authorization roles for users authenticated via the external IAM provider.  
-This ensures that each user can only access features appropriate to their responsibilities and reinforces the system's role-based access control (RBAC) model.  
-This task belongs to **Sprint B** and builds upon the authentication features introduced in Sprint B (US 3.2.1 → US 3.2.4).
+As a Logistics Operator, I need to search and list Operation Plans for a given day or period, so that I can quickly 
+review all scheduled activities within that timeframe.
+
+The system must allow the operator to monitor the port's planning by providing a structured view of all existing 
+Operation Plans. This functionality acts as a management dashboard where the operator can filter results by specific 
+dates or vessel identifiers, ensuring that the operational schedule is clear and accessible.
+
+The Single Page Application (SPA) must present these plans in a tabular format, displaying key information such as the 
+vessel involved, the assigned dock, the planned time window, and the resources allocated. Furthermore, the interface 
+must support sorting to allow for efficient analysis based on time or vessel priority.
+
+This user story belongs to Sprint C and is a direct consumer of the data persisted in the Operations & Execution 
+Management (OEM) module via US 4.1.2.
 
 ### 1.1 List of issues
 
-Analysis: ✅ Done  
-Design: ✅ Done  
-Implement: ✅ Done  
-Test: ✅ Done  
+Analysis: ✅ Done
+
+Design: ✅ Done
+
+Implement: 🚧 Doing
+
+Test: 🚧 Doing
 
 ---
 
 ## 2. Requirements
 
-**As** an Administrator,  
-**I want** to assign (or update) the internal role(s) of a given user,  
-**So that** they can access only the features appropriate to their responsibilities.  
+**As** a Logistics Operator,
+
+**I want** to search and list Operation Plans for a given day or period,
+
+**So that** I can quickly review all scheduled activities within that timeframe.
 
 ### Acceptance Criteria
 
-* ***AC01***  Users are identified by IAM-provided attributes (`userId`, `email`, `name`).  
-* ***AC02***  When authorizing a user for the first time, a unique activation link must be sent to their email.  
-* ***AC03***  By default, new users are set to a "deactivated" status until the Administrator explicitly assigns a role.  
-* ***AC04***  Internal roles determine system access level (e.g., Admin, PortAuthority, LogisticsOperator, ShippingAgentRepresentative).  
-* ***AC05***  Role assignments and updates must be traceable and auditable.  
+* ***AC01*** – The REST API must support querying Operation Plans by date range and/or vessel identifier.
+* ***AC02*** – The SPA must provide a searchable and filterable table showing plan summaries (e.g., vessel, dock, 
+start/end time, assigned resources).
+* ***AC03*** – Results must be sortable (e.g., by start time, vessel name, or expected delay).
+* ***AC04*** – Data displayed must only include saved Operation Plans.
 
 ### Dependencies
 
-* **US 3.2.1 – Authenticate using IAM provider** (creates the link between IAM identity and internal system user).  
-* **US 3.2.2 – Load internal authorization role after authentication** (consumes the role assigned here).  
-* **US 3.2.3 – Maintain secure session** (ensures session validity for role-based access).  
-* **US 3.2.4 – Restrict access to actions/features based on role** (depends on assigned roles).  
-* **US 3.2.6 – User first access activation link** (utilizes activation status and role data set here).  
+#### Sprint A (Foundation data)
+
+* **US 2.2.2 – Register and update vessels** — provides the vessel identifiers used as search filters.
+* **US 2.2.3 – Register and update docks** — provides the dock information displayed in the plan summaries.
+* **US 2.2.12 – Manage Physical Resources** — provides the resource descriptions (cranes, etc.) shown in the table.
+
+#### Sprint B (Authentication & Authorization)
+
+* **US 3.2.1 – Authenticate using IAM provider** — provides the identity of the operator performing the search.
+* **US 3.2.4 – Restrict access based on role** — ensures only Logistics Operators and relevant authorities can access 
+the planning lists.
+
+#### Sprint C (Planning Infrastructure)
+
+* **US 4.1.1 – OEM Module** — provides the independent back-end service and database that stores the plans.
+* **US 4.1.2 – Store Operation Plans** — the primary data source; plans must be created and persisted before they can 
+be listed.
 
 ---
 
 ## 3. Analysis
 
-This user story manages the **authorization layer** of the system by allowing administrators to control user access through role assignment.  
-After a user authenticates through the IAM (US 3.2.1), the system retrieves their internal record and determines permissions based on the assigned role.  
+This User Story focuses on the retrieval and presentation of the `OperationPlan` aggregate data stored in the OEM module. 
+The goal is to provide a read-only, filtered view of the execution documents.
 
-Key concerns include:  
+The `OperationPlan` aggregate serves as the root for these queries. To satisfy the requirements, the system must perform 
+efficient lookups based on the following attributes:
 
-* **User Identification**: Linking IAM identity (email, userId) to internal user records.  
-* **Role Assignment**: Associating users with specific roles that grant access to features.  
-* **Activation Status**: New users remain inactive until explicitly activated by an administrator.  
-* **Activation Link**: First-time activation generates a unique link sent to the user's email.  
-* **Audit Trail**: All role assignments and changes must be logged with timestamp and admin identity.  
+* **Target Date / Period**: The plans are indexed by the date of the Vessel Visit. The system must handle both single-day 
+queries and date-range queries.
+* **Vessel Identifier (IMO)**: A primary filtering criterion to track all plans associated with a specific ship.
+* **Resources and Staff**: The list must aggregate the assigned `PhysicalResource` and `Staff` identifiers to show who 
+and what is assigned to each VVN.
 
-The main domain entities are:  
+Relevant logic for the search:
 
-* **User** – aggregate root containing IAM identity data (`userId`, `email`, `name`), role assignment, and activation status.  
-* **Role** – value object defining authorization scope (Admin, PortAuthority, LogisticsOperator, ShippingAgentRepresentative, Guest).  
-* **ActivationToken** – unique token generated for first-time user activation.  
-* **UserRoleAssignment** – audit record capturing who assigned the role, when, and previous/new values.  
+* **Pagination and Sorting**: Given that a port may have numerous plans over a month, the API should ideally support 
+pagination. Sorting is mandatory for start times and vessel names to aid operational flow analysis.
+* **DTO Projection**: To maintain performance, the list view should use a "Summary DTO" that only contains the essential 
+fields required for the table (AC02), rather than loading the full operation sequence unless requested.
 
+The relationship between `OperationPlan` and its components remains consistent with the domain model established in 
+US 4.1.2, focusing here on the `GET` access patterns.
+
+The diagram visually represents these relationships and should be used as the technical reference for implementation:
+
+![Domain Model - Vessel Visit Execution Aggregate](../../global_artifacts/analysis/images/1.11_vessel_visit_execution.svg)
 
 ---
 
@@ -66,370 +100,343 @@ The main domain entities are:
 
 ### Level 1 – Process View
 
-This functionality allows administrators to manage user permissions by assigning roles to users identified through IAM authentication.  
-The process starts when an administrator accesses the **User Management** interface in the admin panel.  
+This functionality enables the Logistics Operator to retrieve and review previously persisted Operation Plans. The 
+process is designed to be flexible, allowing the user to narrow down the search based on temporal or vessel-specific 
+criteria.
 
-Process steps:  
+The workflow begins when the Logistics Operator accesses the Operation Plans section of the system. The system presents 
+a search interface where the operator can define a date range, a specific day, or a vessel identifier (IMO).
 
-1. Administrator authenticates and navigates to User Management.  
-2. System displays list of users (authenticated via IAM but potentially not yet assigned roles).  
-3. Administrator selects a user and assigns/updates their role.  
-4. System validates the role, updates the user record, generates activation link if first-time, and logs the change.  
-5. If first activation, system sends email with activation link.  
-6. User can now authenticate and access features according to their assigned role.  
+Once the search is initiated, the system queries the Operations & Execution Management (OEM) module and returns a list 
+of matching records in a tabular format. To facilitate operational analysis, the operator can then reorder these 
+results using the sorting capabilities of the interface, such as sorting by expected start time or vessel name.
 
-
----
+![Level 1 - Process View US4.1.3](images/level1_process_view_us4.1.3.svg)
 
 ### Level 2 – Process View
 
-Detailed interaction flows:
+This detailed process view illustrates the interaction between the **Logistics Operator**, the **Visualization (UI)** 
+component, and the **Information Management (OEM)** backend module. Unlike the generation workflow, this search 
+functionality interacts exclusively with the **OEM module**, as it retrieves plans that have already been persisted.
 
-**List Users Flow**  
-1. Admin clicks "User Management" in admin panel.  
-2. Frontend calls `GET /api/user` or `GET /api/user?status=all`.  
-3. Backend retrieves all users (from User repository).  
-4. Returns list with userId, email, name, current role, activation status.  
-5. Frontend displays user table.  
+The workflow is focused on data retrieval: the UI captures the search parameters (such as a date range or vessel IMO) 
+and communicates with the OEM module's REST API. The OEM module queries its persistent storage and returns the matching 
+operation plans, which are then rendered in the SPA table. This separation ensures that the system provides a 
+high-performance listing service without needing to re-invoke complex scheduling algorithms.
 
-**Assign Role Flow (First Time)**  
-1. Admin selects user from list → clicks "Assign Role".  
-2. Frontend displays role selection form (Admin, PortAuthority, LogisticsOperator, ShippingAgentRepresentative).  
-3. Admin selects role → submits form.  
-4. Frontend calls `POST /api/user/{userId}/role` with payload:  
-   ```json
-   {
-     "role": "PortAuthority",
-     "adminEmail": "admin@system.com"
-   }
-   ```  
-5. Backend validates:  
-   - User exists  
-   - Role is valid  
-   - Admin has permission  
-   - User is not already active  
-6. Backend generates unique activation token.  
-7. Backend updates user: `role = PortAuthority`, `status = Inactive`, `activationToken = <generated>`.  
-8. Backend creates audit log entry.  
-9. Backend triggers email service to send activation link: `https://system.com/activate?token=<generated>`.  
-10. Backend returns `200 OK` with success message.  
-11. Frontend displays success notification.  
+![Level 2 – Process View US 4.1.3](images/level2_process_view_us4.1.3.svg)
 
-**Update Role Flow (Already Active)**  
-1. Admin selects active user → clicks "Update Role".  
-2. Frontend shows current role and new role selector.  
-3. Admin changes role → submits.  
-4. Frontend calls `PUT /api/user/{userId}/role` with payload:  
-   ```json
-   {
-     "role": "LogisticsOperator",
-     "adminEmail": "admin@system.com"
-   }
-   ```  
-5. Backend validates change.  
-6. Backend updates user role.  
-7. Backend creates audit log entry with old/new role.  
-8. Backend returns `200 OK`.  
-9. User's next login will load new role (US 3.2.2).  
+### Level 3 – Process View Frontend
 
-**View User Role Flow**  
-1. Admin clicks user details.  
-2. Frontend calls `GET /api/user/{userId}`.  
-3. Backend returns user data including current role and activation status.  
-4. Frontend displays user profile with role and status.  
+This level provides a detailed, implementation-oriented view of the frontend logic for searching and listing Operation 
+Plans within the **Operations & Execution Management (OEM)** module. Unlike the generation flow, this process focuses 
+on data retrieval using specific search criteria such as date ranges or vessel identifiers.
 
-**Postconditions**  
+The frontend architecture maintains a clear separation of concerns, where the **ViewModel** manages the reactive state 
+of the list, and the **Service** abstracts the asynchronous `GET` requests to the backend API.
 
-* Role assignment is stored and becomes effective on next user login.  
-* Audit record created with timestamp, admin identity, and role change details.  
-* Activation email sent for first-time role assignments.  
-* User status updated accordingly.  
+#### Workflow Description
 
----
+1. **Initialisation**: The **Logistics Operator** enters search criteria (e.g., a specific date or vessel IMO) into the 
+search form.
+2. **Query Execution**: The **View** triggers a search event in the **Component**, which delegates the call to the 
+**ViewModel**.
+3. **Data Retrieval**: The **ViewModel** invokes the `getOperationPlans` method in the **OperationPlansService**. This 
+service performs a `GET` request to the backend with the specified query parameters.
+4. **State Update**: Once the backend returns the list of **Operation Plan DTOs**, the **ViewModel** updates its 
+internal `operationPlans$` observable.
+5. **Reactive Rendering**: Angular's data binding automatically refreshes the **View**, displaying the populated table 
+to the operator.
+6. **Sorting**: If the operator clicks on a table header, the **ViewModel** reorders the current state, and the UI 
+reflects the new order immediately without a new network request.
 
-### Level 3 – Process View
+![Level 3 – Process View Frontend US 4.1.3](images/level3_process_view_us4.1.3_frontend.svg)
 
-Internal components and implementation details:
+### Level 3 – Process View Backend
 
-**Frontend Components**  
+This level provides a detailed, implementation-oriented view of how the **Operations & Execution Management (OEM)** 
+backend handles the search and retrieval of operation plans. The backend implements specific routes to allow the 
+**Logistics Operator** to filter data by date ranges, specific vessels, or a combination of both.
 
-1. **AdminUserManagement Component** (`admin-user-management.component.ts`)  
-   - Lists all users from the system.  
-   - Displays user email, name, current role, activation status.  
-   - Provides actions: "Assign Role", "Update Role", "View Details".  
+The workflow follows a retrieval pattern where the **Controller** routes the request to specialized **Service** and 
+**Repository** methods based on the endpoint accessed. The results are retrieved from the database as persistence 
+documents, reconstructed into domain entities, and finally converted into DTOs for the API response.
 
-2. **AssignRoleDialog Component** (`assign-role-dialog.component.ts`)  
-   - Modal/dialog for role selection.  
-   - Dropdown with available roles (Admin, PortAuthority, LogisticsOperator, ShippingAgentRepresentative).  
-   - Submit button triggers API call.  
+#### Detailed Flow Description
 
-3. **UserService** (`user.service.ts`)  
-   - Methods: `getUsers()`, `getUserById(userId)`, `assignRole(userId, role)`, `updateRole(userId, role)`.  
-   - Handles HTTP requests to backend user API.  
+1. **Request Routing**: The **Backend API** receives a `GET` request through one of three specialized endpoints: 
+`/byDate`, `/byVessel`, or `/byDateAndVessel`.
+2. **Controller Delegation**: The **OperationPlanController** identifies the route and invokes the corresponding method 
+in the **OperationPlanService**: `getOperationPlansByDate`, `getOperationPlansByVessel`, or `getOperationPlansByDateAndVessel`.
+3. **Service Orchestration**: The Service layer executes the business logic for the search by calling the specific 
+repository method required: `findByDate`, `findByVesselId`, or `findByDateAndVesselId`.
+4. **Database Query**: The **OperationPlanRepo** queries the **Database** (MongoDB) using the filters provided (e.g., 
+`startDate`, `endDate`, or `vesselImo`).
+5. **Data Reconstruction**: The Database returns the persistence documents, which the Repository converts into a list 
+of domain entities.
+6. **DTO Mapping**: The Service iterates through the list of entities, calling the **OperationPlanMap** (`toDTO`) for 
+each one to ensure the response follows the `IOperationPlanDTO` contract.
+7. **Final Response**: The Service returns a `Result.ok(IOperationPlanDTO[])` to the Controller, which responds with a 
+`200 OK` status to the **Backend API** for delivery to the frontend.
 
-**Backend Components**  
+![Level 3 – Process View Backend US 4.1.3](images/level3_process_view_us4.1.3_backend.svg)
 
-1. **UserController** (`src/WebApi/Api/routes/UserController.cs`)  
-   - `GET /api/user` → list all users.  
-   - `GET /api/user/{userId}` → get user details.  
-   - `POST /api/user/{userId}/role` → assign role (first time).  
-   - `PUT /api/user/{userId}/role` → update existing role.  
-   - Validates admin permissions via `[Authorize(Roles = "Admin")]` attribute.  
+### Level 4 – Process View Frontend
 
-2. **UserService** (`src/Application/Services/UserService.cs`)  
-   - `GetUsersAsync()` → retrieves all users from repository.  
-   - `GetUserByIdAsync(userId)` → retrieves specific user.  
-   - `AssignRoleAsync(userId, role, adminEmail)` → business logic for first-time assignment:  
-     * Validates role exists  
-     * Generates activation token  
-     * Updates user record  
-     * Triggers email service  
-     * Creates audit log  
-   - `UpdateRoleAsync(userId, role, adminEmail)` → business logic for role updates:  
-     * Validates user is active  
-     * Updates role  
-     * Creates audit log  
+This level provides a detailed, implementation-oriented view of the frontend flow for **searching and listing Operation 
+Plans**. It demonstrates how the Angular SPA orchestrates the search criteria input, asynchronous API communication with 
+the OEM module, and the reactive rendering of results within a sortable table.
 
-3. **UserRepository** (`src/DataModel/Repository/UserRepository.cs`)  
-   - `GetAllAsync()` → fetches all users from database.  
-   - `GetByUserIdAsync(userId)` → fetches user by IAM userId.  
-   - `GetByEmailAsync(email)` → fetches user by email.  
-   - `UpdateAsync(user)` → persists user changes.  
+The frontend architecture for this User Story is structured around the following components:
 
-4. **EmailService** (`src/Application/Services/EmailService.cs`)  
-   - `SendActivationEmailAsync(email, activationToken)` → composes and sends activation email.  
-   - Email template includes activation link with token.  
+* **Routes**: Maps the URL (e.g., `/operation-plans/list`) to the listing component.
+* **RoleGuard**: Verifies the user holds the **LogisticsOperator** or **PortAuthorityOfficer** role before allowing access.
+* **OperationPlansListComponent**: The presentation controller that handles UI events.
+* **OperationPlansListViewModel**: Manages the state of the search results using RxJS observables (e.g., `operationPlans$`).
+* **OperationPlansService**: The data access layer that executes `GET` requests to the OEM backend endpoints 
+(e.g., `/byDate`, `/byVessel`).
+* **NotificationService**: Provides feedback during data fetching or in case of errors.
+* **TranslationService**: Ensures all table headers and messages are displayed in the user's preferred language
+(English or Portuguese).
 
-5. **AuditService** (`src/Application/Services/AuditService.cs`)  
-   - `LogRoleAssignmentAsync(userId, role, adminEmail, timestamp)` → creates audit entry.  
-   - `LogRoleUpdateAsync(userId, oldRole, newRole, adminEmail, timestamp)` → logs role changes.  
+#### Detailed Flow Description
 
-**Domain Models**  
+**1. Initialisation**
 
-```csharp
-// User aggregate root
-public class User {
-    public string UserId { get; set; } // IAM userId
-    public string Email { get; set; }
-    public string Name { get; set; }
-    public Role Role { get; set; } // Admin, PortAuthority, etc.
-    public Status Status { get; set; } // Active, Inactive
-    public string? ActivationToken { get; set; }
-    public DateTime? ActivatedAt { get; set; }
-}
+* The **Logistics Operator** navigates to the Operation Plans list view.
+* The **RoleGuard** validates the user's permissions.
+* The **Component** triggers the **ViewModel** to load initial translations and prepare empty state observables.
+* The **View** renders the search filters (Date Range, Vessel IMO).
 
-// Role value object (enum)
-public enum Role {
-    Admin,
-    PortAuthority,
-    LogisticsOperator,
-    ShippingAgentRepresentative,
-    Guest
-}
+**2. Search Execution**
 
-// Status value object (enum)
-public enum Status {
-    Active,
-    Inactive
-}
+* The user enters search criteria and clicks "Search".
+* The **ViewModel** invokes the **Service**, which performs a `GET` request to the specific backend endpoint 
+corresponding to the provided filters (e.g., `/api/operationplans/byDateAndVessel`).
+* The **Backend API** returns a collection of **IOperationPlanDTOs**.
+* The **Service** maps these to an observable stream, and the **ViewModel** updates the `operationPlans$` state.
+* The **View** uses an `async` pipe to automatically render the new data in the table.
 
-// Audit log
-public class UserRoleAudit {
-    public Guid Id { get; set; }
-    public string UserId { get; set; }
-    public string AdminEmail { get; set; }
-    public Role? OldRole { get; set; }
-    public Role NewRole { get; set; }
-    public DateTime Timestamp { get; set; }
-}
-```
+**3. Sorting and Interaction**
 
-**Postconditions**  
+* When the operator clicks a table header (e.g., "Start Time"), the **View** emits a sort event.
+* The **ViewModel** reorders the existing list in memory, providing instantaneous feedback without a new network request.
+* The **NotificationService** displays an informational message if no plans are found for the selected criteria.
 
-* User role stored in database.  
-* Activation token generated and stored for first-time assignments.  
-* Email sent with activation link.  
-* Audit trail entry created.  
-* User can authenticate and role is loaded (US 3.2.2).  
+### Level 4 – Process View Backend
 
----
+This level provides a detailed, implementation-oriented view of the backend retrieval flow for **Operation Plans**, 
+specifically focusing on the temporal query pattern. It demonstrates how the system handles filtered requests through 
+specific endpoints, applying security middleware and delegating the query logic to the repository layer to fetch data 
+from **MongoDB**.
 
-### Level 4 – Process View
+The backend architecture ensures that search operations are decoupled from business logic and follow **Domain-Driven 
+Design (DDD)** principles:
 
-Runtime/deployment considerations:
+* **Backend API**: The entry point for the **OEM module** that routes requests to specific search endpoints.
+* **Middleware (isAuth / authorize)**: Validates the user's identity and ensures they have the **Logistics Operator** 
+or **Port Authority** role before granting access to planning data.
+* **OperationPlanController**: Identifies the specific query pattern (by date) and invokes the corresponding service 
+method.
+* **OperationPlanService**: Coordinates the retrieval process and ensures that the returned domain entities are correctly 
+mapped to DTOs for the response.
+* **OperationPlanRepo**: Executes optimised queries against the database using the provided filters, such as the 
+`startDate` and `endDate` range.
 
-* **Frontend (Angular SPA)**  
-  - Admin panel accessible only to users with Admin role (route guard).  
-  - Components: `AdminUserManagementComponent`, `AssignRoleDialogComponent`.  
-  - Services: `UserService` for API communication.  
-  - Routes: `/admin/users`, `/admin/users/:id`.  
+#### Detailed Flow Description
 
-* **Backend (ASP.NET Core WebAPI)**  
-  - Controller: `UserController` with admin authorization.  
-  - Service layer: `UserService`, `EmailService`, `AuditService`.  
-  - Repository layer: `UserRepository` using EF Core.  
-  - Database tables: `Users`, `UserRoleAudits`.  
+1. **Request and Authorisation**: The **Backend API** receives a `GET` request to the `/byDate` endpoint. The 
+**Middleware** validates the JWT token and the user's authorisation role.
+2. **Specialised Routing**: The **OperationPlanController** receives the request and calls the `getOperationPlansByDate` 
+method in the service.
+3. **Repository Query**: The **OperationPlanService** calls the `findByDate` method in the **Repository**.
+4. **Database Execution**: The Repository queries the **Database (MongoDB)** for all plans where the day falls within 
+the requested range (`$gte` start and `$lte` end).
+5. **Data Mapping**:
+   * The Database returns a collection of persistence documents.
+   * The **Mapper** transforms these documents back into **OperationPlan** domain entities.
+   * The Service iterates through the entities, using the Mapper to convert each one into an **IOperationPlanDTO**.
+6. **Response Delivery**: The Controller wraps the list in a `Result.ok()` and returns a `200 OK` status with the data 
+to the frontend.
 
-* **Security**  
-  - Admin endpoints protected with `[Authorize(Roles = "Admin")]`.  
-  - Activation tokens are cryptographically secure (GUID or JWT).  
-  - Activation links expire after configured time (e.g., 24 hours).  
-  - HTTPS required for all communication.  
-
-* **Email Service**  
-  - Uses SMTP or cloud email service (SendGrid, AWS SES).  
-  - Configuration in `appsettings.json`:  
-    ```json
-    {
-      "Email": {
-        "SmtpServer": "smtp.gmail.com",
-        "Port": 587,
-        "From": "noreply@system.com",
-        "Username": "...",
-        "Password": "..."
-      }
-    }
-    ```  
-  - Activation email template includes:  
-    * Welcome message  
-    * Assigned role information  
-    * Activation link: `https://system.com/activate?token={token}`  
-    * Link expiration notice  
-
-* **Audit Trail**  
-  - All role assignments and updates logged in `UserRoleAudits` table.  
-  - Includes: userId, adminEmail, oldRole, newRole, timestamp.  
-  - Audit logs retained according to compliance requirements (e.g., GDPR).  
-  - Admin dashboard can display audit history.
-
-![Level 4 – Process View US 3.2.5](images/level4_process_view_us3.2.5.svg)
+![Level 4 – Process View Backend US 4.1.3](images/level4_process_view_us4.1.3_backend.svg)
 
 ---
 
 ## 5. Implementation
 
-The implementation follows the layered architecture pattern (Domain / Application / DataModel / WebApi / Frontend):
+### 5.1 Backend Implementation
 
-**Error Handling**  
-- 400 Bad Request – invalid role name or missing required fields.  
-- 404 Not Found – user does not exist in the system.  
-- 409 Conflict – user already has a role (should use update endpoint).  
-- 401 Unauthorized – admin not authenticated.  
-- 403 Forbidden – user does not have admin role.  
-- 500 Internal Server Error – unexpected error (logged for debugging).  
+The backend implementation follows the design specified in the sequence diagrams. The following endpoints were implemented in the **Operations & Execution Management (OEM)** module:
+
+#### REST API Endpoints
+
+1. **GET /api/operationplans** - Returns all stored operation plans
+2. **GET /api/operationplans/date-range?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD** - Returns plans within a date range
+3. **GET /api/operationplans/vvn/:imo** - Returns plans for a specific vessel IMO
+4. **GET /api/operationplans/vvn/:imo/date-range?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD** - Returns plans for a specific vessel within a date range
+5. **GET /api/operationplans/:id** - Returns a specific operation plan by ID
+
+All endpoints require authentication and authorization (LogisticsOperator or Admin role).
+
+#### Service Layer
+
+The `OperationPlanService` implements the following methods:
+- `getOperationPlansByDateRange(startDate, endDate?)` - Queries plans by date range
+- `getOperationPlansByVvnImo(imo)` - Queries plans by vessel IMO
+- `getOperationPlansByDateAndVvnImo(imo, startDate, endDate?)` - Combined query
+- `getAllOperationPlans()` - Returns all plans
+
+#### Repository Layer
+
+The `OperationPlanRepo` provides specialized query methods:
+- `findByDate(startDate, endDate?)` - MongoDB query with date range filters
+- `findByVesselId(imo)` - MongoDB query by vessel IMO
+- `findByDateAndVesselId(imo, startDate, endDate?)` - Combined MongoDB query
+
+### 5.2 Frontend Implementation
+
+The frontend implementation follows the MVVM (Model-View-ViewModel) pattern and includes the following components:
+
+#### Files Created/Modified
+
+**New Files:**
+- `frontend/src/app/features/operation_plans/components/list/operation_plans-list.component.ts`
+- `frontend/src/app/features/operation_plans/components/list/operation_plans-list.component.html`
+- `frontend/src/app/features/operation_plans/components/list/operation_plans-list.component.css`
+- `frontend/src/app/features/operation_plans/components/list/operation_plans-list.view-model.ts`
+- `frontend/src/app/features/operation_plans/components/list/operation_plans-list.view-model.spec.ts`
+- `frontend/src/app/features/operation_plans/components/list/operation_plans-list.component.spec.ts`
+
+**Modified Files:**
+- `frontend/src/app/features/operation_plans/services/operation_plans.service.ts` - Added search methods
+- `frontend/src/app/features/operation_plans/operation_plans.routes.ts` - Added list route
+- `frontend/src/app/features/operation_plans/components/generate/generate-menu/operation_plans-generate-menu.component.ts` - Added list menu item
+- `frontend/public/i18n/en.json` - Added translations
+- `frontend/public/i18n/pt.json` - Added translations
+
+#### Architecture
+
+**ViewModel (`operation_plans-list.view-model.ts`)**
+- Manages state using RxJS BehaviorSubjects:
+  - `searchStartDate$`, `searchEndDate$`, `searchVesselImo$` - Search criteria
+  - `operationPlans$`, `filteredPlans$` - Results
+  - `loading$`, `error$`, `hasSearched$` - UI state
+  - `sortField$`, `sortDirection$` - Sorting state
+- Implements search logic with support for:
+  - Date range only
+  - Vessel IMO only
+  - Combined date range + vessel IMO
+  - All plans (no filters)
+- Implements client-side sorting by:
+  - Vessel IMO
+  - Date
+  - Start time
+  - End time
+  - Dock
+  - Algorithm
+  - Author
+- Provides helper methods for data formatting and summarization
+
+**Component (`operation_plans-list.component.ts`)**
+- Uses reactive forms for search filters
+- Delegates business logic to ViewModel
+- Implements CSV export functionality
+- Handles UI interactions (search, sort, clear)
+
+**Service (`operation_plans.service.ts`)**
+- Added methods to call backend endpoints:
+  - `getAllOperationPlans()`
+  - `getOperationPlansByDateRange(startDate, endDate?)`
+  - `getOperationPlansByVesselImo(imo)`
+  - `getOperationPlansByVesselImoAndDateRange(imo, startDate, endDate?)`
+  - `getOperationPlanById(id)`
+
+#### Features Implemented
+
+1. **Search Filters**
+   - Start date (required for date-based searches)
+   - End date (optional - if omitted, searches single day)
+   - Vessel IMO (optional - 7-digit validation)
+   - All filters optional - if all empty, returns all plans
+
+2. **Results Table**
+   - Displays plan summaries with key information:
+     - Plan ID
+     - Vessel IMO
+     - Date
+     - Start time (earliest operation)
+     - End time (latest operation)
+     - Assigned docks
+     - Assigned resources (cranes)
+     - Assigned staff
+     - Algorithm used
+     - Author
+   - Responsive design with horizontal scroll on small screens
+
+3. **Sorting**
+   - Click column headers to sort
+   - Toggle between ascending/descending
+   - Visual indicators (▲/▼)
+   - Supports sorting by multiple fields
+
+4. **Export**
+   - CSV export functionality
+   - Includes all displayed columns
+   - Downloads with timestamp in filename
+
+5. **User Feedback**
+   - Loading indicators during API calls
+   - Success/error notifications
+   - Empty state messages
+   - Result count badge
+
+6. **Internationalization**
+   - Full support for English and Portuguese
+   - All UI text externalized to translation files
+
+#### Route
+
+The list view is accessible at: `/operation-plans/list`
+
+Added to the operation plans menu with translation key: `MENU.OPERATION_PLAN_LIST`
 
 ---
 
-## 6. Integration / Demonstration
+## 6. Observations
 
-**End-to-End Flow:**
+### **Back-end Technology Stack**
 
-1. **User Authenticates via IAM (US 3.2.1)**  
-   - User logs in with Google → system creates user record with Guest role and Inactive status.  
+* **Architectures:**
+* The primary back-end follows **Onion Architecture** principles to ensure a decoupled and testable system.
+* The second back-end (**OEM module**) is implemented as an independent and modular service.
 
-2. **Administrator Assigns Role**  
-   - Admin logs in → navigates to `/admin/users`.  
-   - Admin sees list of users including new user with Guest role.  
-   - Admin clicks "Assign Role" for the user.  
-   - Admin selects "PortAuthority" from dropdown → clicks "Submit".  
+* **Frameworks & Libraries:**
+* **ASP.NET Core (Web API):** Used for developing the main **RESTful APIs**.
+* **Node.js & TypeScript:** Utilised for the **OEM back-end module** to ensure a scalable and type-safe environment.
+* **Entity Framework Core:** The **ORM** for the main module, supporting relational providers and **InMemory** databases.
+* **Mongoose:** Employed in the **OEM module** for object modelling and data persistence.
+* **Domain-Driven Design (DDD):** Implementation of lightweight **DDD patterns**, including **Entities**,
+  **Value Objects**, and **Repositories**.
 
-3. **Backend Processing**  
-   ```bash
-   POST /api/user/a1b2c3d4/role
-   Body: { "role": "PortAuthority", "adminEmail": "admin@system.com" }
-   
-   Response: 200 OK
-   {
-     "message": "Role assigned successfully. Activation email sent.",
-     "activationToken": "8f3d2a1b-c4e5-6789-0abc-def123456789"
-   }
-   ```
+* **Databases:**
+* A relational database (e.g. SQL Server) for core business logic.
+* **MongoDB:** A NoSQL database used exclusively by the **OEM module** to store operational execution data and logs.
 
-4. **User Receives Email (Can be changed)**  
-   ```
-   Subject: Activate Your Account
-   
-   Welcome to the System!
-   
-   Your account has been created and you have been assigned the role: Port Authority.
-   
-   Please click the link below to activate your account:
-   https://system.com/activate?token=8f3d2a1b-c4e5-6789-0abc-def123456789
-   
-   This link will expire in 24 hours.
-   ```
+### **Front-end Technology Stack**
 
-5. **User Activates Account (US 3.2.6)**  
-   - User clicks activation link.  
-   - System validates token → sets user status to Active.  
-   - User can now log in.  
+* **Architecture:** A **modular and feature-based structure** designed for scalability, following Angular best practices.
+* **Frameworks & Libraries:**
+* **Angular:** The primary framework for the **Single Page Application (SPA)**.
+* **Angular Router:** Manages navigation within the application.
+* **Angular HttpClient:** Handles communication with both back-end **REST APIs**.
 
-6. **User Logs In with Full Access**  
-   - User authenticates → system loads PortAuthority role (US 3.2.2).  
-   - Session maintained (US 3.2.3).  
-   - UI shows menus appropriate for PortAuthority role (US 3.1.3).  
-   - User can only access PortAuthority features (US 3.2.4).  
+* **Design & UI:** **Angular Material** is used to provide a consistent and responsive interface based on **Material
+  Design** guidelines.
+* **Internationalisation (i18n):** **ngx-translate** provides multilingual support for **English**, **Portuguese**,
+  and **Spanish**.
+* **Development Setup:**
+* **Node.js & npm:** For dependency management and build automation.
+* **Angular CLI:** Used for project generation and development tasks.
 
-**Update Role Scenario:**
-
-1. Admin navigates to user who already has LogisticsOperator role.  
-2. Admin clicks "Update Role" → selects "Admin".  
-3. System updates role without sending activation email (user already active).  
-4. User's next login will load new Admin role.  
-
-**Testing Examples:**
-
-```typescript
-// Frontend test
-it('should assign role to user', async () => {
-    const userId = 'user123';
-    const role = 'PortAuthority';
-    
-    await userService.assignRole(userId, role);
-    
-    const req = httpMock.expectOne(`/api/user/${userId}/role`);
-    expect(req.request.method).toBe('POST');
-    expect(req.request.body.role).toBe(role);
-    req.flush({ message: 'Success' });
-});
-```
-
-```csharp
-// Backend test
-[Fact]
-public async Task AssignRole_NewUser_SendsActivationEmail()
-{
-    var userId = "user123";
-    var role = "PortAuthority";
-    var adminEmail = "admin@system.com";
-    
-    var result = await _userService.AssignRoleAsync(userId, role, adminEmail);
-    
-    Assert.Equal(AuthResultStatus.Ok, result.Status);
-    _emailServiceMock.Verify(x => 
-        x.SendActivationEmailAsync(It.IsAny<string>(), It.IsAny<string>()), 
-        Times.Once);
-}
-```
-
----
-
-## 7. Observations
-
-* **Security**: Only administrators can assign/update roles; endpoints protected with `[Authorize(Roles = "Admin")]`.  
-* **Audit Trail**: All role changes are logged with admin email, timestamp, and old/new role values for compliance and traceability.  
-* **Activation Flow**: New users cannot access the system until they activate via email link, ensuring valid email addresses.  
-* **User Experience**: Clear notifications for admins when role assignment succeeds; users receive welcoming email with clear instructions.  
-* **Architecture Alignment**: Follows existing patterns (layered architecture, repository pattern, DTO mapping) for consistency.  
-* **Integration**: Works seamlessly with IAM authentication (US 3.2.1), role loading (US 3.2.2), session management (US 3.2.3), and access control (US 3.2.4).  
-* **Scalability**: Audit logs can grow large; consider archiving strategy or separate audit database for long-term compliance.  
-* **Future Enhancements**:  
-  - Support for multiple roles per user (e.g., user can be both PortAuthority and LogisticsOperator).  
-  - Role templates with predefined permission sets.  
-  - Self-service role request workflow (user requests role → admin approves).  
-  - Temporary role assignments with expiration dates.  
-  - Bulk role assignment for onboarding multiple users.  
-* **Testing**: Comprehensive unit tests for UserService; integration tests for API endpoints; E2E tests for admin UI workflow.  
-* **Email Configuration**: Ensure SMTP credentials are stored securely (Azure Key Vault, AWS Secrets Manager, or environment variables).  
-* **Dependencies**: Requires email service configuration and activation link endpoint (US 3.2.6) to be fully functional.
-
+* **Coding Standards:** **TypeScript strict mode** and **ESLint** are adopted to ensure code quality and robustness.

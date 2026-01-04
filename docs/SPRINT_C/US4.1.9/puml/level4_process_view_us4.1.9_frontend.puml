@@ -1,0 +1,258 @@
+@startuml
+set separator none
+title Level 4 Process View (Frontend) - US 4.1.9 Update VVE
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+actor "Logistics Operator" as User <<user (C4)>>
+participant "View (HTML)" as View <<component (C4)>>
+participant "VveUpdate\nComponent" as Component <<component (C4)>>
+participant "VveUpdate\nViewModel" as ViewModel <<component (C4)>>
+participant "DockMapper" as DockMapper <<component (C4)>>
+participant "PhysicalResourceMapper" as PRMapper <<component (C4)>>
+participant "StaffMapper" as StaffMapper <<component (C4)>>
+participant "OperationalPlanMapper" as VvnMapper <<component (C4)>>
+participant "VveMapper" as VveMapper <<component (C4)>>
+participant "DockService" as DockService <<component (C4)>>
+participant "PhysicalResourceService" as PRService <<component (C4)>>
+participant "StaffService" as StaffService <<component (C4)>>
+participant "VveService" as VveService <<component (C4)>>
+participant "OperationalPlanService" as VvnService <<component (C4)>>
+participant "Backend API" as BackendAPI <<component (C4)>>
+
+activate User
+
+== Initialization ==
+
+User -> View : Navigate to Page
+activate View
+View -> Component : ngOnInit()
+activate Component
+Component -> ViewModel : loadOperationalPlans()
+activate ViewModel
+
+ViewModel -> VvnService : getOPS()
+activate VvnService
+VvnService -> BackendAPI : GET /api/ops
+activate BackendAPI
+BackendAPI --> VvnService : List<IOPDTO>
+deactivate BackendAPI
+VvnService --> ViewModel : Observable<IOPDTO[]>
+deactivate VvnService
+
+loop Convert DTOs to UI Models
+    ViewModel -> VvnMapper : toViewModel(OPDto)
+    activate VvnMapper
+    VvnMapper --> ViewModel : OPUIModel
+    deactivate VvnMapper
+end
+
+ViewModel -> ViewModel : OPList$ = OPUIModels
+ViewModel --> Component : Data Loaded
+deactivate ViewModel
+Component --> View : Render List
+deactivate Component
+
+== Compare Values ==
+
+View -> Component : ngOnEdit()
+activate Component
+Component -> ViewModel : loadDocks()
+activate ViewModel
+ViewModel -> DockService : getDocks()
+activate DockService
+DockService -> BackendAPI : GET /api/docks
+activate BackendAPI
+BackendAPI --> DockService : List<IDockDTO>
+deactivate BackendAPI
+DockService --> ViewModel : Observable<IDockDTO[]>
+deactivate DockService
+loop Convert DTOs to UI Models
+    ViewModel -> DockMapper : toViewModel(DockDto)
+    activate DockMapper
+    DockMapper --> ViewModel : DockUIModel
+    deactivate DockMapper
+end
+ViewModel -> ViewModel : DockList$ = DockUIModels
+ViewModel --> Component : Data Loaded
+deactivate ViewModel
+Component --> View : Render List
+deactivate Component
+
+
+View -> Component : ngOnEdit()
+activate Component
+Component -> ViewModel : loadPhysicalResources()
+activate ViewModel
+ViewModel -> PRService : getPhysicalResources()
+activate PRService
+PRService -> BackendAPI : GET /api/physical-resources
+activate BackendAPI
+BackendAPI --> PRService : List<IPhysicalResourceDTO>
+deactivate BackendAPI
+PRService --> ViewModel : Observable<IPhysicalResourceDTO[]>
+deactivate PRService
+loop Convert DTOs to UI Models
+    ViewModel -> PRMapper : toViewModel(PRDto)
+    activate PRMapper
+    PRMapper --> ViewModel : PhysicalResourceUIModel
+    deactivate PRMapper
+end
+ViewModel -> ViewModel : PhysicalResourceList$ = PhysicalResourceUIModels
+ViewModel --> Component : Data Loaded
+deactivate ViewModel
+Component --> View : Render List
+deactivate Component
+
+View -> Component : ngOnEdit()
+activate Component
+Component -> ViewModel : loadStaff()
+activate ViewModel
+ViewModel -> StaffService : getStaff()
+activate StaffService
+StaffService -> BackendAPI : GET /api/staff
+activate BackendAPI
+BackendAPI --> StaffService : List<IStaffDTO>
+deactivate BackendAPI
+StaffService --> ViewModel : Observable<IStaffDTO[]>
+deactivate StaffService
+loop Convert DTOs to UI Models
+    ViewModel -> StaffMapper : toViewModel(StaffDto)
+    activate StaffMapper
+    StaffMapper --> ViewModel : StaffUIModel
+    deactivate StaffMapper
+end
+ViewModel -> ViewModel : StaffList$ = StaffUIModels
+ViewModel --> Component : Data Loaded
+deactivate ViewModel
+Component --> View : Render List
+deactivate Component
+
+
+View -> Component : ngOnEdit()
+activate Component
+Component -> ViewModel : loadVVES()
+activate ViewModel
+
+ViewModel -> VvnService : getVVES()
+activate VvnService
+VvnService -> BackendAPI : GET /api/VVES
+activate BackendAPI
+BackendAPI --> VvnService : List<IVVESDTO>
+deactivate BackendAPI
+VvnService --> ViewModel : Observable<IVVESDTO[]>
+deactivate VvnService
+
+loop Convert DTOs to UI Models
+    ViewModel -> VvnMapper : toViewModel(VVESDto)
+    activate VvnMapper
+    VvnMapper --> ViewModel : VVESUIModel
+    deactivate VvnMapper
+end
+
+ViewModel -> ViewModel : VVESList$ = VVESUIModels
+ViewModel --> Component : Data Loaded
+deactivate ViewModel
+Component --> View : Render List
+deactivate Component
+
+View -> Component : ngOnEdit()
+activate Component
+Component -> ViewModel : loadIncidents()
+activate ViewModel
+
+ViewModel -> VvnService : getIncidents()
+activate VvnService
+VvnService -> BackendAPI : GET /api/Incidents
+activate BackendAPI
+BackendAPI --> VvnService : List<IIncidentsDTO>
+deactivate BackendAPI
+VvnService --> ViewModel : Observable<IIncidentsDTO[]>
+deactivate VvnService
+
+loop Convert DTOs to UI Models
+    ViewModel -> VvnMapper : toViewModel(IncidentsDto)
+    activate VvnMapper
+    VvnMapper --> ViewModel : IncidentsUIModel
+    deactivate VvnMapper
+end
+
+ViewModel -> ViewModel : IncidentsList$ = IncidentsUIModels
+ViewModel --> Component : Data Loaded
+deactivate ViewModel
+Component --> View : Render List
+deactivate Component
+
+View -> Component : ngOnEdit()
+activate Component
+Component -> ViewModel : loadCT()
+activate ViewModel
+
+ViewModel -> VvnService : getCTs()
+activate VvnService
+VvnService -> BackendAPI : GET /api/CTs
+activate BackendAPI
+BackendAPI --> VvnService : List<ICTDTO>
+deactivate BackendAPI
+VvnService --> ViewModel : Observable<ICTDTO[]>
+deactivate VvnService
+
+loop Convert DTOs to UI Models
+    ViewModel -> VvnMapper : toViewModel(CTDto)
+    activate VvnMapper
+    VvnMapper --> ViewModel : CTUIModel
+    deactivate VvnMapper
+end
+
+ViewModel -> ViewModel : CTList$ = CTUIModels
+ViewModel --> Component : Data Loaded
+deactivate ViewModel
+Component --> View : Render List
+deactivate Component
+
+== Update VVE ==
+
+User -> View : Submit form
+View -> Component : (click)
+activate Component
+
+Component -> ViewModel : updateVve(vve)
+activate ViewModel
+ViewModel -> ViewModel : inProgress$ = true
+
+ViewModel -> VveMapper : toCreateDto(vve, userId)
+activate VveMapper
+VveMapper -> VveMapper : Validate & Format
+VveMapper --> ViewModel : IVveDTO
+deactivate VveMapper
+
+ViewModel -> VveService : updateVve(IVveDTO)
+activate VveService
+
+VveService -> BackendAPI : PUT /api/vessel-visit-executions/{id} with IVveDTO
+activate BackendAPI
+BackendAPI --> VveService : 201 Updated (IVveDTO)
+deactivate BackendAPI
+
+VveService --> ViewModel : Observable<IVveDTO>
+deactivate VveService
+
+ViewModel -> ViewModel : inProgress$ = false
+ViewModel --> Component : Success
+deactivate ViewModel
+
+Component --> View : Show Notification
+deactivate Component
+View --> User : "Success"
+deactivate View
+
+deactivate User
+@enduml

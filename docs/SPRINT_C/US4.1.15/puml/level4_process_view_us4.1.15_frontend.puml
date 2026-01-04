@@ -1,0 +1,180 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+actor "Logistics Operator" as User <<user (C4)>>
+participant "Routes" as Routes <<component (C4)>>
+participant "RoleGuard" as RoleGuard <<component (C4)>>
+participant "View (HTML)" as View <<component (C4)>>
+participant "ComplementaryTasksList\nComponent" as Component <<component (C4)>>
+participant "ComplementaryTasksList\nViewModel" as ViewModel <<component (C4)>>
+participant "TranslationService" as TranslationService <<component (C4)>>
+participant "NotificationService" as NotificationService <<component (C4)>>
+participant "ComplementaryTaskService" as Service <<component (C4)>>
+participant "IComplementaryTaskRecordDTO" as DTO <<component (C4)>>
+participant "Backend API (OEM)" as BackendAPI <<component (C4)>>
+
+note over BackendAPI : Note: The concluding arrows refer to the\nlevel4_process_view_us4.1.15_backend diagram.
+
+activate User
+
+== Initialization ==
+
+User -> Routes : Navigate to /complementary-tasks
+activate Routes
+
+Routes -> RoleGuard : Verify user has LogisticsOperator role
+activate RoleGuard
+
+RoleGuard -> RoleGuard : roleGuardCheck()
+RoleGuard --> Routes : Access granted
+deactivate RoleGuard
+
+Routes -> Component : Load ComplementaryTasksListComponent
+deactivate Routes
+activate Component
+
+Component -> ViewModel : Constructor / ngOnInit() / init()
+activate ViewModel
+
+ViewModel -> TranslationService : Load translations for UI labels
+activate TranslationService
+TranslationService --> ViewModel : Returns translation keys
+deactivate TranslationService
+
+ViewModel -> Service : getAllTasks()
+activate Service
+
+Service -> BackendAPI : GET /api/complementary-tasks
+activate BackendAPI
+BackendAPI --> Service : Returns list of tasks
+deactivate BackendAPI
+
+Service --> ViewModel : Observable<ITaskRecordDTO[]>
+deactivate Service
+
+ViewModel -> ViewModel : Initialize allTasks$ signal, compute filteredTasks$
+ViewModel --> Component : Ready
+deactivate ViewModel
+
+Component --> View : Render task list with filters and actions
+activate View
+
+View --> User : Display task list with blocking tasks highlighted
+deactivate View
+deactivate Component
+
+== Filtering ==
+
+User -> View : Applies filter (status, VVE, date, blocking toggle)
+activate View
+
+View -> Component : (change) event triggers filter update
+activate Component
+
+Component -> ViewModel : filterStatus$.set(value) / filterVveId$.set(value) / etc.
+activate ViewModel
+
+ViewModel -> ViewModel : Computed filteredTasks$ automatically recalculates
+
+ViewModel --> Component : Signal change detected
+deactivate ViewModel
+
+Component --> View : Update table binding with filtered data
+deactivate Component
+
+View --> User : Display filtered task list
+deactivate View
+
+== Task Creation ==
+
+User -> View : Clicks "Create Task", fills form, clicks "Save"
+activate View
+
+View -> Component : (submit) event triggers create
+activate Component
+
+Component -> ViewModel : createTask(formData)
+activate ViewModel
+
+ViewModel -> Service : createTask(dto)
+activate Service
+
+Service -> DTO : Create ICreateComplementaryTaskRecordDTO
+activate DTO
+DTO --> Service : DTO instance
+deactivate DTO
+
+Service -> BackendAPI : POST /api/complementary-tasks
+activate BackendAPI
+
+BackendAPI --> Service : Returns ITaskRecordDTO (201 Created)
+deactivate BackendAPI
+
+Service --> ViewModel : Observable<success>
+deactivate Service
+
+ViewModel -> NotificationService : Show success: "Task created successfully"
+activate NotificationService
+NotificationService --> ViewModel : Notification displayed
+deactivate NotificationService
+
+ViewModel -> ViewModel : Refresh task list (loadTasks())
+ViewModel --> Component : Notify completion
+deactivate ViewModel
+
+Component --> View : Update table binding
+deactivate Component
+
+View --> User : Display success confirmation and updated list
+deactivate View
+
+== Task Status Update ==
+
+User -> View : Selects task, clicks "Cancel" or "Complete"
+activate View
+
+View -> Component : (click) event triggers status update
+activate Component
+
+Component -> ViewModel : cancelTask(task) or updateTaskStatus(task, status)
+activate ViewModel
+
+ViewModel -> Service : cancelTask(id) or updateTaskStatus(id, dto)
+activate Service
+
+Service -> BackendAPI : POST /api/complementary-tasks/:id/cancel or PATCH .../status
+activate BackendAPI
+
+BackendAPI --> Service : Returns updated task (200 OK)
+deactivate BackendAPI
+
+Service --> ViewModel : Observable<success>
+deactivate Service
+
+ViewModel -> NotificationService : Show success message
+activate NotificationService
+NotificationService --> ViewModel : Notification displayed
+deactivate NotificationService
+
+ViewModel -> ViewModel : Refresh task list
+ViewModel --> Component : Notify completion
+deactivate ViewModel
+
+Component --> View : Update table binding
+deactivate Component
+
+View --> User : Display updated task list
+deactivate View
+
+deactivate User
+@enduml

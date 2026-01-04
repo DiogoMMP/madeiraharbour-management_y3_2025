@@ -13,6 +13,7 @@ import angular from '@analogjs/vite-plugin-angular';
 
 const apiTarget = process.env.VITE_API_TARGET || 'https://localhost:7166';
 const apiSecure = process.env.VITE_API_SECURE !== 'false';
+const oemApiTarget = process.env.VITE_OEM_API_TARGET || 'http://localhost:3000';
 
 export default defineConfig({
   plugins: [angular()],
@@ -22,6 +23,12 @@ export default defineConfig({
         target: apiTarget,
         secure: apiSecure, // set to false when using self-signed certs on the VM
         changeOrigin: true
+      },
+      '/oem-api': {
+        target: oemApiTarget,
+        secure: false,
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/oem-api/, '/api')
       }
     }
   }

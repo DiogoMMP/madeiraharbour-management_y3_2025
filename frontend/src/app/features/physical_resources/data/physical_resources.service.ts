@@ -33,7 +33,7 @@ export class PhysicalResourcesService {
   }
 
   async list(): Promise<PhysicalResourceDTO[]> {
-    const raw = await firstValueFrom(this.http.get<any[]>(this.base));
+    const raw = await firstValueFrom(this.http.get<any[]>(this.base, { withCredentials: true }));
     return (raw ?? []).map(r => this.mapServerToClient(r));
   }
 
@@ -44,14 +44,14 @@ export class PhysicalResourcesService {
     if (filters.description) params.description = filters.description;
     if (filters.type) params.type = filters.type;
     if (filters.status) params.status = filters.status;
-    const raw = await firstValueFrom(this.http.get<any[]>(`${this.base}/search`, { params }));
+    const raw = await firstValueFrom(this.http.get<any[]>(`${this.base}/search`, { params, withCredentials: true }));
     return (raw ?? []).map(r => this.mapServerToClient(r));
   }
 
   // Get supported resource types from backend: GET /api/PhysicalResource/types
   async getTypes(): Promise<string[]> {
     try {
-      const raw = await firstValueFrom(this.http.get<any[]>(`${this.base}/types`));
+      const raw = await firstValueFrom(this.http.get<any[]>(`${this.base}/types`, { withCredentials: true }));
       return (raw ?? []).map(r => (r.name ?? r.type ?? r) as string).filter((s: string) => !!s);
     } catch (e) {
       // fallback list
@@ -60,7 +60,7 @@ export class PhysicalResourcesService {
   }
 
   async get(id: string): Promise<PhysicalResourceDTO> {
-    const raw = await firstValueFrom(this.http.get<any>(`${this.base}/${encodeURIComponent(id)}`));
+    const raw = await firstValueFrom(this.http.get<any>(`${this.base}/${encodeURIComponent(id)}`, { withCredentials: true }));
     return this.mapServerToClient(raw);
   }
 
@@ -68,7 +68,7 @@ export class PhysicalResourcesService {
   async getCranesByAssignedDock(dockId: string): Promise<PhysicalResourceDTO[]> {
     if (!dockId) return [];
     try {
-      const raw = await firstValueFrom(this.http.get<any[]>(`${this.base}/assigned/dock/${encodeURIComponent(dockId)}/cranes`));
+      const raw = await firstValueFrom(this.http.get<any[]>(`${this.base}/assigned/dock/${encodeURIComponent(dockId)}/cranes`, { withCredentials: true }));
       return (raw ?? []).map(r => this.mapServerToClient(r));
     } catch (e) {
       // bubble up - callers will handle errors
@@ -77,23 +77,23 @@ export class PhysicalResourcesService {
   }
 
   async create(payload: PhysicalResourceCreateDTO): Promise<PhysicalResourceDTO> {
-    const raw = await firstValueFrom(this.http.post<any>(this.base, payload));
+    const raw = await firstValueFrom(this.http.post<any>(this.base, payload, { withCredentials: true }));
     return this.mapServerToClient(raw);
   }
 
   async update(id: string, payload: PhysicalResourceUpdateDTO): Promise<PhysicalResourceDTO> {
-    const raw = await firstValueFrom(this.http.put<any>(`${this.base}/update/${encodeURIComponent(id)}`, payload));
+    const raw = await firstValueFrom(this.http.put<any>(`${this.base}/update/${encodeURIComponent(id)}`, payload, { withCredentials: true }));
     return this.mapServerToClient(raw);
   }
 
   async deactivate(id: string): Promise<PhysicalResourceDTO> {
     // backend exposes PUT /deactivate/{id}
-    const raw = await firstValueFrom(this.http.put<any>(`${this.base}/deactivate/${encodeURIComponent(id)}`, {}));
+    const raw = await firstValueFrom(this.http.put<any>(`${this.base}/deactivate/${encodeURIComponent(id)}`, {}, { withCredentials: true }));
     return this.mapServerToClient(raw);
   }
 
   async activate(id: string): Promise<PhysicalResourceDTO> {
-    const raw = await firstValueFrom(this.http.put<any>(`${this.base}/activate/${encodeURIComponent(id)}`, {}));
+    const raw = await firstValueFrom(this.http.put<any>(`${this.base}/activate/${encodeURIComponent(id)}`, {}, { withCredentials: true }));
     return this.mapServerToClient(raw);
   }
 }

@@ -1,0 +1,34 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+actor "Logistics Operator" as Operator
+participant "<<system (C4)>>\nSystem APRAM" as System
+
+activate Operator
+Operator -> System : 1. Requests to update berthing data for an in-progress VVE.
+
+activate System
+System --> Operator : 2. Displays the update form (Actual Berth Time and Dock selection).
+deactivate System
+
+Operator -> System : 3. Submits the actual berth time and the actual dock ID.
+
+activate System
+System -> System : 4. Validates data and compares actual dock with planned dock from VVN.
+note right: If Actual Dock != Planned Dock, a warning is added.
+
+System --> Operator : 5. Confirms the update success and displays any discrepancy warnings.
+deactivate System
+
+deactivate Operator
+@enduml

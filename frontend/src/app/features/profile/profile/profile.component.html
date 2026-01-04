@@ -1,0 +1,91 @@
+<section class="profile-page" *ngIf="user() as u">
+  <div class="card" *ngIf="!loading">
+    <header class="card-header">
+      <div class="avatar-wrapper">
+        <ng-container *ngIf="profile?.picture && !imageLoadFailed; else initialsAvatar">
+          <img
+            [src]="profile!.picture"
+            alt="User Avatar"
+            class="avatar-image"
+            referrerpolicy="no-referrer"
+            (error)="onImageError()"
+          />
+        </ng-container>
+
+        <ng-template #initialsAvatar>
+          <div class="avatar-fallback">{{ initials() }}</div>
+        </ng-template>
+      </div>
+    </header>
+
+    <div class="card-body">
+      <div class="profile-info">
+        <h2 class="profile-name">{{ profile?.name || u.name }}</h2>
+        <p class="profile-email">{{ profile?.email || u.id }}</p>
+        <p class="profile-role" [ngClass]="roleClass()">{{ roleLabel() }}</p>
+      </div>
+
+      <div class="data-rights-section">
+        <h4>{{ t.translate('PROFILE.DATA_RIGHTS_TITLE') }}</h4>
+        <p class="data-rights-description">{{ t.translate('PROFILE.DATA_RIGHTS_DESCRIPTION') }}</p>
+
+        <div class="data-rights-actions card-actions">
+          <button class="data-rights-btn" (click)="dataDownload()">
+            <svg class="icon" width="14" height="14" viewBox="0 0 24 24">
+              <path d="M5 20h14v-2H5v2zm7-18L5.33 9h3.84v4h4.66V9h3.84L12 2z" fill="currentColor"/>
+            </svg>
+            <span class="label">{{ t.translate('COMMON.DOWNLOAD') }}</span>
+          </button>
+
+          <button class="data-rights-btn" [routerLink]="['/profile/update', u.id]">
+            <svg class="icon" width="14" height="14" viewBox="0 0 24 24">
+              <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25z" fill="currentColor"/>
+              <path d="M20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
+                    fill="currentColor"/>
+            </svg>
+            <span class="label">{{ t.translate('COMMON.EDIT') }}</span>
+          </button>
+        </div>
+
+        <div class="danger-zone">
+          <p class="danger-zone-title">{{ t.translate('PROFILE.DANGER_ZONE') }}</p>
+
+          <div class="card-actions">
+            <button class="delete-btn" (click)="deleteName()" *ngIf="profile?.name">
+              <svg class="icon" width="14" height="14" viewBox="0 0 24 24">
+                <path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12z" fill="currentColor"/>
+                <path d="M19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" fill="currentColor"/>
+              </svg>
+              <span class="label">{{ t.translate('PROFILE.DELETE_NAME') }}</span>
+            </button>
+
+            <button class="delete-btn" (click)="deleteProfilePicture()" *ngIf="profile?.picture">
+              <svg class="icon" width="14" height="14" viewBox="0 0 24 24">
+                <path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12z" fill="currentColor"/>
+                <path d="M19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" fill="currentColor"/>
+              </svg>
+              <span class="label">{{ t.translate('PROFILE.DELETE_PICTURE') }}</span>
+            </button>
+          </div>
+
+          <button class="delete-btn" (click)="deleteAccount()">
+            <svg class="icon" width="14" height="14" viewBox="0 0 24 24">
+              <path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12z" fill="currentColor"/>
+              <path d="M19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" fill="currentColor"/>
+            </svg>
+            <span class="label">{{ t.translate('PROFILE.DELETE_ACCOUNT') }}</span>
+          </button>
+        </div>
+
+      </div>
+
+      <div class="card-actions">
+        <button (click)="goBack()"> {{ t.translate('COMMON.BACK') }}</button>
+        <button (click)="logout()"> {{ t.translate('HEADER.LOGOUT') }}</button>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="profile-error" *ngIf="error">{{ error }}</div>
+</section>

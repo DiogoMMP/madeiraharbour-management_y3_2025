@@ -1,0 +1,48 @@
+@startuml level2_process_view_us4.1.7
+set separator none
+title Level 2 Process View - US 4.1.7 Create VVE
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+actor "Logistics Operator" as Operator
+participant "Visualization (UI)" as UI <<component>> <<container (C4)>>
+participant "Master Data (VVN)" as MD <<component>> <<container (C4)>>
+participant "Information Management (OEM)" as OEM <<component>> <<container (C4)>>
+
+activate Operator
+
+' Passo 1: Listagem
+Operator -> UI : 1. Navigates to 'Arrival Registration' page
+activate UI
+
+UI -> MD : 2. GET /api/vessel-visit-notifications (Approved)
+activate MD
+MD --> UI : 3. Returns list of approved VVNs
+deactivate MD
+
+UI --> Operator : 4. Displays list of expected vessels
+deactivate UI
+
+' Passo 2: Criação
+Operator -> UI : 5. Selects a specific VVN and submits arrival time
+activate UI
+
+UI -> OEM : 6. POST /api/vessel-visit-executions (Create VVE)
+activate OEM
+OEM -> OEM : 7. Validates and creates VVE record
+OEM --> UI : 8. Returns success and new VVE ID
+deactivate OEM
+
+UI --> Operator : 9. Displays success message
+deactivate UI
+
+deactivate Operator
+@enduml

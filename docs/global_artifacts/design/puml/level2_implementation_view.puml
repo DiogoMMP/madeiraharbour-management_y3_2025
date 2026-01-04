@@ -7,19 +7,21 @@ skinparam folder {
 
 folder "System APRAM" {
     folder "UI"
-    folder "Backend" 
+    folder "Backend_Dotnet" as Backend1
     folder "OAUTH2"
     folder "Docking Schedule"
     folder "3D Visualization"
+    folder "Backend_Express" as Backend2
 
-    UI ..> Backend
+    UI ..> Backend1
     UI ..> OAUTH2
     UI ..> "Docking Schedule"
     UI ..> "3D Visualization"
-    Backend <.. "Docking Schedule"
-    Backend <.. "3D Visualization"
-    Backend ..> OAUTH2
-
+    UI ..> Backend2
+    Backend1 <.. "Docking Schedule"
+    Backend1 <.. "3D Visualization"
+    Backend1 ..> OAUTH2
+    Backend2 ..> Backend1
 }
 
 

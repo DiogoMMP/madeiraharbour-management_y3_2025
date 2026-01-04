@@ -18,6 +18,16 @@ export class LightingService {
     if (this.config.shadows.mapType) {
       renderer.shadowMap.type = this.config.shadows.mapType;
     }
+    // Make sure shadow map updates are allowed and force a first update in case the scene was created after renderer init
+    try {
+      renderer.shadowMap.autoUpdate = true as any;
+      (renderer.shadowMap as any).needsUpdate = true;
+    } catch {}
+    console.log('[3D][lighting] Renderer shadow map configured:', {
+      enabled: renderer.shadowMap.enabled,
+      type: renderer.shadowMap.type,
+      autoUpdate: (renderer.shadowMap as any).autoUpdate
+    });
   }
 
   /**
@@ -63,6 +73,18 @@ export class LightingService {
       (key.shadow.camera as THREE.OrthographicCamera).right = b;
       (key.shadow.camera as THREE.OrthographicCamera).top = b;
       (key.shadow.camera as THREE.OrthographicCamera).bottom = -b;
+      // Set shadow radius for softer, more realistic shadows (PCFSoftShadowMap)
+      try { (key.shadow as any).radius = 3; } catch {}
+      // Ensure projection matrix is recalculated and shadow map will be updated
+      try { (key.shadow.camera as any).updateProjectionMatrix(); } catch {}
+      try { (key.shadow as any).needsUpdate = true; } catch {}
+      console.log('[3D][lighting] Key light shadow configured:', {
+        mapSize: this.config.shadows.mapSize,
+        bias: this.config.shadows.bias,
+        normalBias: this.config.shadows.normalBias,
+        cameraBounds: b,
+        radius: 3
+      });
     }
     scene.add(key); lights.push(key);
 

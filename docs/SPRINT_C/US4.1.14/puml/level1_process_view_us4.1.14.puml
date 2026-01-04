@@ -1,0 +1,32 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+actor "Port Operations Supervisor" as Supervisor
+participant "<<system (C4)>>\nSystem APRAM" as System
+
+activate Supervisor
+Supervisor -> System : 1. Requests the management of complementary task categories.
+
+activate System
+System --> Supervisor : 2. Displays the catalogue and management options (Create/Update).
+deactivate System
+
+Supervisor -> System : 3. Submits category data (Code, Name, Description, Duration).
+
+activate System
+System -> System : 4. Validates code uniqueness and data integrity.
+System --> Supervisor : 5. Confirms the category has been successfully saved.
+deactivate System
+
+deactivate Supervisor
+@enduml

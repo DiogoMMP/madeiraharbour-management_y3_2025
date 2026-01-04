@@ -1,0 +1,308 @@
+@startuml
+set separator none
+title Level 3 Process View (Backend) - US 4.1.9 Update VVE
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam database {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+participant "Backend Api" as API <<component>> <<container (C4)>>
+participant "Controller" as Controller <<component>> <<controller>>
+participant "Service" as Service <<component>> <<service>>
+participant "Mapper" as Mapper <<component>> <<mapper>>
+participant "Repository" as Repository <<component>> <<repository>>
+database "Database" as DB <<component>> <<persistence>>
+
+note over API : Note: The initial arrows come from the\nlevel3_process_view_us4.1.9_frontend diagram.
+
+== Phase 1: Retrieve Operational Plans ==
+
+ -> API: 1a. GET /api/operational-plans
+activate API
+
+API -> Controller: 2a. getOP()
+activate Controller
+
+Controller -> Service: 3a. fetchPlans()
+activate Service
+
+Service -> Repository: 4a. findByVVE(VVEInfo)
+activate Repository
+Repository -> DB: 5a. Query
+activate DB
+DB --> Repository: 6a. List<OP Entity>
+deactivate DB
+Repository --> Service: 7a. List<OP Entity>
+deactivate Repository
+
+' MAPPER NA LEITURA (Entity -> DTO)
+Service -> Mapper: 8a. toDTOList(opEntities)
+activate Mapper
+Mapper --> Service: 9a. List<IOPDTO>
+deactivate Mapper
+
+Service --> Controller: 10a. Result.ok(List<OPDTO>)
+deactivate Service
+
+Controller --> API: 11a. 200 OK (List<OPDTO>)
+deactivate Controller
+
+ <- API: 12a. Returns List
+deactivate API
+
+== Phase 2: Compare Values (Read) ==
+
+-> API: 1b. GET /api/docks
+activate API
+
+API -> Controller: 2b. getDocks()
+activate Controller
+
+Controller -> Service: 3b. fetch()
+activate Service
+
+Service -> Repository: 4b. findAll()
+activate Repository
+Repository -> DB: 5b. Query
+activate DB
+DB --> Repository: 6b. List<Dock Entity>
+deactivate DB
+Repository --> Service: 7b. List<Dock Entity>
+deactivate Repository
+
+' MAPPER NA LEITURA (Entity -> DTO)
+Service -> Mapper: 8b. toDTOList(DocksEntities)
+activate Mapper
+Mapper --> Service: 9b. List<IDockDTO>
+deactivate Mapper
+
+Service --> Controller: 10b. Result.ok(List<DockDTO>)
+deactivate Service
+
+Controller --> API: 11b. 200 OK (List<DockDTO>)
+deactivate Controller
+
+ <- API: 12b. Returns List
+deactivate API
+
+-> API: 1b. GET /api/Physical_Resources
+activate API
+
+API -> Controller: 2b. getPhysical_Resources()
+activate Controller
+
+Controller -> Service: 3b. fetch()
+activate Service
+
+Service -> Repository: 4b. findAll()
+activate Repository
+Repository -> DB: 5b. Query
+activate DB
+DB --> Repository: 6b. List<Physical_Resources Entity>
+deactivate DB
+Repository --> Service: 7b. List<Physical_Resources Entity>
+deactivate Repository
+
+' MAPPER NA LEITURA (Entity -> DTO)
+Service -> Mapper: 8b. toDTOList(Physical_ResourcesEntities)
+activate Mapper
+Mapper --> Service: 9b. List<IPhysical_ResourcesDTO>
+deactivate Mapper
+
+Service --> Controller: 10b. Result.ok(List<Physical_ResourcesDTO>)
+deactivate Service
+
+Controller --> API: 11b. 200 OK (List<Physical_ResourcesDTO>)
+deactivate Controller
+
+ <- API: 12b. Returns List
+deactivate API
+
+-> API: 1b. GET /api/Staff
+activate API
+
+API -> Controller: 2b. getStaff()
+activate Controller
+
+Controller -> Service: 3b. fetch()
+activate Service
+
+Service -> Repository: 4b. findAll()
+activate Repository
+Repository -> DB: 5b. Query
+activate DB
+DB --> Repository: 6b. List<Staff Entity>
+deactivate DB
+Repository --> Service: 7b. List<Staff Entity>
+deactivate Repository
+
+' MAPPER NA LEITURA (Entity -> DTO)
+Service -> Mapper: 8b. toDTOList(StaffEntities)
+activate Mapper
+Mapper --> Service: 9b. List<IStaffDTO>
+deactivate Mapper
+
+Service --> Controller: 10b. Result.ok(List<StaffDTO>)
+deactivate Service
+
+Controller --> API: 11b. 200 OK (List<StaffDTO>)
+deactivate Controller
+
+ <- API: 12b. Returns List
+deactivate API
+
+
+ -> API: 1b. GET /api/vves
+activate API
+
+API -> Controller: 2b. getVVE()
+activate Controller
+
+Controller -> Service: 3b. fetch()
+activate Service
+
+Service -> Repository: 4b. findAll()
+activate Repository
+Repository -> DB: 5b. Query
+activate DB
+DB --> Repository: 6b. List<VVE Entity>
+deactivate DB
+Repository --> Service: 7b. List<VVE Entity>
+deactivate Repository
+
+' MAPPER NA LEITURA (Entity -> DTO)
+Service -> Mapper: 8b. toDTOList(vveEntities)
+activate Mapper
+Mapper --> Service: 9b. List<IVVEDTO>
+deactivate Mapper
+
+Service --> Controller: 10b. Result.ok(List<VVEDTO>)
+deactivate Service
+
+Controller --> API: 11b. 200 OK (List<VVEDTO>)
+deactivate Controller
+
+ <- API: 12b. Returns List
+deactivate API
+
+ -> API: 1c. GET /api/incidents
+activate API
+
+API -> Controller: 2c. getIncidents()
+activate Controller
+
+Controller -> Service: 3c. fetchIncidents()
+activate Service
+
+Service -> Repository: 4c. findAllByDay(Day)
+activate Repository
+Repository -> DB: 5c. Query
+activate DB
+DB --> Repository: 6c. List<Incident Entity>
+deactivate DB
+Repository --> Service: 7c. List<Incident Entity>
+deactivate Repository
+
+' MAPPER NA LEITURA (Entity -> DTO)
+Service -> Mapper: 8c. toDTOList(IncidentsEntities)
+activate Mapper
+Mapper --> Service: 9c. List<IIncidentsDTO>
+deactivate Mapper
+
+Service --> Controller: 10c. Result.ok(List<IncidentsDTO>)
+deactivate Service
+
+Controller --> API: 11c. 200 OK (List<IncidentsDTO>)
+deactivate Controller
+
+ <- API: 12c. Returns List
+deactivate API
+
+ -> API: 1d. GET /api/complementary-Tasks
+activate API
+
+API -> Controller: 2d. getCT()
+activate Controller
+
+Controller -> Service: 3d. fetchCT()
+activate Service
+
+Service -> Repository: 4d. findByVVE(VVEInfo)
+activate Repository
+Repository -> DB: 5d. Query
+activate DB
+DB --> Repository: 6d. List<CT Entity>
+deactivate DB
+Repository --> Service: 7d. List<CT Entity>
+deactivate Repository
+
+' MAPPER NA LEITURA (Entity -> DTO)
+Service -> Mapper: 8d. toDTOList(CTEntities)
+activate Mapper
+Mapper --> Service: 9d. List<ICTDTO>
+deactivate Mapper
+
+Service --> Controller: 10d. Result.ok(List<CTDTO>)
+deactivate Service
+
+Controller --> API: 11d. 200 OK (List<CTDTO>)
+deactivate Controller
+
+ <- API: 12d. Returns List
+deactivate API
+
+== Phase 3: Update VVE (Update VVE) ==
+
+ -> API: 1e. PUT /api/vessel-visit-executions/{id} (IVveDTO)
+activate API
+
+API -> Controller: 2e. updateVve(IVveDTO)
+activate Controller
+
+Controller -> Service: 3e. updateVve(IVveDTO)
+activate Service
+
+' MAPPER NA ESCRITA (DTO -> Entity)
+Service -> Mapper: 4e. toDomainFromDTO(IVveDTO)
+activate Mapper
+Mapper --> Service: 5e. vveEntity
+deactivate Mapper
+
+Service -> Repository: 6e. save(vveEntity)
+activate Repository
+
+Repository -> DB: 7e. Update VVE
+activate DB
+DB --> Repository: 8e. Success
+deactivate DB
+
+Repository --> Service: 9e. Updated Entity
+deactivate Repository
+
+' MAPPER NA RESPOSTA (Entity -> DTO)
+Service -> Mapper: 10e. toDTO(updatedEntity)
+activate Mapper
+Mapper --> Service: 11e. IVveDTO
+deactivate Mapper
+
+Service --> Controller: 12e. Result.ok(IVveDTO)
+deactivate Service
+
+Controller --> API: 13e. 201 Updated (IVveDTO)
+deactivate Controller
+
+ <- API: 14e. Returns Success
+deactivate API
+
+@enduml

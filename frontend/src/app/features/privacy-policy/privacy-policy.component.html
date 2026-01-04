@@ -1,0 +1,99 @@
+<section class="privacy-policy">
+  <div class="card">
+    <header class="card-header">
+      <div class="header-text">
+        <h1 class="title">{{ t.translate('PRIVACY_POLICY.TITLE') }}</h1>
+        <p class="subtitle">{{ t.translate('PRIVACY_POLICY.SUBTITLE') }}</p>
+      </div>
+    </header>
+
+  <!-- Current Policy Section -->
+  @if (currentPolicy()) {
+    <div class="current-policy-section">
+      <div class="policy-card current">
+        <div class="policy-info">
+          <div class="policy-version">
+            <span class="badge">{{ t.translate('PRIVACY_POLICY.VERSION') }} {{ currentPolicy()!.version }}</span>
+            <span class="current-badge">{{ t.translate('PRIVACY_POLICY.CURRENT') }}</span>
+          </div>
+          <p class="policy-filename">{{ currentPolicy()!.filename }}</p>
+          <p class="policy-date">
+            <i class="icon-calendar"></i>
+            {{ t.translate('PRIVACY_POLICY.PUBLISHED_ON') }}: {{ formatDate(currentPolicy()!.timestamp) }}
+          </p>
+        </div>
+        <div class="policy-actions">
+          <button class="btn btn-primary" (click)="viewPolicy(currentPolicy()!)">
+            <i class="icon-eye"></i>
+            {{ t.translate('PRIVACY_POLICY.VIEW') }}
+          </button>
+          <button class="btn btn-download" (click)="downloadPolicy(currentPolicy()!)">
+            <i class="icon-download"></i>
+            {{ t.translate('PRIVACY_POLICY.DOWNLOAD') }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Policy History Section -->
+  @if (getArchivedPolicies().length > 0) {
+    <div class="policy-history-section">
+      <div class="history-header" (click)="toggleHistory()">
+        <h4>{{ t.translate('PRIVACY_POLICY.HISTORY') }}</h4>
+        <button class="btn-toggle">
+          <span>{{ showHistory() ? '−' : '+' }}</span>
+        </button>
+      </div>
+
+      @if (showHistory()) {
+        <div class="history-content">
+          <p class="history-intro">{{ t.translate('PRIVACY_POLICY.HISTORY_INTRO') }}</p>
+
+          @for (policy of getArchivedPolicies(); track policy.version) {
+            <div class="policy-card archived">
+              <div class="policy-info">
+                <div class="policy-version">
+                  <span class="badge archived">{{ t.translate('PRIVACY_POLICY.VERSION') }} {{ policy.version }}</span>
+                </div>
+                <p class="policy-filename">{{ policy.filename }}</p>
+                <p class="policy-date">
+                  <i class="icon-calendar"></i>
+                  {{ t.translate('PRIVACY_POLICY.PUBLISHED_ON') }}: {{ formatDate(policy.timestamp) }}
+                </p>
+              </div>
+              <div class="policy-actions">
+                <button class="btn btn-outline" (click)="viewPolicy(policy)">
+                  <i class="icon-eye"></i>
+                  {{ t.translate('PRIVACY_POLICY.VIEW') }}
+                </button>
+                <button class="btn btn-outline" (click)="downloadPolicy(policy)">
+                  <i class="icon-download"></i>
+                  {{ t.translate('PRIVACY_POLICY.DOWNLOAD') }}
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  <!-- PDF Viewer Modal -->
+  @if (showViewer() && pdfUrl()) {
+    <div class="pdf-viewer-overlay" (click)="closeViewer()">
+      <div class="pdf-viewer-container" (click)="$event.stopPropagation()">
+        <div class="viewer-header">
+          <p>{{ selectedPolicy()?.filename }}</p>
+          <button class="btn-close" (click)="closeViewer()">×</button>
+        </div>
+        <iframe
+          [src]="pdfUrl()!"
+          class="pdf-frame"
+          title="{{ t.translate('PRIVACY_POLICY.PDF_VIEWER_TITLE') }}">
+        </iframe>
+      </div>
+    </div>
+  }
+</div>
+</section>

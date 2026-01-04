@@ -1,0 +1,43 @@
+@startuml
+set separator none
+title Level 2 Process View - US 4.1.9 Update VVE
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+actor "Logistics Operator" as Operator
+participant "Visualization (UI)" as UI <<component>> <<container (C4)>>
+participant "Master Data (VVN)" as MD <<component>> <<container (C4)>>
+participant "Information Management (OEM)" as OEM <<component>> <<container (C4)>>
+
+activate Operator
+
+' Passo 1: Listagem
+Operator -> UI : 1. Navigates to 'Update VVE Operations' page
+activate UI
+
+UI --> Operator : 2. Displays the update info form with the operations.
+deactivate UI
+
+' Passo 2: Criação
+Operator -> UI : 3. Updates VVE info and clicks "Submit"
+activate UI
+
+UI -> OEM : 4. PUT /api/vessel-visit-executions/{vveId} with updated data
+activate OEM
+OEM -> OEM : 5. Validates and updates VVE record
+OEM --> UI : 6. Returns success and updated VVE ID
+deactivate OEM
+
+UI --> Operator : 7. Displays success message
+deactivate UI
+
+deactivate Operator
+@enduml

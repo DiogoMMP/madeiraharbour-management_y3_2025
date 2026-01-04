@@ -1,0 +1,97 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+actor "Port Operations Supervisor" as User
+participant "View (HTML)" as View <<component>> <<container (C4)>>
+participant "Component" as Component <<component>> <<container (C4)>>
+participant "ViewModel" as ViewModel <<component>> <<view-model>>
+participant "Mapper" as Mapper <<component>> <<mapper>>
+participant "TaskCategoryService" as Service <<component>> <<service>>
+
+note over Service : Note: The concluding arrows refer to the\nlevel3_process_view_us4.1.14_backend diagram.
+
+== Phase 1: Catalogue Retrieval ==
+
+activate User
+
+User -> View : Accesses Task Category Management
+activate View
+
+View -> Component : ngOnInit() / Initialise
+activate Component
+
+Component -> ViewModel : loadCatalogue()
+activate ViewModel
+
+ViewModel -> Service : getAllTaskCategories()
+activate Service
+
+Service ->  : GET /api/task-categories
+
+Service <-- : Returns list of Task Categories
+
+Service --> ViewModel : Returns categories list
+deactivate Service
+
+ViewModel -> ViewModel : Updates 'categories' state
+ViewModel --> Component : Notifies data binding change
+deactivate ViewModel
+
+Component --> View : Notifies data binding change
+deactivate Component
+
+View --> User : Displays task category list
+deactivate View
+
+== Phase 2: Category Management (Create/Update) ==
+
+opt User submits form
+  User -> View : Enters data and clicks "Save"
+  activate View
+
+  View -> Component : onSubmit()
+  activate Component
+
+  Component -> ViewModel : saveCategory(formData)
+  activate ViewModel
+
+  ViewModel -> Mapper : toDTO(formData)
+  activate Mapper
+
+  Mapper --> ViewModel : Returns IComplementaryTaskCategoryDTO
+  deactivate Mapper
+
+  ViewModel -> Service : createOrUpdate(dto)
+  activate Service
+
+  Service ->  : POST/PUT /api/task-categories
+
+  Service <-- : Returns 201 Created / 200 OK
+
+  Service --> ViewModel : Returns success result
+  deactivate Service
+
+  ViewModel -> ViewModel : Updates local state and notifications
+
+  ViewModel --> Component : Notifies success
+  deactivate ViewModel
+
+  Component --> View : Notifies success
+  deactivate Component
+
+  View --> User : Displays success notification
+  deactivate View
+end
+
+deactivate User
+@enduml

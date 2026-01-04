@@ -1,19 +1,21 @@
 <section class="shared-folder">
   <header class="shared-folder__header">
-    <div>
-      <h1>{{ t.translate('SHARED.TITLE') }}</h1>
-      <p class="shared-folder__hint" *ngIf="!canManage()">
-        {{ t.translate('SHARED.READ_ONLY_HINT') }}
-      </p>
+
+    <div class="header-text">
+      <h1 class="title">{{ t.translate('SHARED.TITLE') }}</h1>
+      <p class="subtitle" *ngIf="!canManage()">{{ t.translate('SHARED.READ_ONLY_HINT') }}</p>
     </div>
-    <div class="shared-folder__actions">
-      <button type="button" class="btn btn-outline" (click)="loadFiles()" [disabled]="loading()">
+
+    <div class="filters">
+      <button type="button" (click)="loadFiles()" [disabled]="loading()">
         {{ t.translate('SHARED.REFRESH') }}
       </button>
-      <label *ngIf="canManage()" class="btn">
-        {{ t.translate('SHARED.UPLOAD') }}
-        <input type="file" (change)="onUpload($event)" hidden [disabled]="loading()">
-      </label>
+      <div *ngIf="canManage()" class="shared-folder__upload">
+        <button type="button" class="btn" (click)="fileInput.click()" [disabled]="loading()">
+          {{ t.translate('SHARED.UPLOAD') }}
+        </button>
+        <input #fileInput type="file" (change)="onUpload($event)" hidden [disabled]="loading()">
+      </div>
     </div>
   </header>
 

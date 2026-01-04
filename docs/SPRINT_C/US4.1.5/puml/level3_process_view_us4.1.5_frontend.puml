@@ -1,0 +1,178 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+actor "Logistics Operator" as User
+participant "View (HTML)" as View <<component>> <<container (C4)>>
+participant "MissingPlansComponent" as Component <<component>> <<container (C4)>>
+participant "MissingPlansViewModel" as ViewModel <<component>> <<view-model>>
+participant "VvnsService" as Service <<component>> <<service>>
+
+note over Service : Note: The concluding arrows refer to the\nlevel3_process_view_us4.1.5_backend diagram.
+
+== Phase 1: Missing VVNs Detection ==
+
+activate User
+
+User -> View : Accesses "Missing Plans" section
+activate View
+
+View -> Component : ngOnInit() / Initialize
+activate Component
+
+Component -> ViewModel : init()
+activate ViewModel
+
+ViewModel -> Service : getVVNsWithoutOperationPlan()
+activate Service
+
+Service ->  : GET /api/vvns/without-plan
+
+Service <-- : Returns { vvnIds: string[] }
+
+Service --> ViewModel : Returns VVN IDs without plans
+deactivate Service
+
+ViewModel -> Service : getAllVVNs()
+activate Service
+
+Service ->  : GET /api/vvns
+
+Service <-- : Returns full VVN details
+
+Service --> ViewModel : Returns all VVNs
+deactivate Service
+
+ViewModel -> ViewModel : Filters VVNs to show only those without plans
+ViewModel -> ViewModel : Updates 'allVvns$' and 'filteredVvns$' BehaviorSubjects
+ViewModel --> Component : Notifies data binding change
+deactivate ViewModel
+
+Component --> View : Notifies data binding change
+deactivate Component
+
+View --> User : Displays VVNs without Operation Plans
+deactivate View
+
+== Phase 2: Date and Dock Selection ==
+
+opt User selects date filter
+  User -> View : Selects date from date picker
+  activate View
+
+  View -> Component : onDateChange(date)
+  activate Component
+
+  Component -> ViewModel : setDate(date)
+  activate ViewModel
+
+  ViewModel -> ViewModel : applyFilterToMissingVvns(date)
+  ViewModel -> ViewModel : fetchApprovedDocksForDate(date)
+  ViewModel --> Component : Updates filteredVvns$
+  deactivate ViewModel
+
+  Component --> View : Notifies filtered list change
+  deactivate Component
+
+  View --> User : Displays filtered VVNs for selected date
+  deactivate View
+end
+
+opt User selects dock
+  User -> View : Selects approved dock
+  activate View
+
+  View -> Component : onApprovedDockSelected(dockId)
+  activate Component
+
+  Component -> ViewModel : onApprovedDockSelected(dockId)
+  activate ViewModel
+
+  ViewModel -> ViewModel : rebuildSchedulesFromMissingForSelectedDate()
+  ViewModel --> Component : Updates state
+  deactivate ViewModel
+
+  Component --> View : Notifies change
+  deactivate Component
+
+  View --> User : Displays VVNs for selected dock
+  deactivate View
+end
+
+== Phase 3: Regeneration Configuration ==
+
+opt User configures regeneration
+  User -> View : Selects algorithm and parameters
+  activate View
+
+  View -> Component : onAlgorithmChange(algorithm)
+  activate Component
+
+  Component -> ViewModel : setAlgorithm(algorithm)
+  activate ViewModel
+
+  ViewModel -> ViewModel : Updates algorithm$, shows genetic params if needed
+  ViewModel --> Component : State updated
+  deactivate ViewModel
+
+  Component --> View : Shows warning about overwriting existing plans
+  deactivate Component
+
+  View --> User : Displays regeneration warning
+  deactivate View
+end
+
+== Phase 4: Plan Regeneration ==
+
+opt User confirms regeneration
+  User -> View : Confirms regeneration action
+  activate View
+
+  View -> Component : onRegenerate()
+  activate Component
+
+  Component -> ViewModel : regeneratePlans()
+  activate ViewModel
+
+  ViewModel -> Service : checkAndCleanupOperationPlans(day, month, year, dockId)
+  activate Service
+
+  Service ->  : POST /api/vvns/cleanup-plans
+
+  Service <-- : Returns { deleted: number }
+
+  Service --> ViewModel : Returns cleanup result
+  deactivate Service
+
+  ViewModel -> Service : regeneratePlansForDay(payload)
+  activate Service
+
+  Service ->  : POST /api/vvns/regenerate-plans
+
+  Service <-- : Returns { success: true, generatedCount: number }
+
+  Service --> ViewModel : Returns generation result
+  deactivate Service
+
+  ViewModel -> ViewModel : Refreshes VVN list, shows success notification
+  ViewModel --> Component : Notifies success
+  deactivate ViewModel
+
+  Component --> View : Notifies success
+  deactivate Component
+
+  View --> User : Displays success message with generated plan count
+  deactivate View
+end
+
+deactivate User
+@enduml

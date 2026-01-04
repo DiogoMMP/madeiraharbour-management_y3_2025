@@ -1,0 +1,57 @@
+<section class="profile-update-page">
+  <div class="card" *ngIf="!loading">
+    <header class="card-header">
+      <div class="header-text">
+        <h1 class="title">{{ t.translate('PROFILE.UPDATE_TITLE') }}</h1>
+        <p class="subtitle">{{ t.translate('PROFILE.UPDATE_HINT') }}</p>
+      </div>
+    </header>
+
+    <div class="card-body">
+      <form [formGroup]="form" (ngSubmit)="save()" class="grid-form">
+
+        <div class="avatar-wrapper">
+          <ng-container *ngIf="profile?.picture && !imageLoadFailed; else initialsAvatar">
+            <img
+              [src]="profile!.picture"
+              alt="User Avatar"
+              class="avatar-image"
+              referrerpolicy="no-referrer"
+              (error)="onImageError()"
+            />
+          </ng-container>
+
+          <ng-template #initialsAvatar>
+            <div class="avatar-fallback">{{ initials }}</div>
+          </ng-template>
+        </div>
+
+        <div class="row">
+          <label for="name">{{ t.translate('PROFILE.NAME') }}</label>
+          <input id="name" formControlName="name" type="text" />
+        </div>
+
+        <div class="row">
+          <label for="email">{{ t.translate('PROFILE.EMAIL') }}</label>
+          <input id="email" class="input-readonly" formControlName="email" type="text" readonly />
+        </div>
+
+        <div class="row">
+          <label for="role">{{ t.translate('PROFILE.ROLE') }}</label>
+          <input id="role" class="input-readonly" formControlName="role" type="text" readonly />
+        </div>
+
+        <div class="card-actions">
+          <button type="submit" class="primary-btn resource-save-btn">
+            <svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 4h14v2H5V4zm3 6h8v8H8v-8z" fill="currentColor"/></svg>
+            <span>{{ t.translate('COMMON.SAVE') }}</span>
+          </button>
+          <button type="button" class="secondary-btn resource-cancel-btn" (click)="cancel()">
+            <svg class="icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>{{ t.translate('COMMON.CANCEL') }}</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>

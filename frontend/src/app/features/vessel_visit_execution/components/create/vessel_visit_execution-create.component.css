@@ -1,0 +1,77 @@
+/* Styles for the VVN details panel inside the VVE create form */
+.vvn-details {
+  background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+  border: 1px solid rgba(255,255,255,0.04);
+  padding: 0.9rem 1rem;
+  border-radius: 12px;
+  margin: 0.6rem 0 0.2rem 0;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.28);
+}
+
+.vvn-details h3 {
+  margin: 0 0 0.6rem 0;
+  font-size: 1.05rem;
+  color: #FBFBF9; /* high contrast title */
+  text-align: left;
+}
+
+.vvn-details .detail-row {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.45rem 0;
+  border-bottom: 1px dashed rgba(255,255,255,0.03);
+}
+
+.vvn-details .detail-row:last-child {
+  border-bottom: none;
+}
+
+.vvn-details .detail-row .label {
+  flex: 0 0 36%;
+  color: rgba(255,255,255,0.9);
+  font-weight: 700;
+  font-size: 0.95rem;
+  text-align: left;
+}
+
+.vvn-details .detail-row .value {
+  flex: 1 1 64%;
+  color: rgba(255,255,255,0.95);
+  font-size: 0.95rem;
+  text-align: left;
+  word-break: break-word;
+}
+
+/* Small micro-hint for less important values */
+.vvn-details .detail-row .value.small {
+  color: rgba(255,255,255,0.78);
+  font-size: 0.9rem;
+}
+
+/* Assigned dock badge */
+.vvn-details .assigned-badge {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(91, 140, 143, 0.12);
+  color: #FBFBF9;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+/* Responsive: stack label/value on narrow screens */
+@media (max-width: 520px) {
+  .vvn-details .detail-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+  }
+  .vvn-details .detail-row .label {
+    width: 100%;
+  }
+  .vvn-details .detail-row .value {
+    width: 100%;
+  }
+}
+

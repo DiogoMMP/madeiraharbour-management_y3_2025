@@ -103,25 +103,100 @@ export class MenuService {
       ]
     },
 
-    // Vessel Scheduling
+    // Vessel Visit Executions
     {
-      id: 'vessel_scheduling',
-      labelKey: 'MENU.VESSEL_SCHEDULING',
-      route: '/vessel-scheduling',
+      id: 'vessel-visit-executions',
+      labelKey: 'MENU.VESSEL_VISIT_EXECUTIONS',
       roles: ['Admin', 'LogisticsOperator'],
       children: [
         {
-          id: 'vessel_scheduling.singlecrane',
-          labelKey: 'MENU.SCHEDULING_SINGLE_CRANE',
-          route: '/vessel-scheduling/single-crane',
+          id: 'vessel-visit-executions.list',
+          labelKey: 'MENU.VESSEL_VISIT_EXECUTIONS_LIST',
+          route: '/vessel-visit-executions',
           roles: ['Admin', 'LogisticsOperator']
         },
         {
-          id: 'vessel_scheduling.multicrane',
-          labelKey: 'MENU.SCHEDULING_MULTI_CRANE',
-          route: '/vessel-scheduling/multi-crane',
+          id: 'vessel-visit-executions.create',
+          labelKey: 'MENU.CREATE_VESSEL_VISIT_EXECUTION',
+          route: '/vessel-visit-executions/create',
           roles: ['Admin', 'LogisticsOperator']
         }
+      ]
+    },
+
+    // Dock Optimisation
+    {
+      id: 'dock_optimisation',
+      labelKey: 'MENU.DOCK_OPTIMISATION',
+      route: '/dock-optimisation',
+      roles: ['Admin', 'PortAuthority']
+    },
+
+    // Operation Plans
+    {
+      id: 'operation_plans',
+      labelKey: 'MENU.OPERATION_PLAN',
+      route: '/operation_plans',
+      roles: ['Admin', 'LogisticsOperator'],
+      children: [
+        {
+          id: 'operation_plans.list',
+          labelKey: 'MENU.OPERATION_PLAN_LIST',
+          route: '/operation-plans',
+          roles: ['Admin', 'LogisticsOperator']
+        },
+        {
+          id: 'operation_plans.generate',
+          labelKey: 'MENU.OPERATION_PLAN_GENERATE',
+          route: '/operation-plans/generate',
+          roles: ['Admin', 'LogisticsOperator']
+        }
+      ]
+    },
+
+    // Complementary Tasks
+    {
+      id: 'complementary-tasks',
+      labelKey: 'MENU.COMPLEMENTARY_TASKS',
+      route: '/complementary-tasks',
+      roles: ['Admin', 'LogisticsOperator'],
+      children: [
+        {
+          id: 'complementary-tasks.list',
+          labelKey: 'MENU.COMPLEMENTARY_TASKS_LIST',
+          route: '/complementary-tasks',
+          roles: ['Admin', 'LogisticsOperator']
+        },
+        {
+          id: 'complementary-tasks.add',
+          labelKey: 'MENU.ADD_COMPLEMENTARY_TASK',
+          route: '/complementary-tasks/create',
+          roles: ['Admin', 'LogisticsOperator']
+        }
+      ]
+    },
+
+    // Incident Types (only List and Create accessible via menu)
+    {
+      id: 'incident-types',
+      labelKey: 'MENU.INCIDENT_TYPES',
+      route: '/incident-types',
+      roles: ['Admin', 'PortAuthority'],
+      children: [
+        { id: 'incident-types.list', labelKey: 'MENU.INCIDENT_TYPES_LIST', route: '/incident-types', roles: ['Admin', 'PortAuthority'] },
+        { id: 'incident-types.add', labelKey: 'MENU.ADD_INCIDENT_TYPE', route: '/incident-types/create', roles: ['Admin', 'PortAuthority'] }
+      ]
+    },
+
+    // Incidents
+    {
+      id: 'incidents',
+      labelKey: 'MENU.INCIDENTS',
+      route: '/incidents',
+      roles: ['Admin', 'LogisticsOperator'],
+      children: [
+        { id: 'incidents.list', labelKey: 'MENU.INCIDENTS_LIST', route: '/incidents', roles: ['Admin', 'LogisticsOperator'] },
+        { id: 'incidents.create', labelKey: 'MENU.CREATE_INCIDENT', route: '/incidents/create', roles: ['Admin', 'LogisticsOperator'] }
       ]
     },
 

@@ -54,7 +54,7 @@ public class UserController : ControllerBase
     /// Get a user by its unique identifier.
     /// </summary>
     /// <param name="userId">The user's unique id.</param>
-    [Authorize(Roles = "Admin")] // admin only
+    [Authorize(Roles = "Admin, PortAuthority, ShippingAgentRepresentative, LogisticsOperator")]
     [HttpGet("{userId}")]
     public async Task<ActionResult<UserDto>> GetUserById(string userId)
     {
@@ -105,6 +105,39 @@ public class UserController : ControllerBase
         return Ok(new { Message = "User activated." });
     }
     
+    [Authorize(Roles = "Admin, PortAuthority, ShippingAgentRepresentative, LogisticsOperator")]
+    [HttpPut("{userId}")]
+    public async Task<IActionResult> UpdateName(string userId, [FromBody] string newName)
+    {
+        var ok = await _userService.UpdateUserNameAsync(userId, newName);
+        if (!ok) return NotFound(new { Message = "User not found or name could not be updated." });
+        return Ok(new { Message = "User name updated." });
+    }
+
+    [Authorize(Roles = "Admin, PortAuthority, ShippingAgentRepresentative, LogisticsOperator")]
+    [HttpDelete("{userId}")]
+    public async Task<IActionResult> DeleteUser(string userId)
+    {
+        var ok = await _userService.DeleteUserAsync(userId);
+        if (!ok) return NotFound(new { Message = "User not found or could not be deleted." });
+        return Ok(new { Message = "User deleted." });
+    }
     
-    
+    [Authorize(Roles = "Admin, PortAuthority, ShippingAgentRepresentative, LogisticsOperator")]
+    [HttpDelete("{userId}/picture")]
+    public async Task<IActionResult> DeleteUserProfilePicture(string userId)
+    {
+        var ok = await _userService.DeleteUserProfilePictureAsync(userId);
+        if (!ok) return NotFound(new { Message = "User not found or profile picture could not be deleted." });
+        return Ok(new { Message = "User profile picture deleted." });
+    }
+
+    [Authorize(Roles = "Admin, PortAuthority, ShippingAgentRepresentative, LogisticsOperator")]
+    [HttpDelete("{userId}/name")]
+    public async Task<IActionResult> DeleteUserName(string userId)
+    {
+        var ok = await _userService.DeleteUserNameAsync(userId);
+        if (!ok) return NotFound(new { Message = "User not found or name could not be deleted." });
+        return Ok(new { Message = "User name deleted." });
+    }
 }

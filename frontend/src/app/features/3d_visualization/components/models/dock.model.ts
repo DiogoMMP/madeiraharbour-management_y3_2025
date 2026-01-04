@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ModelLoaderService } from './model-loader.service';
-import { LayoutEntity } from '../../3d-data.service';
+import { LayoutEntity } from '../../services/3d-data.service';
 import { createLabelSprite } from '../../three-helpers';
 
 /**
@@ -120,18 +120,27 @@ export async function createDock(entity: LayoutEntity, models: ModelLoaderServic
     console.warn('[3D] quay load failed', e);
   }
 
-
-  // Label
-  const label = createLabelSprite(entity.id);
-  label.position.set(0, 90, 0);
-  (label as any).userData.parentObject = group;
-  group.add(label);
-
   // World placement
   group.position.set(entity.x, baseY, entity.z);
 
   if ((entity as any).rotationY !== undefined) {
     group.rotation.y = THREE.MathUtils.degToRad((entity as any).rotationY);
+  }
+
+  // Label: compute bbox after the group is positioned in world and place label above it
+  try {
+    const label = createLabelSprite(entity.id);
+    group.updateMatrixWorld(true);
+    const bbox = new THREE.Box3().setFromObject(group);
+    const center = bbox.getCenter(new THREE.Vector3());
+    const topY = bbox.max.y;
+    const worldLabelPos = new THREE.Vector3(center.x, topY + 40, center.z);
+    const localLabelPos = group.worldToLocal(worldLabelPos.clone());
+    label.position.copy(localLabelPos);
+    (label as any).userData.parentObject = group;
+    group.add(label);
+  } catch (e) {
+    console.warn('[3D] failed to create dock label', e);
   }
 
   return group;

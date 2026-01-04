@@ -1,0 +1,38 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+actor "Logistics Operator" as Operator
+participant "<<system (C4)>>\nSystem APRAM" as System
+
+activate Operator
+Operator -> System : 1. Requests the management of complementary task records.
+
+activate System
+System --> Operator : 2. Displays the task list with filters and management options.
+deactivate System
+
+Operator -> System : 3. Applies filters (VVE, status, date range) or selects action.
+
+activate System
+System --> Operator : 4. Displays filtered task list with blocking tasks highlighted.
+deactivate System
+
+Operator -> System : 5. Submits task data (Category, VVE, Staff, Time Window, Mode).
+
+activate System
+System -> System : 6. Validates required fields and time window integrity.
+System --> Operator : 7. Confirms the task has been successfully saved.
+deactivate System
+
+deactivate Operator
+@enduml

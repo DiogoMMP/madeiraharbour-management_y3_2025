@@ -1,0 +1,96 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam database {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+participant "Backend Api" as API <<component>> <<container (C4)>>
+participant "isAuth / authorize" as Middleware <<middleware>>
+participant "TaskCategoryController" as Controller <<component>> <<controller>>
+participant "TaskCategoryService" as Service <<component>> <<service>>
+participant "TaskCategoryMap" as Mapper <<component>> <<mapper>>
+participant "ComplementaryTaskCategory" as Domain <<component>> <<domain>>
+participant "TaskCategoryRepo" as Repository <<component>> <<repository>>
+database "Database" as DB <<component>> <<persistence>>
+
+note over API : Note: The initial arrows come from the\nlevel4_process_view_us4.1.14_frontend diagram.
+
+-> API: 1. POST /api/task-categories (IComplementaryTaskCategoryDTO)
+activate API
+
+API -> Middleware: 1.1. Validate Token & Role (PortOperationsSupervisor)
+activate Middleware
+Middleware --> API: 1.2. Authorized
+deactivate Middleware
+
+API -> Controller: 1.3. createCategory(req, res, next)
+activate Controller
+
+Controller -> Service: 2. createCategory(IComplementaryTaskCategoryDTO)
+activate Service
+
+Service -> Mapper: 2.1. toDomainFromDTO(IComplementaryTaskCategoryDTO)
+activate Mapper
+Mapper -> Domain: 2.1.1. create(props)
+activate Domain
+note right: Validates code length <= 10\nand mandatory fields
+Domain --> Mapper: 2.1.2. categoryEntity
+deactivate Domain
+Mapper --> Service: 2.2. categoryEntity
+deactivate Mapper
+
+Service -> Repository: 3. save(categoryEntity)
+activate Repository
+
+group Uniqueness & Persistence Logic
+    Repository -> DB: 3.1. findOne({ categoryCode: dto.code })
+    activate DB
+    DB --> Repository: 3.2. null (no collision)
+    deactivate DB
+
+    Repository -> Mapper: 3.3. toPersistence(categoryEntity)
+    activate Mapper
+    Mapper --> Repository: 3.4. rawCategory (Persistence Schema)
+    deactivate Mapper
+
+    Repository -> DB: 3.5. findOneAndUpdate(upsert: true)
+    activate DB
+    DB --> Repository: 3.6. persistenceDocument
+    deactivate DB
+end
+
+Repository -> Mapper: 3.7. toDomain(persistenceDocument)
+activate Mapper
+Mapper --> Repository: 3.8. savedCategoryEntity
+deactivate Mapper
+
+Repository --> Service: 4. savedCategoryEntity
+deactivate Repository
+
+Service -> Mapper: 5. toDTO(savedCategoryEntity)
+activate Mapper
+Mapper --> Service: 6. IComplementaryTaskCategoryDTO
+deactivate Mapper
+
+Service --> Controller: 7. Result.ok(IComplementaryTaskCategoryDTO)
+deactivate Service
+
+Controller --> API: 8. 201 Created (IComplementaryTaskCategoryDTO)
+deactivate Controller
+
+<-- API: 9. Returns success and confirmed TaskCategoryID
+deactivate API
+
+@enduml

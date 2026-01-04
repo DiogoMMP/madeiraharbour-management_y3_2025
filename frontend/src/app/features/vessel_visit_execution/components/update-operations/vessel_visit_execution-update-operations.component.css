@@ -1,0 +1,24 @@
+/* src/app/features/vessel_visit_execution/components/update-operations/vessel_visit_execution-update-operations.component.css */
+
+.alert-warning {
+  background-color: #f57f17; /* Darker amber */
+}
+.alert-critical {
+  background-color: #d32f2f; /* Red */
+}
+
+/* Row highlighting based on incident impact */
+.row-minor {
+  background-color: rgba(255, 193, 7, 0.15); /* Yellow tint */
+}
+.row-major {
+  background-color: rgba(255, 152, 0, 0.25); /* Orange tint */
+}
+.row-critical {
+  background-color: rgba(244, 67, 54, 0.25); /* Red tint */
+}
+
+.text-muted {
+  color: #cfd8dc;
+  font-size: 0.9rem;
+}

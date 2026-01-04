@@ -1,0 +1,93 @@
+<section class="vve-update-berth">
+  <div class="card">
+    <header class="card-header">
+      <div class="header-text">
+        <h1 class="title">{{ t.translate('VVE.UPDATE_BERTHING.TITLE') }}</h1>
+        <p class="subtitle">{{ t.translate('VVE.UPDATE_BERTHING.HINT') }}</p>
+      </div>
+    </header>
+
+    <div class="card-body">
+      <div *ngIf="loading">{{ t.translate('COMMON.LOADING') }}</div>
+
+      <div *ngIf="!loading && vveId()">
+        <!-- VVN Details Section -->
+        <div class="vvn-details-section" *ngIf="vve">
+          <h2 class="section-title">{{ t.translate('VVE.VVN_DETAILS') }}</h2>
+          <div class="details-grid">
+            <div class="detail-item">
+              <span class="detail-label">{{ t.translate('VVE.VVE_ID') }}:</span>
+              <span class="detail-value">{{ vve.vveId }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">{{ t.translate('VVE.VVN_ID') }}:</span>
+              <span class="detail-value">{{ vve.vvnId }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">{{ t.translate('VVE.VESSEL_IMO') }}:</span>
+              <span class="detail-value">{{ vve.vesselIMO }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">{{ t.translate('VVE.STATUS') }}:</span>
+              <span class="detail-value status-badge" [ngClass]="'status-' + vve.status.toLowerCase()">
+                {{ t.translate('VVE.STATUS_' + vve.status.toUpperCase()) }}
+              </span>
+            </div>
+            <!-- Show VVE dock if it exists -->
+            <div class="detail-item" *ngIf="vve.dockId">
+              <span class="detail-label">{{ t.translate('VVE.UPDATE_BERTHING.CURRENT_DOCK_ID') }}:</span>
+              <span class="detail-value">{{ vve.dockId }}</span>
+            </div>
+            <!-- Show VVN dock as fallback if VVE has no dock -->
+            <div class="detail-item" *ngIf="!vve.dockId && fallbackDockId">
+              <span class="detail-label">{{ t.translate('VVE.UPDATE_BERTHING.CURRENT_DOCK_ID') }} ({{ t.translate('VVE.UPDATE_BERTHING.FROM_VVN') }}):</span>
+              <span class="detail-value">{{ fallbackDockId }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Update Form -->
+        <form [formGroup]="form" (ngSubmit)="submit()" class="grid-form" novalidate>
+
+          <div class="row">
+            <label>{{ t.translate('VVE.UPDATE_BERTHING.DOCK_ID') }}</label>
+            <select formControlName="dockId">
+              <option value="">{{ t.translate('VVE.UPDATE_BERTHING.SELECT_DOCK') }}</option>
+              <option *ngFor="let dock of docksOptions" [value]="dock.id">
+                {{ dock.id }}
+              </option>
+            </select>
+            <div class="error" *ngIf="(form.get('dockId')?.invalid && (form.get('dockId')?.touched || form.get('dockId')?.dirty))">
+              <small *ngIf="form.get('dockId')?.errors?.['required']">{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
+            </div>
+            <div *ngIf="docksLoading" class="muted">{{ t.translate('COMMON.LOADING') }}...</div>
+          </div>
+
+          <div class="row">
+            <label>{{ t.translate('VVE.UPDATE_BERTHING.ACTUAL_ARRIVE') }}</label>
+            <input type="datetime-local" formControlName="actualArrive" />
+            <div class="error" *ngIf="(form.get('actualArrive')?.invalid && (form.get('actualArrive')?.touched || form.get('actualArrive')?.dirty))">
+              <small *ngIf="form.get('actualArrive')?.errors?.['required']">{{ t.translate('COMMON.REQUIRED_FIELD') }}</small>
+            </div>
+          </div>
+
+          <div class="card-actions">
+            <button type="submit" class="primary-btn resource-save-btn" [disabled]="loading">
+              <svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path d="M5 4h14v2H5V4zm3 6h8v8H8v-8z" fill="currentColor"/>
+              </svg>
+              <span>{{ t.translate('COMMON.SAVE') }}</span>
+            </button>
+            <button type="button" class="secondary-btn resource-cancel-btn" (click)="back()" [disabled]="loading">
+              <svg class="icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span>{{ t.translate('COMMON.CANCEL') }}</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+

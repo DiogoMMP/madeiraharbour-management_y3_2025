@@ -7,7 +7,7 @@ namespace Api.routes;
 
 [Route("api/[controller]")]
 [ApiController]
-[Authorize(Roles = "Admin, PortAuthority")]
+[Authorize(Roles = "Admin, PortAuthority, LogisticsOperator")]
 public class StorageAreaController : ControllerBase
 {
     private readonly StorageAreaService _service;

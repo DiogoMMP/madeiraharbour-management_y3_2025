@@ -1,0 +1,53 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+actor "Logistics Operator" as Operator
+participant "Visualization (UI)" as UI <<component>> <<container (C4)>>
+participant "Information Management (OEM)" as OEM <<component>> <<container (C4)>>
+
+activate Operator
+
+'' Phase 1: Retrieval of Context
+Operator -> UI : 1. Selects an in-progress VVE to update berthing data
+
+activate UI
+UI -> OEM : 2. Requests VVE details and available Dock list (GET)
+
+activate OEM
+OEM -> OEM : 3. Retrieves VVE (with VVN reference) and Docks
+OEM --> UI : 4. Returns VVE context (including Planned Dock) and Dock list
+deactivate OEM
+
+UI --> Operator : 5. Displays the update form with planned data
+deactivate UI
+
+'' Phase 2: Update and Discrepancy Logic
+Operator -> UI : 6. Submits Actual Berth Time and Actual Dock ID
+
+activate UI
+UI -> OEM : 7. Sends berthing update request (PATCH)
+
+activate OEM
+OEM -> OEM : 8. Validates status and compares Actual Dock vs. Planned Dock
+note right: If Dock IDs differ, a discrepancy note is created.
+
+OEM -> OEM : 9. Records timestamped audit log and persists VVE update
+OEM --> UI : 10. Returns confirmation and discrepancy status
+deactivate OEM
+
+UI --> Operator : 11. Displays success message and discrepancy warnings
+deactivate UI
+
+deactivate Operator
+
+@enduml

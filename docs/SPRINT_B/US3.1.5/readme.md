@@ -83,7 +83,7 @@ Because several functionalities are mission-critical (e.g., Vessel Visit Notific
 
 #### **Level 3 - Component Diagram**
 
-![Level 3](../../SPRINT_B/US3.1.5/images/level3_process_view_us2.2.1.svg "Level 3 - Component Diagram")
+![Level 3](../../SPRINT_B/US3.1.5/images/level3_process_view_us3.1.5.svg "Level 3 - Component Diagram")
 
 #### **Level 4 - Get Request diagram**
 

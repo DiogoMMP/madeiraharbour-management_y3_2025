@@ -171,6 +171,9 @@ describe('AuthService', () => {
     const handler = handlerSpy as unknown as HttpHandlerFn;
     const req = new HttpRequest('GET', '/secure');
 
+    // mark service as initialized so interceptor will navigate when it receives 401
+    service.initialized.set(true);
+
     await expectAsync(firstValueFrom(service.handleHttpInterceptor(req, handler))).toBeRejectedWith(jasmine.any(HttpErrorResponse));
 
     // wait one macrotask tick to allow setTimeout navigation to execute

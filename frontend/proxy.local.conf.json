@@ -3,5 +3,11 @@
     "target": "https://localhost:7166",
     "secure": false,
     "changeOrigin": true
+  },
+  "/oem-api": {
+    "target": "http://localhost:3000",
+    "secure": false,
+    "changeOrigin": true,
+    "pathRewrite": { "^/oem-api": "/api" }
   }
 }

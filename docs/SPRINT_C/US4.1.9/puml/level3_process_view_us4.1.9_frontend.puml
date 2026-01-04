@@ -1,0 +1,230 @@
+@startuml
+set separator none
+title Level 3 Process View (Frontend) - US 4.1.9 Update VVE
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+actor "Logistics Operator" as User
+participant "View (HTML)" as View <<component>> <<container (C4)>>
+participant "Component" as Component <<component>> <<container (C4)>>
+participant "Model" as ViewModel <<component>> <<view-model>>
+participant "Mapper" as Mapper <<component>> <<mapper>>
+participant "Service" as Service <<component>> <<service>>
+
+activate User
+
+== Phase 1: List & Select Operational Plan (Read) ==
+
+User -> View : Navigates to 'Update VVE Operations'
+activate View
+
+View -> Component : Init
+activate Component
+Component -> ViewModel : loadOperationalPlans()
+activate ViewModel
+
+ViewModel -> Service : getOperationalPlans()
+activate Service
+Service -> : GET /api/operational-plans
+Service <-- : List<IOPDTO>
+Service --> ViewModel : Observable<IOPDTO[]>
+deactivate Service
+
+loop For each VVN
+  ViewModel -> Mapper : toViewModel(IOPDTO)
+  activate Mapper
+  Mapper --> ViewModel : OPViewModel
+  deactivate Mapper
+end
+
+ViewModel --> Component : Update OP List
+deactivate ViewModel
+Component --> View : Render List
+deactivate Component
+
+== Phase 2: Compare Values (Read) ==
+View -> Component : Init
+ activate Component
+ Component -> ViewModel : loadDocks()
+ activate ViewModel
+
+ ViewModel -> Service : getDocks()
+ activate Service
+ Service -> : GET /api/Docks
+ Service <-- : List<IDocksDTO>
+ Service --> ViewModel : Observable<IDocksDTO[]>
+ deactivate Service
+
+ loop For each VVN
+   ViewModel -> Mapper : toViewModel(IDocksDTO)
+   activate Mapper
+   Mapper --> ViewModel : DocksViewModel
+   deactivate Mapper
+ end
+
+ ViewModel --> Component : Update Docks List
+ deactivate ViewModel
+ Component --> View : Render List
+ deactivate Component
+View -> Component : Init
+ activate Component
+ Component -> ViewModel : loadPhysicalRecourses()
+ activate ViewModel
+
+ ViewModel -> Service : getPhysicalRecourses()
+ activate Service
+ Service -> : GET /api/PhysicalRecourses
+ Service <-- : List<IPhysicalRecoursesDTO>
+ Service --> ViewModel : Observable<IPhysicalRecoursesDTO[]>
+ deactivate Service
+
+ loop For each VVN
+   ViewModel -> Mapper : toViewModel(IPhysicalRecoursesDTO)
+   activate Mapper
+   Mapper --> ViewModel : PhysicalRecoursesViewModel
+   deactivate Mapper
+ end
+
+ ViewModel --> Component : Update PhysicalRecourses List
+ deactivate ViewModel
+ Component --> View : Render List
+ deactivate Component
+
+View -> Component : Init
+ activate Component
+ Component -> ViewModel : loadStaff()
+ activate ViewModel
+
+ ViewModel -> Service : getStaff()
+ activate Service
+ Service -> : GET /api/Staff
+ Service <-- : List<IStaffDTO>
+ Service --> ViewModel : Observable<IStaffDTO[]>
+ deactivate Service
+
+ loop For each VVN
+   ViewModel -> Mapper : toViewModel(IStaffDTO)
+   activate Mapper
+   Mapper --> ViewModel : StaffViewModel
+   deactivate Mapper
+ end
+
+ ViewModel --> Component : Update Staff List
+ deactivate ViewModel
+ Component --> View : Render List
+ deactivate Component
+
+View -> Component : Init
+ activate Component
+ Component -> ViewModel : loadVVES()
+ activate ViewModel
+
+ ViewModel -> Service : getVVES()
+ activate Service
+ Service -> : GET /api/VVES
+ Service <-- : List<IVVESDTO>
+ Service --> ViewModel : Observable<IVVESDTO[]>
+ deactivate Service
+
+ loop For each VVN
+   ViewModel -> Mapper : toViewModel(IVVESDTO)
+   activate Mapper
+   Mapper --> ViewModel : VVESViewModel
+   deactivate Mapper
+ end
+
+ ViewModel --> Component : Update VVES List
+ deactivate ViewModel
+ Component --> View : Render List
+ deactivate Component
+
+View -> Component : Init
+activate Component
+Component -> ViewModel : loadIncidents()
+activate ViewModel
+
+ViewModel -> Service : getIncidents()
+activate Service
+Service -> : GET /api/Incidents
+Service <-- : List<IOPDTO>
+Service --> ViewModel : Observable<IIncidentsDTO[]>
+deactivate Service
+
+loop For each VVN
+  ViewModel -> Mapper : toViewModel(IIncidentsDTO)
+  activate Mapper
+  Mapper --> ViewModel : IncidentsViewModel
+  deactivate Mapper
+end
+
+ViewModel --> Component : Update Incidents List
+deactivate ViewModel
+Component --> View : Render List
+deactivate Component
+
+View -> Component : Init
+activate Component
+Component -> ViewModel : loadCT()
+activate ViewModel
+
+ViewModel -> Service : getCT()
+activate Service
+Service -> : GET /api/CT
+Service <-- : List<ICTDTO>
+Service --> ViewModel : Observable<ICTDTO[]>
+deactivate Service
+
+loop For each VVN
+  ViewModel -> Mapper : toViewModel(ICTDTO)
+  activate Mapper
+  Mapper --> ViewModel : CTViewModel
+  deactivate Mapper
+end
+
+ViewModel --> Component : Update CT List
+deactivate ViewModel
+Component --> View : Render List
+deactivate Component
+
+== Phase 3: Update Arrival (Write) ==
+
+User -> View : Selects OP (or not), enters info & clicks "Submit"
+View -> Component : (click) submit
+activate Component
+
+Component -> ViewModel : updateVve(vve)
+activate ViewModel
+
+ViewModel -> Mapper : toCreateDto(vve, userId)
+activate Mapper
+Mapper --> ViewModel : IVveDTO
+deactivate Mapper
+
+ViewModel -> Service : updateVve(vveDto)
+activate Service
+
+Service -> : POST /api/vessel-visit-executions
+
+Service <-- : 201 Updated (IVveDTO)
+
+Service --> ViewModel : Success (IVveDTO)
+deactivate Service
+
+ViewModel --> Component : Notify Success
+deactivate ViewModel
+
+Component --> View : Show Success Message
+deactivate Component
+View --> User : "Arrival Updated Successfully"
+deactivate View
+
+deactivate User
+@enduml

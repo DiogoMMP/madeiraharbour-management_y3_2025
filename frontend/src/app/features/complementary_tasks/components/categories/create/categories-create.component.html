@@ -1,0 +1,213 @@
+<div class="categories-create-container">
+  <div class="header">
+    <h1>{{ t.translate('COMPLEMENTARY_TASKS.CATEGORIES.CREATE_TITLE') || 'Create Complementary Task Category' }}</h1>
+    <p class="subtitle">
+      {{ t.translate('COMPLEMENTARY_TASKS.CATEGORIES.CREATE_SUBTITLE') || 'Define a new category for non-cargo-related activities' }}
+    </p>
+  </div>
+
+  <!-- Success Message -->
+  <div class="alert alert-success" *ngIf="vm.success$ | async">
+    <i class="icon-check"></i>
+    {{ t.translate('COMPLEMENTARY_TASKS.CATEGORIES.CREATE_SUCCESS') || 'Category created successfully! Redirecting...' }}
+  </div>
+
+  <!-- Error Message -->
+  <div class="alert alert-danger" *ngIf="vm.error$ | async as error">
+    <i class="icon-error"></i>
+    {{ error }}
+  </div>
+
+  <!-- Form -->
+  <form [formGroup]="categoryForm" (ngSubmit)="onSubmit()" class="category-form">
+    <div class="form-section">
+      <h2>{{ t.translate('COMPLEMENTARY_TASKS.CATEGORIES.BASIC_INFO') || 'Basic Information' }}</h2>
+
+      <div class="form-group">
+        <label for="name" class="required">
+          {{ t.translate('COMPLEMENTARY_TASKS.CATEGORIES.NAME') || 'Name' }}
+        </label>
+        <input
+          id="name"
+          type="text"
+          formControlName="name"
+          class="form-control"
+          [placeholder]="t.translate('COMPLEMENTARY_TASKS.CATEGORIES.NAME_PLACEHOLDER') || 'e.g., Security Check, Hull Maintenance'"
+          [class.is-invalid]="categoryForm.get('name')?.invalid && categoryForm.get('name')?.touched"
+        />
+        <div class="invalid-feedback" *ngIf="categoryForm.get('name')?.invalid && categoryForm.get('name')?.touched">
+          <span *ngIf="categoryForm.get('name')?.errors?.['required']">
+            {{ t.translate('VALIDATION.REQUIRED') || 'This field is required' }}
+          </span>
+          <span *ngIf="categoryForm.get('name')?.errors?.['minlength']">
+            {{ t.translate('VALIDATION.MIN_LENGTH') || 'Minimum 2 characters required' }}
+          </span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="description" class="required">
+          {{ t.translate('COMPLEMENTARY_TASKS.CATEGORIES.DESCRIPTION') || 'Description' }}
+        </label>
+        <textarea
+          id="description"
+          formControlName="description"
+          class="form-control"
+          rows="4"
+          [placeholder]="t.translate('COMPLEMENTARY_TASKS.CATEGORIES.DESCRIPTION_PLACEHOLDER') || 'Describe the task type or context...'"
+          [class.is-invalid]="categoryForm.get('description')?.invalid && categoryForm.get('description')?.touched"
+        ></textarea>
+        <div class="invalid-feedback" *ngIf="categoryForm.get('description')?.invalid && categoryForm.get('description')?.touched">
+          <span *ngIf="categoryForm.get('description')?.errors?.['required']">
+            {{ t.translate('VALIDATION.REQUIRED') || 'This field is required' }}
+          </span>
+          <span *ngIf="categoryForm.get('description')?.errors?.['minlength']">
+            {{ t.translate('VALIDATION.MIN_LENGTH_5') || 'Minimum 5 characters required' }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h2>{{ t.translate('COMPLEMENTARY_TASKS.CATEGORIES.DURATION_SETTINGS') || 'Duration Settings (Optional)' }}</h2>
+
+      <div class="form-group">
+        <div class="checkbox-group">
+          <input
+            id="hasDuration"
+            type="checkbox"
+            formControlName="hasDuration"
+          />
+          <label for="hasDuration">
+            {{ t.translate('COMPLEMENTARY_TASKS.CATEGORIES.HAS_DEFAULT_DURATION') || 'Set a default duration/impact' }}
+          </label>
+        </div>
+        <p class="help-text">
+          {{ t.translate('COMPLEMENTARY_TASKS.CATEGORIES.DURATION_HELP') || 'Define expected time impact (e.g., typically 1h delay)' }}
+        </p>
+      </div>
+
+      <div class="duration-inputs" *ngIf="categoryForm.get('hasDuration')?.value">
+        <div class="form-group">
+          <label for="duration">
+            {{ t.translate('COMPLEMENTARY_TASKS.CATEGORIES.DURATION_VALUE') || 'Duration Value' }}
+          </label>
+          <input
+            id="duration"
+            type="number"
+            formControlName="duration"
+            class="form-control"
+            min="1"
+            [placeholder]="t.translate('COMPLEMENTARY_TASKS.CATEGORIES.DURATION_PLACEHOLDER') || 'e.g., 60'"
+            [class.is-invalid]="categoryForm.get('duration')?.invalid && categoryForm.get('duration')?.touched"
+          />
+          <div class="invalid-feedback" *ngIf="categoryForm.get('duration')?.invalid && categoryForm.get('duration')?.touched">
+            <span *ngIf="categoryForm.get('duration')?.errors?.['required']">
+              {{ t.translate('VALIDATION.REQUIRED') || 'This field is required' }}
+            </span>
+            <span *ngIf="categoryForm.get('duration')?.errors?.['min']">
+              {{ t.translate('VALIDATION.MIN_VALUE') || 'Value must be at least 1' }}
+            </span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="durationUnit">
+            {{ t.translate('COMPLEMENTARY_TASKS.CATEGORIES.DURATION_UNIT') || 'Unit' }}
+          </label>
+          <select
+            id="durationUnit"
+            formControlName="durationUnit"
+            class="form-control"
+          >
+            <option *ngFor="let unit of durationUnits" [value]="unit">
+              {{ t.translate('COMMON.TIME_UNIT.' + unit.toUpperCase()) || unit }}
+            </option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Examples Section -->
+    <div class="examples-section">
+      <h3>{{ t.translate('COMPLEMENTARY_TASKS.CATEGORIES.EXAMPLES') || 'Example Categories' }}</h3>
+      <ul>
+        <li><strong>Safety and Security:</strong> Onboard Security Check, Customs Inspection</li>
+        <li><strong>Maintenance:</strong> Hull Repair, Equipment Calibration</li>
+        <li><strong>Cleaning and Housekeeping:</strong> Deck Cleaning, Waste Removal</li>
+      </ul>
+    </div>
+
+    <!-- Form Actions -->
+    <div class="form-actions">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="onCancel()"
+        [disabled]="vm.isLoading$ | async"
+      >
+        {{ t.translate('COMMON.CANCEL') || 'Cancel' }}
+      </button>
+      <button
+        type="submit"
+        class="btn btn-primary"
+        [disabled]="categoryForm.invalid || (vm.isLoading$ | async)"
+      >
+        <span *ngIf="!(vm.isLoading$ | async)">
+          {{ t.translate('COMPLEMENTARY_TASKS.CATEGORIES.CREATE_BUTTON') || 'Create Category' }}
+        </span>
+        <span *ngIf="vm.isLoading$ | async">
+          <span class="spinner-small"></span>
+          {{ t.translate('COMMON.CREATING') || 'Creating...' }}
+        </span>
+      </button>
+    </div>
+  </form>
+
+  <!-- Cancel Confirmation Modal -->
+  <div *ngIf="vm.showCancelModal$ | async"
+       style="position:fixed;inset:0;z-index:20000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.45);">
+    <div role="dialog"
+         aria-modal="true"
+         style="background:white;color:#222;border-radius:8px;width:min(450px,95%);box-shadow:0 10px 30px rgba(0,0,0,0.3);z-index:20001;">
+
+      <!-- Modal Header -->
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:1rem 1.5rem;border-bottom:1px solid #eee;background:#f8f9fa;border-radius:8px 8px 0 0;">
+        <h2 style="margin:0;font-size:1.2rem;color:#f39c12;">
+          <i class="icon-warning" style="margin-right:0.5rem;">⚠️</i>
+          {{ t.translate('COMPLEMENTARY_TASKS.CATEGORIES.CANCEL_CONFIRM_TITLE') || 'Discard Changes' }}
+        </h2>
+        <button (click)="vm.closeCancelModal()"
+                style="background:transparent;border:none;font-size:1.5rem;cursor:pointer;padding:0;color:#666;line-height:1;"
+                [title]="t.translate('COMMON.CLOSE') || 'Close'">
+          ×
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div style="padding:1.5rem;">
+        <p style="margin:0 0 1rem 0;font-size:1rem;color:#333;">
+          {{ t.translate('COMPLEMENTARY_TASKS.CATEGORIES.CANCEL_CONFIRM_MESSAGE') || 'Are you sure you want to discard your changes?' }}
+        </p>
+
+        <div style="background:#fff3cd;border:1px solid #ffc107;border-radius:4px;padding:0.75rem;">
+          <strong style="color:#856404;">⚠️ {{ t.translate('COMMON.WARNING') || 'Warning' }}:</strong>
+          <span style="color:#856404;"> {{ t.translate('COMPLEMENTARY_TASKS.CATEGORIES.CANCEL_CONFIRM_WARNING') || 'Any unsaved information will be lost.' }}</span>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div style="padding:1rem 1.5rem;display:flex;justify-content:flex-end;gap:0.75rem;border-top:1px solid #eee;background:#f8f9fa;border-radius:0 0 8px 8px;">
+        <button (click)="vm.closeCancelModal()"
+                style="background:#28a745;color:white;border:none;padding:0.5rem 1rem;border-radius:4px;cursor:pointer;font-size:0.95rem;">
+          {{ t.translate('COMPLEMENTARY_TASKS.CATEGORIES.CANCEL_GO_BACK') || 'Go Back' }}
+        </button>
+        <button (click)="vm.confirmCancel()"
+                style="background:#6c757d;color:white;border:none;padding:0.5rem 1rem;border-radius:4px;cursor:pointer;font-size:0.95rem;">
+          {{ t.translate('COMPLEMENTARY_TASKS.CATEGORIES.CANCEL_DISCARD') || 'Discard Changes' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+

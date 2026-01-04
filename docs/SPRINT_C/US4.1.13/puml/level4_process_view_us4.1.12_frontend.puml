@@ -1,0 +1,161 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+actor "Port Authority Officer" as User <<user (C4)>>
+participant "Routes" as Routes <<component (C4)>>
+participant "RoleGuard" as RoleGuard <<component (C4)>>
+participant "View (HTML)" as View <<component (C4)>>
+participant "IncidentTypeManagement\nComponent" as Component <<component (C4)>>
+participant "IncidentType\nViewModel" as ViewModel <<component (C4)>>
+participant "TranslationService" as TranslationService <<component (C4)>>
+participant "NotificationService" as NotificationService <<component (C4)>>
+participant "IncidentMapper" as Mapper <<component (C4)>>
+participant "IncidentService" as Service <<component (C4)>>
+participant "IIncidentDTO" as DTO <<component (C4)>>
+participant "Backend API (OEM)" as BackendAPI <<component (C4)>>
+
+note over BackendAPI : Note: The concluding arrows refer to the\nlevel4 process view backend diagram.
+
+activate User
+
+== Initialisation ==
+
+User -> Routes : Navigate to /management/incident
+activate Routes
+
+Routes -> RoleGuard : Verify user has PortAuthorityOfficer role
+activate RoleGuard
+
+RoleGuard -> RoleGuard : roleGuardCheck()
+RoleGuard --> Routes : Access granted
+deactivate RoleGuard
+
+Routes -> Component : Load IncidentManagementComponent
+deactivate Routes
+activate Component
+
+Component -> ViewModel : Constructor / ngOnInit()
+activate ViewModel
+
+ViewModel -> TranslationService : Load translations
+activate TranslationService
+TranslationService --> ViewModel : Returns translation keys
+deactivate TranslationService
+
+ViewModel -> Service : getAll()
+activate Service
+
+Service -> BackendAPI : GET /api/incident
+activate BackendAPI
+BackendAPI --> Service : Returns list
+deactivate BackendAPI
+
+Service --> ViewModel : Observable<IIncidentDTO[]>
+deactivate Service
+
+ViewModel -> ViewModel : Organise data
+ViewModel --> Component : Ready
+deactivate ViewModel
+
+Component --> View : Render form
+deactivate Component
+activate View
+
+View --> User : Display current catalogue
+deactivate View
+
+== Management: Create or Update Incident ==
+
+User -> View : Clicks "Add Incident" or "Edit Incident"
+activate View
+View -> Component : onManageIncident()
+activate Component
+Component -> ViewModel : prepareFormData()
+activate ViewModel
+ViewModel -> Service : getIncidentTypes()
+activate Service
+Service -> BackendAPI : GET /api/incident-types
+activate BackendAPI
+BackendAPI --> Service : Returns list of Incident Types
+deactivate BackendAPI
+Service --> ViewModel : Returns Incident Types
+deactivate Service
+ViewModel --> Component : Returns prepared form data
+Component --> View : Displays form modal with data
+View --> User : Displays form modal with data
+ViewModel -> Service : getVesselVisitExecutions()
+activate Service
+Service -> BackendAPI : GET /api/vessel-visit-executions
+activate BackendAPI
+BackendAPI --> Service : Returns list of Vessel Visit Executions
+deactivate BackendAPI
+Service --> ViewModel : Returns Vessel Visit Executions
+deactivate Service
+ViewModel --> Component : Returns prepared form data
+deactivate ViewModel
+Component --> View : Displays form modal with data
+deactivate Component
+View --> User : Displays form modal with data
+deactivate View
+deactivate Component
+
+
+User -> View : Enters data, clicks "Save"
+activate View
+
+View -> Component : (submit) event triggers save
+activate Component
+
+Component -> ViewModel : save(formData)
+activate ViewModel
+
+ViewModel -> Mapper : toDTO(formData)
+activate Mapper
+
+Mapper -> DTO : Create IIncidentTypeDTO
+activate DTO
+DTO --> Mapper : IIncidentTypeDTO instance
+deactivate DTO
+
+Mapper --> ViewModel : Returns IIncidentTypeDTO
+deactivate Mapper
+
+ViewModel -> Service : createOrUpdate(incidentTypeDTO)
+activate Service
+
+Service -> BackendAPI : POST/PUT /api/incident_types
+activate BackendAPI
+
+BackendAPI --> Service : Returns IIncidentTypeDTO (201 Created / 200 OK)
+deactivate BackendAPI
+
+Service --> ViewModel : Observable<success>
+deactivate Service
+
+ViewModel -> NotificationService : Show success: "Incident Type {code} saved"
+activate NotificationService
+NotificationService --> ViewModel : Notification displayed
+deactivate NotificationService
+
+ViewModel -> ViewModel : Update local hierarchy observable
+ViewModel --> Component : Notify completion
+deactivate ViewModel
+
+Component --> View : Update UI tree state
+deactivate Component
+
+View --> User : Display success confirmation
+deactivate View
+
+deactivate User
+@enduml

@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Mvc;
 using Application.Services;
 using DataModel.DTO;
 using Microsoft.AspNetCore.Authorization; // added
+using Microsoft.Extensions.Configuration; // added
+using Microsoft.Extensions.Logging; // added
 
 namespace Api.routes;
 
@@ -17,14 +19,23 @@ public class DockingScheduleController : ControllerBase
     /// Service for docking schedule operations
     /// </summary>
     private readonly DockingScheduleService _scheduleService;
+    private readonly IConfiguration? _configuration;
+    private readonly ILogger<DockingScheduleController> _logger;
 
     /// <summary>
     /// Constructor to initialize the controller with the docking schedule service
     /// </summary>
     /// <param name="scheduleService">The docking schedule service</param>
-    public DockingScheduleController(DockingScheduleService scheduleService)
+    /// <param name="configuration">Configuration for API keys</param>
+    /// <param name="logger">Logger instance</param>
+    public DockingScheduleController(
+        DockingScheduleService scheduleService,
+        IConfiguration configuration,
+        ILogger<DockingScheduleController> logger)
     {
         _scheduleService = scheduleService;
+        _configuration = configuration;
+        _logger = logger;
     }
     
     /// <summary>
@@ -66,13 +77,122 @@ public class DockingScheduleController : ControllerBase
     }
 
     /// <summary>
-    /// Run the multi-crane scheduling heuristic which assigns vessels to multiple cranes and returns detailed assignments.
+    /// Run the multi-crane scheduling bruteforce which assigns vessels to multiple cranes and returns detailed assignments.
     /// </summary>
-    [HttpPost("run/multicrane")]
-    public async Task<ActionResult<MultiCraneScheduleResponseDto>> RunMultiCraneSchedule([FromQuery] string dockId, [FromQuery] List<string>? staffIds, [FromQuery] List<string>? craneIds, [FromBody] MultiCraneScheduleRequestDto request)
+    [HttpPost("run/multicrane/bruteforce")]
+    public async Task<ActionResult<MultiCraneScheduleResponseDto>> RunMultiCraneScheduleBruteforce([FromQuery] string dockId, [FromQuery] List<string>? staffIds, [FromQuery] List<string>? craneIds, [FromBody] MultiCraneScheduleRequestDto request)
     {
-        var res = await _scheduleService.RunMultiCraneScheduleAsync(dockId, staffIds, craneIds, request);
+        string method = "bruteforce"; // This line is just to illustrate the difference; the service method remains the same.
+        var res = await _scheduleService.RunMultiCraneScheduleAsync(dockId, staffIds, craneIds,method, request);
         return Ok(res);
+    }
+    
+    /// <summary>
+    /// Run the multi-crane scheduling  which assigns vessels to multiple cranes and returns detailed assignments.
+    /// </summary>
+    [HttpPost("run/multicrane/greedy")]
+    public async Task<ActionResult<MultiCraneScheduleResponseDto>> RunMultiCraneScheduleGreedy([FromQuery] string dockId, [FromQuery] List<string>? staffIds, [FromQuery] List<string>? craneIds, [FromBody] MultiCraneScheduleRequestDto request)
+    {
+        string method = "greedy"; // This line is just to illustrate the difference; the service method remains the same.
+        var res = await _scheduleService.RunMultiCraneScheduleAsync(dockId, staffIds, craneIds,method, request);
+        return Ok(res);
+    }
+    
+    /// <summary>
+    /// Run the genetic algorithm scheduling which uses evolutionary computation to optimize vessel scheduling.
+    /// Accepts genetic algorithm parameters: popSize (population size), maxGen (maximum generations), and timeLimit (seconds).
+    /// </summary>
+    [HttpPost("run/multicrane/genetic")]
+    public async Task<ActionResult<MultiCraneScheduleResponseDto>> RunMultiCraneScheduleGenetic(
+        [FromQuery] string dockId, 
+        [FromQuery] List<string>? staffIds, 
+        [FromQuery] List<string>? craneIds, 
+        [FromQuery] int popSize,
+        [FromQuery] int maxGen,
+        [FromQuery] double timeLimit,
+        [FromBody] MultiCraneScheduleRequestDto request)
+    {
+        // Use default values if not provided
+        int actualPopSize = popSize;
+        int actualMaxGen = maxGen ;
+        double actualTimeLimit = timeLimit;
+        
+        var res = await _scheduleService.RunScheduleGeneticAsync(dockId, staffIds, craneIds, actualPopSize, actualMaxGen, actualTimeLimit, request);
+        return Ok(res);
+    }
+    
+    /// <summary>
+    /// Automatically selects and runs the best scheduling algorithm based on problem scale.
+    /// - Small instances (&lt;= 5 vessels): Brute Force (optimal)
+    /// - Medium instances (6-10 vessels): Greedy heuristic
+    /// - Large instances (&gt; 10 vessels): Genetic Algorithm
+    /// Accepts GA parameters: popSize (population size), maxGen (maximum generations), and timeLimit (seconds).
+    /// GA parameters are only used when the genetic algorithm is selected. Default values: popSize=20, maxGen=100, timeLimit=5.
+    /// </summary>
+    [HttpPost("run/multicrane/auto")]
+    public async Task<ActionResult<MultiCraneScheduleResponseDto>> RunMultiCraneScheduleAuto(
+        [FromQuery] string dockId, 
+        [FromQuery] List<string>? staffIds, 
+        [FromQuery] List<string>? craneIds, 
+        [FromQuery] int popSize,
+        [FromQuery] int maxGen,
+        [FromQuery] double timeLimit,
+        [FromBody] MultiCraneScheduleRequestDto request)
+    {
+        // Use default values if not provided
+        int actualPopSize = popSize;
+        int actualMaxGen = maxGen;
+        double actualTimeLimit = timeLimit;
+        
+        var res = await _scheduleService.RunScheduleAutoAsync(dockId, staffIds, craneIds, actualPopSize, actualMaxGen, actualTimeLimit, request);
+        return Ok(res);
+    }
+    
+    /// <summary>
+    /// Run the Multi-Dock Rebalancing optimization (US 4.3.3).
+    /// Accepts a definition of multiple docks with specific resources and a list of vessels.
+    /// Returns the distribution of vessels per dock, local schedules, and global metrics.
+    /// </summary>
+    [HttpPost("run/multidock/rebalance")]
+    public async Task<ActionResult<MultiDockResponseDto>> RunMultiDockRebalance([FromBody] MultiDockRequestDto request)
+    {
+        // Basic validation
+        if (request == null || !request.Docks.Any())
+        {
+            return BadRequest(new { message = "Invalid request: At least one dock must be defined." });
+        }
+        
+        if (!request.Vessels.Any())
+        {
+            return BadRequest(new { message = "Invalid request: Vessel list cannot be empty." });
+        }
+
+        var res = await _scheduleService.RunMultiDockRebalanceAsync(request);
+        return Ok(res);
+    }
+    
+    /// <summary>
+    /// Confirms and applies the rebalanced dock assignments.
+    /// Logs the changes with the Officer ID and timestamps as per US 4.3.3.
+    /// </summary>
+    /// <param name="request">The confirmation details containing the Officer ID and list of changes.</param>
+    /// <returns>Success status.</returns>
+    [HttpPost("run/multidock/confirm")]
+    public async Task<ActionResult> ConfirmRebalance([FromBody] ConfirmRebalanceRequestDto request)
+    {
+        if (request == null || string.IsNullOrWhiteSpace(request.OfficerId) || !request.Reassignments.Any())
+        {
+            return BadRequest("Invalid request: OfficerId and Reassignments are required.");
+        }
+
+        var success = await _scheduleService.ConfirmRebalanceAsync(request);
+        
+        if (!success)
+        {
+            return StatusCode(500, "One or more updates failed. Check server logs.");
+        }
+
+        return Ok(new { message = "Rebalancing confirmed and logged successfully." });
     }
     
 }

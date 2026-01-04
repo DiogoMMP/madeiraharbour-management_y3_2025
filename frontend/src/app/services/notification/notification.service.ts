@@ -38,6 +38,10 @@ export class NotificationService {
     return this.show(message, 'info', timeout);
   }
 
+  warning(message: string, timeout = 5000) {
+    return this.show(message, 'warning', timeout);
+  }
+
   dismiss(id: string) {
     this.notifications.set((this.notifications() || []).filter(n => n.id !== id));
   }
@@ -46,4 +50,3 @@ export class NotificationService {
     this.notifications.set([]);
   }
 }
-

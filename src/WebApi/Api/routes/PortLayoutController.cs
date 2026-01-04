@@ -91,6 +91,16 @@ public class PortLayoutController : ControllerBase
             if (root?["warehouses"] is JsonNode whs)
                 result["warehouses"] = JsonNode.Parse(whs.ToJsonString());
 
+            // Copy custom park/building arrays if present (solar parks, wind parks, admin buildings, car parks)
+            if (root?["solarParks"] is JsonNode solar)
+                result["solarParks"] = JsonNode.Parse(solar.ToJsonString());
+            if (root?["carParks"] is JsonNode cars)
+                result["carParks"] = JsonNode.Parse(cars.ToJsonString());
+
+            // Copy groundExtension if present so frontend can read custom extension instructions
+            if (root?["groundExtension"] is JsonNode groundExt)
+                result["groundExtension"] = JsonNode.Parse(groundExt.ToJsonString());
+
             // Return the filtered JSON
             return Content(result.ToJsonString(new JsonSerializerOptions { WriteIndented = false }), "application/json");
         }
@@ -102,6 +112,7 @@ public class PortLayoutController : ControllerBase
 
     // GET api/portlayout/{name}/resources
     // Returns only the dynamic resources from the layout file (vessels, cranes, trucks)
+    [Authorize(Roles = "Admin, PortAuthority, LogisticsOperator")]
     [HttpGet("{name}/resources")]
     public async Task<IActionResult> GetLayoutResources(string name)
     {

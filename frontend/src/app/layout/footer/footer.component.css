@@ -13,6 +13,35 @@
   width: 100%;
   background: transparent;
   text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.footer-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.footer-links {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+.footer-link {
+  color: #fff;
+  text-decoration: none;
+  font-size: 14px;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  transition: all 0.3s ease;
+}
+
+.footer-link:hover {
+  text-decoration: underline;
 }
 
 small {
@@ -25,9 +54,27 @@ small {
   small {
     font-size: 12px;
   }
+
+  .footer-link {
+    font-size: 12px;
+  }
 }
+
 @media (max-width: 500px) {
   small {
     font-size: 10px;
+  }
+
+  .footer-link {
+    font-size: 10px;
+    padding: 0.2rem 0.4rem;
+  }
+
+  .footer-content {
+    gap: 0.3rem;
+  }
+
+  .footer-links {
+    gap: 0.5rem;
   }
 }

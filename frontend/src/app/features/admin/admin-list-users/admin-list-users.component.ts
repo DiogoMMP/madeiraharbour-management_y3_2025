@@ -2,7 +2,7 @@
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { UsersService } from '../data/users.service';
+import { UsersService } from '../../../services/user/users.service';
 import { UserDTO } from '../data/users.model';
 import { TranslationService } from '../../../services/translation/translation.service';
 import { NotificationService } from '../../../services/notification/notification.service';

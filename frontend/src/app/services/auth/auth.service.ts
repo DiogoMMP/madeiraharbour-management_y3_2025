@@ -10,6 +10,9 @@ import { environment } from '../../../environments/environment';
 import { firstValueFrom, Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { Router } from '@angular/router';
+import { PrivacyPolicyService } from '../privacy-policy/privacy-policy.service';
+import { NotificationService } from '../notification/notification.service';
+import { TranslationService } from '../translation/translation.service';
 
 export type Role = 'Admin'  | 'Guest' | 'LogisticsOperator' | 'PortAuthority' | 'ShippingAgentRepresentative'
 
@@ -32,6 +35,9 @@ export interface SignInResult {
 export class AuthService {
   private http = inject(HttpClient);
   private router = inject(Router);
+  private privacyPolicyService = inject(PrivacyPolicyService);
+  private notification = inject(NotificationService);
+  private t = inject(TranslationService);
   user = signal<User | null>(null);
 
   // flag to indicate initializeAuth has completed
@@ -72,7 +78,11 @@ export class AuthService {
       const resp = await firstValueFrom(this.http.post<User>(`${environment.apiBaseUrl}/auth/google`, { Credential: credential }, { observe: 'response' } as any));
       // success 200 - resp is HttpResponse<User>
       const user = (resp as any).body as User;
-      if (user) this.user.set(user);
+      if (user) {
+        this.user.set(user);
+        // after sign-in notify if there's a new privacy policy
+        void this.notifyPrivacyPolicyIfNeeded(user);
+      }
       return { status: 200, user };
     } catch (err: any) {
       if (err instanceof HttpErrorResponse) {
@@ -102,19 +112,52 @@ export class AuthService {
       this.clearUser();
     }
 
-    const url = this.router.url || '/';
+    // During APP_INITIALIZER this.router.url may not reflect the requested browser path
+    // so use window.location.pathname when available to detect deep links.
+    const browserPath = (typeof window !== 'undefined' && window.location && window.location.pathname)
+      ? window.location.pathname
+      : (this.router.url || '/');
+
+    const url = browserPath || '/';
     const isLogin = url.startsWith('/login');
     const u = this.user();
 
-    if (!u && !isLogin) {
-      // small defer to avoid interfering with other in-flight navigation
-      setTimeout(() => this.router.navigate(['/login']), 0);
-    } else if (u && isLogin) {
+    // If user is already authenticated and on login page, redirect to home
+    if (u && isLogin) {
       setTimeout(() => this.router.navigate(['/']), 0);
     }
 
     // mark initialization complete
     this.initialized.set(true);
+
+    // If we have a logged user, check privacy policy notification now
+    if (this.user()) {
+      void this.notifyPrivacyPolicyIfNeeded(this.user()!);
+    }
+  }
+
+  /**
+   * Check whether the current privacy policy version is newer than what the user has seen.
+   * If newer, show a persistent notification (timeout = 0) and persist that the user has seen it.
+   */
+  private async notifyPrivacyPolicyIfNeeded(user: User): Promise<void> {
+    try {
+      const current = await this.privacyPolicyService.getCurrentPolicy();
+      if (!current) return;
+      const lastSeen = this.privacyPolicyService.getLastSeenVersion(user.id);
+      if (lastSeen !== current.version) {
+        const msg = this.t.translate('PRIVACY_POLICY.NEW_VERSION_NOTIFICATION').replace('{version}', String(current.version));
+        const message = `${msg}\n${window.location.origin}/privacy-policy`;
+        // show persistent notification
+        this.notification.info(message, 0);
+        // persist that the user has been notified (so it won't repeat)
+        try {
+          this.privacyPolicyService.markPolicyAsSeen(user.id, current.version);
+        } catch { /* ignore storage errors */ }
+      }
+    } catch (err) {
+      console.error('[AuthService] notifyPrivacyPolicyIfNeeded failed', err);
+    }
   }
 
   // HTTP interceptor logic - adds credentials and handles 401/403 errors
@@ -126,8 +169,12 @@ export class AuthService {
       catchError((error: HttpErrorResponse) => {
         if (error.status === 401) {
           this.clearUser();
-          // defer navigation to allow Angular to settle and avoid navigation conflicts
-          setTimeout(() => this.router.navigate(['/login']), 0);
+          // Only redirect to login after initialization completed. If initializeAuth
+          // is still running (initialized() === false), don't perform navigation here;
+          // the app will allow route guards or later logic to handle navigation.
+          if (this.initialized()) {
+            setTimeout(() => this.router.navigate(['/login']), 0);
+          }
         } else if (error.status === 403) {
           // Do not clear user on 403; just navigate to not authorized page
           setTimeout(() => {

@@ -1,0 +1,73 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+actor "Logistics Operator" as Operator
+participant "Visualization (UI)" as UI <<component>> <<container (C4)>>
+participant "Information Management (OEM)" as OEM <<component>> <<container (C4)>>
+
+activate Operator
+
+'' Phase 1: Retrieval
+Operator -> UI : 1. Accesses the Complementary Task Management section
+
+activate UI
+UI -> OEM : 2. Requests the current task list (GET /api/complementary-tasks)
+
+activate OEM
+OEM -> OEM : 3. Retrieves tasks from persistence with filters
+OEM --> UI : 4. Returns the list of tasks
+deactivate OEM
+
+UI --> Operator : 5. Displays the task list with blocking tasks highlighted
+deactivate UI
+
+'' Phase 2: Filtering
+Operator -> UI : 6. Applies filters (VVE, status, date range, blocking only)
+
+activate UI
+UI -> UI : 7. Filters tasks locally based on criteria
+UI --> Operator : 8. Displays filtered task list
+deactivate UI
+
+'' Phase 3: Creation/Update
+Operator -> UI : 9. Submits new or updated task data
+
+activate UI
+UI -> OEM : 10. Sends task data (POST/PUT /api/complementary-tasks)
+
+activate OEM
+OEM -> OEM : 11. Validates required fields and time window
+OEM -> OEM : 12. Stores the task record
+OEM --> UI : 13. Returns operation confirmation with task details
+deactivate OEM
+
+UI --> Operator : 14. Displays success notification
+deactivate UI
+
+'' Phase 4: Status Management
+Operator -> UI : 15. Updates task status (Complete/Cancel)
+
+activate UI
+UI -> OEM : 16. Sends status update (PATCH /api/complementary-tasks/:id/status)
+
+activate OEM
+OEM -> OEM : 17. Validates status transition
+OEM -> OEM : 18. Updates task record
+OEM --> UI : 19. Returns updated task
+deactivate OEM
+
+UI --> Operator : 20. Displays updated task list
+deactivate UI
+
+deactivate Operator
+@enduml

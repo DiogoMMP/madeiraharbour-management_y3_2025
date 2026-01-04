@@ -1,0 +1,127 @@
+﻿<section class="complementary-task-update">
+  <div class="card">
+    <header class="card-header">
+      <div class="header-text">
+        <h1 class="title">{{ t.translate('COMPLEMENTARY_TASKS.EDIT_TITLE') }}</h1>
+        <p class="subtitle">{{ t.translate('COMPLEMENTARY_TASKS.UPDATE_HINT') }}</p>
+      </div>
+    </header>
+
+    <div class="card-body">
+      <!-- Loading -->
+      <div *ngIf="vm.loading()" class="loading" style="margin-bottom: 1rem;">
+        <span>{{ t.translate('COMMON.LOADING') }}...</span>
+      </div>
+
+      <!-- Error -->
+      <div *ngIf="vm.error()" class="error">
+        {{ vm.error() }}
+      </div>
+
+      <!-- Form (always rendered, but may be empty until data loads) -->
+      <form class="grid-form" [formGroup]="form" (ngSubmit)="submit()">
+
+        <!-- Task Record ID (Read-only but visible) -->
+        <div class="row readonly-field">
+          <label>{{ t.translate('PHYSICAL_RESOURCES.ID') }}</label>
+          <input type="text" formControlName="taskRecordId" readonly class="readonly-input">
+        </div>
+
+        <!-- Category (Read-only but visible) -->
+        <div class="row readonly-field">
+          <label>{{ t.translate('COMPLEMENTARY_TASKS.CATEGORY') }}</label>
+          <select formControlName="taskCategoryId" [disabled]="true">
+            <option value="">{{ t.translate('COMMON.SELECT') }}</option>
+            <option *ngFor="let cat of categoriesOptions()" [value]="cat.id">
+              {{ cat.name }}
+            </option>
+          </select>
+        </div>
+
+        <!-- VVE (Read-only but visible) -->
+        <div class="row readonly-field">
+          <label>{{ t.translate('COMPLEMENTARY_TASKS.VVE') }}</label>
+          <input type="text" formControlName="vveId" readonly class="readonly-input">
+        </div>
+
+        <!-- Assigned Staff (Editable) -->
+        <div class="row">
+          <label>{{ t.translate('COMPLEMENTARY_TASKS.ASSIGNED_STAFF') }}</label>
+          <input type="text" formControlName="assignedStaff"
+                 placeholder="{{ t.translate('COMPLEMENTARY_TASKS.STAFF_HELP') }}">
+        </div>
+
+        <!-- Start Date (Editable) -->
+        <div class="row">
+          <label>{{ t.translate('COMPLEMENTARY_TASKS.START_DATE') }}</label>
+          <input type="date" formControlName="startDate" />
+        </div>
+
+        <!-- Start Time (Editable) -->
+        <div class="row">
+          <label>{{ t.translate('COMPLEMENTARY_TASKS.START_TIME') }}</label>
+          <input type="time" formControlName="startTime" />
+        </div>
+
+        <!-- End Date (Required) -->
+        <div class="row">
+          <label>{{ t.translate('COMPLEMENTARY_TASKS.END_DATE') }}</label>
+          <input type="date" formControlName="endDate" />
+        </div>
+
+        <!-- End Time (Required) -->
+        <div class="row">
+          <label>{{ t.translate('COMPLEMENTARY_TASKS.END_TIME') }}</label>
+          <input type="time" formControlName="endTime" />
+        </div>
+
+        <!-- Execution Mode (Read-only) -->
+        <div class="row readonly-field">
+          <label>{{ t.translate('COMPLEMENTARY_TASKS.EXECUTION_MODE') }}</label>
+          <select formControlName="executionMode" [disabled]="true">
+            <option value="Parallel">{{ t.translate('COMPLEMENTARY_TASKS.MODE_PARALLEL') }}</option>
+            <option value="Blocking">{{ t.translate('COMPLEMENTARY_TASKS.MODE_BLOCKING') }}</option>
+          </select>
+        </div>
+
+        <!-- Status (Read-only for now) -->
+        <div class="row readonly-field">
+          <label>{{ t.translate('COMMON.STATUS') }}</label>
+          <input type="text" formControlName="status" readonly class="readonly-input">
+        </div>
+
+        <!-- Notes (Editable) -->
+        <div class="row">
+          <label>{{ t.translate('COMPLEMENTARY_TASKS.NOTES') }}</label>
+          <textarea formControlName="notes" rows="3"></textarea>
+        </div>
+
+        <!-- Actions -->
+        <div class="card-actions">
+          <button type="submit"
+                  [disabled]="form.invalid || submitting()"
+                  class="primary-btn resource-save-btn">
+            <svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+              <path d="M5 4h14v2H5V4zm3 6h8v8H8v-8z" fill="currentColor"/>
+            </svg>
+            <span>{{ t.translate('COMMON.CONCLUE') }}</span>
+          </button>
+          <button type="button"
+                  (click)="saveDraft()"
+                  [disabled]="form.invalid || submitting()"
+                  class="secondary-btn">
+            <svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+              <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z" fill="currentColor"/>
+            </svg>
+            <span>{{ t.translate('COMMON.SAVE_DRAFT') }}</span>
+          </button>
+          <button type="button"
+                  [routerLink]="['/complementary-tasks']"
+                  class="secondary-btn resource-cancel-btn">
+            {{ t.translate('COMMON.CANCEL') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>

@@ -29,17 +29,38 @@ export const routes: Routes = [
       { path: '', redirectTo: 'home', pathMatch: 'full' },
       { path: 'home', loadChildren: () => import('./features/home/home.component').then(m => m.routes), data: { allowedRoles: ['Admin','Guest','PortAuthority','LogisticsOperator','ShippingAgentRepresentative'] } },
 
+      { path: 'profile', loadChildren: () => import('./features/profile/profile.routes').then(m => m.routes), data: { allowedRoles: ['Admin','PortAuthority','LogisticsOperator','ShippingAgentRepresentative'] } },
+
+      // Privacy Policy page
+      {
+        path: 'privacy-policy',
+        loadChildren: () => import('./features/privacy-policy/privacy-policy.component').then(m => m.routes), data: { allowedRoles: ['Admin','Guest','PortAuthority','LogisticsOperator','ShippingAgentRepresentative'] }
+      },
+
       // Additional feature routes can be added here
       { path: 'docks', loadChildren: () => import('./features/docks/docks.routes').then(m => m.routes), data: { allowedRoles: ['Admin','PortAuthority'] } },
       { path: 'vessels', loadChildren: () => import('./features/vessels/vessels.routes').then(m => m.routes), data: { allowedRoles: ['Admin','PortAuthority'] } },
       { path: 'storage-areas', loadChildren: () => import('./features/storage_areas/storage_areas.routes').then(m => m.routes), data: { allowedRoles: ['Admin','PortAuthority'] } },
       { path: 'physical-resources', loadChildren: () => import('./features/physical_resources/physical_resources.routes').then(m => m.routes), data: { allowedRoles: ['Admin','LogisticsOperator'] }},
       { path: 'vessel-visit-notifications', loadChildren: () => import('./features/vessel_visit_notification/vessel_visit_notifications.routes').then(m => m.routes), data: { allowedRoles: ['Admin','PortAuthority','ShippingAgentRepresentative'] } },
+      { path: 'vessel-visit-executions', loadChildren: () => import('./features/vessel_visit_execution/vessel_visit_execution.routes').then(m => m.routes), data: { allowedRoles: ['Admin','LogisticsOperator'] } },
 
       { path: 'port-3d', loadChildren: () => import('./features/3d_visualization/scene.routes').then(m => m.routes) },
 
-      // Vessel scheduling
-      { path: 'vessel-scheduling', loadChildren: () => import('./features/vessel_scheduling/vessel_scheduling.routes').then(m => m.routes), data: { allowedRoles: ['Admin','LogisticsOperator'] } },
+      // Dock optimisation
+      { path: 'dock-optimisation', loadChildren: () => import('./features/dock_optimisation/dock_optimisation.routes').then(m => m.routes), data: { allowedRoles: ['Admin','PortAuthority'] } },
+
+      // Operation plans
+      { path: 'operation-plans', loadChildren: () => import('./features/operation_plans/operation_plans.routes').then(m => m.routes), data: { allowedRoles: ['Admin','LogisticsOperator'] } },
+
+      // Complementary tasks
+      { path: 'complementary-tasks', loadChildren: () => import('./features/complementary_tasks/complementary_tasks.routes').then(m => m.complementaryTasksRoutes), data: { allowedRoles: ['Admin','LogisticsOperator'] } },
+
+      // Incident types management
+      { path: 'incident-types', loadChildren: () => import('./features/incident_types/incident_types.routes').then(m => m.routes), data: { allowedRoles: ['Admin','PortAuthority'] } },
+
+      // Incidents management
+      { path: 'incidents', loadChildren: () => import('./features/incidents/incidents.routes').then(m => m.routes), data: { allowedRoles: ['Admin','LogisticsOperator'] } },
 
       // Admin user creation (lazy-loaded feature)
       { path: 'admin', loadChildren: () => import('./features/admin/admin.routes').then(m => m.routes), data: { allowedRoles: ['Admin'] } },

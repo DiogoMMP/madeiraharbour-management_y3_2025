@@ -1,7 +1,7 @@
 import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {Router, RouterLink} from '@angular/router';
-import { UsersService } from '../data/users.service';
+import { UsersService } from '../../../services/user/users.service';
 import { NotificationService } from '../../../services/notification/notification.service';
 import { TranslationService } from '../../../services/translation/translation.service';
 import { FormsModule } from '@angular/forms';

@@ -1,4 +1,4 @@
-<section class="vvn-list-representative">
+﻿<section class="vvn-list-representative">
   <h1>{{ t.translate('MENU.VESSEL_VISIT_NOTIFICATIONS') || 'Vessel Visit Notifications' }}</h1>
 
   <!-- Filters: moved above the table -->
@@ -32,47 +32,47 @@
   <div class="table-column" style="width:100%;">
     <table *ngIf="!loading && filtered.length > 0" class="table" style="width:100%;">
       <thead>
-        <tr>
-          <th>{{ t.translate('PHYSICAL_RESOURCES.ID') || 'ID' }}</th>
-          <th>{{ 'Vessel IMO' }}</th>
-          <th>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.REASON') || 'Razão' }}</th>
-          <th>{{ 'Status' }}</th>
-          <th>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.ASSIGNED_DOCK') || 'Assigned Dock' }}</th>
-          <th></th>
-        </tr>
+      <tr>
+        <th>{{ t.translate('PHYSICAL_RESOURCES.ID') || 'ID' }}</th>
+        <th>{{ 'Vessel IMO' }}</th>
+        <th>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.REASON') || 'Razão' }}</th>
+        <th>{{ 'Status' }}</th>
+        <th>{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.ASSIGNED_DOCK') || 'Assigned Dock' }}</th>
+        <th></th>
+      </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let n of filtered">
-          <td>{{ n.vesselVisitNotificationId }}</td>
-          <td>{{ n.vesselIMO }}</td>
-          <td>{{ (n.vvnStatus === 'Rejected' || n.vvnStatus === 'InProgress') ? (n.reason ?? '-') : '-' }}</td>
-          <td>{{ n.vvnStatus }}</td>
-          <td>{{ n.assignedDock ?? '-' }}</td>
-          <td>
-            <div class="action-group">
-              <button class="action-btn-view" (click)="openView(n)">
-                <svg class="icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M12 5c-7 0-11 6-11 7s4 7 11 7 11-6 11-7-4-7-11-7zm0 12a5 5 0 1 1 0-10 5 5 0 0 1 0 10z" fill="currentColor" />
-                  <path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" fill="currentColor" />
-                </svg>
-                <span class="label">{{ t.translate('COMMON.VIEW') }}</span>
-              </button>
+      <tr *ngFor="let n of filtered">
+        <td>{{ n.vesselVisitNotificationId }}</td>
+        <td>{{ n.vesselIMO }}</td>
+        <td>{{ (n.vvnStatus === 'Rejected' || n.vvnStatus === 'InProgress') ? (n.reason ?? '-') : '-' }}</td>
+        <td>{{ n.vvnStatus }}</td>
+        <td>{{ n.assignedDock ?? '-' }}</td>
+        <td>
+          <div class="action-group">
+            <button class="action-btn-view" (click)="openView(n)">
+              <svg class="icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 5c-7 0-11 6-11 7s4 7 11 7 11-6 11-7-4-7-11-7zm0 12a5 5 0 1 1 0-10 5 5 0 0 1 0 10z" fill="currentColor" />
+                <path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" fill="currentColor" />
+              </svg>
+              <span class="label">{{ t.translate('COMMON.VIEW') }}</span>
+            </button>
 
-              <!-- Edit / Update button: navigates to update route for this VVN -->
-              <button *ngIf="n.vvnStatus === 'InProgress' || n.vvnStatus === 'Rejected'" class="action-btn" [routerLink]="['/vessel-visit-notifications','update', n.vesselVisitNotificationId]">
-                 <svg class="icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
-                   <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25z" fill="currentColor" />
-                   <path d="M20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" fill="currentColor" />
-                 </svg>
-                 <span class="label">{{ t.translate('COMMON.EDIT') }}</span>
-               </button>
-            </div>
-          </td>
-        </tr>
+            <!-- Edit / Update button: navigates to update route for this VVN -->
+            <button *ngIf="n.vvnStatus === 'InProgress' || n.vvnStatus === 'Rejected'" class="action-btn" [routerLink]="['/vessel-visit-notifications','update', n.vesselVisitNotificationId]">
+              <svg class="icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25z" fill="currentColor" />
+                <path d="M20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" fill="currentColor" />
+              </svg>
+              <span class="label">{{ t.translate('COMMON.EDIT') }}</span>
+            </button>
+          </div>
+        </td>
+      </tr>
       </tbody>
     </table>
 
-  <div *ngIf="!loading && filtered.length === 0">{{ t.translate('ERRORS.MISSING_DATA') }}</div>
+    <div *ngIf="!loading && filtered.length === 0">{{ t.translate('ERRORS.MISSING_DATA') }}</div>
   </div>
 
   <!-- inline popup: keep the full details but ensure backdrop and dialog are above other UI elements -->
@@ -86,20 +86,20 @@
       <div style="padding:1rem;">
         <table style="width:100%;border-collapse:collapse;text-align:left;" class="detail-table">
           <tbody>
-            <tr><th style="width:35%;padding:0.5rem;border-bottom:1px solid #eee">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.VESSEL_IMO') }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ selectedItem.vesselIMO ?? '-' }}</td></tr>
-            <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.ARRIVAL') }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ displayDate(selectedItem.dateArrival) }}</td></tr>
-            <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.DEPARTURE') }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ displayDate(selectedItem.dateDeparture) }}</td></tr>
-            <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.ASSIGNED_DOCK') }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ selectedItem.assignedDock ?? '-' }}</td></tr>
-            <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.REASON') }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ selectedItem.reason ?? '-' }}</td></tr>
-            <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.PORT_AUTHORITY_OFFICER') }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ getPortOfficerDisplay(selectedItem) }}</td></tr>
-            <tr *ngIf="selectedItem.decisions?.length">
-              <th style="padding:0.5rem;border-bottom:1px solid #eee">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.DECISIONS') }}</th>
-              <td style="padding:0.5rem;border-bottom:1px solid #eee">
-                <ul style="margin:0;padding-left:1rem">
-                  <li *ngFor="let d of selectedItem.decisions">{{ formatDecision(d, selectedItem) }}</li>
-                </ul>
-              </td>
-            </tr>
+          <tr><th style="width:35%;padding:0.5rem;border-bottom:1px solid #eee">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.VESSEL_IMO') }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ selectedItem.vesselIMO ?? '-' }}</td></tr>
+          <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.ARRIVAL') }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ displayDate(selectedItem.dateArrival) }}</td></tr>
+          <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.DEPARTURE') }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ displayDate(selectedItem.dateDeparture) }}</td></tr>
+          <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.ASSIGNED_DOCK') }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ selectedItem.assignedDock ?? '-' }}</td></tr>
+          <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.REASON') }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ selectedItem.reason ?? '-' }}</td></tr>
+          <tr><th style="padding:0.5rem;border-bottom:1px solid #eee">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.PORT_AUTHORITY_OFFICER') }}</th><td style="padding:0.5rem;border-bottom:1px solid #eee">{{ getPortOfficerDisplay(selectedItem) }}</td></tr>
+          <tr *ngIf="selectedItem.decisions?.length">
+            <th style="padding:0.5rem;border-bottom:1px solid #eee">{{ t.translate('VESSEL_VISIT_NOTIFICATIONS.DECISIONS') }}</th>
+            <td style="padding:0.5rem;border-bottom:1px solid #eee">
+              <ul style="margin:0;padding-left:1rem">
+                <li *ngFor="let d of selectedItem.decisions">{{ formatDecision(d, selectedItem) }}</li>
+              </ul>
+            </td>
+          </tr>
           </tbody>
         </table>
 
@@ -112,18 +112,18 @@
           </div>
           <table class="detail-table" *ngIf="(selectedItem.crewManifest?.crewMembers?.length || 0) > 0" style="margin-top:0.5rem">
             <thead>
-              <tr>
-                <th>{{ t.translate('CREW.NAME') }}</th>
-                <th>{{ t.translate('CREW.CITIZEN_ID') }}</th>
-                <th>{{ t.translate('CREW.NATIONALITY_NAME') }}</th>
-              </tr>
+            <tr>
+              <th>{{ t.translate('CREW.NAME') }}</th>
+              <th>{{ t.translate('CREW.CITIZEN_ID') }}</th>
+              <th>{{ t.translate('CREW.NATIONALITY_NAME') }}</th>
+            </tr>
             </thead>
             <tbody>
-              <tr *ngFor="let cm of selectedItem.crewManifest?.crewMembers">
-                <td>{{ cm.name || '-' }}</td>
-                <td>{{ cm.citizenId || '-' }}</td>
-                <td>{{ cm.nationalityName || cm.nationalityCode || '-' }}</td>
-              </tr>
+            <tr *ngFor="let cm of selectedItem.crewManifest?.crewMembers">
+              <td>{{ cm.name || '-' }}</td>
+              <td>{{ cm.citizenId || '-' }}</td>
+              <td>{{ cm.nationalityName || cm.nationalityCode || '-' }}</td>
+            </tr>
             </tbody>
           </table>
         </div>
@@ -139,24 +139,24 @@
 
           <table class="detail-table" *ngIf="(selectedItem.cargoManifest?.containers?.length || 0) > 0" style="margin-top:0.5rem">
             <thead>
-              <tr>
-                <th>{{ t.translate('CONTAINER.CONTAINER_ID') }}</th>
-                <th>{{ t.translate('CONTAINER.SIZE_TEU') }}</th>
-                <th>{{ t.translate('CONTAINER.CARGO_TEU') }}</th>
-                <th>{{ t.translate('CONTAINER.CARGO_TYPE') }}</th>
-                <th>{{ t.translate('CONTAINER.DESCRIPTION') }}</th>
-                <th>{{ t.translate('STORAGE_AREAS.ROWS_BAYS_TIERS') }}</th>
-              </tr>
+            <tr>
+              <th>{{ t.translate('CONTAINER.CONTAINER_ID') }}</th>
+              <th>{{ t.translate('CONTAINER.SIZE_TEU') }}</th>
+              <th>{{ t.translate('CONTAINER.CARGO_TEU') }}</th>
+              <th>{{ t.translate('CONTAINER.CARGO_TYPE') }}</th>
+              <th>{{ t.translate('CONTAINER.DESCRIPTION') }}</th>
+              <th>{{ t.translate('STORAGE_AREAS.ROWS_BAYS_TIERS') }}</th>
+            </tr>
             </thead>
             <tbody>
-              <tr *ngFor="let c of selectedItem.cargoManifest?.containers">
-                <td>{{ c.containerId || '-' }}</td>
-                <td>{{ c.sizeTeu ?? '-' }}</td>
-                <td>{{ c.cargoTeu ?? '-' }}</td>
-                <td>{{ cargoTypeLabel(c.cargoType) }}</td>
-                <td>{{ c.description || '-' }}</td>
-                <td>{{ formatBayRowTier(c.bay, c.row, c.tier) }}</td>
-              </tr>
+            <tr *ngFor="let c of selectedItem.cargoManifest?.containers">
+              <td>{{ c.containerId || '-' }}</td>
+              <td>{{ c.sizeTeu ?? '-' }}</td>
+              <td>{{ c.cargoTeu ?? '-' }}</td>
+              <td>{{ cargoTypeLabel(c.cargoType) }}</td>
+              <td>{{ c.description || '-' }}</td>
+              <td>{{ formatBayRowTier(c.bay, c.row, c.tier) }}</td>
+            </tr>
             </tbody>
           </table>
         </div>

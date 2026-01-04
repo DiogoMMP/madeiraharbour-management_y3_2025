@@ -18,7 +18,7 @@ export class DocksService {
    */
   getAll(): Observable<DockDTO[]> {
     //Backend expects GET /api/Dock
-    return this.http.get<DockDTO[]>(this.baseUrl);
+    return this.http.get<DockDTO[]>(this.baseUrl, { withCredentials: true });
   }
 
   /**
@@ -27,7 +27,7 @@ export class DocksService {
    */
   getById(dockId: string): Observable<DockDTO> {
     // Backend expects GET /api/Dock/{dockId}
-    return this.http.get<DockDTO>(`${this.baseUrl}/${encodeURIComponent(dockId)}`);
+    return this.http.get<DockDTO>(`${this.baseUrl}/${encodeURIComponent(dockId)}`, { withCredentials: true });
   }
 
   /**
@@ -36,7 +36,7 @@ export class DocksService {
    */
   getByName(dockName: string): Observable<DockDTO> {
     // Backend expects GET /api/Dock/name/{dockName}
-    return this.http.get<DockDTO>(`${this.baseUrl}/name/${encodeURIComponent(dockName)}`);
+    return this.http.get<DockDTO>(`${this.baseUrl}/name/${encodeURIComponent(dockName)}`, { withCredentials: true });
   }
 
   /**
@@ -45,7 +45,7 @@ export class DocksService {
    */
   getByVesselType(vesselTypeName: string): Observable<DockDTO[]> {
     // Backend expects GET /api/Dock/vesselType/{vesselTypeName}
-    return this.http.get<DockDTO[]>(`${this.baseUrl}/vesselType/${encodeURIComponent(vesselTypeName)}`);
+    return this.http.get<DockDTO[]>(`${this.baseUrl}/vesselType/${encodeURIComponent(vesselTypeName)}`, { withCredentials: true });
   }
 
   /**
@@ -54,7 +54,7 @@ export class DocksService {
    */
   getByLocation(location: string): Observable<DockDTO[]> {
     // Backend expects GET /api/Dock/location/{location}
-    return this.http.get<DockDTO[]>(`${this.baseUrl}/location/${encodeURIComponent(location)}`);
+    return this.http.get<DockDTO[]>(`${this.baseUrl}/location/${encodeURIComponent(location)}`, { withCredentials: true });
   }
 
   /**
@@ -63,7 +63,7 @@ export class DocksService {
    */
   create(dock: DockDTO): Observable<DockDTO> {
     // Backend expects POST /api/Dock
-    return this.http.post<DockDTO>(this.baseUrl, dock);
+    return this.http.post<DockDTO>(this.baseUrl, dock, { withCredentials: true });
   }
 
   /**
@@ -73,7 +73,6 @@ export class DocksService {
    */
   update(dockId: string, dock: DockDTO): Observable<DockDTO> {
     // Backend expects PUT /api/Dock/update/{dockId}
-    return this.http.put<DockDTO>(`${this.baseUrl}/update/${encodeURIComponent(dockId)}`, dock);
+    return this.http.put<DockDTO>(`${this.baseUrl}/update/${encodeURIComponent(dockId)}`, dock, { withCredentials: true });
   }
 }
-

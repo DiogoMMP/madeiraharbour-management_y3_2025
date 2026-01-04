@@ -1,0 +1,107 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam database {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+participant "Backend Api" as BackendApi <<component>> <<container (C4)>>
+participant "IncidentTypeController" as Controller <<component>> <<Routing>> <<controller>>
+participant "IncidentTypeService" as Service <<component>> <<service>>
+participant "IncidentTypeMap" as Mapper <<component>> <<mapper>>
+participant "IncidentTypeRepo" as Repository <<component>> <<repository>>
+database "Database" as DB <<component>> <<persistence>>
+
+note over BackendApi : Note: The initial arrows come from the\nlevel3_process_view_us4.1.12_frontend diagram.\n\nEndpoints:\n1) GET /api/incident_types (Retrieval)\n2) POST /api/incident_types (Persistence)
+
+== Phase 1: Retrieval (Get All Incident Types) ==
+
+ -> BackendApi: 1a. Requests the Incident Type catalogue
+
+activate BackendApi
+BackendApi -> Controller: 2a. GET /api/incident_types
+activate Controller
+
+Controller -> Service: 3a. getIncidentTypes()
+activate Service
+
+Service -> Repository: 4a. getAllIncidentTypes()
+activate Repository
+
+Repository -> DB: 5a. find({})
+activate DB
+DB --> Repository: 6a. Returns persistence documents
+deactivate DB
+
+Repository --> Service: 7a. Returns IncidentType entities (via Mapper)
+deactivate Repository
+
+Service -> Mapper: 8a. toDTO(typesList)
+activate Mapper
+Mapper --> Service: 9a. List<IIncidentTypeDTO>
+deactivate Mapper
+
+Service --> Controller: 10a. Returns Result.ok(DTOs)
+deactivate Service
+
+Controller --> BackendApi: 11a. 200 OK (List<IIncidentTypeDTO>)
+deactivate Controller
+
+ <- BackendApi: 12a. Returns catalogue to frontend
+deactivate BackendApi
+
+== Phase 2: Persistence (Create Incident Type) ==
+
+ -> BackendApi: 1b. Requests creation of a new Incident Type (IIncidentTypeDTO)
+
+activate BackendApi
+BackendApi -> Controller: 2b. POST /api/incident_types (IIncidentTypeDTO)
+activate Controller
+
+Controller -> Service: 3b. createIncidentType(IIncidentTypeDTO)
+activate Service
+
+Service -> Service: 4b. Validate ParentID and calculate Hierarchy Level
+
+Service -> Mapper: 5b. toDomainFromDTO(IIncidentTypeDTO)
+activate Mapper
+Mapper --> Service: 6b. incidentType (Domain Entity)
+deactivate Mapper
+
+Service -> Repository: 7b. save(incidentType)
+activate Repository
+
+Repository -> DB: 8b. Stores record (unique code check)
+activate DB
+DB --> Repository: 9b. Returns confirmation
+deactivate DB
+
+Repository --> Service: 10b. Returns saved Incident Type
+deactivate Repository
+
+Service -> Mapper: 11b. toDTO(savedType)
+activate Mapper
+Mapper --> Service: 12b. IIncidentTypeDTO
+deactivate Mapper
+
+Service --> Controller: 13b. Returns Result.ok(IIncidentTypeDTO)
+deactivate Service
+
+Controller --> BackendApi: 14b. 201 Created (IIncidentTypeDTO)
+deactivate Controller
+
+ <- BackendApi: 15b. Confirms creation to frontend
+deactivate BackendApi
+
+@enduml

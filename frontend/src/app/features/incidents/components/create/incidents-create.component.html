@@ -1,0 +1,124 @@
+<div class="incidents-create-container">
+  <h1>{{ t.translate('INCIDENTS.CREATE_TITLE') || 'Create New Incident' }}</h1>
+
+  <div class="loading" *ngIf="vm.isLoading$ | async">
+    {{ t.translate('COMMON.LOADING') || 'Loading...' }}
+  </div>
+
+  <form *ngIf="!(vm.isLoading$ | async)" (ngSubmit)="vm.submit()">
+    <div class="form-group">
+      <label for="incidentType">
+        {{ t.translate('INCIDENTS.INCIDENT_TYPE') || 'Incident Type' }} *
+      </label>
+      <select id="incidentType"
+              [ngModel]="vm.incidentTypeId$ | async"
+              (ngModelChange)="vm.incidentTypeId$.next($event)"
+              name="incidentType"
+              required>
+        <option value="">{{ t.translate('INCIDENTS.SELECT_TYPE') || 'Select Incident Type' }}</option>
+        <option *ngFor="let type of vm.incidentTypes$ | async" [value]="type.id">
+          {{ type.id }} - {{ type.name }}
+        </option>
+      </select>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label for="startTime">
+          {{ t.translate('INCIDENTS.START_TIME') || 'Start Time' }} *
+        </label>
+        <input type="datetime-local"
+               id="startTime"
+               [ngModel]="vm.startTime$ | async"
+               (ngModelChange)="vm.startTime$.next($event)"
+               name="startTime"
+               required>
+      </div>
+
+      <div class="form-group">
+        <label for="endTime">
+          {{ t.translate('INCIDENTS.END_TIME') || 'End Time' }}
+        </label>
+        <input type="datetime-local"
+               id="endTime"
+               [ngModel]="vm.endTime$ | async"
+               (ngModelChange)="vm.endTime$.next($event)"
+               name="endTime">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label for="severity">
+          {{ t.translate('INCIDENTS.SEVERITY') || 'Severity' }} *
+        </label>
+        <select id="severity"
+                [ngModel]="vm.severity$ | async"
+                (ngModelChange)="vm.severity$.next($event)"
+                name="severity"
+                required>
+          <option *ngFor="let sev of severities" [value]="sev">{{ sev }}</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="status">
+          {{ t.translate('INCIDENTS.STATUS') || 'Status' }} *
+        </label>
+        <select id="status"
+                [ngModel]="vm.status$ | async"
+                (ngModelChange)="vm.status$.next($event)"
+                name="status"
+                required>
+          <option *ngFor="let stat of statuses" [value]="stat">{{ stat }}</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="description">
+        {{ t.translate('INCIDENTS.DESCRIPTION') || 'Description' }}
+      </label>
+      <textarea id="description"
+                [ngModel]="vm.description$ | async"
+                (ngModelChange)="vm.description$.next($event)"
+                name="description"
+                rows="4"
+                placeholder="Enter incident description..."></textarea>
+    </div>
+
+    <div class="form-group">
+      <label>
+        {{ t.translate('INCIDENTS.AFFECTED_VVES') || 'Affected VVEs' }}
+      </label>
+      <div class="vves-selection">
+        <div *ngIf="(vm.availableVves$ | async)?.length === 0" class="no-vves">
+          {{ t.translate('INCIDENTS.NO_VVES') || 'No VVEs available' }}
+        </div>
+        <div class="vve-checkbox" *ngFor="let vve of vm.availableVves$ | async">
+          <label>
+            <input type="checkbox"
+                   [checked]="vm.isVveSelected(vve.vveId)"
+                   (change)="vm.toggleVve(vve.vveId)">
+            {{ vve.vveId }} - {{ vve.vesselIMO }} ({{ vve.vvnId }})
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit"
+              class="btn btn-primary"
+              [disabled]="vm.isSaving$ | async">
+        {{ (vm.isSaving$ | async) ? (t.translate('COMMON.SAVING') || 'Saving...') : (t.translate('COMMON.SAVE') || 'Save') }}
+      </button>
+      <button type="button"
+              class="btn btn-secondary"
+              (click)="vm.cancel()"
+              [disabled]="vm.isSaving$ | async">
+        {{ t.translate('COMMON.CANCEL') || 'Cancel' }}
+      </button>
+    </div>
+  </form>
+</div>
+

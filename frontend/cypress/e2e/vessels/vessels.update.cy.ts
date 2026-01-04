@@ -62,13 +62,15 @@ describe('Vessels - Update E2E', () => {
     cy.visit(`${basePath}/${imo}`);
     cy.wait(['@getMe','@getVessel', '@getVesselTypes']);
 
-    cy.get('input[formcontrolname="vesselName"]').should('exist').as('name2');
-    cy.get('@name2').focus().clear();
+    // Clear the vessel name field
+    cy.get('input[formcontrolname="vesselName"]').should('exist').focus().clear().blur();
+
+    // Click save to trigger validation
     cy.contains('button', /Save|Salvar/i).click({ force: true });
 
-    cy.get('input[formcontrolname="vesselName"]').parents('.row').within(() => {
-      cy.get('.error').should('exist');
-    });
+    // Wait for validation to trigger, then check error message exists
+    // The error div is a sibling of the input inside the same .row div
+    cy.get('input[formcontrolname="vesselName"]').closest('.row').find('.error').should('exist');
   });
 
   it('maps server validation errors from update to controls and displays global error', () => {
@@ -113,8 +115,9 @@ describe('Vessels - Update E2E', () => {
     cy.visit(`${basePath}/${imo}`);
     cy.wait(['@getMe','@getVessel', '@getVesselTypes']);
 
-    cy.contains('.radio-label', 'TypeX').parents('.radio-item').within(() => {
-      cy.get('input.vessel-type-radio').click({ force: true });
+    // The template renders vessel types as checkbox items with class 'checkbox-label' -> find the TypeX checkbox and click it
+    cy.contains('.checkbox-label', 'TypeX').parents('.checkbox-item').within(() => {
+      cy.get('input[type="checkbox"]').click({ force: true });
     });
     cy.wait('@getDock');
     let putCalled = 0;

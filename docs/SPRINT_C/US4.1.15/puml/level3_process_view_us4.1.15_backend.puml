@@ -1,0 +1,154 @@
+@startuml
+set separator none
+
+skinparam actor {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+skinparam database {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+participant "Backend Api" as BackendApi <<component>> <<container (C4)>>
+participant "ComplementaryTaskRecordController" as Controller <<component>> <<Routing>> <<controller>>
+participant "ComplementaryTaskRecordService" as Service <<component>> <<service>>
+participant "ComplementaryTaskRecordMap" as Mapper <<component>> <<mapper>>
+participant "ComplementaryTaskRecordRepo" as Repository <<component>> <<repository>>
+database "Database" as DB <<component>> <<persistence>>
+
+note over BackendApi : Note: The initial arrows come from the\nlevel3_process_view_us4.1.15_frontend diagram.\n\nEndpoints:\n1) GET /api/complementary-tasks (Retrieval)\n2) POST /api/complementary-tasks (Creation)\n3) PUT /api/complementary-tasks/:id (Update)\n4) PATCH /api/complementary-tasks/:id/status (Status)
+
+== Phase 1: Retrieval (Get All Tasks) ==
+
+ -> BackendApi: 1a. Requests the Complementary Task list
+
+activate BackendApi
+BackendApi -> Controller: 2a. GET /api/complementary-tasks
+activate Controller
+
+Controller -> Service: 3a. getAllTasks()
+activate Service
+
+Service -> Repository: 4a. findAll()
+activate Repository
+
+Repository -> DB: 5a. find({})
+activate DB
+DB --> Repository: 6a. Returns persistence documents
+deactivate DB
+
+Repository --> Service: 7a. Returns Task entities (via Mapper)
+deactivate Repository
+
+Service -> Mapper: 8a. toDTO(taskList)
+activate Mapper
+Mapper --> Service: 9a. List<IComplementaryTaskRecordDTO>
+deactivate Mapper
+
+Service --> Controller: 10a. Returns Result.ok(DTOs)
+deactivate Service
+
+Controller --> BackendApi: 11a. 200 OK (List<IComplementaryTaskRecordDTO>)
+deactivate Controller
+
+ <- BackendApi: 12a. Returns task list to frontend
+deactivate BackendApi
+
+== Phase 2: Creation (Create Task) ==
+
+ -> BackendApi: 1b. Request to create a new Task (ICreateDTO)
+
+activate BackendApi
+BackendApi -> Controller: 2b. POST /api/complementary-tasks (ICreateDTO)
+activate Controller
+
+Controller -> Service: 3b. createTask(ICreateDTO)
+activate Service
+
+Service -> Service: 4b. Validate required fields (categoryId, vveId, staff, times, mode)
+
+Service -> Service: 5b. Create value objects (TaskStartTime, TaskEndTime, TaskStatus, TaskExecutionMode)
+
+Service -> Mapper: 6b. Create domain entity via ComplementaryTaskRecord.create()
+activate Mapper
+Mapper --> Service: 7b. taskRecordEntity
+deactivate Mapper
+
+Service -> Repository: 8b. save(taskRecordEntity)
+activate Repository
+
+Repository -> DB: 9b. Stores record
+activate DB
+DB --> Repository: 10b. Returns confirmation
+deactivate DB
+
+Repository --> Service: 11b. Returns saved task
+deactivate Repository
+
+Service -> Mapper: 12b. toDTO(savedTask)
+activate Mapper
+Mapper --> Service: 13b. IComplementaryTaskRecordDTO
+deactivate Mapper
+
+Service --> Controller: 14b. Returns Result.ok(DTO)
+deactivate Service
+
+Controller --> BackendApi: 15b. 201 Created (DTO)
+deactivate Controller
+
+ <- BackendApi: 16b. Returns created task to frontend
+deactivate BackendApi
+
+== Phase 3: Update (Update Task) ==
+
+ -> BackendApi: 1c. Request to update Task (IUpdateDTO)
+
+activate BackendApi
+BackendApi -> Controller: 2c. PUT /api/complementary-tasks/:id (IUpdateDTO)
+activate Controller
+
+Controller -> Service: 3c. updateTask(id, IUpdateDTO)
+activate Service
+
+Service -> Repository: 4c. findById(id)
+activate Repository
+Repository -> DB: 5c. findOne({ _id: id })
+activate DB
+DB --> Repository: 6c. Returns persistence document
+deactivate DB
+Repository --> Service: 7c. Returns task entity
+deactivate Repository
+
+Service -> Service: 8c. Apply updates (staff, times, notes) to entity
+
+Service -> Repository: 9c. save(updatedEntity)
+activate Repository
+Repository -> DB: 10c. findOneAndUpdate()
+activate DB
+DB --> Repository: 11c. Returns updated document
+deactivate DB
+Repository --> Service: 12c. Returns saved entity
+deactivate Repository
+
+Service -> Mapper: 13c. toDTO(savedEntity)
+activate Mapper
+Mapper --> Service: 14c. IComplementaryTaskRecordDTO
+deactivate Mapper
+
+Service --> Controller: 15c. Returns Result.ok(DTO)
+deactivate Service
+
+Controller --> BackendApi: 16c. 200 OK (DTO)
+deactivate Controller
+
+ <- BackendApi: 17c. Returns updated task to frontend
+deactivate BackendApi
+
+@enduml

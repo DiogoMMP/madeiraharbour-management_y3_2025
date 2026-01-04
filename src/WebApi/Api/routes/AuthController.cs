@@ -67,7 +67,8 @@ public class AuthController : ControllerBase
                 Name = payload.Name ?? payload.Email ?? string.Empty,
                 Subject = payload.Subject ?? string.Empty,
                 EmailVerified = payload.EmailVerified,
-                Locale = payload.Locale
+                Locale = payload.Locale,
+                Picture = payload.Picture
             };
 
             var result = await _authService.SignInWithGoogleAsync(servicePayload);
@@ -97,7 +98,7 @@ public class AuthController : ControllerBase
                 }
 
                 var u = result.Payload;
-                return Ok(new UserResponseDto(u.Id, u.Name, u.Role, u.Locale) { IsActive = u.IsActive });
+                return Ok(new UserResponseDto(u.Id, u.Name, u.Role, u.Locale) { IsActive = u.IsActive, Picture = u.Picture });
             }
 
             return result.Status switch
@@ -136,7 +137,7 @@ public class AuthController : ControllerBase
         if (result.Status == AuthResultStatus.Ok && result.Payload != null)
         {
             var u = result.Payload;
-            return Ok(new UserResponseDto(u.Id, u.Name, u.Role, u.Locale) { IsActive = u.IsActive });
+            return Ok(new UserResponseDto(u.Id, u.Name, u.Role, u.Locale) { IsActive = u.IsActive, Picture = u.Picture });
         }
 
         return Unauthorized();

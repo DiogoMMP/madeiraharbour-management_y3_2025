@@ -1,64 +1,85 @@
-# US 3.2.5
+# US 4.1.14
 
 ## 1. Context
 
-The purpose of this task is to enable **Administrators** to assign or update internal authorization roles for users authenticated via the external IAM provider.  
-This ensures that each user can only access features appropriate to their responsibilities and reinforces the system's role-based access control (RBAC) model.  
-This task belongs to **Sprint B** and builds upon the authentication features introduced in Sprint B (US 3.2.1 → US 3.2.4).
+As a **Port Operations Supervisor**, I need to manage a standardised catalogue of **Complementary Task Categories**. 
+This catalogue allows the port to classify non-cargo-related activities—such as security inspections, hull maintenance, 
+or waste removal—ensuring they are recorded consistently across all vessel visits.
+
+Unlike cargo operations, which are the primary focus of the port, complementary tasks represent auxiliary activities 
+that may run in parallel with or temporarily suspend cargo handling. By defining these categories, the system can better 
+track operational efficiency and account for time spent on mandatory safety and maintenance procedures.
+
+This user story belongs to **Sprint C** and is a core component of the **Operations & Execution Management (OEM)** 
+module.
 
 ### 1.1 List of issues
 
-Analysis: ✅ Done  
-Design: ✅ Done  
-Implement: ✅ Done  
-Test: ✅ Done  
+Analysis: ✅ Done
+
+Design: ✅ Done
+
+Implement: ✅ Done
+
+Test: ✅ Done
 
 ---
 
 ## 2. Requirements
 
-**As** an Administrator,  
-**I want** to assign (or update) the internal role(s) of a given user,  
-**So that** they can access only the features appropriate to their responsibilities.  
+**As** a Port Operations Supervisor,
+
+**I want** to manage the catalogue of Complementary Task Categories,
+
+**So that** non-cargo-related activities are consistently classified and can be properly recorded during vessel visits.
 
 ### Acceptance Criteria
 
-* ***AC01***  Users are identified by IAM-provided attributes (`userId`, `email`, `name`).  
-* ***AC02***  When authorizing a user for the first time, a unique activation link must be sent to their email.  
-* ***AC03***  By default, new users are set to a "deactivated" status until the Administrator explicitly assigns a role.  
-* ***AC04***  Internal roles determine system access level (e.g., Admin, PortAuthority, LogisticsOperator, ShippingAgentRepresentative).  
-* ***AC05***  Role assignments and updates must be traceable and auditable.  
+* ***AC01*** – CRUD operations for Complementary Task Categories must be available via the REST API.
+* ***AC02*** – The SPA must allow users to view, search, and manage these categories efficiently.
+* ***AC03*** – Each category must include a unique code (e.g., CTC001), a name (e.g., Security Check, Hull Maintenance), 
+and a brief description of the task type or context.
+* ***AC04*** – Categories may optionally define a default duration or expected impact (e.g., typically 1h delay).
+* ***AC05*** – Examples of possible categories:
+  * Safety and Security: Onboard Security Check, Customs Inspection
+  * Maintenance: Hull Repair, Equipment Calibration
+  * Cleaning and Housekeeping: Deck Cleaning, Waste Removal
 
-### Dependencies
+### Client Clarifications
 
-* **US 3.2.1 – Authenticate using IAM provider** (creates the link between IAM identity and internal system user).  
-* **US 3.2.2 – Load internal authorization role after authentication** (consumes the role assigned here).  
-* **US 3.2.3 – Maintain secure session** (ensures session validity for role-based access).  
-* **US 3.2.4 – Restrict access to actions/features based on role** (depends on assigned roles).  
-* **US 3.2.6 – User first access activation link** (utilizes activation status and role data set here).  
+> **[Topic: 4.1.14 – Complementary Task Categories](https://moodle.isep.ipp.pt/mod/forum/discuss.php?d=2567)**
+> The client noted that while a hierarchical structure (similar to Incident Types) is not strictly necessary for 
+> Complementary Task Categories, it would be desirable. For the current implementation, the team has decided to maintain
+> a flat structure to focus on core catalogue functionality as permitted by the client.
+
+> **[Topic: US 4.1.14 Update the complementary task category](https://www.google.com/search?q=https://moodle.isep.ipp.pt/mod/forum/discuss.php%3Fd%3D2262)**
+> According to the client, all fields of a category—including the name, description, and default duration—might be 
+> updated, with the sole exception of the unique alphanumeric code.
 
 ---
 
 ## 3. Analysis
 
-This user story manages the **authorization layer** of the system by allowing administrators to control user access through role assignment.  
-After a user authenticates through the IAM (US 3.2.1), the system retrieves their internal record and determines permissions based on the assigned role.  
+This User Story focuses on the definition of the **ComplementaryTaskCategory** aggregate within the OEM module. The goal 
+is to provide a robust classification system that distinguishes non-cargo tasks from both standard loading operations 
+and unexpected incidents.
 
-Key concerns include:  
+The `ComplementaryTaskCategory` aggregate acts as a descriptor for auxiliary port activities. It defines the "what" and 
+"how long" for tasks that are not related to the cargo manifest but are essential for vessel compliance and port 
+maintenance.
 
-* **User Identification**: Linking IAM identity (email, userId) to internal user records.  
-* **Role Assignment**: Associating users with specific roles that grant access to features.  
-* **Activation Status**: New users remain inactive until explicitly activated by an administrator.  
-* **Activation Link**: First-time activation generates a unique link sent to the user's email.  
-* **Audit Trail**: All role assignments and changes must be logged with timestamp and admin identity.  
+Primary elements of the **ComplementaryTaskCategory** aggregate:
 
-The main domain entities are:  
+* **TaskCategoryID**: The unique alphanumeric code (e.g., CTC001). This is the primary business identifier and is 
+immutable once created.
+* **TaskCategoryName**: A concise name for the activity, such as "Security Check" or "Hull Maintenance".
+* **TaskCategoryDescription**: A brief description providing the context of the task or category.
+* **TaskDuration**: A value object representing the default duration or expected operational impact (e.g., 1 hour).
 
-* **User** – aggregate root containing IAM identity data (`userId`, `email`, `name`), role assignment, and activation status.  
-* **Role** – value object defining authorization scope (Admin, PortAuthority, LogisticsOperator, ShippingAgentRepresentative, Guest).  
-* **ActivationToken** – unique token generated for first-time user activation.  
-* **UserRoleAssignment** – audit record capturing who assigned the role, when, and previous/new values.  
+The diagram visually represents these relationships and the internal composition of the aggregate, showing the 
+encapsulation of the category attributes:
 
+![Domain Model - Complementary Task Aggregate](../../global_artifacts/analysis/images/1.12_complementary_task.svg)
 
 ---
 
@@ -66,370 +87,530 @@ The main domain entities are:
 
 ### Level 1 – Process View
 
-This functionality allows administrators to manage user permissions by assigning roles to users identified through IAM authentication.  
-The process starts when an administrator accesses the **User Management** interface in the admin panel.  
+This functionality allows the **Port Operations Supervisor** to manage the standardized catalogue of complementary task 
+categories. The process ensures that auxiliary activities are defined with consistent attributes—such as unique codes, 
+names, and expected durations—to support accurate operational tracking.
 
-Process steps:  
+The workflow begins when the supervisor requests to manage the category catalogue. The system provides the option to 
+create a new category or update an existing one. Upon selection, the system displays a form where the supervisor 
+specifies the unique alphanumeric code, name, description, and an optional default duration. After validation, the system 
+persists the data to the **Operations & Execution Management (OEM)** module and provides a success confirmation.
 
-1. Administrator authenticates and navigates to User Management.  
-2. System displays list of users (authenticated via IAM but potentially not yet assigned roles).  
-3. Administrator selects a user and assigns/updates their role.  
-4. System validates the role, updates the user record, generates activation link if first-time, and logs the change.  
-5. If first activation, system sends email with activation link.  
-6. User can now authenticate and access features according to their assigned role.  
-
-
----
+![Level 1 US 4.1.14](images/level1_process_view_us4.1.14.svg)
 
 ### Level 2 – Process View
 
-Detailed interaction flows:
+This view illustrates the interaction between the **Port Operations Supervisor**, the **Visualization (UI)**, and the 
+**Information Management (OEM)** backend. The OEM module operates as a decentralized service responsible for the 
+persistence and business logic of the task categories.
 
-**List Users Flow**  
-1. Admin clicks "User Management" in admin panel.  
-2. Frontend calls `GET /api/user` or `GET /api/user?status=all`.  
-3. Backend retrieves all users (from User repository).  
-4. Returns list with userId, email, name, current role, activation status.  
-5. Frontend displays user table.  
+The process is split into retrieval and management phases. The UI first fetches the existing catalogue from the OEM 
+module via REST API calls. When the supervisor submits a change, the UI forwards the data to the OEM backend, which 
+enforces domain rules—such as the immutability of the unique code—before committing the record to the database.
 
-**Assign Role Flow (First Time)**  
-1. Admin selects user from list → clicks "Assign Role".  
-2. Frontend displays role selection form (Admin, PortAuthority, LogisticsOperator, ShippingAgentRepresentative).  
-3. Admin selects role → submits form.  
-4. Frontend calls `POST /api/user/{userId}/role` with payload:  
-   ```json
-   {
-     "role": "PortAuthority",
-     "adminEmail": "admin@system.com"
-   }
-   ```  
-5. Backend validates:  
-   - User exists  
-   - Role is valid  
-   - Admin has permission  
-   - User is not already active  
-6. Backend generates unique activation token.  
-7. Backend updates user: `role = PortAuthority`, `status = Inactive`, `activationToken = <generated>`.  
-8. Backend creates audit log entry.  
-9. Backend triggers email service to send activation link: `https://system.com/activate?token=<generated>`.  
-10. Backend returns `200 OK` with success message.  
-11. Frontend displays success notification.  
+![Level 2 US 4.1.14](images/level2_process_view_us4.1.14.svg)
 
-**Update Role Flow (Already Active)**  
-1. Admin selects active user → clicks "Update Role".  
-2. Frontend shows current role and new role selector.  
-3. Admin changes role → submits.  
-4. Frontend calls `PUT /api/user/{userId}/role` with payload:  
-   ```json
-   {
-     "role": "LogisticsOperator",
-     "adminEmail": "admin@system.com"
-   }
-   ```  
-5. Backend validates change.  
-6. Backend updates user role.  
-7. Backend creates audit log entry with old/new role.  
-8. Backend returns `200 OK`.  
-9. User's next login will load new role (US 3.2.2).  
+### Level 3 – Process View Frontend
 
-**View User Role Flow**  
-1. Admin clicks user details.  
-2. Frontend calls `GET /api/user/{userId}`.  
-3. Backend returns user data including current role and activation status.  
-4. Frontend displays user profile with role and status.  
+This process view details the interaction between the **Port Operations Supervisor** and the **Single Page Application 
+(SPA)** to manage the **Complementary Task Categories**. The workflow ensures a clear separation between the UI 
+presentation, state management, and the **Operations & Execution Management (OEM)** backend module.
 
-**Postconditions**  
+#### Phase 1: Catalogue Retrieval and Data Binding
 
-* Role assignment is stored and becomes effective on next user login.  
-* Audit record created with timestamp, admin identity, and role change details.  
-* Activation email sent for first-time role assignments.  
-* User status updated accordingly.  
+* **Initialization**: When the supervisor accesses the management section, the **View** triggers an initialization event 
+(typically `ngOnInit`).
+* **Data Request**: The **Component** delegates to the **ViewModel**, which calls the `getAll()` method in the **TaskCategoryService**.
+* **Service Communication**: The service executes a `GET` request to the `/api/task-categories` endpoint of the OEM backend.
+* **UI Update**: The returned list of categories is stored in the **ViewModel's** state. The **View** renders this list,
+allowing the supervisor to browse existing categories such as "Safety and Security" or "Maintenance".
 
----
+#### Phase 2: Category Persistence (Create or Update)
 
-### Level 3 – Process View
+* **Submission**: The supervisor fills out the form with a unique alphanumeric code (max 10 characters), a name, and a 
+description, then clicks "Save".
+* **DTO Transformation**: The **ViewModel** uses a **Mapper** to convert the form input into an `IComplementaryTaskCategoryDTO`.
+* **API Interaction**: The **Service** sends a `POST` request (for new categories) or a `PUT` request (for updates) to 
+the backend.
+* **Feedback**: Upon success (e.g., `201 Created`), the **ViewModel** updates the local catalogue state, and the 
+**NotificationService** displays a success message to the user.
 
-Internal components and implementation details:
+> **Note:** The concluding arrows refer to the `level3_process_view_us4.1.14_backend` diagram.
 
-**Frontend Components**  
+![Level 3 Frontend](images/level3_process_view_us4.1.14_frontend.svg)
 
-1. **AdminUserManagement Component** (`admin-user-management.component.ts`)  
-   - Lists all users from the system.  
-   - Displays user email, name, current role, activation status.  
-   - Provides actions: "Assign Role", "Update Role", "View Details".  
+### Level 3 – Process View Backend
 
-2. **AssignRoleDialog Component** (`assign-role-dialog.component.ts`)  
-   - Modal/dialog for role selection.  
-   - Dropdown with available roles (Admin, PortAuthority, LogisticsOperator, ShippingAgentRepresentative).  
-   - Submit button triggers API call.  
+The backend implementation for **US 4.1.14** provides the RESTful infrastructure to manage the master data for 
+complementary tasks. It ensures that all categories are stored with a **Unique Code** that serves as the primary 
+business identifier.
 
-3. **UserService** (`user.service.ts`)  
-   - Methods: `getUsers()`, `getUserById(userId)`, `assignRole(userId, role)`, `updateRole(userId, role)`.  
-   - Handles HTTP requests to backend user API.  
+* **Retrieval**: The `TaskCategoryController` handles `GET` requests, fetching all records from the **Repository** to 
+populate the supervisor's view.
+* **Persistence**: For `POST` or `PUT` requests, the `TaskCategoryService` coordinates the domain logic. It validates 
+that the alphanumeric code is unique before delegating to the **Repository** for database storage.
+* **Integrity**: While the name and description can be modified to refine classification, the **Unique Code** remains 
+immutable once persisted to maintain referential integrity with recorded tasks.
 
-**Backend Components**  
+![Level 3 Backend](images/level3_process_view_us4.1.14_backend.svg)
 
-1. **UserController** (`src/WebApi/Api/routes/UserController.cs`)  
-   - `GET /api/user` → list all users.  
-   - `GET /api/user/{userId}` → get user details.  
-   - `POST /api/user/{userId}/role` → assign role (first time).  
-   - `PUT /api/user/{userId}/role` → update existing role.  
-   - Validates admin permissions via `[Authorize(Roles = "Admin")]` attribute.  
+### Level 4 – Process View Frontend
 
-2. **UserService** (`src/Application/Services/UserService.cs`)  
-   - `GetUsersAsync()` → retrieves all users from repository.  
-   - `GetUserByIdAsync(userId)` → retrieves specific user.  
-   - `AssignRoleAsync(userId, role, adminEmail)` → business logic for first-time assignment:  
-     * Validates role exists  
-     * Generates activation token  
-     * Updates user record  
-     * Triggers email service  
-     * Creates audit log  
-   - `UpdateRoleAsync(userId, role, adminEmail)` → business logic for role updates:  
-     * Validates user is active  
-     * Updates role  
-     * Creates audit log  
+This level provides a detailed, implementation-oriented view of the frontend flow for managing **Complementary Task 
+Categories**. It illustrates how the Angular SPA orchestrates the lifecycle of master data—from route authorization and 
+initial data retrieval to the persistence of new or updated categories in the **Operations & Execution Management 
+(OEM)** module.
 
-3. **UserRepository** (`src/DataModel/Repository/UserRepository.cs`)  
-   - `GetAllAsync()` → fetches all users from database.  
-   - `GetByUserIdAsync(userId)` → fetches user by IAM userId.  
-   - `GetByEmailAsync(email)` → fetches user by email.  
-   - `UpdateAsync(user)` → persists user changes.  
+The frontend architecture for this user story is designed for administrative efficiency and data integrity:
 
-4. **EmailService** (`src/Application/Services/EmailService.cs`)  
-   - `SendActivationEmailAsync(email, activationToken)` → composes and sends activation email.  
-   - Email template includes activation link with token.  
+* **Authorization & Routing**: The `RoleGuard` ensures that only users with the **Port Operations Supervisor** role can 
+access the management interface.
+* **Reactive State Management**: The `TaskCategoryViewModel` uses RxJS observables to maintain a real-time list of 
+categories, ensuring the UI remains synchronised with the backend.
+* **Data Transformation**: The `TaskCategoryMapper` acts as a pure functional layer that converts complex form states 
+into standardized `IComplementaryTaskCategoryDTO` objects.
+* **User Feedback**: The `NotificationService` provides localized, context-aware feedback (success/error) for every 
+persistence attempt.
 
-5. **AuditService** (`src/Application/Services/AuditService.cs`)  
-   - `LogRoleAssignmentAsync(userId, role, adminEmail, timestamp)` → creates audit entry.  
-   - `LogRoleUpdateAsync(userId, oldRole, newRole, adminEmail, timestamp)` → logs role changes.  
+#### Detailed Flow
 
-**Domain Models**  
+1. **Initialisation**: When the supervisor navigates to the management route, the system validates their credentials. 
+Upon success, the **ViewModel** triggers a fetch of all existing categories to populate the management table.
+2. **Management**: The supervisor can then input new category details (Code, Name, Description, and Optional Duration).
+3. **Persistence**: When saving, the system distinguishes between a `POST` (new entry) and a `PUT` (update). As per 
+client clarifications, the **Unique Code** is treated as an immutable identifier during updates.
 
-```csharp
-// User aggregate root
-public class User {
-    public string UserId { get; set; } // IAM userId
-    public string Email { get; set; }
-    public string Name { get; set; }
-    public Role Role { get; set; } // Admin, PortAuthority, etc.
-    public Status Status { get; set; } // Active, Inactive
-    public string? ActivationToken { get; set; }
-    public DateTime? ActivatedAt { get; set; }
-}
+![Level 4 Frontend](images/level4_process_view_us4.1.14_frontend.svg)
 
-// Role value object (enum)
-public enum Role {
-    Admin,
-    PortAuthority,
-    LogisticsOperator,
-    ShippingAgentRepresentative,
-    Guest
-}
+### Level 4 – Process View Backend
 
-// Status value object (enum)
-public enum Status {
-    Active,
-    Inactive
-}
+This level provides a detailed, implementation-oriented view of the backend persistence flow for **Complementary Task 
+Categories**. It demonstrates how data flows through the **Operations & Execution Management (OEM)** backend layers—from 
+the API entry point through security middleware, controller, service, mapper, domain entities, and repository—to ensure 
+that all master data is validated and stored correctly.
 
-// Audit log
-public class UserRoleAudit {
-    public Guid Id { get; set; }
-    public string UserId { get; set; }
-    public string AdminEmail { get; set; }
-    public Role? OldRole { get; set; }
-    public Role NewRole { get; set; }
-    public DateTime Timestamp { get; set; }
-}
-```
+The backend implementation follows a strictly decoupled layered architecture:
 
-**Postconditions**  
+* **Backend API**: The entry point that handles HTTP routing.
+* **Middleware (isAuth / authorize)**: Security layer that validates the user's session and verifies the **Port 
+Operations Supervisor** role before allowing modifications to the master catalogue.
+* **Controller**: The `TaskCategoryController` coordinates the HTTP request/response cycle.
+* **Service**: The `TaskCategoryService` orchestrates the domain logic, ensuring that categories are unique and well-defined.
+* **Mapper**: The `TaskCategoryMap` serves as an anti-corruption layer, isolating the domain from persistence schemas 
+and external DTOs.
+* **Domain Entity**: The `ComplementaryTaskCategory` entity enforces business rules, such as the 10-character limit for 
+the unique code.
+* **Repository**: The `TaskCategoryRepo` handles the NoSQL persistence in **MongoDB**, performing atomic checks to 
+prevent duplicate business identifiers.
 
-* User role stored in database.  
-* Activation token generated and stored for first-time assignments.  
-* Email sent with activation link.  
-* Audit trail entry created.  
-* User can authenticate and role is loaded (US 3.2.2).  
+#### Detailed Flow
 
----
+1. **Request & Authorization**: The backend receives a `POST /api/task-categories` request. The middleware verifies the 
+supervisor's identity and permissions.
+2. **Domain Mapping**: The service calls the mapper to convert the DTO into a domain entity. The entity's factory method 
+validates that the **TaskCategoryID** (the unique code) is alphanumeric and within the 10-character limit.
+3. **Persistence**: The repository queries the database to ensure no other category exists with the same unique code. If 
+valid, the domain entity is mapped to a persistence document and saved to **MongoDB**.
+4. **Confirmation**: The persisted data is mapped back to a DTO and returned to the frontend, confirming that the new 
+category (e.g., "Customs Inspection") is now available for operational recording.
 
-### Level 4 – Process View
-
-Runtime/deployment considerations:
-
-* **Frontend (Angular SPA)**  
-  - Admin panel accessible only to users with Admin role (route guard).  
-  - Components: `AdminUserManagementComponent`, `AssignRoleDialogComponent`.  
-  - Services: `UserService` for API communication.  
-  - Routes: `/admin/users`, `/admin/users/:id`.  
-
-* **Backend (ASP.NET Core WebAPI)**  
-  - Controller: `UserController` with admin authorization.  
-  - Service layer: `UserService`, `EmailService`, `AuditService`.  
-  - Repository layer: `UserRepository` using EF Core.  
-  - Database tables: `Users`, `UserRoleAudits`.  
-
-* **Security**  
-  - Admin endpoints protected with `[Authorize(Roles = "Admin")]`.  
-  - Activation tokens are cryptographically secure (GUID or JWT).  
-  - Activation links expire after configured time (e.g., 24 hours).  
-  - HTTPS required for all communication.  
-
-* **Email Service**  
-  - Uses SMTP or cloud email service (SendGrid, AWS SES).  
-  - Configuration in `appsettings.json`:  
-    ```json
-    {
-      "Email": {
-        "SmtpServer": "smtp.gmail.com",
-        "Port": 587,
-        "From": "noreply@system.com",
-        "Username": "...",
-        "Password": "..."
-      }
-    }
-    ```  
-  - Activation email template includes:  
-    * Welcome message  
-    * Assigned role information  
-    * Activation link: `https://system.com/activate?token={token}`  
-    * Link expiration notice  
-
-* **Audit Trail**  
-  - All role assignments and updates logged in `UserRoleAudits` table.  
-  - Includes: userId, adminEmail, oldRole, newRole, timestamp.  
-  - Audit logs retained according to compliance requirements (e.g., GDPR).  
-  - Admin dashboard can display audit history.
-
-![Level 4 – Process View US 3.2.5](images/level4_process_view_us3.2.5.svg)
+![Level 4 Backend](images/level4_process_view_us4.1.14_backend.svg)
 
 ---
 
 ## 5. Implementation
 
-The implementation follows the layered architecture pattern (Domain / Application / DataModel / WebApi / Frontend):
+### 5.1 Backend Implementation
 
-**Error Handling**  
-- 400 Bad Request – invalid role name or missing required fields.  
-- 404 Not Found – user does not exist in the system.  
-- 409 Conflict – user already has a role (should use update endpoint).  
-- 401 Unauthorized – admin not authenticated.  
-- 403 Forbidden – user does not have admin role.  
-- 500 Internal Server Error – unexpected error (logged for debugging).  
+The backend implementation follows the design specified in the sequence diagrams. The **Operations & Execution Management (OEM)** module provides comprehensive CRUD endpoints for complementary task category management with validation and conflict detection.
 
----
+#### REST API Endpoints
 
-## 6. Integration / Demonstration
+**POST /oem-api/complementary_task_categories** - Creates a new category
 
-**End-to-End Flow:**
-
-1. **User Authenticates via IAM (US 3.2.1)**  
-   - User logs in with Google → system creates user record with Guest role and Inactive status.  
-
-2. **Administrator Assigns Role**  
-   - Admin logs in → navigates to `/admin/users`.  
-   - Admin sees list of users including new user with Guest role.  
-   - Admin clicks "Assign Role" for the user.  
-   - Admin selects "PortAuthority" from dropdown → clicks "Submit".  
-
-3. **Backend Processing**  
-   ```bash
-   POST /api/user/a1b2c3d4/role
-   Body: { "role": "PortAuthority", "adminEmail": "admin@system.com" }
-   
-   Response: 200 OK
-   {
-     "message": "Role assigned successfully. Activation email sent.",
-     "activationToken": "8f3d2a1b-c4e5-6789-0abc-def123456789"
-   }
-   ```
-
-4. **User Receives Email (Can be changed)**  
-   ```
-   Subject: Activate Your Account
-   
-   Welcome to the System!
-   
-   Your account has been created and you have been assigned the role: Port Authority.
-   
-   Please click the link below to activate your account:
-   https://system.com/activate?token=8f3d2a1b-c4e5-6789-0abc-def123456789
-   
-   This link will expire in 24 hours.
-   ```
-
-5. **User Activates Account (US 3.2.6)**  
-   - User clicks activation link.  
-   - System validates token → sets user status to Active.  
-   - User can now log in.  
-
-6. **User Logs In with Full Access**  
-   - User authenticates → system loads PortAuthority role (US 3.2.2).  
-   - Session maintained (US 3.2.3).  
-   - UI shows menus appropriate for PortAuthority role (US 3.1.3).  
-   - User can only access PortAuthority features (US 3.2.4).  
-
-**Update Role Scenario:**
-
-1. Admin navigates to user who already has LogisticsOperator role.  
-2. Admin clicks "Update Role" → selects "Admin".  
-3. System updates role without sending activation email (user already active).  
-4. User's next login will load new Admin role.  
-
-**Testing Examples:**
-
-```typescript
-// Frontend test
-it('should assign role to user', async () => {
-    const userId = 'user123';
-    const role = 'PortAuthority';
-    
-    await userService.assignRole(userId, role);
-    
-    const req = httpMock.expectOne(`/api/user/${userId}/role`);
-    expect(req.request.method).toBe('POST');
-    expect(req.request.body.role).toBe(role);
-    req.flush({ message: 'Success' });
-});
+**Request:**
+- **Headers:** 
+  - `Authorization: Bearer <token>` (JWT token required)
+  - `Content-Type: application/json`
+- **Body:**
+```json
+{
+  "name": "Security Check",
+  "description": "Safety and Security: Onboard security inspection and clearance",
+  "duration": {
+    "duration": 60,
+    "unit": "minutes"
+  }
+}
 ```
 
-```csharp
-// Backend test
-[Fact]
-public async Task AssignRole_NewUser_SendsActivationEmail()
+**Response (Success - 201 Created):**
+```json
 {
-    var userId = "user123";
-    var role = "PortAuthority";
-    var adminEmail = "admin@system.com";
-    
-    var result = await _userService.AssignRoleAsync(userId, role, adminEmail);
-    
-    Assert.Equal(AuthResultStatus.Ok, result.Status);
-    _emailServiceMock.Verify(x => 
-        x.SendActivationEmailAsync(It.IsAny<string>(), It.IsAny<string>()), 
-        Times.Once);
+  "id": "CTC001",
+  "name": "Security Check",
+  "description": "Safety and Security: Onboard security inspection and clearance",
+  "duration": {
+    "duration": 60,
+    "unit": "minutes"
+  }
+}
+```
+
+**GET /oem-api/complementary_task_categories** - Lists all categories
+
+**Response (Success - 200 OK):**
+```json
+{
+  "data": [
+    {
+      "id": "CTC001",
+      "name": "Security Check",
+      "description": "Safety and Security: Onboard security inspection and clearance",
+      "duration": {
+        "duration": 60,
+        "unit": "minutes"
+      }
+    },
+    {
+      "id": "CTC002",
+      "name": "Hull Maintenance",
+      "description": "Maintenance: Regular hull repair and maintenance",
+      "duration": {
+        "duration": 2,
+        "unit": "hours"
+      }
+    }
+  ]
+}
+```
+
+**GET /oem-api/complementary_task_categories/:id** - Gets category by ID
+
+**Response (Success - 200 OK):**
+```json
+{
+  "id": "CTC001",
+  "name": "Security Check",
+  "description": "Safety and Security: Onboard security inspection and clearance",
+  "duration": {
+    "duration": 60,
+    "unit": "minutes"
+  }
+}
+```
+
+**GET /oem-api/complementary_task_categories/name/:name** - Gets category by name
+
+**Response (Success - 200 OK):**
+```json
+{
+  "id": "CTC001",
+  "name": "Security Check",
+  "description": "Safety and Security: Onboard security inspection and clearance",
+  "duration": {
+    "duration": 60,
+    "unit": "minutes"
+  }
+}
+```
+
+**PUT /oem-api/complementary_task_categories/:id** - Updates an existing category
+
+**Request:**
+- **URL Parameter:** `id` - The category ID (e.g., `CTC001`)
+- **Headers:** Same as POST
+- **Body:** Same structure as POST (all fields optional except those being updated)
+
+**Response (Success - 200 OK):**
+```json
+{
+  "id": "CTC001",
+  "name": "Enhanced Security Check",
+  "description": "Safety and Security: Comprehensive onboard security inspection with updated protocols",
+  "duration": {
+    "duration": 75,
+    "unit": "minutes"
+  }
+}
+```
+
+**DELETE /oem-api/complementary_task_categories/:id** - Deletes a category
+
+**Response (Success - 200 OK):**
+```json
+{
+  "success": true,
+  "message": "Complementary task category deleted"
+}
+```
+
+**Error Responses:**
+- **400 Bad Request:** Missing required fields, invalid data, validation errors, or category has associated tasks
+- **401 Unauthorized:** Authentication required
+- **403 Forbidden:** Insufficient permissions (requires PortOperationsSupervisor or Admin role)
+- **404 Not Found:** Category not found
+- **409 Conflict:** Category name already exists
+- **500 Internal Server Error:** Unexpected error (logged for debugging)
+
+**Authorization:**
+- Requires authentication via JWT token
+- Requires `PortOperationsSupervisor` or `Admin` role
+
+#### Service Layer
+
+The `ComplementaryTaskCategoryService` implements CRUD operations with the following key features:
+
+1. **Create Category:**
+   - Generates unique category ID in format `CTC###` (sequential 3-digit number)
+   - Validates category name is unique
+   - Validates name and description meet minimum requirements
+   - Optionally validates duration if provided
+   - Persists to MongoDB
+
+2. **Update Category:**
+   - Loads existing category by immutable ID
+   - Validates updated data
+   - Ensures name uniqueness (if changed)
+   - Updates all fields except ID
+   - Maintains data integrity
+
+3. **List Categories:**
+   - Returns all categories
+   - No filtering or pagination (master data catalogue)
+   - Includes all fields including duration
+
+4. **Get by ID:**
+   - Retrieves single category with full details
+   - Returns 404 if not found
+
+5. **Get by Name:**
+   - Retrieves category by exact name match
+   - Used for name uniqueness validation
+   - Returns null if not found
+
+6. **Delete Category:**
+   - Validates category exists
+   - Prevents deletion if category is referenced by tasks
+   - Removes from database
+   - Returns success confirmation
+
+**Key Features:**
+- **Unique Code Generation:** Auto-generates sequential IDs (CTC001, CTC002, etc.)
+- **Name Uniqueness:** Enforces unique category names across the catalogue
+- **Optional Duration:** Supports categories with or without default duration
+- **Duration Units:** Supports minutes, hours, and days
+- **Immutable ID:** Category code cannot be changed after creation
+- **Validation:** Comprehensive validation for all fields
+
+#### Domain Model
+
+**ComplementaryTaskCategory Entity:**
+```typescript
+class ComplementaryTaskCategory extends AggregateRoot {
+  id: string;                        // CTC### (auto-generated, immutable)
+  name: TaskCategoryName;            // Value object
+  description: TaskCategoryDescription; // Value object
+  duration?: TaskDuration;           // Optional value object
+}
+```
+
+**Value Objects:**
+- `TaskCategoryName`: Validates name length and format
+- `TaskCategoryDescription`: Validates description content
+- `TaskDuration`: Contains duration value and unit (minutes, hours, days)
+
+#### Repository Layer
+
+The `ComplementaryTaskCategoryRepo` uses MongoDB with Mongoose:
+- Collection: `complementary_task_categories`
+- Indexes: `id` (unique), `name` (unique)
+- Supports full CRUD operations
+- Enforces business identifier uniqueness
+
+### 5.2 Frontend Implementation
+
+The frontend implementation follows the MVVM (Model-View-ViewModel) pattern and provides comprehensive category management interfaces.
+
+#### Files Created/Modified
+
+**New Files:**
+- `frontend/src/app/features/complementary_tasks/components/categories/create/categories-create.component.ts`
+- `frontend/src/app/features/complementary_tasks/components/categories/create/categories-create.component.html`
+- `frontend/src/app/features/complementary_tasks/components/categories/create/categories-create.component.css`
+- `frontend/src/app/features/complementary_tasks/components/categories/create/categories-create.view-model.ts`
+- `frontend/src/app/features/complementary_tasks/components/categories/edit/categories-edit.component.ts`
+- `frontend/src/app/features/complementary_tasks/components/categories/edit/categories-edit.component.html`
+- `frontend/src/app/features/complementary_tasks/components/categories/edit/categories-edit.component.css`
+- `frontend/src/app/features/complementary_tasks/components/categories/edit/categories-edit.view-model.ts`
+- `frontend/src/app/features/complementary_tasks/components/categories/list/categories-list.component.ts`
+- `frontend/src/app/features/complementary_tasks/components/categories/list/categories-list.component.html`
+- `frontend/src/app/features/complementary_tasks/components/categories/list/categories-list.component.css`
+- `frontend/src/app/features/complementary_tasks/components/categories/list/categories-list.view-model.ts`
+- `frontend/src/app/features/complementary_tasks/services/complementary-task-category.service.ts`
+- `frontend/src/app/features/complementary_tasks/models/complementary-task-category.model.ts`
+- `frontend/cypress/e2e/complementary_tasks/complementary-task-categories.cy.ts`
+
+**Modified Files:**
+- `frontend/src/app/features/complementary_tasks/complementary-tasks.routes.ts` - Added routes for categories
+- `frontend/public/i18n/en.json` - Added category-related translations
+- `frontend/public/i18n/pt.json` - Added category-related translations
+- `frontend/public/i18n/es.json` - Added category-related translations
+
+#### Architecture
+
+**ViewModel Pattern**
+
+Each component has a dedicated ViewModel managing state using RxJS BehaviorSubjects:
+
+**Create ViewModel:**
+- `isLoading$` - Loading state during category creation
+- `error$` - Error messages
+- `success$` - Success state after creation
+- `showCancelModal$` - Cancel confirmation modal state
+
+**Edit ViewModel:**
+- Same as Create ViewModel plus:
+- `category$` - Current category being edited
+- Loads existing category data on initialization
+
+**List ViewModel:**
+- `isLoading$` - Loading state
+- `categories$` - All categories
+- `filteredCategories$` - Filtered results based on search
+- `searchTerm$` - Current search filter
+- `error$` - Error messages
+- `categoryToDelete$` - Category pending deletion (for modal)
+
+**Key Features:**
+
+1. **Create Category**
+   - **Form Fields:**
+     - Name (text input, required, min 2 characters)
+     - Description (textarea, required, min 5 characters)
+     - Has Duration (checkbox)
+     - Duration (number input, conditionally required)
+     - Duration Unit (dropdown: minutes/hours/days, conditionally required)
+   
+   - **Validation:**
+     - Required fields enforced
+     - Minimum length validation
+     - Duration must be positive number when enabled
+     - Real-time validation feedback
+   
+   - **User Feedback:**
+     - Loading indicator during save
+     - Success message with 1.5s delay
+     - Error messages displayed
+     - Automatic redirect to list after success
+
+2. **Edit Category**
+   - **Navigation:** Accessed via Edit button in list view (route: `/complementary-tasks/categories/edit/:id`)
+   - **Flow:** List → Click Edit → Edit Form (pre-populated with category data)
+   - **Editable Fields:** All fields except ID
+   - **Read-Only Display:** Category ID (generated code)
+   - **Pre-population:** Form automatically populated with existing category data
+   - **Duration Management:** Can add, remove, or modify duration
+   - **Validation:** Same as create form
+
+3. **List Categories**
+   - **Table Columns:**
+     - Code (ID)
+     - Name
+     - Description
+     - Default Duration (formatted display: "60 minutes", "2 hours", or "N/A")
+     - Actions (Edit, Delete buttons)
+   
+   - **Search/Filter:**
+     - Text search box (searches across code, name, and description)
+     - Clear button to reset search
+     - Client-side filtering for instant results
+   
+   - **Features:**
+     - Create New Category button (navigates to create page)
+     - Edit buttons for each category
+     - Delete buttons with confirmation modal
+     - Responsive table design
+     - No data message when empty or no results
+
+4. **Delete Confirmation Modal**
+   - **Trigger:** Click delete button on any category
+   - **Display:**
+     - Modal overlay with category details
+     - Warning message about permanent deletion
+     - Category information (Code, Name, Description)
+     - Cancel and Delete buttons
+   - **Actions:**
+     - Cancel: Closes modal, no changes
+     - Delete: Calls delete API, refreshes list on success
+     - Error handling: Displays error message if deletion fails
+
+5. **Service Layer**
+
+```typescript
+// ComplementaryTaskCategoryService methods
+getAllCategories(): Observable<{ data: ComplementaryTaskCategory[] }>
+getCategoryById(id: string): Observable<ComplementaryTaskCategory>
+getCategoryByName(name: string): Observable<ComplementaryTaskCategory | null>
+createCategory(dto: ComplementaryTaskCategoryInputDTO): Observable<ComplementaryTaskCategory>
+updateCategory(id: string, dto: ComplementaryTaskCategoryInputDTO): Observable<ComplementaryTaskCategory>
+deleteCategory(id: string): Observable<{ success: boolean; message: string }>
+```
+
+All methods use `withCredentials: true` for authentication.
+
+6. **Routing**
+
+```typescript
+// complementary-tasks.routes.ts
+{
+  path: 'complementary-tasks/categories',
+  children: [
+    { path: '', component: CategoriesListComponent },
+    { path: 'create', component: CategoriesCreateComponent },
+    { path: 'edit/:id', component: CategoriesEditComponent }
+  ],
+  canActivate: [AuthGuard],
+  data: { roles: ['PortOperationsSupervisor', 'Admin'] }
 }
 ```
 
 ---
 
-## 7. Observations
+## 6. Observations
 
-* **Security**: Only administrators can assign/update roles; endpoints protected with `[Authorize(Roles = "Admin")]`.  
-* **Audit Trail**: All role changes are logged with admin email, timestamp, and old/new role values for compliance and traceability.  
-* **Activation Flow**: New users cannot access the system until they activate via email link, ensuring valid email addresses.  
-* **User Experience**: Clear notifications for admins when role assignment succeeds; users receive welcoming email with clear instructions.  
-* **Architecture Alignment**: Follows existing patterns (layered architecture, repository pattern, DTO mapping) for consistency.  
-* **Integration**: Works seamlessly with IAM authentication (US 3.2.1), role loading (US 3.2.2), session management (US 3.2.3), and access control (US 3.2.4).  
-* **Scalability**: Audit logs can grow large; consider archiving strategy or separate audit database for long-term compliance.  
-* **Future Enhancements**:  
-  - Support for multiple roles per user (e.g., user can be both PortAuthority and LogisticsOperator).  
-  - Role templates with predefined permission sets.  
-  - Self-service role request workflow (user requests role → admin approves).  
-  - Temporary role assignments with expiration dates.  
-  - Bulk role assignment for onboarding multiple users.  
-* **Testing**: Comprehensive unit tests for UserService; integration tests for API endpoints; E2E tests for admin UI workflow.  
-* **Email Configuration**: Ensure SMTP credentials are stored securely (Azure Key Vault, AWS Secrets Manager, or environment variables).  
-* **Dependencies**: Requires email service configuration and activation link endpoint (US 3.2.6) to be fully functional.
+### **Back-end Technology Stack**
 
+* **Architectures:**
+* The primary back-end follows **Onion Architecture** principles to ensure a decoupled and testable system.
+* The second back-end (**OEM module**) is implemented as an independent and modular service.
+
+* **Frameworks & Libraries:**
+* **ASP.NET Core (Web API):** Used for developing the main **RESTful APIs**.
+* **Node.js & TypeScript:** Utilised for the **OEM back-end module** to ensure a scalable and type-safe environment.
+* **Entity Framework Core:** The **ORM** for the main module, supporting relational providers and **InMemory** databases.
+* **Mongoose:** Employed in the **OEM module** for object modelling and data persistence.
+* **Domain-Driven Design (DDD):** Implementation of lightweight **DDD patterns**, including **Entities**,
+  **Value Objects**, and **Repositories**.
+
+* **Databases:**
+* A relational database (e.g. SQL Server) for core business logic.
+* **MongoDB:** A NoSQL database used exclusively by the **OEM module** to store operational execution data and logs.
+
+### **Front-end Technology Stack**
+
+* **Architecture:** A **modular and feature-based structure** designed for scalability, following Angular best practices.
+* **Frameworks & Libraries:**
+* **Angular:** The primary framework for the **Single Page Application (SPA)**.
+* **Angular Router:** Manages navigation within the application.
+* **Angular HttpClient:** Handles communication with both back-end **REST APIs**.
+
+* **Design & UI:** **Angular Material** is used to provide a consistent and responsive interface based on **Material
+  Design** guidelines.
+* **Internationalisation (i18n):** **ngx-translate** provides multilingual support for **English**, **Portuguese**,
+  and **Spanish**.
+* **Development Setup:**
+* **Node.js & npm:** For dependency management and build automation.
+* **Angular CLI:** Used for project generation and development tasks.
+
+* **Coding Standards:** **TypeScript strict mode** and **ESLint** are adopted to ensure code quality and robustness.

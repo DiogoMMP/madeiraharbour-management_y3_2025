@@ -1,0 +1,384 @@
+<div class="operation-plans-edit-container">
+  <!-- Header Section -->
+  <div class="page-header">
+    <h1>{{ t.translate('OPERATION_PLANS.EDIT.TITLE') }}</h1>
+    <p class="subtitle">{{ t.translate('OPERATION_PLANS.EDIT.SUBTITLE') }}</p>
+
+    <div class="breadcrumb">
+      <a routerLink="/operation-plans">← {{ t.translate('OPERATION_PLANS.EDIT.BACK_TO_LIST') }}</a>
+      <span> / </span>
+      <span>{{ operationPlanId }}</span>
+    </div>
+  </div>
+
+  <!-- Error Message -->
+  <div *ngIf="error" class="alert alert-danger">
+    <strong> {{ t.translate('ERRORS.ERROR') }}</strong>
+    <br><br>
+    <div style="font-size: 1.1rem; margin-bottom: 1rem;">
+      {{ error }}
+    </div>
+
+    <div *ngIf="error.includes('autenticado') || error === 'Unauthorized'"
+         style="background: #fff; padding: 1rem; border-radius: 4px; border-left: 4px solid #dc3545; margin-top: 1rem;">
+      <strong>🔐 Ação Necessária:</strong>
+      <p style="margin: 0.5rem 0;">
+        Precisa fazer login para aceder a esta página.
+      </p>
+      <p style="margin: 0.5rem 0; color: #666;">
+        Será redirecionado automaticamente para a página de login em breve...
+      </p>
+      <a routerLink="/login"
+         style="display: inline-block; margin-top: 0.5rem; padding: 0.5rem 1rem; background: #dc3545; color: white; text-decoration: none; border-radius: 4px;">
+        Ir para Login Agora →
+      </a>
+    </div>
+  </div>
+
+  <!-- Success Message -->
+  <div *ngIf="vm.updateSuccess$.value" class="alert alert-success">
+    <strong>{{ t.translate('SUCCESS.SUCCESS') }}</strong>: {{ t.translate('OPERATION_PLANS.EDIT.UPDATE_SUCCESS') }}
+  </div>
+
+  <!-- Edit Form -->
+  <form
+    [formGroup]="editForm"
+    (ngSubmit)="onSubmit()"
+    class="edit-form">
+
+    <!-- Plan Information (Read-only) -->
+    <div class="card info-card">
+      <h2>📋 {{ t.translate('OPERATION_PLANS.EDIT.PLAN_INFO') }}</h2>
+      <div class="info-grid">
+        <div class="info-item">
+          <label>{{ t.translate('OPERATION_PLANS.EDIT.PLAN_ID') }}</label>
+          <span class="info-value">{{ currentPlan?.id }}</span>
+        </div>
+        <div class="info-item">
+          <label>{{ t.translate('OPERATION_PLANS.EDIT.VESSEL_IMO') }}</label>
+          <span class="info-value">{{ currentPlan?.imo }}</span>
+        </div>
+        <div class="info-item">
+          <label>{{ t.translate('OPERATION_PLANS.EDIT.ALGORITHM') }}</label>
+          <span class="info-value badge">{{ currentPlan?.algorithm }}</span>
+        </div>
+        <div class="info-item">
+          <label>{{ t.translate('OPERATION_PLANS.EDIT.ORIGINAL_AUTHOR') }}</label>
+          <span class="info-value">{{ currentPlan?.author }}</span>
+        </div>
+        <div class="info-item">
+          <label>{{ t.translate('OPERATION_PLANS.EDIT.CREATED_AT') }}</label>
+          <span class="info-value">{{ currentPlan?.createdAt ? vm.formatDate(currentPlan!.createdAt) : 'N/A' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Day Section - EDITABLE DATE -->
+    <div class="card">
+      <h2>📅 {{ t.translate('OPERATION_PLANS.EDIT.DAY_SECTION') }}</h2>
+      <p class="card-hint">{{ t.translate('OPERATION_PLANS.EDIT.DAY_HINT') }}</p>
+
+      <div formGroupName="day" class="form-row">
+        <div class="form-group">
+          <label>{{ t.translate('OPERATION_PLANS.EDIT.DAY_LABEL') }} <span class="required">*</span></label>
+          <input
+            type="number"
+            formControlName="day"
+            class="form-control"
+            min="1"
+            max="31"
+            [class.is-invalid]="editForm.get('day.day')?.invalid && editForm.get('day.day')?.touched"
+          />
+        </div>
+
+        <div class="form-group">
+          <label>{{ t.translate('OPERATION_PLANS.EDIT.MONTH_LABEL') }} <span class="required">*</span></label>
+          <input
+            type="number"
+            formControlName="month"
+            class="form-control"
+            min="1"
+            max="12"
+            [class.is-invalid]="editForm.get('day.month')?.invalid && editForm.get('day.month')?.touched"
+          />
+        </div>
+
+        <div class="form-group">
+          <label>{{ t.translate('OPERATION_PLANS.EDIT.YEAR_LABEL') }} <span class="required">*</span></label>
+          <input
+            type="number"
+            formControlName="year"
+            class="form-control"
+            min="2024"
+            max="2030"
+            [class.is-invalid]="editForm.get('day.year')?.invalid && editForm.get('day.year')?.touched"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- Docks Section -->
+    <div class="card">
+      <h2>🚢 {{ t.translate('OPERATION_PLANS.EDIT.DOCKS_SECTION') }}</h2>
+      <p class="card-hint">{{ t.translate('OPERATION_PLANS.EDIT.DOCKS_HINT') }}</p>
+
+      <div formArrayName="docks" class="docks-list">
+        <div *ngFor="let dock of docks.controls; let i = index"
+             [formGroupName]="i"
+             class="dock-item">
+          <label>{{ t.translate('OPERATION_PLANS.EDIT.DOCK_NUMBER') }}{{ i + 1 }} <span class="required">*</span></label>
+          <input
+            type="text"
+            formControlName="dockId"
+            class="form-control"
+            placeholder="e.g., D00001"
+            [class.is-invalid]="dock.get('dockId')?.invalid && dock.get('dockId')?.touched"
+          />
+        </div>
+        <button type="button" class="btn btn-sm btn-secondary" (click)="addDock()">
+          ➕ {{ t.translate('OPERATION_PLANS.EDIT.ADD_DOCK') }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Resources Section -->
+    <div class="card">
+      <h2>🏗️ {{ t.translate('OPERATION_PLANS.EDIT.RESOURCES_SECTION') }}</h2>
+      <p class="card-hint">{{ t.translate('OPERATION_PLANS.EDIT.RESOURCES_HINT') }}</p>
+
+      <div formArrayName="resources" class="resources-list">
+        <div *ngFor="let resource of resources.controls; let i = index"
+             [formGroupName]="i"
+             class="resource-item card-nested">
+          <h4>{{ t.translate('OPERATION_PLANS.EDIT.RESOURCE_NUMBER') }}{{ i + 1 }}</h4>
+          <div class="form-row">
+            <div class="form-group">
+              <label>{{ t.translate('OPERATION_PLANS.EDIT.RESOURCE_ID') }} <span class="required">*</span></label>
+              <input
+                type="text"
+                formControlName="resourceId"
+                class="form-control"
+                placeholder="e.g., CR-001"
+                [class.is-invalid]="resource.get('resourceId')?.invalid && resource.get('resourceId')?.touched"
+              />
+            </div>
+
+            <div class="form-group">
+              <label>{{ t.translate('OPERATION_PLANS.EDIT.DOCK') }} <span class="required">*</span></label>
+              <input
+                type="text"
+                formControlName="dockId"
+                class="form-control"
+                placeholder="e.g., D00001"
+                [class.is-invalid]="resource.get('dockId')?.invalid && resource.get('dockId')?.touched"
+              />
+            </div>
+
+            <div class="form-group">
+              <label>{{ t.translate('OPERATION_PLANS.EDIT.ASSIGNED_STAFF_ID') }}</label>
+              <input
+                type="text"
+                formControlName="assignedStaffId"
+                class="form-control"
+                placeholder="e.g., 100000002 (opcional)"
+              />
+            </div>
+          </div>
+          <button type="button" class="btn btn-sm btn-danger" (click)="removeResource(i)">
+            🗑️ {{ t.translate('OPERATION_PLANS.EDIT.REMOVE_RESOURCE') }}
+          </button>
+        </div>
+        <button type="button" class="btn btn-sm btn-secondary" (click)="addResource()">
+          ➕ {{ t.translate('OPERATION_PLANS.EDIT.ADD_RESOURCE') }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Staff Section -->
+    <div class="card">
+      <h2>👷 {{ t.translate('OPERATION_PLANS.EDIT.STAFF_SECTION') }}</h2>
+      <p class="card-hint">{{ t.translate('OPERATION_PLANS.EDIT.STAFF_HINT') }}</p>
+
+      <div formArrayName="staff" class="staff-list">
+        <div *ngFor="let staffMember of staff.controls; let i = index"
+             [formGroupName]="i"
+             class="staff-item card-nested">
+          <h4>{{ t.translate('OPERATION_PLANS.EDIT.STAFF_NUMBER') }}{{ i + 1 }}</h4>
+          <div class="form-row">
+            <div class="form-group">
+              <label>{{ t.translate('OPERATION_PLANS.EDIT.STAFF_ID') }} <span class="required">*</span></label>
+              <input
+                type="text"
+                formControlName="staffId"
+                class="form-control"
+                placeholder="e.g., 100000002"
+                [class.is-invalid]="staffMember.get('staffId')?.invalid && staffMember.get('staffId')?.touched"
+              />
+            </div>
+
+            <div class="form-group">
+              <label>{{ t.translate('OPERATION_PLANS.EDIT.DOCK') }} <span class="required">*</span></label>
+              <input
+                type="text"
+                formControlName="dockId"
+                class="form-control"
+                placeholder="e.g., D00001"
+                [class.is-invalid]="staffMember.get('dockId')?.invalid && staffMember.get('dockId')?.touched"
+              />
+            </div>
+
+            <div class="form-group">
+              <label>{{ t.translate('OPERATION_PLANS.EDIT.ASSIGNED_RESOURCE_ID') }}</label>
+              <input
+                type="text"
+                formControlName="assignedResourceId"
+                class="form-control"
+                placeholder="e.g., CR-001 (opcional)"
+              />
+            </div>
+          </div>
+          <button type="button" class="btn btn-sm btn-danger" (click)="removeStaff(i)">
+            🗑️ {{ t.translate('OPERATION_PLANS.EDIT.REMOVE_STAFF') }}
+          </button>
+        </div>
+        <button type="button" class="btn btn-sm btn-secondary" (click)="addStaff()">
+          ➕ {{ t.translate('OPERATION_PLANS.EDIT.ADD_STAFF') }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Operations Section - KEY EDITABLE FIELDS -->
+    <div class="card">
+      <h2>⚙️ {{ t.translate('OPERATION_PLANS.EDIT.OPERATIONS_SECTION') }}</h2>
+      <p class="card-hint">{{ t.translate('OPERATION_PLANS.EDIT.OPERATIONS_HINT') }}</p>
+
+
+      <div formArrayName="operations" class="operations-list">
+        <p *ngIf="operations.length === 0" style="color: red; font-weight: bold;">
+          ⚠️ {{ t.translate('OPERATION_PLANS.EDIT.NO_OPERATIONS_IN_FORM') }}
+        </p>
+
+        <div *ngFor="let operation of operations.controls; let i = index"
+             [formGroupName]="i"
+             class="operation-item card-nested">
+
+          <div class="operation-header">
+            <h3>{{ t.translate('OPERATION_PLANS.EDIT.OPERATION') }} #{{ i + 1 }}
+              <span class="operation-type-badge">{{ operation.get('operationType')?.value }}</span>
+            </h3>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>⏰ {{ t.translate('OPERATION_PLANS.EDIT.START_HOUR') }} <span class="required">*</span></label>
+              <input
+                type="number"
+                formControlName="startHour"
+                class="form-control"
+                min="0"
+                max="23"
+                [class.is-invalid]="operation.get('startHour')?.invalid && operation.get('startHour')?.touched"
+              />
+              <div *ngIf="operation.get('startHour')?.invalid && operation.get('startHour')?.touched" class="invalid-feedback">
+                {{ t.translate('OPERATION_PLANS.EDIT.VALIDATION.INVALID_HOUR') }}
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>⏰ {{ t.translate('OPERATION_PLANS.EDIT.END_HOUR') }} <span class="required">*</span></label>
+              <input
+                type="number"
+                formControlName="endHour"
+                class="form-control"
+                min="0"
+                max="23"
+                [class.is-invalid]="operation.get('endHour')?.invalid && operation.get('endHour')?.touched"
+              />
+              <div *ngIf="operation.get('endHour')?.invalid && operation.get('endHour')?.touched" class="invalid-feedback">
+                {{ t.translate('OPERATION_PLANS.EDIT.VALIDATION.INVALID_HOUR') }}
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>🏗️ {{ t.translate('OPERATION_PLANS.EDIT.ASSIGNED_RESOURCE') }} <span class="required">*</span></label>
+              <input
+                type="text"
+                formControlName="assignedResourceId"
+                class="form-control"
+                placeholder="e.g., crane-1, crane-2"
+                [class.is-invalid]="operation.get('assignedResourceId')?.invalid && operation.get('assignedResourceId')?.touched"
+              />
+              <div *ngIf="operation.get('assignedResourceId')?.invalid && operation.get('assignedResourceId')?.touched" class="invalid-feedback">
+                {{ t.translate('OPERATION_PLANS.EDIT.VALIDATION.RESOURCE_REQUIRED') }}
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>👷 {{ t.translate('OPERATION_PLANS.EDIT.ASSIGNED_STAFF') }} <span class="required">*</span></label>
+              <input
+                type="text"
+                formControlName="assignedStaffId"
+                class="form-control"
+                placeholder="e.g., staff-1, staff-2"
+                [class.is-invalid]="operation.get('assignedStaffId')?.invalid && operation.get('assignedStaffId')?.touched"
+              />
+              <div *ngIf="operation.get('assignedStaffId')?.invalid && operation.get('assignedStaffId')?.touched" class="invalid-feedback">
+                {{ t.translate('OPERATION_PLANS.EDIT.VALIDATION.STAFF_REQUIRED') }}
+              </div>
+            </div>
+          </div>
+
+          <!-- Read-only info -->
+          <div class="operation-details">
+            <small><strong>{{ t.translate('OPERATION_PLANS.EDIT.DOCK') }}:</strong> {{ operation.get('dockId')?.value }}</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Change Reason Section -->
+    <div class="card">
+      <h2>📝 {{ t.translate('OPERATION_PLANS.EDIT.CHANGE_REASON_SECTION') }}</h2>
+      <div class="form-group">
+        <label for="changeReason">
+          {{ t.translate('OPERATION_PLANS.EDIT.CHANGE_REASON') }}
+          <span class="required">*</span>
+        </label>
+        <textarea
+          id="changeReason"
+          formControlName="changeReason"
+          class="form-control"
+          rows="4"
+          placeholder="{{ t.translate('OPERATION_PLANS.EDIT.CHANGE_REASON_PLACEHOLDER') }}"
+          [class.is-invalid]="editForm.get('changeReason')?.invalid && editForm.get('changeReason')?.touched"
+        ></textarea>
+        <small class="form-text">{{ t.translate('OPERATION_PLANS.EDIT.CHANGE_REASON_HINT') }}</small>
+        <div *ngIf="editForm.get('changeReason')?.invalid && editForm.get('changeReason')?.touched" class="invalid-feedback">
+          {{ t.translate('OPERATION_PLANS.EDIT.CHANGE_REASON_REQUIRED') }}
+        </div>
+      </div>
+    </div>
+
+    <!-- Form Actions -->
+    <div class="form-actions">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="onCancel()"
+        [disabled]="isSaving"
+      >
+        ❌ {{ t.translate('OPERATION_PLANS.EDIT.CANCEL') }}
+      </button>
+
+      <button
+        type="submit"
+        class="btn btn-primary"
+        [disabled]="editForm.invalid || isSaving"
+      >
+        <span *ngIf="!isSaving">💾 {{ t.translate('OPERATION_PLANS.EDIT.SAVE_CHANGES') }}</span>
+        <span *ngIf="isSaving">⏳ {{ t.translate('OPERATION_PLANS.EDIT.SAVING') }}</span>
+      </button>
+    </div>
+  </form>
+</div>
+
